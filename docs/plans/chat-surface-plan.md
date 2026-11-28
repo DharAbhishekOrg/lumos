@@ -279,8 +279,10 @@
     fields are left out (long ones first, name and age never) so it always
     fits the request; a peer's blob is read by a strict, bounded reader
     that refuses anything odd as a whole. A golden blob is pinned for the
-    iPhone twin. Next: the same on iPhone, then the screens (test link
-    only until CR-011 is built).
+    iPhone twin.
+  - Done (2026-11-29), iPhone: the same PreviewBlob, rule for rule; the
+    Android golden blob reads and writes identically. Next: the screens
+    (test link only until CR-011 is built).
 - **The re-verification notice** when a match's identity key changes
   (SRS-IDN-006).
 
