@@ -42,18 +42,16 @@ import java.util.concurrent.Executor;
 public final class ProfilePanel {
 
     /** The fields this tab edits as words, in SRS-PRO-001 order (photos have their own strip). */
-    static final List<ProfileField> EDITED = List.of(ProfileField.ALIAS, ProfileField.AGE_BAND,
-            ProfileField.PRONOUNS, ProfileField.GENDER_IDENTITY, ProfileField.ORIENTATION,
-            ProfileField.RELATIONSHIP_INTENT, ProfileField.INTERESTS, ProfileField.BIO);
+    static final List<ProfileField> EDITED = ProfileFields.EDITED;
 
     /** The audiences a person can choose today, least to most private. */
     static final List<ProfileFieldPolicy.Audience> CHOOSABLE = List.of(ProfileFieldPolicy.Audience.NEARBY,
             ProfileFieldPolicy.Audience.REQUESTER, ProfileFieldPolicy.Audience.MATCH);
 
     /** Longest answer for a one-line field. */
-    static final int SHORT_MAX_CHARS = 60;
+    static final int SHORT_MAX_CHARS = ProfileFields.SHORT_MAX_CHARS;
     /** Longest answer for interests and the bio. */
-    static final int LONG_MAX_CHARS = 500;
+    static final int LONG_MAX_CHARS = ProfileFields.LONG_MAX_CHARS;
 
     private final View root;
     private final Context context;

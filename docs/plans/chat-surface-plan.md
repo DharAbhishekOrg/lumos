@@ -272,6 +272,15 @@
 - **Profile preview, Interested / Not now, and the match moment,** with the
   verification code (SRS-MAT-008) and the three-moment motion and haptics
   (SRS-UX-009).
+  - Done (2026-11-29), Android: the preview an interest request carries
+    (PreviewBlob). The register already fixes its format (the profile
+    codec's bytes for the REQUESTER audience), so no CR. Only fields shown
+    to that audience; "Prefer not to say" and photos never go; whole
+    fields are left out (long ones first, name and age never) so it always
+    fits the request; a peer's blob is read by a strict, bounded reader
+    that refuses anything odd as a whole. A golden blob is pinned for the
+    iPhone twin. Next: the same on iPhone, then the screens (test link
+    only until CR-011 is built).
 - **The re-verification notice** when a match's identity key changes
   (SRS-IDN-006).
 
