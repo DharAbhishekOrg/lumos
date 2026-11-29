@@ -281,6 +281,14 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
             case NOT_READY:
                 msg = R.string.composer_not_ready;
                 break;
+            case IDENTITY_CHANGED:
+                // SRS-IDN-006: calm, and before anything sensitive is sent.
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.identity_changed_title)
+                        .setMessage(R.string.identity_changed_body)
+                        .setPositiveButton(R.string.identity_changed_ok, null)
+                        .show();
+                return;
             case EMPTY:
                 return;
             default:

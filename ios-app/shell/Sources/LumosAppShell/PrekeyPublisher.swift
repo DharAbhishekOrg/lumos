@@ -150,6 +150,8 @@ public final class RelaySessions {
     private let account: RelayAccount
     private let anonymous: RelayClient
     private let random: RandomBytes
+    private let lock = NSLock()
+    private var identityChangedMatches: Set<Data> = []
 
     public init(chat: ChatStore, routes: RelayRoutes, account: RelayAccount, anonymous: RelayClient,
                 random: @escaping RandomBytes = secureRandomBytes) {
@@ -158,6 +160,14 @@ public final class RelaySessions {
         self.account = account
         self.anonymous = anonymous
         self.random = random
+    }
+
+    /// Whether the last attempt for this match met a different long-term
+    /// identity than the one the match pinned (SRS-IDN-006).
+    public func identityChanged(matchID: Data) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return identityChangedMatches.contains(matchID)
     }
 
     /// Starts a session with a matched peer if there is none yet.
@@ -169,6 +179,18 @@ public final class RelaySessions {
         guard let bundle = try anonymous.as(credential: reg.credential).claim(routingID: route.peerRoutingID) else {
             return false
         }
+        // SRS-IDN-006 / TRS-CRY-004: the registry answers for this match with a
+        // different long-term identity. Prior trust is never reused: no
+        // session starts, and the screen asks for re-verification.
+        guard bundle.identityEd == peerIdentityEd else {
+            lock.lock()
+            identityChangedMatches.insert(matchID)
+            lock.unlock()
+            throw LumosCrypto.WireError(LumosErrors.errCryptoPrekeySignatureInvalid, "the match's identity changed")
+        }
+        lock.lock()
+        identityChangedMatches.remove(matchID)
+        lock.unlock()
         try chat.startSession(matchID: matchID, peerIdentityEd: peerIdentityEd, bundle: bundle,
                               ephemeralPriv: random(32), ratchetPriv: random(32))
         return true

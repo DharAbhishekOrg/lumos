@@ -253,6 +253,19 @@
     <Class name="com.lumos.app.safety.WipeActivity"/>
     <Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
   </Match>
+  <!-- The Nearby screen's request list reads its container with the same
+       generic findViewById (nearby_requests is a LinearLayout). -->
+  <Match>
+    <Class name="com.lumos.app.nearby.ConsentViews"/>
+    <Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
+  </Match>
+  <!-- ADR-016: discovery holds the app's one consent desk on purpose, to hand
+       it the engine's callbacks; the desk is shared, not copied. -->
+  <Match>
+    <Class name="com.lumos.app.nearby.NearbyDiscovery"/>
+    <Method name="attachConsent"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
   <!-- The adapter binds its rows' views with the same generic findViewById. -->
   <Match>
     <Class name="com.lumos.app.conversation.MessageAdapter"/>

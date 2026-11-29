@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / The state matrix, demonstrated on a real screen.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-NBY-003, SRS-NBY-010, SRS-NBY-012, SRS-NBY-014, SRS-NBY-015, SRS-NFR-PERF-009, SRS-ONB-001
+ * Implements: SRS-MAT-001, SRS-NBY-009, SRS-NBY-003, SRS-NBY-010, SRS-NBY-012, SRS-NBY-014, SRS-NBY-015, SRS-NFR-PERF-009, SRS-ONB-001
  * ADRs: ADR-002, ADR-011
  * Threading: test-only
  * Notes: The WP-03 closeout Sec. 6.3 exit-evidence item, closed where it
@@ -33,6 +33,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.lumos.app.R;
 import com.lumos.app.ble.BlePermissions;
 import com.lumos.app.ble.PresenceTable;
+import com.lumos.app.match.ConsentDesk;
+import com.lumos.app.profile.ProfileField;
 import com.lumos.protocol.LumosConstants;
 import org.junit.After;
 import org.junit.Test;
@@ -49,6 +51,24 @@ public final class NearbyStatesInstrumentedTest {
         private FeedState state = FeedState.scanningEmpty();
         private int stops;
         private final java.util.List<String> hidden = new java.util.ArrayList<>();
+        private ConsentDesk.Snapshot consent = ConsentDesk.Snapshot.EMPTY;
+        private final java.util.List<String> interested = new java.util.ArrayList<>();
+        private final java.util.List<String> declined = new java.util.ArrayList<>();
+
+        @Override
+        public ConsentDesk.Snapshot consent() {
+            return consent;
+        }
+
+        @Override
+        public void interested(final String peerKey) {
+            interested.add(peerKey);
+        }
+
+        @Override
+        public void notNow(final String peerKey) {
+            declined.add(peerKey);
+        }
 
         @Override
         public boolean entryAllowed() {
@@ -180,6 +200,57 @@ public final class NearbyStatesInstrumentedTest {
                 for (final PresenceTable.Card left : script.state.cards()) {
                     assertTrue(!left.peerKey().equals(first));
                 }
+            });
+        }
+    }
+
+    @Test
+    public void interestedGoesFromTheCardAndARequestShowsOnlyWhatTheAskerChose() throws Exception {
+        // SRS-MAT-001: a request is sent from a card that is on screen now,
+        // and the card then says how it is doing. SRS-NBY-009 / SRS-MAT-002:
+        // a waiting request shows the asker's own preview and nothing else;
+        // Not now (SRS-MAT-004) is a local act.
+        final ScriptedHost script = new ScriptedHost();
+        final java.util.List<PresenceTable.Card> two = cards(2);
+        script.state = FeedState.cards(two);
+        NearbyActivity.setHost(script);
+        try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
+            scenario.onActivity(activity -> {
+                activity.render();
+                final RecyclerView list = activity.findViewById(R.id.nearby_list);
+                layOut(list);
+                final View first = list.getChildAt(0);
+                assertEquals(View.VISIBLE, first.findViewById(R.id.card_interested).getVisibility());
+                assertEquals(View.GONE, first.findViewById(R.id.card_status).getVisibility());
+                first.findViewById(R.id.card_interested).performClick();
+                assertEquals(java.util.List.of(two.get(0).peerKey()), script.interested);
+
+                script.consent = new ConsentDesk.Snapshot(
+                        java.util.Map.of(two.get(0).peerKey(), ConsentDesk.Sent.DELIVERED), java.util.List.of(), null);
+                activity.render();
+                layOut(list);
+                final View sent = list.getChildAt(0);
+                assertEquals(activity.getString(R.string.nearby_sent_delivered),
+                        ((TextView) sent.findViewById(R.id.card_status)).getText().toString());
+                assertEquals("one request per person", View.GONE,
+                        sent.findViewById(R.id.card_interested).getVisibility());
+
+                final java.util.Map<ProfileField, String> preview = new java.util.LinkedHashMap<>();
+                preview.put(ProfileField.ALIAS, "Asha");
+                preview.put(ProfileField.AGE_BAND, "25–34");
+                preview.put(ProfileField.PRONOUNS, "she/her");
+                script.consent = new ConsentDesk.Snapshot(java.util.Map.of(),
+                        java.util.List.of(new ConsentDesk.Incoming(two.get(1).peerKey(), preview, NOW)), null);
+                activity.render();
+                final android.widget.LinearLayout requests = activity.findViewById(R.id.nearby_requests);
+                assertEquals(View.VISIBLE, requests.getVisibility());
+                assertEquals(1, requests.getChildCount());
+                assertEquals("Asha, 25–34\n" + activity.getString(R.string.profile_field_pronouns) + ": she/her",
+                        ((TextView) requests.getChildAt(0).findViewById(R.id.request_lines)).getText().toString());
+                requests.getChildAt(0).findViewById(R.id.request_no).performClick();
+                assertEquals(java.util.List.of(two.get(1).peerKey()), script.declined);
+                requests.getChildAt(0).findViewById(R.id.request_yes).performClick();
+                assertEquals(two.get(1).peerKey(), script.interested.get(script.interested.size() - 1));
             });
         }
     }

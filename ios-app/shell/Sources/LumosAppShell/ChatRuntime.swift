@@ -157,6 +157,12 @@ public final class ChatRuntime {
                                                    random: random))
     }
 
+    /// Whether this match's long-term identity changed, so nothing can be
+    /// sent until the two re-verify (SRS-IDN-006, TRS-CRY-004).
+    public func identityChanged(matchID: Data) -> Bool {
+        sessions.identityChanged(matchID: matchID)
+    }
+
     /// Queues a text event, starting the session first when there is none.
     /// - Returns: the new message id, or nil while no session can start yet (no route or no bundle)
     public func send(matchID: Data, peerIdentityEd: Data, event: RemoteText.TextEvent) throws -> Data? {

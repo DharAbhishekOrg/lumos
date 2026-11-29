@@ -21,12 +21,15 @@ package com.lumos.app.relay;
 
 import com.lumos.app.chat.ChatStore;
 import com.lumos.app.store.StoreException;
+import com.lumos.protocol.LumosErrors;
 import com.lumos.protocol.wire.Frame;
 import com.lumos.protocol.x3dh.X3dh;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Starts sessions over the relay. */
 public final class RelaySessions {
@@ -36,6 +39,7 @@ public final class RelaySessions {
     private final RelayAccount account;
     private final RelayClient anonymous;
     private final SecureRandom random;
+    private final Set<String> identityChanged = ConcurrentHashMap.newKeySet();
 
     private RelaySessions(final ChatStore chat, final RelayRoutes routes, final RelayAccount account,
             final RelayClient anonymous, final SecureRandom random) {
@@ -87,6 +91,15 @@ public final class RelaySessions {
         if (!bundle.isPresent()) {
             return false;
         }
+        if (!Arrays.equals(bundle.get().identityEd(), peerIdentityEd)) {
+            // SRS-IDN-006 / TRS-CRY-004: the registry now answers for this
+            // match with a different long-term identity. Prior trust is never
+            // reused: no session starts, and the screen asks for re-verification.
+            identityChanged.add(hex(matchId));
+            throw new Frame.WireException(LumosErrors.ERR_CRYPTO_PREKEY_SIGNATURE_INVALID,
+                    "the match's identity changed");
+        }
+        identityChanged.remove(hex(matchId));
         final byte[] ephemeral = scalar();
         final byte[] ratchet = scalar();
         try {
@@ -96,6 +109,25 @@ public final class RelaySessions {
             Arrays.fill(ratchet, (byte) 0);
         }
         return true;
+    }
+
+    /**
+     * Whether the last attempt for this match met a different long-term
+     * identity than the one the match pinned (SRS-IDN-006).
+     *
+     * @param matchId the conversation
+     * @return true until a session starts with the pinned identity
+     */
+    public boolean identityChanged(final byte[] matchId) {
+        return identityChanged.contains(hex(matchId));
+    }
+
+    private static String hex(final byte[] b) {
+        final StringBuilder sb = new StringBuilder(b.length * 2);
+        for (final byte x : b) {
+            sb.append(Character.forDigit((x >> 4) & 0xF, 16)).append(Character.forDigit(x & 0xF, 16));
+        }
+        return sb.toString();
     }
 
     private byte[] scalar() {

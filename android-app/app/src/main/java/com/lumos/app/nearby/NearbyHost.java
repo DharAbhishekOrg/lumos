@@ -18,6 +18,7 @@
 
 package com.lumos.app.nearby;
 
+import com.lumos.app.match.ConsentDesk;
 import java.util.function.Consumer;
 
 /** The running app, as the Nearby screen sees it. */
@@ -87,5 +88,37 @@ public interface NearbyHost {
     default void checkProfileShowable(final Consumer<Boolean> answer) {
         // Hosts without a profile store (the state demos) have nothing to check.
         answer.accept(Boolean.TRUE);
+    }
+
+    /**
+     * Interest requests both ways, as the Nearby screen draws them (ADR-016).
+     *
+     * @return the latest snapshot; empty for hosts without a consent desk
+     */
+    default ConsentDesk.Snapshot consent() {
+        return ConsentDesk.Snapshot.EMPTY;
+    }
+
+    /**
+     * The person tapped Interested on a card or on a request (SRS-MAT-001).
+     *
+     * @param peerKey the card key
+     */
+    default void interested(final String peerKey) {
+        // Hosts without a consent desk send nothing.
+    }
+
+    /**
+     * The person tapped Not now on a request: nothing is sent (SRS-MAT-004).
+     *
+     * @param peerKey the card key
+     */
+    default void notNow(final String peerKey) {
+        // Hosts without a consent desk send nothing.
+    }
+
+    /** The screen showed the match moment. */
+    default void momentShown() {
+        // Hosts without a consent desk have no moments.
     }
 }

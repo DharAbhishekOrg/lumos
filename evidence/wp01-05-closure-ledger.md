@@ -32,7 +32,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 
 | Req | WP | Now | What closes it | Slice |
 | --- | --- | --- | --- | --- |
-| SRS-MAT-001 | 04 | impl | Requests only to someone on a card now: **enforced and tested on both apps (batch 1)**. Stays `implemented`: its verification is a black-box request test, and the user cannot send a request from the screen until the preview sheet exists | screens |
+| SRS-MAT-001 | 04 | **tested** | Interested on a card sends a request to that person only, through a consent desk on both apps (rate limit first; unreachable if they left); emulator test of the card and the request list | **batch 6, done** |
 | SRS-NFR-SEC-009 | 05 | **tested** | Static rule (lumoslint) plus the untrusted-certificate refusal on both apps, now linked | **batch 1, done** |
 | SRS-NFR-SEC-006 | 05 | **tested** | The last gap, the dedup id cap, is enforced and tested on both apps; replay, MAX_SKIP and skipped-key limits were already conformance-tested | **batch 1, done** |
 | TRS-CONST-003 | 01 | **tested** | The loop ran for real (CR-010, CR-011), and a new CI gate fails any register whose hash is not recorded by an accepted CR (tested both ways) | **batch 1, done** |
@@ -51,9 +51,9 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NBY-015 | 03 | **tested** | 110 real authenticated peers, 100 feed updates, each drawn and laid out on the emulator inside 100 ms | **batch 5, done** |
 | SRS-NFR-PERF-009 | 03 | **tested** | Same emulator test: the slowest update must stay under 100 ms | **batch 5, done** |
 | SRS-NFR-BAT-002 | 03 | **tested** | Turning off, leaving the app and a radio refusal each stop advertising and discovery at once (Android test added; iPhone tests existed) | **batch 5, done** |
-| SRS-NBY-009 | 03 | not | Only the approved preview before the person opens the profile: the preview sheet | screens |
-| SRS-IDN-006 | 04 | not | The re-verification notice when a match's identity key changes | screens |
-| TRS-CRY-004 | 05 | impl | Same flow as SRS-IDN-006 | screens |
+| SRS-NBY-009 | 03 | **tested** | Before a request nothing about the other person is fetched: a card is their HELLO only; the only preview that crosses is the asker's REQUESTER preview inside the request, bounded to fit (desk, preview and engine tests, both apps) | **batch 6, done** |
+| SRS-IDN-006 | 04 | **tested** | When the registry answers for a match with a different long-term identity, no session starts (prior trust never reused), nothing is queued, and the chat shows a calm "this phone is no longer the one you matched with; meet again and match nearby" notice before anything is sent; the notice goes once the pinned identity is met again (both apps) | **batch 6, done** |
+| TRS-CRY-004 | 05 | **tested** | When the registry answers for a match with a different long-term identity, no session starts (prior trust never reused), nothing is queued, and the chat shows a calm "this phone is no longer the one you matched with; meet again and match nearby" notice before anything is sent; the notice goes once the pinned identity is met again (both apps) | **batch 6, done** |
 | SRS-RMT-005 | 05 | **tested** | Every one of the seven states reads differently on the bubble, and a delivered receipt redraws while the chat is open (emulator test); state machine and ticks on both apps | **batch 4, done** |
 | SRS-RMT-014 | 05 | **tested** | Read receipts off: read stays on the phone, delivered still goes (both apps); the switch on screen (emulator). Typing: none to switch, CR-012 | **batch 4, done** |
 | SRS-RMT-012 | 05 | **tested** | CR-012 (owner, 2026-11-29): no typing indicator in v1. The relay refuses TYPING and stores nothing; lint fails any app code naming it | **batch 4, done** |
@@ -128,3 +128,4 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | 3 | 2026-11-29 | TRS-LOC-007 to `tested`. SRS-SAF-010 to C (only venue tokens are missing). Found and fixed: the emergency wipe had no button on either phone, though SRS-SAF-009 was `tested`; it is now under Profile → Safety on both, with a device test of the screen | 72 (22 / 29 / 21) |
 | 4 | 2026-11-29 | 4 rows to `tested`: SRS-RMT-005, SRS-RMT-010, SRS-RMT-012, SRS-RMT-014 (CR-012: no typing in v1). SRS-RMT-013 to C (no chat media until WP-07) | 68 (17 / 29 / 22) |
 | 5 | 2026-11-29 | 7 rows to `tested`: SRS-NBY-003, -008, -012, -014, -015, SRS-NFR-PERF-009, SRS-NFR-BAT-002. SRS-NBY-017 to B (radio trace). SRS-NBY-011 to C (CR-006, after WP-05) | 61 (8 / 30 / 23) |
+| 6 | 2026-11-29 | 4 rows to `tested`: SRS-MAT-001, SRS-NBY-009, SRS-IDN-006, TRS-CRY-004 (key-change notice). Built on both phones: Interested on a card, the request list with the asker's preview, Interested / Not now, the match moment with the shared token | 57 (4 / 30 / 23) |

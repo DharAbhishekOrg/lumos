@@ -118,6 +118,17 @@
         android:padding="24dp"
         android:textAppearance="?attr/textAppearanceBodyLarge" />
 
+    <!-- Interest requests waiting for an answer (ADR-016): each shows only
+         what the asker chose to show; Not now sends nothing (SRS-MAT-004). -->
+    <LinearLayout
+        android:id="@+id/nearby_requests"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/nearby_list"
         android:layout_width="match_parent"

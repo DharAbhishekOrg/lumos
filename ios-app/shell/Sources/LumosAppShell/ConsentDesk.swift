@@ -1,0 +1,298 @@
+/// Lumos - ios-app/shell / From a tap on a card to a match: requests out, requests in, the match moment.
+/// Author: dhar.abhishek.email@gmail.com
+/// Implements: SRS-MAT-001, SRS-MAT-002, SRS-MAT-004, SRS-MAT-005, SRS-MAT-008, SRS-NBY-009
+/// ADRs: ADR-002, ADR-016
+/// Threading: serial-executor (the store's); snapshot is safe from any thread
+/// Notes: The Swift twin of the Android ConsentDesk, rule for rule. Tapping
+/// Interested runs the ledger (rate limit first); its one outbound frame goes
+/// to the courier, the engine's fresh keyed consent link (ADR-016). A request
+/// that arrives is opened by InterestSession, its preview read by
+/// PreviewBlob's strict reader and kept in memory only, until the person
+/// answers, the age-out passes, or Visible Nearby goes off. "Not now" sends
+/// nothing (SRS-MAT-004). When both have said yes, the match moment carries
+/// the token both screens show (SRS-MAT-008). Before a request nothing about
+/// the other person is fetched; the only preview that crosses is the asker's
+/// own, inside the request (SRS-NBY-009).
+
+import Foundation
+import LumosProtocol
+import LumosProtocolGenerated
+
+/// Interest requests, both ways, for the Nearby screen.
+public final class ConsentDesk: @unchecked Sendable {
+
+    /// Carries one consent item to one person nearby; false when nothing was queued.
+    public typealias Courier = (_ peerKey: String, _ messageClass: UInt8, _ payload: Data) -> Bool
+
+    /// How a request this person sent is doing.
+    public enum Sent: Sendable, Equatable {
+        /// Queued on a consent link.
+        case sending
+        /// Sealed and written to their phone.
+        case delivered
+        /// They could not be reached; nothing was sent.
+        case unreachable
+        /// The hourly request limit refused it; nothing was sent.
+        case limited
+    }
+
+    /// Someone nearby who asked to connect, with what they chose to show.
+    public struct Incoming: Sendable, Equatable {
+        /// Their card key.
+        public let peerKey: String
+        /// Their REQUESTER-audience preview, field by field.
+        public let fields: [ProfileField: String]
+        /// When it arrived.
+        public let receivedAtMillis: Int64
+    }
+
+    /// The moment both said yes.
+    public struct Moment: Sendable, Equatable {
+        /// Their card key.
+        public let peerKey: String
+        /// The shared match identifier.
+        public let matchIDHex: String
+        /// What both screens show (SRS-MAT-008).
+        public let token: MatchToken
+        /// Their name from the request, or empty.
+        public let name: String
+
+        /// The token's two emoji, as both screens show them.
+        public var tokenEmoji: String { "\(token.emoji.0) \(token.emoji.1)" }
+        /// The token's colour name.
+        public var tokenColor: String { token.colorName }
+    }
+
+    /// What the screen draws.
+    public struct Snapshot: Sendable, Equatable {
+        /// The status of each request this person sent, by card key.
+        public let sent: [String: Sent]
+        /// The requests waiting for an answer, oldest first.
+        public let incoming: [Incoming]
+        /// A match moment not yet shown.
+        public let moment: Moment?
+
+        /// Nothing sent, nothing waiting.
+        public static let empty = Snapshot(sent: [:], incoming: [], moment: nil)
+    }
+
+    private static let ageOutMillis = Int64(LumosConstants.presenceAgeoutSecDefault) * 1000
+
+    private let ledger: InterestLedger
+    private let ownPreview: () -> Data
+    private let courier: Courier
+    private let changed: () -> Void
+    private var sessions: [String: InterestSession] = [:]
+    private var inboundSequence: [String: UInt32] = [:]
+    private var sent: [String: Sent] = [:]
+    private var incoming: [Incoming] = []
+    private var names: [String: String] = [:]
+    private var moment: Moment?
+    private let lock = NSLock()
+    private var latest = Snapshot.empty
+
+    /// - Parameters:
+    ///   - ledger: the persisted interest ledger
+    ///   - ownPreview: this person's REQUESTER-audience preview blob, read when a request goes
+    ///   - courier: the consent link
+    ///   - changed: called after the snapshot changes, on this desk's queue
+    public init(ledger: InterestLedger, ownPreview: @escaping () -> Data, courier: @escaping Courier,
+                changed: @escaping () -> Void) {
+        self.ledger = ledger
+        self.ownPreview = ownPreview
+        self.courier = courier
+        self.changed = changed
+    }
+
+    /// The desk of an onboarded install (ADR-016): its ledger keyed by this
+    /// install's own peer identifier, its preview read from the profile at the
+    /// moment a request goes. Nil when no identity is stored yet.
+    /// - Parameters:
+    ///   - store: the install's open store
+    ///   - profiles: the profile store
+    ///   - courier: the consent link
+    ///   - changed: called after the snapshot changes
+    /// - Returns: the desk, or nil
+    public static func forInstall(store: LocalStore, profiles: ProfileRepository?, courier: @escaping Courier,
+                                  changed: @escaping () -> Void) -> ConsentDesk? {
+        guard let record = try? IdentityRepository(store: store).load() else { return nil }
+        let ledger = InterestLedger(store: store, budget: PersistedBudget(store: store),
+                                    ownPeerID: Hello.peerId(record.ed25519Public))
+        return ConsentDesk(ledger: ledger, ownPreview: {
+            guard let profiles, let profile = try? profiles.load(), let policy = try? profiles.loadPolicy() else {
+                return Data()
+            }
+            return PreviewBlob.encode(profile, policy: policy).blob
+        }, courier: courier, changed: changed)
+    }
+
+    /// What the screen draws now.
+    public var snapshot: Snapshot {
+        lock.lock()
+        defer { lock.unlock() }
+        return latest
+    }
+
+    private func session(_ peerKey: String) -> InterestSession {
+        if let existing = sessions[peerKey] { return existing }
+        let made = InterestSession(ledger: ledger, peerKey: peerKey, requestStagePreview: ownPreview(),
+                                   outbox: { [unowned self] frame in self.forward(peerKey, frame) })
+        sessions[peerKey] = made
+        return made
+    }
+
+    private func forward(_ peerKey: String, _ encoded: Data) {
+        guard let frame = try? FrameCodec.decode(encoded) else {
+            sent[peerKey] = .unreachable
+            return
+        }
+        let request = frame.header.type == MessageClass.interestRequest.rawValue
+        if request {
+            sent[peerKey] = .sending
+        }
+        if !courier(peerKey, frame.header.type, frame.payload) && request {
+            sent[peerKey] = .unreachable
+        }
+    }
+
+    private static func asked(_ state: MatchMachine.State) -> Bool {
+        state == .requestedIn || state == .bothRequested
+    }
+
+    /// The person tapped Interested: a request, or the yes to their request.
+    public func interested(peerKey: String, nowMillis: Int64) {
+        let answering = incoming.contains { $0.peerKey == peerKey }
+        incoming.removeAll { $0.peerKey == peerKey }
+        do {
+            let before = try ledger.stateOf(peerKey: peerKey)
+            let outcome = try session(peerKey).local(Self.asked(before) ? .localAccept : .localRequest,
+                                                     nowMillis: nowMillis)
+            if outcome.rateLimited {
+                sent[peerKey] = .limited
+            } else if let matchID = outcome.matchIDHex, outcome.effect.establishes {
+                matched(peerKey, matchID)
+            }
+        } catch {
+            if !answering {
+                sent[peerKey] = .unreachable
+            }
+        }
+        publish()
+    }
+
+    /// The person tapped Not now on a request: nothing is sent, ever (SRS-MAT-004).
+    public func notNow(peerKey: String, nowMillis: Int64) {
+        incoming.removeAll { $0.peerKey == peerKey }
+        names[peerKey] = nil
+        _ = try? session(peerKey).local(.localDecline, nowMillis: nowMillis)
+        publish()
+    }
+
+    /// The engine wrote an item to the person's phone.
+    public func delivered(peerKey: String, messageClass: UInt8) {
+        guard messageClass == MessageClass.interestRequest.rawValue else { return }
+        sent[peerKey] = .delivered
+        publish()
+    }
+
+    /// The engine could not reach the person; nothing was sent.
+    public func unreachable(peerKey: String, messageClass: UInt8) {
+        guard messageClass == MessageClass.interestRequest.rawValue else { return }
+        sent[peerKey] = .unreachable
+        publish()
+    }
+
+    /// A verified person sent this phone a consent item.
+    public func received(peerKey: String, messageClass: UInt8, payload: Data, nowMillis: Int64) {
+        defer { publish() }
+        let session = session(peerKey)
+        guard let before = try? session.state() else { return }
+        let sequence = (inboundSequence[peerKey] ?? 0) &+ 1
+        inboundSequence[peerKey] = sequence
+        let header = FrameHeader(type: messageClass, sessionID: Data(count: 16), messageID: Data(count: 16),
+                                 sequence: sequence)
+        guard let encoded = try? FrameCodec.encode(header: header, payload: payload),
+              let inbound = try? session.onFrame(encoded, nowMillis: nowMillis), inbound.delivered else { return }
+        if messageClass == MessageClass.interestRequest.rawValue && Self.asked(inbound.state) {
+            guard let fields = try? PreviewBlob.decode(session.lastReceivedPreview) else {
+                incoming.removeAll { $0.peerKey == peerKey }
+                return
+            }
+            incoming.removeAll { $0.peerKey == peerKey }
+            incoming.append(Incoming(peerKey: peerKey, fields: fields, receivedAtMillis: nowMillis))
+            names[peerKey] = fields[.alias] ?? ""
+        } else if inbound.state == .matched && before != .matched {
+            matched(peerKey, matchIDOf(peerKey))
+        }
+    }
+
+    private func matchIDOf(_ peerKey: String) -> String {
+        let lines = ((try? ledger.matchRecordOf(peerKey: peerKey)) ?? nil)?.components(separatedBy: "\n") ?? []
+        return lines.count > 1 ? lines[1] : ""
+    }
+
+    private func matched(_ peerKey: String, _ matchIDHex: String) {
+        sent[peerKey] = nil
+        incoming.removeAll { $0.peerKey == peerKey }
+        guard let id = Self.bytes(matchIDHex), let token = try? MatchToken.derive(matchID: id) else { return }
+        moment = Moment(peerKey: peerKey, matchIDHex: matchIDHex, token: token, name: names[peerKey] ?? "")
+    }
+
+    /// The screen showed the match moment.
+    public func momentShown() {
+        moment = nil
+        publish()
+    }
+
+    /// Drops requests older than the age-out bound: they have left (ADR-016).
+    public func ageOut(nowMillis: Int64) {
+        let before = incoming.count
+        incoming.removeAll { nowMillis - $0.receivedAtMillis > Self.ageOutMillis }
+        if incoming.count != before { publish() }
+    }
+
+    /// Visible Nearby went off: everything held in memory goes (ADR-016).
+    public func clear() {
+        sessions.removeAll()
+        inboundSequence.removeAll()
+        sent.removeAll()
+        incoming.removeAll()
+        names.removeAll()
+        moment = nil
+        publish()
+    }
+
+    private func publish() {
+        let next = Snapshot(sent: sent, incoming: incoming, moment: moment)
+        lock.lock()
+        latest = next
+        lock.unlock()
+        changed()
+    }
+
+    /// A waiting request's preview as lines: name and age first, then each
+    /// remaining field with its label, in profile order.
+    public static func previewLines(_ fields: [ProfileField: String]) -> [String] {
+        let head = [fields[.alias], fields[.ageBand]].compactMap { $0 }.filter { !$0.isEmpty }
+        var lines = head.isEmpty ? [] : [head.joined(separator: ", ")]
+        for field in ProfileField.allCases where field != .alias && field != .ageBand {
+            if let value = fields[field] {
+                lines.append("\(ProfileEditor.label(field)): \(value)")
+            }
+        }
+        return lines
+    }
+
+    private static func bytes(_ hex: String) -> Data? {
+        guard hex.count % 2 == 0, !hex.isEmpty else { return nil }
+        var out = Data(capacity: hex.count / 2)
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            guard let byte = UInt8(hex[index..<next], radix: 16) else { return nil }
+            out.append(byte)
+            index = next
+        }
+        return out
+    }
+}

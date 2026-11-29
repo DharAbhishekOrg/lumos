@@ -57,6 +57,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
 
     // Store-queue state.
     private let feedPresence = PresenceTable()
+    private var desk: ConsentDesk?
+    private var consentBridge: ConsentBridge?
     private var feed: NearbyFeedController?
 
     // Main-side state, behind the lock.
@@ -148,8 +150,12 @@ public final class NearbyDiscovery: @unchecked Sendable {
         let ticker = DispatchSource.makeTimerSource(queue: linkQueue)
         ticker.schedule(deadline: .now() + .milliseconds(Self.tickMillis), repeating: .milliseconds(Self.tickMillis))
         ticker.setEventHandler {
-            self.engine.tick(nowMillis: self.clock())
-            self.storage.async { self.publish() }
+            let now = self.clock()
+            self.engine.tick(nowMillis: now)
+            self.storage.async {
+                self.desk?.ageOut(nowMillis: now)
+                self.publish()
+            }
         }
         lock.lock()
         timer = ticker
@@ -179,7 +185,60 @@ public final class NearbyDiscovery: @unchecked Sendable {
             try? self.feed?.viewEnded(nowMillis: self.clock())
             self.feed = nil
             self.feedPresence.clear()
+            // ADR-016: requests live in memory only, and go with Visible Nearby.
+            self.desk?.clear()
             self.changed()
+        }
+    }
+
+    /// Connects the consent desk to the engine's consent link (ADR-016). Call
+    /// on the store's queue; the desk's callbacks run there.
+    public func attachConsent(_ consent: ConsentDesk) {
+        desk = consent
+        let bridge = ConsentBridge(desk: consent, storage: storage, clock: clock)
+        consentBridge = bridge
+        linkQueue.async { self.engine.onConsent = bridge }
+    }
+
+    /// The desk's courier: queues one consent item on a fresh keyed link. A
+    /// person who is not on a card now is reported unreachable at once
+    /// (SRS-MAT-001). Store queue; the engine runs it on its own.
+    public func sendConsent(peerKey: String, messageClass: UInt8, payload: Data) -> Bool {
+        linkQueue.async {
+            if !self.engine.sendConsent(peerKey: peerKey, messageClass: messageClass, plaintext: payload,
+                                        nowMillis: self.clock()) {
+                self.storage.async { self.desk?.unreachable(peerKey: peerKey, messageClass: messageClass) }
+            }
+        }
+        return true
+    }
+
+    /// Hops the engine's consent callbacks to the store's queue, where the desk lives.
+    private final class ConsentBridge: ConsentListener, @unchecked Sendable {
+        private let desk: ConsentDesk
+        private let storage: DispatchQueue
+        private let clock: @Sendable () -> Int64
+
+        init(desk: ConsentDesk, storage: DispatchQueue, clock: @escaping @Sendable () -> Int64) {
+            self.desk = desk
+            self.storage = storage
+            self.clock = clock
+        }
+
+        func delivered(peerKey: String, messageClass: UInt8) {
+            storage.async { self.desk.delivered(peerKey: peerKey, messageClass: messageClass) }
+        }
+
+        func unreachable(peerKey: String, messageClass: UInt8) {
+            storage.async { self.desk.unreachable(peerKey: peerKey, messageClass: messageClass) }
+        }
+
+        func received(peer: HelloExchange.Peer, messageClass: UInt8, plaintext: Data) {
+            let key = PresenceTable.keyFor(peerId: peer.id)
+            let now = clock()
+            storage.async {
+                self.desk.received(peerKey: key, messageClass: messageClass, payload: plaintext, nowMillis: now)
+            }
         }
     }
 

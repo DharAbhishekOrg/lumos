@@ -41,6 +41,10 @@ final class VisibilityModel: ObservableObject {
     @Published private(set) var endedOnItsOwn = false
     /// Whether the radio is really advertising now: the every-tab bar's state (SRS-NBY-003).
     @Published private(set) var advertising = false
+    /// Interest requests both ways (ADR-016).
+    @Published private(set) var consent = ConsentDesk.Snapshot.empty
+    /// The consent desk, set by the app once discovery exists; it lives on the main queue.
+    var desk: ConsentDesk?
 
     @Published private(set) var feed = FeedState.notVisible
     /// True after a turn-on was refused because the profile cannot be shown (SRS-PRO-010).
@@ -92,6 +96,11 @@ final class VisibilityModel: ObservableObject {
     func setForeground(_ active: Bool) { controller?.setForeground(active); publish() }
     func hide(_ peerKey: String) { discovery?.hideCard(peerKey: peerKey) }
     func feedChanged() { feed = discovery?.state ?? .notVisible }
+    func consentChanged() { consent = desk?.snapshot ?? .empty }
+    func interested(_ peerKey: String) { desk?.interested(peerKey: peerKey, nowMillis: Self.nowMillis()) }
+    func notNow(_ peerKey: String) { desk?.notNow(peerKey: peerKey, nowMillis: Self.nowMillis()) }
+    func momentShown() { desk?.momentShown() }
+    private static func nowMillis() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
     private func publish() {
         feedChanged()
@@ -130,13 +139,28 @@ struct NearbyTab: View {
             if let problem = model.problem {
                 Section { Text(problemText(problem)).foregroundColor(.red) }
             }
+            if !model.consent.incoming.isEmpty {
+                Section {
+                    IncomingRequests(incoming: model.consent.incoming) { key, yes in
+                        if yes { model.interested(key) } else { model.notNow(key) }
+                    }
+                } header: {
+                    Text("Interested in you")
+                }
+            }
             Section {
-                PeopleNearby(feed: model.feed) { model.hide($0) }
+                PeopleNearby(feed: model.feed, sent: model.consent.sent,
+                             hide: { model.hide($0) }, interested: { model.interested($0) })
             } header: {
                 Text("People nearby")
             }
         }
         .navigationTitle("Nearby")
+        .alert(item: Binding(get: { model.consent.moment.map(MomentItem.init) },
+                             set: { if $0 == nil { model.momentShown() } })) { item in
+            Alert(title: Text("It's a match"), message: Text(MatchMomentText.body(item.moment)),
+                  dismissButton: .default(Text("OK")) { model.momentShown() })
+        }
         .sheet(isPresented: $choosingTime) { ChooseTimeSheet(model: model) }
         .onAppear { model.refresh() }
         .onReceive(ticks) { _ in model.refresh() }
@@ -258,7 +282,9 @@ struct ChooseTimeSheet: View {
 /// (SRS-NBY-014), in Android's words.
 struct PeopleNearby: View {
     let feed: FeedState
+    var sent: [String: ConsentDesk.Sent] = [:]
     let hide: (String) -> Void
+    var interested: (String) -> Void = { _ in }
 
     var body: some View {
         switch feed {
@@ -268,8 +294,15 @@ struct PeopleNearby: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Someone nearby").font(.headline)
                         Text("Here right now").font(.callout).foregroundColor(.secondary)
+                        if let status = sent[card.peerKey] {
+                            Text(SentLine.text(status)).font(.footnote)
+                        }
                     }
                     Spacer()
+                    if sent[card.peerKey] == nil || sent[card.peerKey] == .unreachable {
+                        Button("Interested") { interested(card.peerKey) }
+                            .buttonStyle(.bordered)
+                    }
                     Button("Hide") { hide(card.peerKey) }
                         .buttonStyle(.bordered)
                 }
@@ -293,4 +326,10 @@ struct PeopleNearby: View {
     private func note(_ text: String) -> some View {
         Text(text).font(.callout).foregroundColor(.secondary)
     }
+}
+
+/// The match moment as an alert item (a wrapper, so no shell type needs a retroactive conformance).
+private struct MomentItem: Identifiable {
+    let moment: ConsentDesk.Moment
+    var id: String { moment.matchIDHex }
 }

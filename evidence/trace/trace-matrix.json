@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -632,13 +632,28 @@
   },
   {
    "req_id": "SRS-IDN-006",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "tested",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/relay/RelaySessions.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/ChatRuntime.java",
+    "android-app/app/src/main/java/com/lumos/app/conversation/RuntimeConversationSource.java",
+    "android-app/app/src/main/java/com/lumos/app/conversation/ConversationActivity.java",
+    "ios-app/shell/Sources/LumosAppShell/PrekeyPublisher.swift",
+    "ios-app/shell/Sources/LumosAppShell/ChatRuntime.swift",
+    "ios-app/shell/Sources/LumosAppShell/ConversationPresenter.swift",
+    "ios-app/app/Lumos/ConversationScreen.swift"
+   ],
+   "tests": [
+    "java:app-dev:RelaySyncTest.aChangedIdentityIsNeverTrustedAndTheScreenIsTold",
+    "java:app-dev:RelaySyncTest.aSessionStartsOnlyOnceTheRouteAndTheBundleAreThereAndOnlyForThePinnedPeer",
+    "java:app-dev:ConversationPresenterTest.aSendCarriesTheTrimmedTextAndReportsEveryOutcome",
+    "swift:LumosAppShell:RelaySyncTests.testAChangedIdentityIsNeverTrustedAndTheScreenIsTold",
+    "swift:LumosAppShell:RelaySyncTests.testASessionStartsOnlyOnceTheRouteAndTheBundleAreThereAndOnlyForThePinnedPeer"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "cd8b939",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-IDN-007",
@@ -680,24 +695,39 @@
   },
   {
    "req_id": "SRS-MAT-001",
-   "status": "implemented",
+   "status": "tested",
    "code": [
     "android-app/app/src/main/java/com/lumos/app/match/InterestSession.java",
     "ios-app/shell/Sources/LumosAppShell/InterestSession.swift",
     "android-app/app/src/main/java/com/lumos/app/ble/DiscoveryEngine.java",
-    "ios-app/shell/Sources/LumosAppShell/DiscoveryEngine.swift"
+    "ios-app/shell/Sources/LumosAppShell/DiscoveryEngine.swift",
+    "android-app/app/src/main/java/com/lumos/app/match/ConsentDesk.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/ConsentViews.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/NearbyCardAdapter.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/NearbyDiscovery.java",
+    "android-app/app/src/main/java/com/lumos/app/AppHost.java",
+    "ios-app/shell/Sources/LumosAppShell/ConsentDesk.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyDiscovery.swift",
+    "ios-app/app/Lumos/ConsentViews.swift",
+    "ios-app/app/Lumos/NearbyTab.swift",
+    "ios-app/app/Lumos/AppModel.swift"
    ],
    "tests": [
     "java:app-dev:MutualConsentFlowTest.aDeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch",
     "swift:LumosAppShell:MutualConsentFlowTests.testADeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch",
     "java:app-dev:ConsentLinkTest.onlySomeoneOnACardNowCanBeSentARequest",
-    "swift:LumosAppShell:ConsentLinkTests.testOnlySomeoneOnACardNowCanBeSentARequest"
+    "swift:LumosAppShell:ConsentLinkTests.testOnlySomeoneOnACardNowCanBeSentARequest",
+    "java:app-instrumented:NearbyStatesInstrumentedTest.interestedGoesFromTheCardAndARequestShowsOnlyWhatTheAskerChose",
+    "java:app-dev:ConsentDeskTest.aRequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
+    "java:app-dev:ConsentDeskTest.someoneWhoLeftIsUnreachableAndTheLimitIsCheckedFirst",
+    "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
+    "swift:LumosAppShell:ConsentDeskTests.testSomeoneWhoLeftIsUnreachableAndTheLimitIsCheckedFirst"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "f409d2a",
+   "last_commit": "edc51f2",
    "updated": "2026-11-29"
   },
   {
@@ -717,14 +747,16 @@
     "java:app-dev:MutualConsentFlowTest.aDeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch",
     "java:protocol-conformance:MatchConformanceTest.committedWireCasesReproduceByteForByte",
     "swift:LumosAppShell:MutualConsentFlowTests.testADeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch",
-    "swift:LumosProtocolConformance:MatchConformanceTests.testCommittedWireCasesReproduceByteForByte"
+    "swift:LumosProtocolConformance:MatchConformanceTests.testCommittedWireCasesReproduceByteForByte",
+    "java:app-dev:ConsentDeskTest.aRequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
+    "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "f409d2a",
-   "updated": "2026-11-23"
+   "last_commit": "edc51f2",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-MAT-003",
@@ -772,14 +804,16 @@
     "java:app-dev:MutualConsentFlowTest.aDeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch",
     "java:protocol-conformance:MatchConformanceTest.theFamilyKeepsTheSilenceAndTheSingleDoorOnThisPlatformToo",
     "swift:LumosAppShell:MutualConsentFlowTests.testADeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch",
-    "swift:LumosProtocolConformance:MatchConformanceTests.testTheFamilyKeepsTheSilenceAndTheSingleDoorOnThisPlatformToo"
+    "swift:LumosProtocolConformance:MatchConformanceTests.testTheFamilyKeepsTheSilenceAndTheSingleDoorOnThisPlatformToo",
+    "java:app-dev:ConsentDeskTest.notNowSendsNothingAndTheAskerSeesNoDifference",
+    "swift:LumosAppShell:ConsentDeskTests.testNotNowSendsNothingAndTheAskerSeesNoDifference"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "f409d2a",
-   "updated": "2026-11-23"
+   "last_commit": "edc51f2",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-MAT-005",
@@ -885,15 +919,17 @@
     "go:protocol/match:TestCommittedTokensReproduceExactly",
     "go:protocol/match:TestTheTokenIsAPureFunctionOfTheMatchIdentifier",
     "java:protocol-conformance:MatchConformanceTest.committedTokensReproduceExactly",
-    "swift:LumosProtocolConformance:MatchConformanceTests.testCommittedTokensReproduceExactly"
+    "swift:LumosProtocolConformance:MatchConformanceTests.testCommittedTokensReproduceExactly",
+    "java:app-dev:ConsentDeskTest.aRequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
+    "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment"
    ],
    "evidence": [],
    "adr": [
     "ADR-005",
     "ADR-009"
    ],
-   "last_commit": "f6abc16",
-   "updated": "2026-11-20"
+   "last_commit": "edc51f2",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-MAT-009",
@@ -1649,13 +1685,25 @@
   },
   {
    "req_id": "SRS-NBY-009",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "tested",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/match/ConsentDesk.java",
+    "ios-app/shell/Sources/LumosAppShell/ConsentDesk.swift",
+    "android-app/app/src/main/java/com/lumos/app/profile/PreviewBlob.java",
+    "ios-app/shell/Sources/LumosAppShell/PreviewBlob.swift"
+   ],
+   "tests": [
+    "java:app-instrumented:NearbyStatesInstrumentedTest.interestedGoesFromTheCardAndARequestShowsOnlyWhatTheAskerChose",
+    "java:app-dev:ConsentDeskTest.aRequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
+    "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
+    "java:app-dev:PreviewBlobTest.theLargestPossiblePreviewStillFitsTheInterestRequest",
+    "swift:LumosAppShell:PreviewBlobTests.testTheLargestPossiblePreviewStillFitsTheInterestRequest",
+    "java:app-dev:DiscoveryEngineTest.twoPhonesFindEachOtherAndLetTheLinkGo"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "edc51f2",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NBY-010",
@@ -3285,7 +3333,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -4196,7 +4244,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -4215,7 +4263,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -4234,7 +4282,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -4312,7 +4360,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -4329,7 +4377,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -4345,7 +4393,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -4362,7 +4410,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -4379,7 +4427,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6020,7 +6068,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6030,7 +6078,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6040,7 +6088,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6064,7 +6112,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6086,7 +6134,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6105,7 +6153,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6115,7 +6163,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6125,7 +6173,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6135,7 +6183,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6145,7 +6193,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6155,7 +6203,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6165,7 +6213,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -6840,7 +6888,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -7070,7 +7118,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -7124,7 +7172,7 @@
     "ci:pipeline#31737418465"
    ],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -7472,11 +7520,19 @@
   },
   {
    "req_id": "TRS-CRY-004",
-   "status": "implemented",
+   "status": "tested",
    "code": [
     "protocol/chat/session.go",
     "protocol/crypto/safety/safety.go",
-    "protocol/crypto/x3dh/x3dh.go"
+    "protocol/crypto/x3dh/x3dh.go",
+    "android-app/app/src/main/java/com/lumos/app/relay/RelaySessions.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/ChatRuntime.java",
+    "android-app/app/src/main/java/com/lumos/app/conversation/RuntimeConversationSource.java",
+    "android-app/app/src/main/java/com/lumos/app/conversation/ConversationActivity.java",
+    "ios-app/shell/Sources/LumosAppShell/PrekeyPublisher.swift",
+    "ios-app/shell/Sources/LumosAppShell/ChatRuntime.swift",
+    "ios-app/shell/Sources/LumosAppShell/ConversationPresenter.swift",
+    "ios-app/app/Lumos/ConversationScreen.swift"
    ],
    "tests": [
     "go:backend/internal/registry:TestABundleIsVerifiedAndItsIdentityPinned",
@@ -7484,15 +7540,20 @@
     "go:protocol/crypto/safety:TestSafetyNumberDependsOnlyOnEd25519",
     "go:protocol/crypto/x3dh:TestSafetyIdentityIsEd25519Only",
     "java:protocol-conformance:RemoteTextConformanceTest.aRelabelledOrTamperedFirstMessageIsRefused",
-    "swift:LumosProtocolConformance:RemoteTextConformanceTests.testARelabelledOrMisattributedFirstMessageIsRefused"
+    "swift:LumosProtocolConformance:RemoteTextConformanceTests.testARelabelledOrMisattributedFirstMessageIsRefused",
+    "java:app-dev:RelaySyncTest.aChangedIdentityIsNeverTrustedAndTheScreenIsTold",
+    "java:app-dev:RelaySyncTest.aSessionStartsOnlyOnceTheRouteAndTheBundleAreThereAndOnlyForThePinnedPeer",
+    "java:app-dev:ConversationPresenterTest.aSendCarriesTheTrimmedTextAndReportsEveryOutcome",
+    "swift:LumosAppShell:RelaySyncTests.testAChangedIdentityIsNeverTrustedAndTheScreenIsTold",
+    "swift:LumosAppShell:RelaySyncTests.testASessionStartsOnlyOnceTheRouteAndTheBundleAreThereAndOnlyForThePinnedPeer"
    ],
    "evidence": [],
    "adr": [
     "ADR-001",
     "ADR-008"
    ],
-   "last_commit": "f409d2a",
-   "updated": "2026-11-23"
+   "last_commit": "cd8b939",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "TRS-CRY-005",
@@ -8028,7 +8089,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8038,7 +8099,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8058,7 +8119,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8068,7 +8129,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8078,7 +8139,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8088,7 +8149,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8110,7 +8171,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8120,7 +8181,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8130,7 +8191,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8140,7 +8201,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8150,7 +8211,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8160,7 +8221,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -8349,7 +8410,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "46fadf5",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -9351,7 +9412,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {
@@ -9412,7 +9473,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "874b96a",
+   "last_commit": "cd8b939",
    "updated": "2026-11-29"
   },
   {

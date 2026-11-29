@@ -62,6 +62,12 @@ final class ConversationModel: ObservableObject {
             notice = "This message is too long. Try splitting it in two."
         case .notReady:
             notice = "This chat is still being set up. Your message is kept. Try again soon."
+        case .identityChanged:
+            // SRS-IDN-006: calm, and before anything sensitive is sent.
+            notice = """
+                This person's phone is no longer the one you matched with. That often happens after they \
+                reinstall Lumos. Nothing was sent. To keep chatting, meet again and match nearby.
+                """
         case .failed:
             notice = "That did not send. Your message is kept. Try again."
         }

@@ -27,6 +27,11 @@ public interface ConversationSource {
         QUEUED,
         /** No session can start yet: the peer's address or keys have not arrived. Nothing was stored. */
         NOT_READY,
+        /**
+         * The match's long-term identity changed; nothing was stored or sent,
+         * and the two must re-verify before anything is (SRS-IDN-006).
+         */
+        IDENTITY_CHANGED,
         /** Refused; nothing was stored. */
         FAILED
     }

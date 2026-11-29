@@ -31,16 +31,19 @@ package com.lumos.app.nearby;
 
 import com.lumos.app.ble.BlePermissions;
 import com.lumos.app.ble.BleScanner;
+import com.lumos.app.ble.ConsentListener;
 import com.lumos.app.ble.DiscoveryEngine;
 import com.lumos.app.ble.DiscoverySuccessMetric;
 import com.lumos.app.ble.LinkRadio;
 import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.RescanLadder;
 import com.lumos.app.ble.ScanSighting;
+import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.hello.Hello;
+import com.lumos.protocol.hello.HelloExchange;
 import java.security.SecureRandom;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -78,6 +81,8 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     // Store-executor state.
     private final PresenceTable feedPresence = new PresenceTable();
     private NearbyFeedController feed;
+
+    private volatile ConsentDesk desk;
 
     // Main-thread state.
     private volatile boolean running;
@@ -152,8 +157,15 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             });
         });
         ticker = linkExecutor.scheduleWithFixedDelay(() -> {
-            engine.tick(clock.getAsLong());
-            storage.execute(this::publish);
+            final long now = clock.getAsLong();
+            engine.tick(now);
+            storage.execute(() -> {
+                final ConsentDesk consent = desk;
+                if (consent != null) {
+                    consent.ageOut(now);
+                }
+                publish();
+            });
         }, TICK_MILLIS, TICK_MILLIS, TimeUnit.MILLISECONDS);
     }
 
@@ -184,8 +196,63 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                 feed = null;
             }
             feedPresence.clear();
+            final ConsentDesk consent = desk;
+            if (consent != null) {
+                // ADR-016: requests live in memory only, and go with Visible Nearby.
+                consent.clear();
+            }
             changed.run();
         });
+    }
+
+    /**
+     * Connects the consent desk to the engine's consent link (ADR-016). Any
+     * thread; its callbacks run on the store's executor, where the desk lives.
+     *
+     * @param consent the desk
+     */
+    public void attachConsent(final ConsentDesk consent) {
+        this.desk = consent;
+        linkExecutor.execute(() -> engine.setOnConsent(new ConsentListener() {
+            @Override
+            public void delivered(final String peerKey, final int messageClass) {
+                storage.execute(() -> consent.delivered(peerKey, messageClass));
+            }
+
+            @Override
+            public void unreachable(final String peerKey, final int messageClass) {
+                storage.execute(() -> consent.unreachable(peerKey, messageClass));
+            }
+
+            @Override
+            public void received(final HelloExchange.Peer peer, final int messageClass, final byte[] plaintext) {
+                final String peerKey = PresenceTable.keyFor(peer.id());
+                final long now = clock.getAsLong();
+                storage.execute(() -> consent.received(peerKey, messageClass, plaintext, now));
+            }
+        }));
+    }
+
+    /**
+     * The desk's courier: queues one consent item on a fresh keyed link.
+     * Store executor; the engine runs it on its own. A person who is not on a
+     * card now is reported unreachable at once (SRS-MAT-001).
+     *
+     * @param peerKey the card key
+     * @param messageClass INTEREST_REQUEST or INTEREST_RESPONSE
+     * @param payload the encoded item
+     * @return true: the outcome arrives through the desk's callbacks
+     */
+    public boolean sendConsent(final String peerKey, final int messageClass, final byte[] payload) {
+        linkExecutor.execute(() -> {
+            if (!engine.sendConsent(peerKey, messageClass, payload, clock.getAsLong())) {
+                final ConsentDesk consent = desk;
+                if (consent != null) {
+                    storage.execute(() -> consent.unreachable(peerKey, messageClass));
+                }
+            }
+        });
+        return true;
     }
 
     /** @return what the Nearby screen shows now; main-safe */

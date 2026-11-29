@@ -237,6 +237,19 @@
     <string name="nearby_card_title">Someone nearby</string>
     <string name="nearby_card_subtitle">Here right now</string>
     <string name="nearby_card_hide">Hide</string>
+    <string name="nearby_card_interested">Interested</string>
+    <string name="nearby_sent_sending">Sending your request…</string>
+    <string name="nearby_sent_delivered">Request sent. If they are interested too, you will both know.</string>
+    <string name="nearby_sent_unreachable">Couldn\'t reach them. They may have left.</string>
+    <string name="nearby_sent_limited">You have sent a lot of requests. Try again in a while.</string>
+    <string name="nearby_request_title">Someone nearby is interested</string>
+    <string name="nearby_request_note">Not now tells them nothing.</string>
+    <string name="nearby_request_yes">Interested</string>
+    <string name="nearby_request_no">Not now</string>
+    <string name="match_title">It\'s a match</string>
+    <string name="match_body">You and %1$s both said yes. Before you meet, check you both see %2$s on %3$s.</string>
+    <string name="match_someone">this person</string>
+    <string name="match_ok">OK</string>
     <string name="nearby_stop_everything">Stop Nearby</string>
 
     <!-- Delivery states, spoken (SRS-RMT-005; owner ruling 2026-11-21:
