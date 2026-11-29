@@ -32,4 +32,12 @@ final class LumosAppShellTests: XCTestCase {
             build: LumosBuildInfo(version: "", revision: "r", environment: .production))
         XCTAssertFalse(shell.isReady(), "an artefact with no version is not release-shaped")
     }
+
+    func testTheBuildNamesItsVersionProtocolConstantsAndRevision() {
+        let build = LumosBuildInfo(version: "0.1.0", revision: "abc1234", environment: .staging)
+        XCTAssertEqual(LumosBuildInfo.protocolVersion, "1.0", "PROTOCOL_VERSION 1.0 is encoded 16")
+        XCTAssertTrue(LumosBuildInfo.constantsHash.hasPrefix("sha256:"))
+        let hash = String(LumosBuildInfo.constantsHash.dropFirst(7).prefix(8))
+        XCTAssertEqual(build.provenance, "Lumos 0.1.0 · protocol 1.0 · constants \(hash) · build abc1234")
+    }
 }

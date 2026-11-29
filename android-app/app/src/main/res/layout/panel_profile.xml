@@ -151,5 +151,14 @@
             android:minHeight="48dp"
             android:text="@string/wipe_title"
             android:textColor="@color/lumos_danger" />
+
+        <!-- TRS-REP-007: which build this is, readable by whoever holds the phone. -->
+        <TextView
+            android:id="@+id/profile_build"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="@dimen/lumos_space_4"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/lumos_ink_muted" />
     </LinearLayout>
 </ScrollView>

@@ -66,6 +66,8 @@ targets:
     settings:
       base:
         LUMOS_RELAY_BASE_URL: ""
+        # TRS-REP-007: the source revision; the TestFlight job sets it, a local build says "local".
+        LUMOS_REVISION: local
       configs:
         Staging:
           PRODUCT_BUNDLE_IDENTIFIER: in.dharabhishek.lumos.staging
@@ -97,6 +99,8 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         # Read by the app at launch; empty means the relay is not configured.
         LumosRelayBaseURL: $(LUMOS_RELAY_BASE_URL)
+        # TRS-REP-007: which source this build came from, shown at the foot of Profile.
+        LumosRevision: $(LUMOS_REVISION)
         # The shell links CoreBluetooth for nearby discovery. The prompt only
         # appears when discovery is first turned on (SRS-ONB-004), never at
         # launch or during onboarding.

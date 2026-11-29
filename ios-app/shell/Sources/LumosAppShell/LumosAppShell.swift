@@ -14,6 +14,7 @@
 /// justify it. What CI proves here is that the code compiles for iOS.
 
 import Foundation
+import LumosProtocolGenerated
 
 /// The build environments a Lumos artefact may target (TRS-REP-004).
 public enum LumosEnvironment: String, CaseIterable, Sendable {
@@ -50,6 +51,22 @@ public struct LumosBuildInfo: Equatable, Sendable {
     /// A one-line description for smoke checks.
     public var summary: String {
         "lumos-ios \(version) (\(environment.rawValue), \(revision))"
+    }
+
+    /// The protocol version this build speaks, as major.minor (TRS-REP-007).
+    public static var protocolVersion: String {
+        let encoded = LumosConstants.protocolVersionEncoded
+        return "\(encoded >> 4).\(encoded & 0xF)"
+    }
+
+    /// The constants (configuration key) set this build carries (TRS-REP-007).
+    public static var constantsHash: String { LumosConstants.constantsHash }
+
+    /// The four things TRS-REP-007 asks an artefact to carry, in one line, as
+    /// the Profile tab shows it (the same words as Android).
+    public var provenance: String {
+        let hash = Self.constantsHash.split(separator: ":").last.map(String.init) ?? Self.constantsHash
+        return "Lumos \(version) · protocol \(Self.protocolVersion) · constants \(hash.prefix(8)) · build \(revision)"
     }
 }
 

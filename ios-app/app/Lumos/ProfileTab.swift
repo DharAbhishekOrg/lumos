@@ -93,6 +93,14 @@ struct ProfileTab: View {
         let count: Int
     }
 
+    /// TRS-REP-007: which build this is, readable by whoever holds the phone (Android's words).
+    private static let buildLine: String = {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "0.0.0"
+        let revision = (info["LumosRevision"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "local"
+        return LumosBuildInfo(version: version, revision: revision, environment: .production).provenance
+    }()
+
     var body: some View {
         List {
             Section {
@@ -127,6 +135,9 @@ struct ProfileTab: View {
                 } header: {
                     Text("Safety")
                 }
+            }
+            Section {
+                Text(Self.buildLine).font(.footnote).foregroundColor(.secondary)
             }
         }
         .navigationTitle("Profile")
