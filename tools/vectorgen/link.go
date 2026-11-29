@@ -226,61 +226,225 @@ func expectLinkError(n linkNegative, base link.Input, responderOpen func() *link
 	}
 	var we *wire.Error
 	if got == nil || !errors.As(got, &we) || we.Code != n.ExpectedError {
-		return fmt.Errorf("negative %s: expected %s, got %v", n.Name, n.ExpectedError, got)
+		return fmt.Errorf("negative %s: expected %s, got %w", n.Name, n.ExpectedError, got)
 	}
 	return nil
 }
 
+// linkRun is the pinned exchange and both sides' derivation inputs.
+type linkRun struct {
+	ini, res     *builtParty
+	iEph, rEph   *ecdh.PrivateKey
+	iID, rID     *ecdh.PrivateKey
+	iNonce       [16]byte
+	rNonce       [16]byte
+	iHello, rAck []byte
+	rHello, iAck []byte
+	iIn, rIn     link.Input
+	iKeys, rKeys *link.Keys
+}
+
+// runLinkExchange performs the dual v2 exchange and derives both sides' keys.
+func runLinkExchange() (*linkRun, linkParty, linkParty, error) {
+	r := &linkRun{}
+	var iParty, rParty linkParty
+	var err error
+	if r.ini, r.iID, r.iEph, iParty, err = buildLinkParty("initiator", 0x0003,
+		testonlyBytes("hello/initiator/eid", hello.EIDLen)); err != nil {
+		return nil, iParty, rParty, err
+	}
+	if r.res, r.rID, r.rEph, rParty, err = buildLinkParty("responder-hintless", 0x0001,
+		make([]byte, hello.EIDLen)); err != nil {
+		return nil, iParty, rParty, err
+	}
+	copy(r.iNonce[:], testonlyBytes("link/initiator/nonce", hello.NonceLen))
+	copy(r.rNonce[:], testonlyBytes("link/responder/nonce", hello.NonceLen))
+	iEx := hello.NewExchange(r.ini.ed, r.ini.fields)
+	rEx := hello.NewExchange(r.res.ed, r.res.fields)
+	r.iHello = iEx.Start(r.iNonce)
+	if r.rAck, err = rEx.OnHello(r.iHello); err != nil {
+		return nil, iParty, rParty, err
+	}
+	iPeer, err := iEx.OnAck(r.rAck)
+	if err != nil {
+		return nil, iParty, rParty, err
+	}
+	r.rHello = rEx.Start(r.rNonce)
+	if r.iAck, err = iEx.OnHello(r.rHello); err != nil {
+		return nil, iParty, rParty, err
+	}
+	rPeer, err := rEx.OnAck(r.iAck)
+	if err != nil {
+		return nil, iParty, rParty, err
+	}
+	iSide := link.Side{Hello: r.iHello, Ack: r.iAck, PeerID: rPeer.ID}
+	rSide := link.Side{Hello: r.rHello, Ack: r.rAck, PeerID: iPeer.ID}
+	r.iIn = link.Input{Own: iSide, Peer: rSide, OwnIdentityDH: r.iID, OwnEphemeral: r.iEph, PeerHelloAnswered: r.rHello}
+	r.rIn = link.Input{Own: rSide, Peer: iSide, OwnIdentityDH: r.rID, OwnEphemeral: r.rEph, PeerHelloAnswered: r.iHello}
+	if r.iKeys, err = link.Derive(r.iIn); err != nil {
+		return nil, iParty, rParty, err
+	}
+	if r.rKeys, err = link.Derive(r.rIn); err != nil {
+		return nil, iParty, rParty, err
+	}
+	if r.iKeys.Send != r.rKeys.Recv || r.iKeys.Recv != r.rKeys.Send || r.iKeys.Send == r.iKeys.Recv {
+		return nil, iParty, rParty, fmt.Errorf("link: the two sides disagree on the keys")
+	}
+	return r, iParty, rParty, nil
+}
+
+// pinKeySchedule recomputes the schedule without package link and pins it.
+func pinKeySchedule(file *linkFile, r *linkRun) error {
+	iSide, rSide := r.iIn.Own, r.rIn.Own
+	lowerIsInitiator := bytes.Compare(iSide.PeerID, rSide.PeerID) < 0
+	lowerName, lower, higher := "responder", rSide, iSide
+	lEph, lID, hEphPub, hIDPub := r.rEph, r.rID, r.iEph.PublicKey().Bytes(), r.iID.PublicKey().Bytes()
+	lowerKeys := r.rKeys
+	if lowerIsInitiator {
+		lowerName, lower, higher = "initiator", iSide, rSide
+		lEph, lID, hEphPub, hIDPub = r.iEph, r.iID, r.rEph.PublicKey().Bytes(), r.rID.PublicKey().Bytes()
+		lowerKeys = r.iKeys
+	}
+	dh1, dh2, dh3, okm, salt, err := independentKeys(lEph, lID, hEphPub, hIDPub, lower, higher)
+	if err != nil {
+		return err
+	}
+	if salt != link.Transcript(lower, higher) {
+		return fmt.Errorf("link: transcript disagrees with the independent computation")
+	}
+	if !bytes.Equal(okm[:32], lowerKeys.Send[:]) || !bytes.Equal(okm[32:], lowerKeys.Recv[:]) {
+		return fmt.Errorf("link: keys disagree with the independent computation")
+	}
+	file.Keys.Lower = lowerName
+	file.Keys.TranscriptHex = hex.EncodeToString(salt[:])
+	file.Keys.DH1Hex = hex.EncodeToString(dh1)
+	file.Keys.DH2Hex = hex.EncodeToString(dh2)
+	file.Keys.DH3Hex = hex.EncodeToString(dh3)
+	file.Keys.LowerToHigherHex = hex.EncodeToString(okm[:32])
+	file.Keys.HigherToLowerHex = hex.EncodeToString(okm[32:])
+	return nil
+}
+
+// pinFrames seals two frames from the initiator and one back, and checks they open.
+func pinFrames(file *linkFile, r *linkRun) (f0b, f1b, backb []byte, err error) {
+	iSeal, rSeal := link.NewSealer(r.iKeys.Send), link.NewSealer(r.rKeys.Send)
+	f0, f0b, err := linkFrameFor("initiator", iSeal, []byte("lumos link frame zero"))
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	f1, f1b, err := linkFrameFor("initiator", iSeal, []byte("lumos link frame one"))
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	back, backb, err := linkFrameFor("responder", rSeal, []byte("lumos link reply"))
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	file.Frames = []linkFrame{f0, f1, back}
+	for _, b := range [][]byte{f0b, f1b} {
+		if _, err := link.NewOpener(r.rKeys.Recv).Open(b); err != nil {
+			return nil, nil, nil, fmt.Errorf("link: own frame does not open: %w", err)
+		}
+	}
+	if _, err := link.NewOpener(r.iKeys.Recv).Open(backb); err != nil {
+		return nil, nil, nil, fmt.Errorf("link: reply does not open: %w", err)
+	}
+	return f0b, f1b, backb, nil
+}
+
+// pinStepDown has the initiator meet an old v1 phone.
+func pinStepDown(file *linkFile, r *linkRun) ([]byte, error) {
+	old, err := buildHelloParty("old-v1-phone", 0x0001, 0, make([]byte, hello.EIDLen))
+	if err != nil {
+		return nil, err
+	}
+	oldHello := hello.NewExchange(old.ed, old.fields).Start(nonceFill(0x11))
+	sd := hello.NewExchange(r.ini.ed, r.ini.fields)
+	sd.Start(r.iNonce)
+	sdAck, err := sd.OnHello(oldHello)
+	if err != nil {
+		return nil, err
+	}
+	restart := sd.Restart()
+	restartNonce := nonceFill(0x22)
+	restartHello := sd.Start(restartNonce)
+	if !restart || len(sdAck) != hello.AckLen || len(restartHello) != hello.HelloLen {
+		return nil, fmt.Errorf("link: v1 step-down did not step down")
+	}
+	file.StepDown = linkStepDown{V1HelloHex: hex.EncodeToString(oldHello), AckHex: hex.EncodeToString(sdAck),
+		Restart: restart, RestartNonceHex: hex.EncodeToString(restartNonce[:]),
+		RestartHelloHex: hex.EncodeToString(restartHello),
+		Description: "The initiator (v2, its HELLO already sent with the pinned nonce) receives an " +
+			"old phone's v1 HELLO: it answers with a v1 ACK, reports a restart, and its next HELLO " +
+			"is v1. Such a link may grant a card; Derive refuses it keys."}
+	return restartHello, nil
+}
+
+// linkNegatives builds the attack set; every one is run against the reference.
+func linkNegatives(r *linkRun, f0b, f1b, backb, v1Hello []byte) ([]linkNegative, error) {
+	swappedEph := r.res.fields
+	other, err := ecdh.X25519().NewPrivateKey(testonlyBytes("link/responder/other-eph", 32))
+	if err != nil {
+		return nil, err
+	}
+	copy(swappedEph.Ephemeral[:], other.PublicKey().Bytes())
+	swappedAck := hello.BuildAck(&swappedEph, r.iHello, r.res.ed)
+	lowOrder := r.res.fields
+	lowOrder.Ephemeral = [32]byte{}
+	lowOrderAck := hello.BuildAck(&lowOrder, r.iHello, r.res.ed)
+	lowOrderHello := hello.NewExchange(r.res.ed, lowOrder).Start(r.rNonce)
+	tamperedHeader := append([]byte(nil), f0b...)
+	tamperedHeader[53] ^= 0x01 // expiry seconds
+	tamperedBody := append([]byte(nil), f0b...)
+	tamperedBody[len(tamperedBody)-1] ^= 0x01
+	v1Fields := r.res.fields
+	v1Fields.HelloVersion = 1
+	v1AckToV2 := hello.BuildAck(&v1Fields, r.iHello, r.res.ed)
+	h := hex.EncodeToString
+	negatives := []linkNegative{
+		{Name: "ephemeral_differs_between_hello_and_ack", Mode: "derive",
+			PeerAckHex: h(swappedAck), ExpectedError: lumoserrors.ErrHelloSignatureInvalid,
+			Description: "The responder's ACK (validly signed) carries another ephemeral key than the HELLO the initiator answered."},
+		{Name: "low_order_ephemeral", Mode: "derive",
+			PeerAckHex: h(lowOrderAck), PeerHelloAnsweredHex: h(lowOrderHello),
+			ExpectedError: lumoserrors.ErrHelloMalformed,
+			Description:   "An all-zero ephemeral key: the DH result is zero and nothing is derived."},
+		{Name: "v1_link_asked_for_keys", Mode: "derive",
+			OwnHelloHex: h(v1Hello), ExpectedError: lumoserrors.ErrHelloMalformed,
+			Description: "A link that stepped down to v1 has no keys."},
+		{Name: "tampered_header", Mode: "open", FrameHex: h(tamperedHeader),
+			ExpectedError: lumoserrors.ErrCryptoAeadAuthFailed,
+			Description:   "One header bit flipped (expiry): the header is the AAD (TRS-PROTO-003)."},
+		{Name: "tampered_ciphertext", Mode: "open", FrameHex: h(tamperedBody),
+			ExpectedError: lumoserrors.ErrCryptoAeadAuthFailed, Description: "One tag bit flipped."},
+		{Name: "reflected_frame", Mode: "open", FrameHex: h(backb),
+			ExpectedError: lumoserrors.ErrCryptoAeadAuthFailed,
+			Description:   "The responder's own frame sent back to it: the other direction's key does not open it."},
+		{Name: "replayed_sequence", Mode: "open_after", BeforeHex: []string{h(f0b)},
+			FrameHex: h(f0b), ExpectedError: lumoserrors.ErrCryptoReplay,
+			Description: "Frame 0 again after frame 0 was accepted."},
+		{Name: "older_sequence", Mode: "open_after", BeforeHex: []string{h(f1b)},
+			FrameHex: h(f0b), ExpectedError: lumoserrors.ErrCryptoReplay,
+			Description: "Frame 0 after frame 1: a sequence must rise (TRS-CRY-011)."},
+		{Name: "v1_ack_to_a_v2_hello", Mode: "verify_ack", OwnHelloHex: h(r.iHello),
+			PayloadHex: h(v1AckToV2), ExpectedError: lumoserrors.ErrHelloMalformed,
+			Description: "An ACK must be the version of the HELLO it answers: no silent downgrade."},
+	}
+	responderOpen := func() *link.Opener { return link.NewOpener(r.rKeys.Recv) }
+	for _, n := range negatives {
+		if err := expectLinkError(n, r.iIn, responderOpen); err != nil {
+			return nil, err
+		}
+	}
+	return negatives, nil
+}
+
 // buildLinkVectors emits the link family.
 func buildLinkVectors(constantsHash string) (*linkFile, error) {
-	ini, iID, iEph, iParty, err := buildLinkParty("initiator", 0x0003, testonlyBytes("hello/initiator/eid", hello.EIDLen))
+	r, iParty, rParty, err := runLinkExchange()
 	if err != nil {
 		return nil, err
 	}
-	res, rID, rEph, rParty, err := buildLinkParty("responder-hintless", 0x0001, make([]byte, hello.EIDLen))
-	if err != nil {
-		return nil, err
-	}
-	var iNonce, rNonce [16]byte
-	copy(iNonce[:], testonlyBytes("link/initiator/nonce", hello.NonceLen))
-	copy(rNonce[:], testonlyBytes("link/responder/nonce", hello.NonceLen))
-
-	iEx := hello.NewExchange(ini.ed, ini.fields)
-	rEx := hello.NewExchange(res.ed, res.fields)
-	iHello := iEx.Start(iNonce)
-	rAck, err := rEx.OnHello(iHello)
-	if err != nil {
-		return nil, err
-	}
-	iPeer, err := iEx.OnAck(rAck)
-	if err != nil {
-		return nil, err
-	}
-	rHello := rEx.Start(rNonce)
-	iAck, err := iEx.OnHello(rHello)
-	if err != nil {
-		return nil, err
-	}
-	rPeer, err := rEx.OnAck(iAck)
-	if err != nil {
-		return nil, err
-	}
-	iSide := link.Side{Hello: iHello, Ack: iAck, PeerID: rPeer.ID}
-	rSide := link.Side{Hello: rHello, Ack: rAck, PeerID: iPeer.ID}
-	iIn := link.Input{Own: iSide, Peer: rSide, OwnIdentityDH: iID, OwnEphemeral: iEph, PeerHelloAnswered: rHello}
-	rIn := link.Input{Own: rSide, Peer: iSide, OwnIdentityDH: rID, OwnEphemeral: rEph, PeerHelloAnswered: iHello}
-	iKeys, err := link.Derive(iIn)
-	if err != nil {
-		return nil, err
-	}
-	rKeys, err := link.Derive(rIn)
-	if err != nil {
-		return nil, err
-	}
-	if iKeys.Send != rKeys.Recv || iKeys.Recv != rKeys.Send || iKeys.Send == iKeys.Recv {
-		return nil, fmt.Errorf("link: the two sides disagree on the keys")
-	}
-
 	file := &linkFile{
 		fileMeta: fileMeta{
 			SchemaVersion: 1, Generator: GeneratorName, ConstantsHash: constantsHash,
@@ -301,145 +465,24 @@ func buildLinkVectors(constantsHash string) (*linkFile, error) {
 		Initiator: iParty,
 		Responder: rParty,
 		Exchange: helloExchange{
-			InitiatorNonceHex: hex.EncodeToString(iNonce[:]), InitiatorHelloHex: hex.EncodeToString(iHello),
-			ResponderAckHex: hex.EncodeToString(rAck), ResponderNonceHex: hex.EncodeToString(rNonce[:]),
-			ResponderHelloHex: hex.EncodeToString(rHello), InitiatorAckHex: hex.EncodeToString(iAck),
+			InitiatorNonceHex: hex.EncodeToString(r.iNonce[:]), InitiatorHelloHex: hex.EncodeToString(r.iHello),
+			ResponderAckHex: hex.EncodeToString(r.rAck), ResponderNonceHex: hex.EncodeToString(r.rNonce[:]),
+			ResponderHelloHex: hex.EncodeToString(r.rHello), InitiatorAckHex: hex.EncodeToString(r.iAck),
 		},
 	}
-
-	// The schedule, recomputed without package link.
-	lowerIsInitiator := bytes.Compare(iSide.PeerID, rSide.PeerID) < 0
-	lowerName, lower, higher := "responder", rSide, iSide
-	lEph, lID, hEphPub, hIDPub := rEph, rID, iEph.PublicKey().Bytes(), iID.PublicKey().Bytes()
-	if lowerIsInitiator {
-		lowerName, lower, higher = "initiator", iSide, rSide
-		lEph, lID, hEphPub, hIDPub = iEph, iID, rEph.PublicKey().Bytes(), rID.PublicKey().Bytes()
+	if err := pinKeySchedule(file, r); err != nil {
+		return nil, err
 	}
-	dh1, dh2, dh3, okm, salt, err := independentKeys(lEph, lID, hEphPub, hIDPub, lower, higher)
+	f0b, f1b, backb, err := pinFrames(file, r)
 	if err != nil {
 		return nil, err
 	}
-	if salt != link.Transcript(lower, higher) {
-		return nil, fmt.Errorf("link: transcript disagrees with the independent computation")
-	}
-	lowerKeys := iKeys
-	if !lowerIsInitiator {
-		lowerKeys = rKeys
-	}
-	if !bytes.Equal(okm[:32], lowerKeys.Send[:]) || !bytes.Equal(okm[32:], lowerKeys.Recv[:]) {
-		return nil, fmt.Errorf("link: keys disagree with the independent computation")
-	}
-	file.Keys.Lower = lowerName
-	file.Keys.TranscriptHex = hex.EncodeToString(salt[:])
-	file.Keys.DH1Hex = hex.EncodeToString(dh1)
-	file.Keys.DH2Hex = hex.EncodeToString(dh2)
-	file.Keys.DH3Hex = hex.EncodeToString(dh3)
-	file.Keys.LowerToHigherHex = hex.EncodeToString(okm[:32])
-	file.Keys.HigherToLowerHex = hex.EncodeToString(okm[32:])
-
-	// Frames: two from the initiator, one back.
-	iSeal, rSeal := link.NewSealer(iKeys.Send), link.NewSealer(rKeys.Send)
-	f0, f0b, err := linkFrameFor("initiator", iSeal, []byte("lumos link frame zero"))
+	v1Hello, err := pinStepDown(file, r)
 	if err != nil {
 		return nil, err
 	}
-	f1, f1b, err := linkFrameFor("initiator", iSeal, []byte("lumos link frame one"))
-	if err != nil {
+	if file.Negatives, err = linkNegatives(r, f0b, f1b, backb, v1Hello); err != nil {
 		return nil, err
-	}
-	back, backb, err := linkFrameFor("responder", rSeal, []byte("lumos link reply"))
-	if err != nil {
-		return nil, err
-	}
-	file.Frames = []linkFrame{f0, f1, back}
-	responderOpen := func() *link.Opener { return link.NewOpener(rKeys.Recv) }
-	for _, b := range [][]byte{f0b, f1b} {
-		if _, err := responderOpen().Open(b); err != nil {
-			return nil, fmt.Errorf("link: own frame does not open: %w", err)
-		}
-	}
-	if _, err := link.NewOpener(iKeys.Recv).Open(backb); err != nil {
-		return nil, fmt.Errorf("link: reply does not open: %w", err)
-	}
-
-	// v1 step-down: a v2 side meets an old v1 phone.
-	old, err := buildHelloParty("old-v1-phone", 0x0001, 0, make([]byte, hello.EIDLen))
-	if err != nil {
-		return nil, err
-	}
-	oldHello := hello.NewExchange(old.ed, old.fields).Start(nonceFill(0x11))
-	sd := hello.NewExchange(ini.ed, ini.fields)
-	sd.Start(iNonce)
-	sdAck, err := sd.OnHello(oldHello)
-	if err != nil {
-		return nil, err
-	}
-	restart := sd.Restart()
-	restartNonce := nonceFill(0x22)
-	restartHello := sd.Start(restartNonce)
-	if !restart || len(sdAck) != hello.AckLen || len(restartHello) != hello.HelloLen {
-		return nil, fmt.Errorf("link: v1 step-down did not step down")
-	}
-	file.StepDown = linkStepDown{V1HelloHex: hex.EncodeToString(oldHello), AckHex: hex.EncodeToString(sdAck),
-		Restart: restart, RestartNonceHex: hex.EncodeToString(restartNonce[:]),
-		RestartHelloHex: hex.EncodeToString(restartHello),
-		Description: "The initiator (v2, its HELLO already sent with the pinned nonce) receives an " +
-			"old phone's v1 HELLO: it answers with a v1 ACK, reports a restart, and its next HELLO " +
-			"is v1. Such a link may grant a card; Derive refuses it keys."}
-
-	// Negatives.
-	swappedEph := res.fields
-	other, err := ecdh.X25519().NewPrivateKey(testonlyBytes("link/responder/other-eph", 32))
-	if err != nil {
-		return nil, err
-	}
-	copy(swappedEph.Ephemeral[:], other.PublicKey().Bytes())
-	swappedAck := hello.BuildAck(&swappedEph, iHello, res.ed)
-	lowOrder := res.fields
-	lowOrder.Ephemeral = [32]byte{}
-	lowOrderAck := hello.BuildAck(&lowOrder, iHello, res.ed)
-	lowOrderHello := hello.NewExchange(res.ed, lowOrder).Start(rNonce)
-	tamperedHeader := append([]byte(nil), f0b...)
-	tamperedHeader[53] ^= 0x01 // expiry seconds
-	tamperedBody := append([]byte(nil), f0b...)
-	tamperedBody[len(tamperedBody)-1] ^= 0x01
-	v1Fields := res.fields
-	v1Fields.HelloVersion = 1
-	v1AckToV2 := hello.BuildAck(&v1Fields, iHello, res.ed)
-
-	file.Negatives = []linkNegative{
-		{Name: "ephemeral_differs_between_hello_and_ack", Mode: "derive",
-			PeerAckHex: hex.EncodeToString(swappedAck), ExpectedError: lumoserrors.ErrHelloSignatureInvalid,
-			Description: "The responder's ACK (validly signed) carries another ephemeral key than the HELLO the initiator answered."},
-		{Name: "low_order_ephemeral", Mode: "derive",
-			PeerAckHex: hex.EncodeToString(lowOrderAck), PeerHelloAnsweredHex: hex.EncodeToString(lowOrderHello),
-			ExpectedError: lumoserrors.ErrHelloMalformed,
-			Description:   "An all-zero ephemeral key: the DH result is zero and nothing is derived."},
-		{Name: "v1_link_asked_for_keys", Mode: "derive",
-			OwnHelloHex: hex.EncodeToString(restartHello), ExpectedError: lumoserrors.ErrHelloMalformed,
-			Description: "A link that stepped down to v1 has no keys."},
-		{Name: "tampered_header", Mode: "open", FrameHex: hex.EncodeToString(tamperedHeader),
-			ExpectedError: lumoserrors.ErrCryptoAeadAuthFailed,
-			Description:   "One header bit flipped (expiry): the header is the AAD (TRS-PROTO-003)."},
-		{Name: "tampered_ciphertext", Mode: "open", FrameHex: hex.EncodeToString(tamperedBody),
-			ExpectedError: lumoserrors.ErrCryptoAeadAuthFailed, Description: "One tag bit flipped."},
-		{Name: "reflected_frame", Mode: "open", FrameHex: hex.EncodeToString(backb),
-			ExpectedError: lumoserrors.ErrCryptoAeadAuthFailed,
-			Description:   "The responder's own frame sent back to it: the other direction's key does not open it."},
-		{Name: "replayed_sequence", Mode: "open_after", BeforeHex: []string{hex.EncodeToString(f0b)},
-			FrameHex: hex.EncodeToString(f0b), ExpectedError: lumoserrors.ErrCryptoReplay,
-			Description: "Frame 0 again after frame 0 was accepted."},
-		{Name: "older_sequence", Mode: "open_after", BeforeHex: []string{hex.EncodeToString(f1b)},
-			FrameHex: hex.EncodeToString(f0b), ExpectedError: lumoserrors.ErrCryptoReplay,
-			Description: "Frame 0 after frame 1: a sequence must rise (TRS-CRY-011)."},
-		{Name: "v1_ack_to_a_v2_hello", Mode: "verify_ack", OwnHelloHex: hex.EncodeToString(iHello),
-			PayloadHex: hex.EncodeToString(v1AckToV2), ExpectedError: lumoserrors.ErrHelloMalformed,
-			Description: "An ACK must be the version of the HELLO it answers: no silent downgrade."},
-	}
-	for _, n := range file.Negatives {
-		if err := expectLinkError(n, iIn, responderOpen); err != nil {
-			return nil, err
-		}
 	}
 	return file, nil
 }

@@ -98,71 +98,18 @@ func Transcript(lower, higher Side) [32]byte {
 
 // Derive computes this side's send and receive keys for a finished v2 link.
 func Derive(in Input) (*Keys, error) {
-	for _, payload := range [][]byte{in.Own.Hello, in.Own.Ack, in.Peer.Hello, in.Peer.Ack, in.PeerHelloAnswered} {
-		if len(payload) < 2 || payload[1] != lumosconstants.HelloV2LayoutHelloVersion {
-			return nil, linkErr(lumoserrors.ErrHelloMalformed, "not a hello v2 link")
-		}
+	if err := checkPayloads(in); err != nil {
+		return nil, err
 	}
-	if len(in.Own.Hello) != hello.HelloV2Len || len(in.Peer.Hello) != hello.HelloV2Len ||
-		len(in.PeerHelloAnswered) != hello.HelloV2Len ||
-		len(in.Own.Ack) != hello.AckV2Len || len(in.Peer.Ack) != hello.AckV2Len {
-		return nil, linkErr(lumoserrors.ErrHelloMalformed, "hello v2 lengths")
-	}
-	peerEph := in.Peer.Ack[ephAt : ephAt+hello.EphLen]
-	if !bytes.Equal(peerEph, in.PeerHelloAnswered[ephAt:ephAt+hello.EphLen]) {
-		return nil, linkErr(lumoserrors.ErrHelloSignatureInvalid, "ephemeral differs between hello and ack")
-	}
-	if !bytes.Equal(in.Peer.Hello, in.PeerHelloAnswered) {
-		return nil, linkErr(lumoserrors.ErrHelloSignatureInvalid, "transcript hello differs from the answered one")
-	}
-	ownEphPub := in.Own.Ack[ephAt : ephAt+hello.EphLen]
-	if !bytes.Equal(ownEphPub, in.OwnEphemeral.PublicKey().Bytes()) ||
-		!bytes.Equal(in.Own.Hello[ephAt:ephAt+hello.EphLen], ownEphPub) {
-		return nil, linkErr(lumoserrors.ErrHelloMalformed, "own ephemeral not in own payloads")
-	}
-	peerIDDH := in.Peer.Ack[52:84]
 	cmp := bytes.Compare(in.Own.PeerID, in.Peer.PeerID)
 	if cmp == 0 {
 		return nil, linkErr(lumoserrors.ErrHelloSignatureInvalid, "a link to oneself")
 	}
 	ownIsLower := cmp < 0
-
-	peerEphKey, err := ecdh.X25519().NewPublicKey(peerEph)
-	if err != nil {
-		return nil, linkErr(lumoserrors.ErrHelloMalformed, "peer ephemeral")
-	}
-	peerIDKey, err := ecdh.X25519().NewPublicKey(peerIDDH)
-	if err != nil {
-		return nil, linkErr(lumoserrors.ErrHelloMalformed, "peer identity dh")
-	}
-	// DH1 = eph_lower x eph_higher; DH2 = id_lower x eph_higher; DH3 = eph_lower x id_higher.
-	dh1, err := dh(in.OwnEphemeral, peerEphKey)
+	ikm, err := keyMaterial(in, ownIsLower)
 	if err != nil {
 		return nil, err
 	}
-	var dh2, dh3 []byte
-	if ownIsLower {
-		if dh2, err = dh(in.OwnIdentityDH, peerEphKey); err != nil {
-			return nil, err
-		}
-		if dh3, err = dh(in.OwnEphemeral, peerIDKey); err != nil {
-			return nil, err
-		}
-	} else {
-		if dh2, err = dh(in.OwnEphemeral, peerIDKey); err != nil {
-			return nil, err
-		}
-		if dh3, err = dh(in.OwnIdentityDH, peerEphKey); err != nil {
-			return nil, err
-		}
-	}
-	ikm := make([]byte, 0, lumosconstants.X3dhFPrefixLen+3*32)
-	ikm = append(ikm, bytes.Repeat([]byte{lumosconstants.X3dhFPrefixFillByte}, lumosconstants.X3dhFPrefixLen)...)
-	ikm = append(append(append(ikm, dh1...), dh2...), dh3...)
-	aead.Zero(dh1)
-	aead.Zero(dh2)
-	aead.Zero(dh3)
-
 	lower, higher := in.Own, in.Peer
 	if !ownIsLower {
 		lower, higher = in.Peer, in.Own
@@ -183,6 +130,70 @@ func Derive(in Input) (*Keys, error) {
 	}
 	aead.Zero(okm)
 	return keys, nil
+}
+
+// checkPayloads demands a v2 link whose ephemeral keys are consistent.
+func checkPayloads(in Input) error {
+	for _, payload := range [][]byte{in.Own.Hello, in.Own.Ack, in.Peer.Hello, in.Peer.Ack, in.PeerHelloAnswered} {
+		if len(payload) < 2 || payload[1] != lumosconstants.HelloV2LayoutHelloVersion {
+			return linkErr(lumoserrors.ErrHelloMalformed, "not a hello v2 link")
+		}
+	}
+	if len(in.Own.Hello) != hello.HelloV2Len || len(in.Peer.Hello) != hello.HelloV2Len ||
+		len(in.PeerHelloAnswered) != hello.HelloV2Len ||
+		len(in.Own.Ack) != hello.AckV2Len || len(in.Peer.Ack) != hello.AckV2Len {
+		return linkErr(lumoserrors.ErrHelloMalformed, "hello v2 lengths")
+	}
+	if !bytes.Equal(eph(in.Peer.Ack), eph(in.PeerHelloAnswered)) {
+		return linkErr(lumoserrors.ErrHelloSignatureInvalid, "ephemeral differs between hello and ack")
+	}
+	if !bytes.Equal(in.Peer.Hello, in.PeerHelloAnswered) {
+		return linkErr(lumoserrors.ErrHelloSignatureInvalid, "transcript hello differs from the answered one")
+	}
+	own := in.OwnEphemeral.PublicKey().Bytes()
+	if !bytes.Equal(eph(in.Own.Ack), own) || !bytes.Equal(eph(in.Own.Hello), own) {
+		return linkErr(lumoserrors.ErrHelloMalformed, "own ephemeral not in own payloads")
+	}
+	return nil
+}
+
+// eph is the ephemeral key inside a v2 payload.
+func eph(payload []byte) []byte {
+	return payload[ephAt : ephAt+hello.EphLen]
+}
+
+// keyMaterial is X3DH_F_PREFIX | DH1 | DH2 | DH3, the DH results wiped.
+func keyMaterial(in Input, ownIsLower bool) ([]byte, error) {
+	peerEph, err := ecdh.X25519().NewPublicKey(eph(in.Peer.Ack))
+	if err != nil {
+		return nil, linkErr(lumoserrors.ErrHelloMalformed, "peer ephemeral")
+	}
+	peerID, err := ecdh.X25519().NewPublicKey(in.Peer.Ack[52:84])
+	if err != nil {
+		return nil, linkErr(lumoserrors.ErrHelloMalformed, "peer identity dh")
+	}
+	// DH1 = eph_lower x eph_higher; DH2 = id_lower x eph_higher; DH3 = eph_lower x id_higher.
+	type pair struct {
+		priv *ecdh.PrivateKey
+		pub  *ecdh.PublicKey
+	}
+	steps := []pair{{in.OwnEphemeral, peerEph}, {in.OwnIdentityDH, peerEph}, {in.OwnEphemeral, peerID}}
+	if !ownIsLower {
+		steps = []pair{{in.OwnEphemeral, peerEph}, {in.OwnEphemeral, peerID}, {in.OwnIdentityDH, peerEph}}
+	}
+	// Capacity for all of it up front, so no append leaves a copy behind unwiped.
+	ikm := make([]byte, 0, lumosconstants.X3dhFPrefixLen+3*32)
+	ikm = append(ikm, bytes.Repeat([]byte{lumosconstants.X3dhFPrefixFillByte}, lumosconstants.X3dhFPrefixLen)...)
+	for _, step := range steps {
+		out, err := dh(step.priv, step.pub)
+		if err != nil {
+			aead.Zero(ikm)
+			return nil, err
+		}
+		ikm = append(ikm, out...)
+		aead.Zero(out)
+	}
+	return ikm, nil
 }
 
 func dh(priv *ecdh.PrivateKey, pub *ecdh.PublicKey) ([]byte, error) {
