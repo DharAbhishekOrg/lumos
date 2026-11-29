@@ -35,6 +35,7 @@ public final class PeerFixtures {
 
         private final Hello.Fields fields;
         private final PrivateKey edPrivate;
+        private final byte[] idScalar;
 
         Party(final KeyPairGenerator generator, final int index, final int capabilityBits)
                 throws Exception {
@@ -44,6 +45,7 @@ public final class PeerFixtures {
             final byte[] edPublic = Arrays.copyOfRange(spki, spki.length - 32, spki.length);
             final byte[] scalar = new byte[32];
             Arrays.fill(scalar, (byte) (1 + (index % 250)));
+            this.idScalar = scalar.clone();
             final byte[] xPublic = LumosCrypto.x25519PublicFromPrivate(scalar);
             final byte[] binding = sign(LumosCrypto.concat(
                     LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE
@@ -69,6 +71,22 @@ public final class PeerFixtures {
          */
         public HelloExchange freshExchange() {
             return new HelloExchange(this::sign, fields);
+        }
+
+        /**
+         * A keyed (HELLO v2, CR-011) handshake for one link, as the device makes it.
+         *
+         * @return the v2 exchange and its fresh keyring
+         * @throws java.security.GeneralSecurityException when the JCA refuses
+         */
+        public com.lumos.app.ble.DiscoveryEngine.Handshake freshHandshake()
+                throws java.security.GeneralSecurityException {
+            final byte[] eph = new byte[32];
+            new SecureRandom().nextBytes(eph);
+            final com.lumos.app.ble.LinkKeyring keyring = new com.lumos.app.ble.LinkKeyring(
+                    peer -> LumosCrypto.x25519(idScalar, peer), Hello.peerId(fields.ed25519Public()), eph);
+            return new com.lumos.app.ble.DiscoveryEngine.Handshake(
+                    new HelloExchange(this::sign, fields.asV2(keyring.ephemeralPublic())), keyring);
         }
 
         private byte[] sign(final byte[] message) {

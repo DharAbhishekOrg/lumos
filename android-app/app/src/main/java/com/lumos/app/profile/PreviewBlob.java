@@ -28,6 +28,7 @@
 package com.lumos.app.profile;
 
 import com.lumos.protocol.LumosConstants;
+import com.lumos.protocol.link.LinkCipher;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
@@ -43,11 +44,14 @@ public final class PreviewBlob {
 
     /**
      * The largest blob: the interest request's payload bound less its
-     * version byte and length prefix (INTEREST_REQUEST_V1_LAYOUT).
+     * version byte and length prefix (INTEREST_REQUEST_V1_LAYOUT), and less
+     * the link's AEAD tag, because on a HELLO v2 link the bound covers the
+     * sealed payload (CR-011).
      */
     public static final int MAX_BYTES = LumosConstants.QR_BOOTSTRAP_MAX_BYTES_DEFAULT
             - LumosConstants.INTEREST_REQUEST_V1_LAYOUT_VERSION_LEN
-            - LumosConstants.INTEREST_REQUEST_V1_LAYOUT_PREVIEW_LEN_LEN;
+            - LumosConstants.INTEREST_REQUEST_V1_LAYOUT_PREVIEW_LEN_LEN
+            - LinkCipher.TAG_LEN;
 
     /**
      * The fields left out, in this order, when a preview would not fit: the

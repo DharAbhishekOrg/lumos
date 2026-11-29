@@ -104,7 +104,8 @@ final class PreviewBlobTest {
         assertFalse(encoded.leftOut().contains(ProfileField.ALIAS));
         assertFalse(encoded.leftOut().contains(ProfileField.AGE_BAND));
         final byte[] request = InterestWire.encodeRequest(encoded.blob());
-        assertTrue(request.length <= LumosConstants.QR_BOOTSTRAP_MAX_BYTES_DEFAULT);
+        assertTrue(request.length + com.lumos.protocol.link.LinkCipher.TAG_LEN
+                <= LumosConstants.QR_BOOTSTRAP_MAX_BYTES_DEFAULT, "fits once sealed on the link");
         final Map<ProfileField, String> shown = PreviewBlob.decode(encoded.blob());
         for (final ProfileField left : encoded.leftOut()) {
             assertFalse(shown.containsKey(left));
