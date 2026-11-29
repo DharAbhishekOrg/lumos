@@ -105,8 +105,10 @@ public final class DiscoveryEngine {
     /// keyed link is dialled for it, it is sealed and written, and the link ends.
     /// - Returns: false when discovery is off, this phone never reached them, or one is already waiting
     public func sendConsent(peerKey: String, messageClass: UInt8, plaintext: Data, nowMillis: Int64) -> Bool {
+        // SRS-MAT-001: only a currently or recently discovered peer (on a card now).
         guard running, messageClass == MessageClass.interestRequest.rawValue
-                || messageClass == MessageClass.interestResponse.rawValue else { return false }
+                || messageClass == MessageClass.interestResponse.rawValue,
+              presence.all().contains(where: { $0.peerKey == peerKey }) else { return false }
         return consent.offer(ConsentQueue.Item(
             peerKey: peerKey, messageClass: messageClass, plaintext: plaintext,
             deadlineMillis: nowMillis + Int64(LumosConstants.presenceAgeoutSecDefault) * 1000))

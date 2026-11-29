@@ -1,0 +1,129 @@
+<!--
+  Lumos - evidence / WP-01..WP-05 closure ledger: every requirement in those packages' scope that is not yet `tested`.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: TRS-AI-008, TRS-AI-013 (honest status), TRS Sec. 19.3
+  ADRs: -
+  Threading: n/a
+  Notes: Asked for by the owner on 2026-11-29: "Close all action points till
+  WP05 so that we would know till WP05 we have everything completed". Built
+  from the five closeout records and the trace matrix at main d07ea02. A row
+  moves to `tested` only when its requirement's own verification method has
+  been performed and a linked test ran in that pipeline run (TRS Sec. 19.3);
+  nothing here is upgraded on trust. Kept up to date slice by slice.
+-->
+
+# WP-01 to WP-05: what is still open, and what closes it
+
+**Baseline:** trace matrix at `main` `d07ea02` (2026-11-29). Of the 181 requirements in the five packages' declared scope, **79 were not yet `tested`**: 58 `implemented`, 21 `not_started`.
+
+Where a requirement's stated verification is a review or an inspection, it is graded the way the closeouts already graded such rows: an automated inspection in CI counts when it checks exactly what the review would; a human act (an audit of the cloud, a store build, a reviewer's sign-off) stays with the owner.
+
+**Three kinds of open item:**
+
+| Group | Meaning | Count |
+| --- | --- | --- |
+| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 32 |
+| **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 28 |
+| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 19 |
+
+"Owner" rows become `tested` only with your evidence (a capture, a device run, an audit note). The agent prepares the test steps for each.
+
+## Group A: agent, closable now (32)
+
+| Req | WP | Now | What closes it | Slice |
+| --- | --- | --- | --- | --- |
+| SRS-MAT-001 | 04 | impl | Requests only to someone on a card now: **enforced and tested on both apps (batch 1)**. Stays `implemented`: its verification is a black-box request test, and the user cannot send a request from the screen until the preview sheet exists | screens |
+| SRS-NFR-SEC-009 | 05 | **tested** | Static rule (lumoslint) plus the untrusted-certificate refusal on both apps, now linked | **batch 1, done** |
+| SRS-NFR-SEC-006 | 05 | **tested** | The last gap, the dedup id cap, is enforced and tested on both apps; replay, MAX_SKIP and skipped-key limits were already conformance-tested | **batch 1, done** |
+| TRS-CONST-003 | 01 | **tested** | The loop ran for real (CR-010, CR-011), and a new CI gate fails any register whose hash is not recorded by an accepted CR (tested both ways) | **batch 1, done** |
+| TRS-CICD-005 | 01 | **tested** | A second protocol version exists (HELLO v1 and v2); v1/v2 step-down and config rollback/hash-mismatch vectors run in three languages on every PR | **batch 1, done** |
+| TRS-PROTO-016 | 01 | not | Semantic versioning plus compatibility review: CR-011 recorded both (protocol 1.0 kept, hello 1 to 2, v1 step-down); add a register/codegen check that a layout change bumps its version | batch 2 |
+| SRS-IDN-007 | 02 | not | Separate crypto context per match: one ratchet session per match exists; add the test that one match's keys open nothing of another's, on both apps | batch 2 |
+| SRS-DAT-012 | 02 | not | Backups exclude crypto state: Android backup rules and the iOS `isExcludedFromBackup` exist; add the tests and link them | batch 2 |
+| TRS-LOC-001 | 02 | not | Local schema coverage: map every entity the requirement lists to schema v8 tables, add what is missing (peer presence is in memory by design; say so) | batch 2 |
+| TRS-LOC-006 | 02 | not | Cache quotas, LRU/TTL cleanup, low-storage handling: media store and dedup cache quotas plus a low-storage path | batch 3 |
+| TRS-LOC-007 | 02 | not | Wipe order: database, object files, key aliases, queued work. Media is in the wipe now; add the outbox and pin the order by test | batch 3 |
+| SRS-SAF-010 | 02 | impl | Wipe covers profile, conversations, cached objects, queued packets, venue tokens, crypto state. All but venue tokens exist now; the venue-token half is group C (WP-08) | batch 3 (C for venue) |
+| SRS-NFR-SEC-013 | 02 | impl | Sensitive data out of logs, screenshots, backups, crash payloads: screenshot protection on the sensitive screens, a log-redaction test | batch 3 |
+| SRS-ONB-004 | 02 | impl | Permission requests in context with a reason: the Bluetooth flow exists; camera, microphone and notifications are asked only where used (photos use the picker, no permission) | batch 3 |
+| SRS-ONB-005 | 02 | impl | Reduced feature set on denial, with a way back: the Nearby denial state exists; test the others | batch 3 |
+| SRS-NBY-003 | 03 | impl | The advertising indicator in all main tabs: the tabs exist now; instrumented test on both apps | batch 4 |
+| SRS-NBY-008 | 03 | impl | No MAC, UUID, crypto ID or MTU on screen: an instrumented screen-text test | batch 4 |
+| SRS-NBY-011 | 03 | impl | Filter cards by intent and preferences: the filter UI on the Nearby tab | batch 4 |
+| SRS-NBY-012 | 03 | impl | Hide a card without notifying: built; instrumented test | batch 4 |
+| SRS-NBY-014 | 03 | impl | Skeleton and empty states, no endless spinner: built; instrumented test | batch 4 |
+| SRS-NBY-015 | 03 | impl | Responsive with 100 synthetic peers: emulator instrumented test | batch 4 |
+| SRS-NFR-PERF-009 | 03 | impl | 100 synthetic updates with no UI stall over 100 ms: emulator frame-timing test | batch 4 |
+| SRS-NBY-017 | 03 | impl | One visible action stops everything: instrumented test | batch 4 |
+| SRS-NFR-BAT-002 | 03 | not | Discovery stops when Visible Nearby is off or the app leaves the foreground (owner ruling 2026-11-28): test on both apps | batch 4 |
+| SRS-NBY-009 | 03 | not | Only the approved preview before the person opens the profile: the preview sheet | screens |
+| SRS-IDN-006 | 04 | not | The re-verification notice when a match's identity key changes | screens |
+| TRS-CRY-004 | 05 | impl | Same flow as SRS-IDN-006 | screens |
+| SRS-RMT-005 | 05 | impl | Message states in the chat UI: the screens exist; UI tests | batch 5 |
+| SRS-RMT-013 | 05 | impl | Remote-deliverable versus nearby-only distinction: UI test | batch 5 |
+| SRS-RMT-014 | 05 | impl | Read receipts and typing toggles without touching delivery receipts: the read-receipt switch exists; typing toggle with SRS-RMT-012 | batch 5 |
+| SRS-RMT-012 | 05 | not | Typing indicators opt-in and ephemeral | batch 5 |
+| SRS-RMT-010 | 05 | impl | Reply, react, copy, local delete, timestamps: built (CS2a); UI tests on both apps | batch 5 |
+
+## Group B: owner, on devices, radio, cloud or review (28)
+
+| Req | WP | What the owner runs (the agent prepares the steps) |
+| --- | --- | --- |
+| TRS-CICD-001 | 01 | Pipeline inspection (a reviewer's act) |
+| TRS-REP-005 | 01 | Secret scan review (the CI gate runs; the verification is the review) |
+| TRS-REP-006 | 01 | Bootstrap on a fresh machine (the laptop, Tuesday) |
+| TRS-REP-007 | 01 | Release artefacts carry version, protocol version, config-key-set version, revision: the agent wires the APK/IPA half (batch 2), the owner inspects a store build |
+| TRS-REP-008 | 01 | ADRs, threat model, data map, generated docs: the agent brings them current (batch 2); the review is the owner's |
+| SRS-IDN-001, SRS-NFR-SEC-003, TRS-IOS-007 | 02 | StrongBox / Secure Enclave on the real phones |
+| SRS-IDN-004 | 03 | 15-minute BLE capture: EIDs rotate, no static correlator (AT-003, G-01) |
+| SRS-NBY-005, SRS-NFR-BAT-001 | 03 | Battery and radio trace on hardware |
+| TRS-AND-005 | 03 | Permissions on the device matrix |
+| TRS-AND-006 | 03 | Foreground service survives in the background on a phone |
+| TRS-IOS-003 | 03 | Two-device CoreBluetooth exchange (G-01; Tuesday's test is the first half) |
+| TRS-IOS-009 | 03 | Background BLE on an iPhone, and the UX saying so (the copy half the agent writes with the screens) |
+| TRS-PROTO-009 | 03 | Radio capture of the advertising layout |
+| TRS-TRN-002, TRS-TRN-003 | 03 | Negotiated MTU and real fault injection on hardware |
+| SRS-NFR-PERF-005 | 03 | Preview within 3 s at P75 on real radios |
+| SRS-MAT-003 | 04 | Cross-device accept/decline/ignore/block/report (AT-005), once the screens exist |
+| SRS-RMT-001 | 05 | Two phones on separate networks (AT-006) |
+| SRS-RMT-002 | 05 | Traffic capture of the relay |
+| SRS-RMT-003 | 05 | Airplane mode on a phone |
+| SRS-RMT-006 | 05 | Locked-screen push (AT-007) |
+| SRS-RMT-018 | 05 | Radios off on a phone |
+| SRS-NFR-PERF-006 | 05 | Round-trip timing on the deployed backend |
+| SRS-NFR-SEC-008 | 05 | TLS 1.3 on the deployed endpoint (a scan) |
+| TRS-BCK-012 | 05 | Cloud security audit of service accounts |
+
+## Group C: later work packages by design (19)
+
+| Req | WP | Why it waits | Destination |
+| --- | --- | --- | --- |
+| TRS-PROTO-008 | 01 | Compression negotiation and bomb limits: nothing is compressed today | WP-06 |
+| TRS-PROTO-012 | 01 | Mesh forwarding | WP-06 |
+| TRS-CONST-004 | 01 | Calibration values from signed config | WP-06 / WP-08 |
+| TRS-CONST-006 | 01 | Environment profiles from signed config | WP-06 / WP-08 |
+| TRS-CONST-002 | 01 | A client that rejects bad signed config at runtime | WP-08 |
+| TRS-LOC-004 | 02 | Media transfer state surviving process death (the outbox half is done) | WP-07 |
+| TRS-LOC-005 | 02 | Dedup at high message volume (mesh volume) | WP-06 |
+| TRS-LOC-008 | 02 | Support export through a redaction layer | WP-09 |
+| SRS-MAT-012 | 04 | Venue match perks | WP-08 |
+| SRS-MAT-013 | 04 | No "who viewed me": true by absence; verified by UI inspection | WP-10 |
+| SRS-SAF-001 | 04 | Block, mute, hide, unmatch, report from every context (venue context included) | WP-10 |
+| SRS-SAF-002 | 04 | Blocking across mesh routing and venue rooms (local and remote halves done) | WP-06 / WP-08 |
+| TRS-ARCH-009 | 04 | Every network and radio callback serialized: the mesh path does not exist yet | WP-06 |
+| SRS-MAT-010 | 05 | Report flow's "retain evidence" choice (CR-007) | WP-10 |
+| SRS-RMT-016 | 05 | Blocking from every context | WP-10 |
+| TRS-BCK-001 | 05 | Venue, voucher, billing and report APIs | WP-08 / 09 / 10 |
+| TRS-BCK-008 | 05 | Venue, billing, campaign and safety records | WP-08 / 09 / 10 |
+| TRS-CRY-010 | 05 | Trust-anchor rotation (active, next, emergency) for signed config | WP-08 |
+| TRS-CRY-016 | 05 | Post-quantum upgrade path (a design review) | WP-11 |
+
+SRS-SAF-010 is counted in group A; only its venue-token half waits for WP-08.
+
+## Progress
+
+| Batch | Date | Closed |
+| --- | --- | --- |
+| 1 | 2026-11-29 | 4 rows to `tested`: TRS-CONST-003, TRS-CICD-005, SRS-NFR-SEC-006, SRS-NFR-SEC-009. SRS-MAT-001 enforced and tested in the engine, still `implemented` |
+
+**After batch 1:** 75 open (A 28, B 28, C 19).
