@@ -207,12 +207,14 @@ public final class DiscoveryEngine {
      * @param messageClass MessageClass INTEREST_REQUEST or INTEREST_RESPONSE code
      * @param plaintext the payload (an encoded request or response)
      * @param nowMillis now
-     * @return false when discovery is off, this phone never reached them, or one is already waiting
+     * @return false when discovery is off, the person is not on a card now (SRS-MAT-001: only a
+     *     currently or recently discovered peer), this phone never reached them, or one is already waiting
      */
     public boolean sendConsent(final String peerKey, final int messageClass, final byte[] plaintext,
             final long nowMillis) {
         if (!running || (messageClass != MessageClass.INTEREST_REQUEST.code()
-                && messageClass != MessageClass.INTEREST_RESPONSE.code())) {
+                && messageClass != MessageClass.INTEREST_RESPONSE.code())
+                || presence.cards().stream().noneMatch(card -> card.peerKey().equals(peerKey))) {
             return false;
         }
         return consent.offer(new ConsentQueue.Item(peerKey, messageClass, plaintext,

@@ -23,3 +23,11 @@ frozen*, and names the slice that executes it.
 A CR is applied in exactly one slice. Applying one that moves `constants_hash`
 also regenerates every golden vector that embeds it and reruns the full
 protocol-conformance suite in the same commit (TRS-CONST-003).
+
+**The CI gate.** The CR that moves `constants_hash` records the new value in its
+header as ``- **Register hash after:** `sha256:…` ``. The constantsgen test
+`TestTheRegisterHashIsCarriedByAnAcceptedChangeRequest` fails CI unless the
+register's current hash is recorded by exactly one CR whose status is
+**ACCEPTED**, so a register edit cannot merge without the CR behind it. The
+gate started with CR-011; earlier register hashes are superseded and are not
+recorded retroactively.

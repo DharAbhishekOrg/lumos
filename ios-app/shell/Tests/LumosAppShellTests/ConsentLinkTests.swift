@@ -169,6 +169,19 @@ final class ConsentLinkTests: XCTestCase {
         XCTAssertEqual(ravi.heard, ["received \(asha.key) \(request)"])
     }
 
+    func testOnlySomeoneOnACardNowCanBeSentARequest() throws {
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        try rounds(air, 4)
+        ravi.silent = true
+        try rounds(air, LumosConstants.presenceAgeoutSecDefault + 2)
+        XCTAssertTrue(asha.engine.cards.isEmpty, "Ravi's card aged out")
+        XCTAssertFalse(asha.engine.sendConsent(peerKey: ravi.key, messageClass: request, plaintext: preview,
+                                               nowMillis: air.now), "SRS-MAT-001: only a currently or recently discovered peer")
+        XCTAssertTrue(asha.heard.isEmpty)
+    }
+
     func testSomeoneWhoLeftIsUnreachableAndHearsNothing() throws {
         let air = Air()
         let asha = try ConsentPhone(air, token: "A", keyed: true)

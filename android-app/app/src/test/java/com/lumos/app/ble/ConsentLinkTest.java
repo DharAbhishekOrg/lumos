@@ -217,6 +217,20 @@ final class ConsentLinkTest {
     }
 
     @Test
+    void onlySomeoneOnACardNowCanBeSentARequest() throws Exception {
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        rounds(4);
+        ravi.silent = true;
+        rounds(LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT + 2);
+
+        assertTrue(asha.engine.cards().isEmpty(), "Ravi's card aged out");
+        assertFalse(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now),
+                "SRS-MAT-001: only a currently or recently discovered peer");
+        assertTrue(asha.heard.isEmpty());
+    }
+
+    @Test
     void someoneWhoLeftIsUnreachableAndHearsNothing() throws Exception {
         final Phone asha = new Phone("A", 1, true);
         final Phone ravi = new Phone("R", 2, true);
