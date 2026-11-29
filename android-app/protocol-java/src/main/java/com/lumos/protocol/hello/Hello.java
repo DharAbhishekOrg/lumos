@@ -26,7 +26,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
 
-/** The hello_v1 codec: build, parse and authenticate (TRS-PROTO-017). */
+/**
+ * The HELLO codec, v1 and v2: build, parse and authenticate (TRS-PROTO-017).
+ *
+ * <p>v2 (CR-011, ADR-015 option C) adds a per-link ephemeral X25519 public
+ * key between the binding signature and the nonce, covered by the sender's
+ * ACK signature. An ACK must be the same version as the HELLO it answers.
+ */
 public final class Hello {
 
     /** The hello_v1 payload length. */
@@ -44,7 +50,26 @@ public final class Hello {
     /** The derived peer identifier width. */
     public static final int PEER_ID_LEN = LumosConstants.PEER_ID_LEN_DEFAULT;
 
-    private static final int HELLO_V1 = 1;
+    /** The hello_v2 payload length. */
+    public static final int HELLO_V2_LEN = LumosConstants.HELLO_V2_LAYOUT_TOTAL_LEN;
+
+    /** The hello_ack_v2 payload length. */
+    public static final int ACK_V2_LEN = LumosConstants.HELLO_ACK_V2_LAYOUT_TOTAL_LEN;
+
+    /** The ephemeral X25519 public key width in a v2 payload. */
+    public static final int EPH_LEN = LumosConstants.HELLO_V2_LAYOUT_EPH_PUBLIC_LEN;
+
+    /** Hello version 1. */
+    public static final int V1 = 1;
+
+    /** Hello version 2 (CR-011). */
+    public static final int V2 = LumosConstants.HELLO_V2_LAYOUT_HELLO_VERSION;
+
+    /** Where the ephemeral key sits in a v2 payload: right after the binding signature. */
+    public static final int EPH_OFFSET = 148;
+
+    private static final int AUTH_SIG_LEN = LumosConstants.HELLO_ACK_V1_LAYOUT_AUTH_SIG_LEN;
+    private static final int HELLO_V1 = V1;
 
     private Hello() {
         throw new AssertionError("no instances");
@@ -61,9 +86,11 @@ public final class Hello {
         byte[] sign(byte[] message) throws GeneralSecurityException;
     }
 
-    /** The hello_v1 content HELLO and HELLO_ACK share. */
+    /** The content HELLO and HELLO_ACK share, in either version. */
     public static final class Fields {
 
+        private final int helloVersion;
+        private final byte[] ephemeral;
         private final int protocolVersion;
         private final int capabilityBits;
         private final long venueHint;
@@ -86,6 +113,15 @@ public final class Hello {
         public Fields(final int protocolVersion, final int capabilityBits, final long venueHint,
                 final byte[] eid, final byte[] ed25519Public, final byte[] x25519Public,
                 final byte[] bindingSignature, final byte[] nonce) {
+            this(V1, new byte[EPH_LEN], protocolVersion, capabilityBits, venueHint, eid, ed25519Public,
+                    x25519Public, bindingSignature, nonce);
+        }
+
+        private Fields(final int helloVersion, final byte[] ephemeral, final int protocolVersion,
+                final int capabilityBits, final long venueHint, final byte[] eid, final byte[] ed25519Public,
+                final byte[] x25519Public, final byte[] bindingSignature, final byte[] nonce) {
+            this.helloVersion = helloVersion;
+            this.ephemeral = ephemeral.clone();
             this.protocolVersion = protocolVersion;
             this.capabilityBits = capabilityBits;
             this.venueHint = venueHint;
@@ -94,6 +130,33 @@ public final class Hello {
             this.x25519Public = x25519Public.clone();
             this.bindingSignature = bindingSignature.clone();
             this.nonce = nonce.clone();
+        }
+
+        /** @return the hello version these fields encode as (1 or 2) */
+        public int helloVersion() {
+            return helloVersion;
+        }
+
+        /** @return a copy of the ephemeral X25519 public key (zeros in v1) */
+        public byte[] ephemeral() {
+            return ephemeral.clone();
+        }
+
+        /**
+         * These fields as v2 with a per-link ephemeral key.
+         *
+         * @param ephemeralPublic the link's fresh X25519 public key
+         * @return a v2 copy
+         */
+        public Fields asV2(final byte[] ephemeralPublic) {
+            return new Fields(V2, ephemeralPublic, protocolVersion, capabilityBits, venueHint, eid,
+                    ed25519Public, x25519Public, bindingSignature, nonce);
+        }
+
+        /** @return these fields as v1, without an ephemeral key */
+        public Fields asV1() {
+            return new Fields(protocolVersion, capabilityBits, venueHint, eid, ed25519Public, x25519Public,
+                    bindingSignature, nonce);
         }
 
         /** @return the encoded protocol version byte */
@@ -144,19 +207,19 @@ public final class Hello {
          * @return a copy carrying freshNonce
          */
         public Fields withNonce(final byte[] freshNonce) {
-            return new Fields(protocolVersion, capabilityBits, venueHint, eid,
+            return new Fields(helloVersion, ephemeral, protocolVersion, capabilityBits, venueHint, eid,
                     ed25519Public, x25519Public, bindingSignature, freshNonce);
         }
 
         /**
          * Serialises the fields in register layout order.
          *
-         * @return the hello_v1 bytes
+         * @return the payload bytes of this version
          */
         public byte[] encode() {
-            final byte[] out = new byte[HELLO_LEN];
+            final byte[] out = new byte[helloLenFor(helloVersion)];
             out[0] = (byte) protocolVersion;
-            out[1] = (byte) HELLO_V1;
+            out[1] = (byte) helloVersion;
             out[2] = (byte) (capabilityBits >>> 8);
             out[3] = (byte) capabilityBits;
             out[4] = (byte) (venueHint >>> 24);
@@ -167,9 +230,20 @@ public final class Hello {
             System.arraycopy(ed25519Public, 0, out, 20, 32);
             System.arraycopy(x25519Public, 0, out, 52, 32);
             System.arraycopy(bindingSignature, 0, out, 84, 64);
-            System.arraycopy(nonce, 0, out, 148, NONCE_LEN);
+            if (helloVersion == V2) {
+                System.arraycopy(ephemeral, 0, out, EPH_OFFSET, EPH_LEN);
+            }
+            System.arraycopy(nonce, 0, out, out.length - NONCE_LEN, NONCE_LEN);
             return out;
         }
+    }
+
+    /**
+     * @param version a hello version
+     * @return the HELLO payload length of that version
+     */
+    public static int helloLenFor(final int version) {
+        return version == V2 ? HELLO_V2_LEN : HELLO_LEN;
     }
 
     /**
@@ -195,7 +269,7 @@ public final class Hello {
      * @throws Frame.WireException with the exact stable code
      */
     public static Fields parseHello(final byte[] b) throws Frame.WireException {
-        if (b.length != HELLO_LEN) {
+        if (b.length < 2) {
             throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "hello length");
         }
         final Fields f = parseFields(b);
@@ -244,15 +318,24 @@ public final class Hello {
      */
     public static Fields verifyAck(final byte[] ownHelloBytes, final byte[] ackBytes)
             throws Frame.WireException {
-        if (ackBytes.length != ACK_LEN) {
+        if (ownHelloBytes.length < 2) {
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "own hello");
+        }
+        final int version = ownHelloBytes[1] & 0xFF;
+        final int fieldsLen = helloLenFor(version);
+        if (ackBytes.length != fieldsLen + AUTH_SIG_LEN) {
             throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "ack length");
         }
-        final byte[] fieldBytes = Arrays.copyOfRange(ackBytes, 0, HELLO_LEN);
+        if ((ackBytes[1] & 0xFF) != version) {
+            // An ACK answers in the version of the HELLO it answers.
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "ack version differs from the hello");
+        }
+        final byte[] fieldBytes = Arrays.copyOfRange(ackBytes, 0, fieldsLen);
         final Fields f = parseFields(fieldBytes);
         verifyBinding(f);
         if (!LumosCrypto.ed25519Verify(f.ed25519Public,
                 ackAuthMessage(ownHelloBytes, fieldBytes),
-                Arrays.copyOfRange(ackBytes, HELLO_LEN, ACK_LEN))) {
+                Arrays.copyOfRange(ackBytes, fieldsLen, ackBytes.length))) {
             throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
                     "ack auth signature");
         }
@@ -260,9 +343,13 @@ public final class Hello {
     }
 
     private static Fields parseFields(final byte[] b) throws Frame.WireException {
-        if ((b[1] & 0xFF) != HELLO_V1) {
+        final int version = b[1] & 0xFF;
+        if (version != HELLO_V1 && version != V2) {
             throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED,
                     "unsupported hello version");
+        }
+        if (b.length != helloLenFor(version)) {
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "hello length");
         }
         final int protocolVersion = b[0] & 0xFF;
         if ((protocolVersion >>> 4) != LumosConstants.PROTOCOL_VERSION_MAJOR) {
@@ -271,7 +358,9 @@ public final class Hello {
             throw new Frame.WireException(LumosErrors.ERR_HELLO_VERSION_UNSUPPORTED,
                     "major version");
         }
-        return new Fields(protocolVersion,
+        return new Fields(version,
+                version == V2 ? Arrays.copyOfRange(b, EPH_OFFSET, EPH_OFFSET + EPH_LEN) : new byte[EPH_LEN],
+                protocolVersion,
                 ((b[2] & 0xFF) << 8) | (b[3] & 0xFF),
                 ((long) (b[4] & 0xFF) << 24) | ((long) (b[5] & 0xFF) << 16)
                         | ((long) (b[6] & 0xFF) << 8) | (b[7] & 0xFF),
@@ -279,7 +368,7 @@ public final class Hello {
                 Arrays.copyOfRange(b, 20, 52),
                 Arrays.copyOfRange(b, 52, 84),
                 Arrays.copyOfRange(b, 84, 148),
-                Arrays.copyOfRange(b, 148, HELLO_LEN));
+                Arrays.copyOfRange(b, b.length - NONCE_LEN, b.length));
     }
 
     private static void verifyBinding(final Fields f) throws Frame.WireException {

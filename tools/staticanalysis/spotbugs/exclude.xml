@@ -480,4 +480,15 @@
     <Method name="draw"/>
     <Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
   </Match>
+  <!--
+    CR-011: NearbyIdentity keeps the SecureRandom it is handed (every link's
+    ephemeral scalar comes from it); sharing one platform SecureRandom is the
+    point, not a leak of internal state.
+  -->
+  <Match>
+    <Class name="com.lumos.app.ble.NearbyIdentity"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="random"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
 </FindBugsFilter>

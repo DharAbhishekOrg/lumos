@@ -20,7 +20,16 @@
  * Blocking applies here (SRS-SAF-002, local discovery): a HELLO or ACK from an
  * identity the person blocked is never answered or recorded. The link ends
  * REFUSED-and-FAILED with no wire code and nothing sent, so the blocked side
- * gets no ACK to its own HELLO and therefore never a card. The radio adapters (GATT client and server) carry
+ * gets no ACK to its own HELLO and therefore never a card.
+ *
+ * HELLO v2 (CR-011, ADR-015 option C): given a LinkKeyring, the link speaks
+ * v2 and, when DONE, holds a sealer and an opener derived from the handshake;
+ * a derivation that fails turns the link FAILED, never "done without keys".
+ * A v1 peer steps the link down (its HELLO answered in v1, ours re-sent as
+ * v1): such a link can be DONE - a card - but encrypted() is false and
+ * seal()/open() refuse, so nothing after HELLO ever goes to an old phone. The
+ * ephemeral secret is wiped once the keys exist and whenever the link fails.
+ * The radio adapters (GATT client and server) carry
  * blobs in and out of this class through the Outbox, once CR-010 has given
  * the characteristics their identifiers; tests carry them between two
  * sessions directly.
@@ -92,6 +101,8 @@ public final class LinkSession {
     private final Nonces nonces;
     private final long timeoutMillis;
     private final Refusals refusals;
+    private final LinkKeyring keyring;
+    private LinkKeyring.Ciphers ciphers;
     private State state = State.WAITING;
     private long openedAtMillis;
     private boolean answered;
@@ -123,6 +134,21 @@ public final class LinkSession {
      */
     public LinkSession(final Role role, final HelloExchange exchange, final Outbox outbox, final Nonces nonces,
             final long timeoutMillis, final Refusals refusals) {
+        this(role, exchange, outbox, nonces, timeoutMillis, refusals, null);
+    }
+
+    /**
+     * @param role this side's end of the connection
+     * @param exchange this side's HELLO exchange; v2 when keyring is given
+     * @param outbox where frames go
+     * @param nonces fresh nonces
+     * @param timeoutMillis how long the handshake may take once opened
+     * @param refusals identities never answered (the block list)
+     * @param keyring this link's fresh secrets (HELLO v2), or null for a v1-only link
+     */
+    public LinkSession(final Role role, final HelloExchange exchange, final Outbox outbox, final Nonces nonces,
+            final long timeoutMillis, final Refusals refusals, final LinkKeyring keyring) {
+        this.keyring = keyring;
         this.role = role;
         this.exchange = exchange;
         this.outbox = outbox;
@@ -154,6 +180,40 @@ public final class LinkSession {
     /** @return true when the link ended because the peer is one this side refuses */
     public boolean refused() {
         return refused;
+    }
+
+    /** @return true when the link is DONE and keyed: everything after HELLO is sealed */
+    public boolean encrypted() {
+        return state == State.DONE && ciphers != null;
+    }
+
+    /**
+     * Seals one frame for the peer (CR-011).
+     *
+     * @param header the header; its sequence is set by the sealer
+     * @param plaintext the payload
+     * @return the encoded frame
+     * @throws Frame.WireException when the link is not keyed, or on a bound breach
+     */
+    public byte[] seal(final Frame.Header header, final byte[] plaintext) throws Frame.WireException {
+        if (!encrypted()) {
+            throw new Frame.WireException(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, "link not keyed");
+        }
+        return ciphers.sealer().seal(header, plaintext);
+    }
+
+    /**
+     * Opens one frame from the peer (CR-011).
+     *
+     * @param blob the encoded frame
+     * @return the frame with its plaintext payload
+     * @throws Frame.WireException when the link is not keyed, on replay or on any AEAD failure
+     */
+    public Frame open(final byte[] blob) throws Frame.WireException {
+        if (!encrypted()) {
+            throw new Frame.WireException(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, "link not keyed");
+        }
+        return ciphers.opener().open(blob);
     }
 
     /** @return true when the link ended because the handshake timer ran out */
@@ -243,6 +303,10 @@ public final class LinkSession {
             }
             send(MessageClass.HELLO_ACK, exchange.onHello(hello));
             answered = true;
+            if (exchange.restart()) {
+                // A v1 peer: our v2 HELLO meant nothing to it, so say HELLO again in v1.
+                send(MessageClass.HELLO, exchange.start(nonces.next()));
+            }
         } catch (Frame.WireException bad) {
             fail(bad.code());
             return;
@@ -272,9 +336,21 @@ public final class LinkSession {
     }
 
     private void finishIfDone() {
-        if (state == State.EXCHANGING && answered && peer != null) {
-            state = State.DONE;
+        if (state != State.EXCHANGING || !answered || peer == null) {
+            return;
         }
+        if (keyring != null && exchange.version() == Hello.V2) {
+            try {
+                ciphers = keyring.derive(exchange, peer);
+            } catch (Frame.WireException unkeyed) {
+                fail(unkeyed.code());
+                return;
+            }
+        } else if (keyring != null) {
+            // Stepped down to v1: a card, never keys.
+            keyring.wipe();
+        }
+        state = State.DONE;
     }
 
     private void refuse() {
@@ -286,6 +362,10 @@ public final class LinkSession {
         state = State.FAILED;
         failure = code;
         peer = null;
+        ciphers = null;
+        if (keyring != null) {
+            keyring.wipe();
+        }
     }
 
     private void send(final MessageClass kind, final byte[] payload) {
