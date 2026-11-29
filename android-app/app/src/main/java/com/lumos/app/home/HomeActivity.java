@@ -2,7 +2,7 @@
  * Lumos - android-app/app / The home shell: Nearby, Matches and Chats under one tab bar.
  * Author: dhar.abhishek.email@gmail.com
  * Implements: SRS-UX-008, SRS-UX-012, SRS-RMT-001, SRS-RMT-014, SRS-ONB-001, TRS-UX-011, TRS-AND-003,
- *             TRS-AND-010
+ *             TRS-AND-010, SRS-NBY-003, SRS-NBY-017
  * ADRs: ADR-011, ADR-012
  * Threading: main
  * Notes: Thin, like the other screens. Entry is gated exactly as Nearby's is:
@@ -18,6 +18,8 @@
  * exists, the Chats page starts with the read-receipt switch (SRS-RMT-014):
  * read with the lists on the worker, shown only once the choice is known,
  * and written on the worker; a write that fails puts the switch back.
+ * While advertising is really on, every other tab shows a bar saying so with
+ * the one-action stop (SRS-NBY-003, SRS-NBY-017).
  */
 
 package com.lumos.app.home;
@@ -89,6 +91,7 @@ public final class HomeActivity extends AppCompatActivity {
     private int savesInFlight;
     private final CompoundButton.OnCheckedChangeListener onReadReceipts = (button, on) -> saveReadReceipts(on);
     private boolean visible;
+    private NearbyHost host;
 
     /**
      * Replaces the chat stack with a scripted one, for the instrumented test.
@@ -130,7 +133,7 @@ public final class HomeActivity extends AppCompatActivity {
     protected void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         RecentsRedaction.created(this, AppSurface.CONVERSATIONS);
-        final NearbyHost host = NearbyActivity.host();
+        host = NearbyActivity.host();
         if (host == null || !host.entryAllowed() || !(getApplication() instanceof LumosApplication app)) {
             // SRS-ONB-001: no product surface before consent; nothing was inflated.
             finish();
@@ -178,6 +181,11 @@ public final class HomeActivity extends AppCompatActivity {
         readReceipts = findViewById(R.id.chats_read_receipts);
         readReceipts.setOnCheckedChangeListener(onReadReceipts);
         ViewCompat.setAccessibilityHeading(findViewById(R.id.home_title), true);
+        findViewById(R.id.home_visible_stop).setOnClickListener(v -> {
+            host.stopNearby();
+            nearby.render();
+            drawVisibleBar(tabs.getSelectedItemId());
+        });
         tabs = findViewById(R.id.home_tabs);
         tabs.setOnItemSelectedListener(item -> {
             show(item.getItemId());
@@ -227,6 +235,18 @@ public final class HomeActivity extends AppCompatActivity {
         }
         final TextView heading = findViewById(R.id.home_title);
         heading.setText(title);
+        drawVisibleBar(tab);
+    }
+
+    /**
+     * Shows the visibility bar on every tab but Nearby (which has its own)
+     * while advertising is really on (SRS-NBY-003).
+     *
+     * @param tab the tab being shown
+     */
+    private void drawVisibleBar(final int tab) {
+        findViewById(R.id.home_visible_bar).setVisibility(
+                host != null && host.advertisingActive() && tab != R.id.tab_nearby ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -264,6 +284,7 @@ public final class HomeActivity extends AppCompatActivity {
     private void refreshLoop() {
         if (visible) {
             nearby.render();
+            drawVisibleBar(tabs.getSelectedItemId());
             reload();
             main.postDelayed(refresh, REFRESH.toMillis());
         }

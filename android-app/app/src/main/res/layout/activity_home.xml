@@ -2,7 +2,7 @@
 <!--
   Lumos - android-app/app / The home shell: a title, one tab's page, and the tab bar.
   Author: dhar.abhishek.email@gmail.com
-  Implements: SRS-UX-008, SRS-UX-012, TRS-AND-010, SRS-NFR-A11Y-003
+  Implements: SRS-UX-008, SRS-UX-012, TRS-AND-010, SRS-NFR-A11Y-003, SRS-NBY-003, SRS-NBY-017
   ADRs: ADR-011
   Threading: n/a
   Notes: Exactly one of the three pages is visible: the Nearby panel (the
@@ -29,6 +29,38 @@
         android:paddingBottom="@dimen/lumos_space_2"
         android:textAppearance="?attr/textAppearanceHeadlineLarge"
         android:textColor="@color/lumos_ink" />
+
+    <!-- SRS-NBY-003 / SRS-NBY-017: while advertising is really on, every tab
+         says so and offers the one-action stop. The Nearby tab carries its
+         own indicator and stop, so this bar shows on the other tabs. -->
+    <LinearLayout
+        android:id="@+id/home_visible_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/lumos_space_4"
+        android:paddingEnd="@dimen/lumos_space_4"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/home_visible_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/visible_nearby_indicator_on"
+            android:textAppearance="?attr/textAppearanceLabelLarge"
+            android:textColor="@color/lumos_ink" />
+
+        <Button
+            android:id="@+id/home_visible_stop"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/nearby_stop_everything" />
+    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"

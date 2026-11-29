@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / Visible Nearby's radio: advertising and discovery start and stop together.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-NBY-003, SRS-NBY-005, SRS-NBY-017
+ * Implements: SRS-NBY-003, SRS-NBY-005, SRS-NBY-017, SRS-NFR-BAT-002
  * ADRs: ADR-002, ADR-013
  * Threading: main (VisibleNearbyController drives it there)
  * Notes: The owner's rule (2026-11-28): a person looks for and connects to
@@ -22,8 +22,17 @@ import com.lumos.app.ble.BleAdvertiser;
 /** A BleAdvertiser that also runs NearbyDiscovery. */
 public final class DiscoveringAdvertiser implements BleAdvertiser {
 
+    /** What rides on the radio: NearbyDiscovery, or a test's stand-in. */
+    public interface Discovery {
+        /** Starts looking for and answering people nearby. */
+        void start();
+
+        /** Stops all of it. */
+        void stop();
+    }
+
     private final BleAdvertiser advertiser;
-    private NearbyDiscovery discovery;
+    private Discovery discovery;
     private boolean on;
 
     /**
@@ -38,7 +47,7 @@ public final class DiscoveringAdvertiser implements BleAdvertiser {
      *
      * @param ready the app's discovery
      */
-    public void attach(final NearbyDiscovery ready) {
+    public void attach(final Discovery ready) {
         this.discovery = ready;
         if (on) {
             ready.start();

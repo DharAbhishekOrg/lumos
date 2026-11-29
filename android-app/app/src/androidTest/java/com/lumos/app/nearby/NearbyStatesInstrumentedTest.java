@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / The state matrix, demonstrated on a real screen.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-NBY-003, SRS-NBY-010, SRS-NBY-014, SRS-ONB-001
+ * Implements: SRS-NBY-003, SRS-NBY-010, SRS-NBY-012, SRS-NBY-014, SRS-NBY-015, SRS-NFR-PERF-009, SRS-ONB-001
  * ADRs: ADR-002, ADR-011
  * Threading: test-only
  * Notes: The WP-03 closeout Sec. 6.3 exit-evidence item, closed where it
@@ -19,6 +19,7 @@
 package com.lumos.app.nearby;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import android.view.View;
 import android.widget.TextView;
@@ -26,10 +27,13 @@ import android.widget.TextView;
 // as part of the declared androidx.test:core API surface, not as a
 // dependency of its own.
 import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.lumos.app.R;
 import com.lumos.app.ble.BlePermissions;
+import com.lumos.app.ble.PresenceTable;
+import com.lumos.protocol.LumosConstants;
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -44,6 +48,7 @@ public final class NearbyStatesInstrumentedTest {
         private boolean advertising;
         private FeedState state = FeedState.scanningEmpty();
         private int stops;
+        private final java.util.List<String> hidden = new java.util.ArrayList<>();
 
         @Override
         public boolean entryAllowed() {
@@ -62,7 +67,13 @@ public final class NearbyStatesInstrumentedTest {
 
         @Override
         public void hideCard(final String peerKey) {
-            // Unused in the state demo.
+            // Recorded, and the card leaves the feed: nothing is sent anywhere.
+            hidden.add(peerKey);
+            if (state.kind() == FeedState.Kind.CARDS) {
+                final java.util.List<PresenceTable.Card> left = new java.util.ArrayList<>(state.cards());
+                left.removeIf(card -> card.peerKey().equals(peerKey));
+                state = FeedState.cards(left);
+            }
         }
 
         @Override
@@ -126,6 +137,78 @@ public final class NearbyStatesInstrumentedTest {
                         activity.findViewById(R.id.visibility_indicator).getVisibility());
             });
         }
+    }
+
+    private static final long NOW = 1_755_561_600_000L;
+
+    /** Cards for real, authenticated synthetic peers. */
+    private static java.util.List<PresenceTable.Card> cards(final int count) throws Exception {
+        final DevicePeers peers = new DevicePeers();
+        final PresenceTable table = new PresenceTable();
+        for (int i = 0; i < count; i++) {
+            peers.authenticate(table, i, NOW + i);
+        }
+        return table.cards();
+    }
+
+    /** Lays the list out now, on the main thread, as the next frame would. */
+    private static void layOut(final RecyclerView list) {
+        list.measure(View.MeasureSpec.makeMeasureSpec(Math.max(list.getWidth(), 1080), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(Math.max(list.getHeight(), 1600), View.MeasureSpec.EXACTLY));
+        list.layout(list.getLeft(), list.getTop(), list.getLeft() + list.getMeasuredWidth(),
+                list.getTop() + list.getMeasuredHeight());
+    }
+
+    @Test
+    public void hidingACardTakesItAwayAndTellsNobody() throws Exception {
+        // SRS-NBY-012, black-box: the person taps Hide on a card and it is
+        // gone; the host records the key locally and nothing is sent.
+        final ScriptedHost script = new ScriptedHost();
+        script.state = FeedState.cards(cards(3));
+        NearbyActivity.setHost(script);
+        try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
+            scenario.onActivity(activity -> {
+                activity.render();
+                final RecyclerView list = activity.findViewById(R.id.nearby_list);
+                layOut(list);
+                assertEquals(3, list.getAdapter().getItemCount());
+                final String first = script.state.cards().get(0).peerKey();
+                list.getChildAt(0).findViewById(R.id.card_hide).performClick();
+                assertEquals(java.util.List.of(first), script.hidden);
+                activity.render();
+                assertEquals("the hidden card is gone", 2, list.getAdapter().getItemCount());
+                for (final PresenceTable.Card left : script.state.cards()) {
+                    assertTrue(!left.peerKey().equals(first));
+                }
+            });
+        }
+    }
+
+    @Test
+    public void aHundredPlusPeersNeverStallTheScreen() throws Exception {
+        // SRS-NBY-015 / SRS-NFR-PERF-009: 110 authenticated peers, 100 feed
+        // updates in a changing order, each drawn and laid out on the main
+        // thread inside the 100 ms stall budget.
+        final java.util.List<PresenceTable.Card> all = cards(LumosConstants.NEARBY_SYNTHETIC_LOAD_TARGET_DEFAULT + 10);
+        final ScriptedHost script = new ScriptedHost();
+        NearbyActivity.setHost(script);
+        final long[] worst = new long[1];
+        try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
+            for (int update = 0; update < 100; update++) {
+                final java.util.List<PresenceTable.Card> shown = new java.util.ArrayList<>(all);
+                java.util.Collections.rotate(shown, update);
+                scenario.onActivity(activity -> {
+                    script.state = FeedState.cards(shown);
+                    final long start = android.os.SystemClock.uptimeMillis();
+                    activity.render();
+                    layOut(activity.findViewById(R.id.nearby_list));
+                    worst[0] = Math.max(worst[0], android.os.SystemClock.uptimeMillis() - start);
+                    assertEquals(all.size(),
+                            ((RecyclerView) activity.findViewById(R.id.nearby_list)).getAdapter().getItemCount());
+                });
+            }
+        }
+        assertTrue("the slowest update took " + worst[0] + " ms; the budget is 100 ms", worst[0] < 100);
     }
 
     @Test

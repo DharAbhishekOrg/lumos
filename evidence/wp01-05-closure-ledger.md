@@ -22,13 +22,13 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 
 | Group | Meaning | Count |
 | --- | --- | --- |
-| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 28 |
-| **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 29 |
-| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 22 |
+| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 26 |
+| **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 30 |
+| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 23 |
 
 "Owner" rows become `tested` only with your evidence (a capture, a device run, an audit note). The agent prepares the test steps for each.
 
-## Group A: agent, closable now (28)
+## Group A: agent, closable now (26)
 
 | Req | WP | Now | What closes it | Slice |
 | --- | --- | --- | --- | --- |
@@ -44,15 +44,13 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NFR-SEC-013 | 02 | impl | Sensitive data out of logs, screenshots, backups, crash payloads: screenshot protection on the sensitive screens, a log-redaction test | batch 3 |
 | SRS-ONB-004 | 02 | impl | Permission requests in context with a reason: the Bluetooth flow exists; camera, microphone and notifications are asked only where used (photos use the picker, no permission) | batch 3 |
 | SRS-ONB-005 | 02 | impl | Reduced feature set on denial, with a way back: the Nearby denial state exists; test the others | batch 3 |
-| SRS-NBY-003 | 03 | impl | The advertising indicator in all main tabs: the tabs exist now; instrumented test on both apps | batch 4 |
-| SRS-NBY-008 | 03 | impl | No MAC, UUID, crypto ID or MTU on screen: an instrumented screen-text test | batch 4 |
-| SRS-NBY-011 | 03 | impl | Filter cards by intent and preferences: the filter UI on the Nearby tab | batch 4 |
-| SRS-NBY-012 | 03 | impl | Hide a card without notifying: built; instrumented test | batch 4 |
-| SRS-NBY-014 | 03 | impl | Skeleton and empty states, no endless spinner: built; instrumented test | batch 4 |
-| SRS-NBY-015 | 03 | impl | Responsive with 100 synthetic peers: emulator instrumented test | batch 4 |
-| SRS-NFR-PERF-009 | 03 | impl | 100 synthetic updates with no UI stall over 100 ms: emulator frame-timing test | batch 4 |
-| SRS-NBY-017 | 03 | impl | One visible action stops everything: instrumented test | batch 4 |
-| SRS-NFR-BAT-002 | 03 | not | Discovery stops when Visible Nearby is off or the app leaves the foreground (owner ruling 2026-11-28): test on both apps | batch 4 |
+| SRS-NBY-003 | 03 | **tested** | While advertising is really on, Matches, Chats and Profile show a bar with the stop; Nearby has its own (emulator test over every tab); same bar on iPhone | **batch 5, done** |
+| SRS-NBY-008 | 03 | **tested** | Every string a person can read on either phone is scanned on every PR for MAC, UUID, MTU, mesh, GATT, EID and identifier-like hex; proven to fail on both apps | **batch 5, done** |
+| SRS-NBY-012 | 03 | **tested** | Tap Hide on a real authenticated card: it is gone and only recorded locally (emulator test) | **batch 5, done** |
+| SRS-NBY-014 | 03 | **tested** | Every radio situation is a sentence (emulator test); a lint rule fails any spinner on a Nearby screen of either app | **batch 5, done** |
+| SRS-NBY-015 | 03 | **tested** | 110 real authenticated peers, 100 feed updates, each drawn and laid out on the emulator inside 100 ms | **batch 5, done** |
+| SRS-NFR-PERF-009 | 03 | **tested** | Same emulator test: the slowest update must stay under 100 ms | **batch 5, done** |
+| SRS-NFR-BAT-002 | 03 | **tested** | Turning off, leaving the app and a radio refusal each stop advertising and discovery at once (Android test added; iPhone tests existed) | **batch 5, done** |
 | SRS-NBY-009 | 03 | not | Only the approved preview before the person opens the profile: the preview sheet | screens |
 | SRS-IDN-006 | 04 | not | The re-verification notice when a match's identity key changes | screens |
 | TRS-CRY-004 | 05 | impl | Same flow as SRS-IDN-006 | screens |
@@ -61,7 +59,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-RMT-012 | 05 | **tested** | CR-012 (owner, 2026-11-29): no typing indicator in v1. The relay refuses TYPING and stores nothing; lint fails any app code naming it | **batch 4, done** |
 | SRS-RMT-010 | 05 | **tested** | Reply, react, copy, delete for me and delete for everyone are offered on every eligible bubble, reachable without a long-press; times are shown (emulator and Swift tests) | **batch 4, done** |
 
-## Group B: owner, on devices, radio, cloud or review (29)
+## Group B: owner, on devices, radio, cloud or review (30)
 
 | Req | WP | What the owner runs (the agent prepares the steps) |
 | --- | --- | --- |
@@ -80,6 +78,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | TRS-IOS-009 | 03 | Background BLE on an iPhone, and the UX saying so (the copy half the agent writes with the screens) |
 | TRS-PROTO-009 | 03 | Radio capture of the advertising layout |
 | TRS-TRN-002, TRS-TRN-003 | 03 | Negotiated MTU and real fault injection on hardware |
+| SRS-NBY-017 | 03 | One-action stop: the agent half is tested (every tab and the Nearby tab, both apps). The requirement also asks for a radio trace showing the radio goes silent: a phone and a sniffer |
 | SRS-NFR-PERF-005 | 03 | Preview within 3 s at P75 on real radios |
 | SRS-MAT-003 | 04 | Cross-device accept/decline/ignore/block/report (AT-005), once the screens exist |
 | SRS-RMT-001 | 05 | Two phones on separate networks (AT-006) |
@@ -91,7 +90,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NFR-SEC-008 | 05 | TLS 1.3 on the deployed endpoint (a scan) |
 | TRS-BCK-012 | 05 | Cloud security audit of service accounts |
 
-## Group C: later work packages by design (22)
+## Group C: later work packages by design (23)
 
 | Req | WP | Why it waits | Destination |
 | --- | --- | --- | --- |
@@ -100,6 +99,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | TRS-CONST-004 | 01 | Calibration values from signed config | WP-06 / WP-08 |
 | TRS-CONST-006 | 01 | Environment profiles from signed config | WP-06 / WP-08 |
 | TRS-CONST-002 | 01 | A client that rejects bad signed config at runtime | WP-08 |
+| SRS-NBY-011 | 03 | Filter by compatible intent and preferences: CR-006 (accepted 2026-11-23) makes this mutual and mandatory and is ruled to run after WP-05. The local filter engine is already tested | CR-006 slice |
 | TRS-LOC-001 | 02 | Schema coverage: 11 of the 16 domains exist after WP-05 (note brought up to date in batch 2); chunk state, venue, voucher, configuration, entitlement and report arrive with their packages | WP-07 / 08 / 09 / 10 |
 | SRS-SAF-010 | 02 | The wipe now clears every store that exists after WP-05 (profile, matches, conversations, messages, queued packets, photos, scheduled work, crypto state), and says so on screen. Venue tokens have no store until WP-08 | WP-08 |
 | TRS-LOC-004 | 02 | Media transfer state surviving process death (the outbox half is done) | WP-07 |
@@ -127,3 +127,4 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | 2 | 2026-11-29 | 2 rows to `tested`: SRS-IDN-007, SRS-DAT-012. TRS-PROTO-016 to `implemented`, and to B (the release audit is the owner's). TRS-LOC-001 to C: six of its sixteen domains belong to WP-07..10 | 73 (24 / 29 / 20) |
 | 3 | 2026-11-29 | TRS-LOC-007 to `tested`. SRS-SAF-010 to C (only venue tokens are missing). Found and fixed: the emergency wipe had no button on either phone, though SRS-SAF-009 was `tested`; it is now under Profile → Safety on both, with a device test of the screen | 72 (22 / 29 / 21) |
 | 4 | 2026-11-29 | 4 rows to `tested`: SRS-RMT-005, SRS-RMT-010, SRS-RMT-012, SRS-RMT-014 (CR-012: no typing in v1). SRS-RMT-013 to C (no chat media until WP-07) | 68 (17 / 29 / 22) |
+| 5 | 2026-11-29 | 7 rows to `tested`: SRS-NBY-003, -008, -012, -014, -015, SRS-NFR-PERF-009, SRS-NFR-BAT-002. SRS-NBY-017 to B (radio trace). SRS-NBY-011 to C (CR-006, after WP-05) | 61 (8 / 30 / 23) |

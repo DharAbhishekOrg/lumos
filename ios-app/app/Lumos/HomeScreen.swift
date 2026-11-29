@@ -89,7 +89,7 @@ final class HomeModel: ObservableObject {
 struct HomeScreen: View {
 
     @ObservedObject var model: HomeModel
-    let nearby: VisibilityModel
+    @ObservedObject var nearby: VisibilityModel
     let profile: ProfileModel
     private let ticks = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
@@ -98,19 +98,51 @@ struct HomeScreen: View {
             NavigationView { NearbyTab(model: nearby) }
                 .navigationViewStyle(.stack)
                 .tabItem { Label("Nearby", systemImage: "dot.radiowaves.left.and.right") }
-            NavigationView { MatchesTab(rows: model.lists.matches, home: model) }
+            NavigationView { MatchesTab(rows: model.lists.matches, home: model).visibleBar(nearby) }
                 .navigationViewStyle(.stack)
                 .tabItem { Label("Matches", systemImage: "heart") }
-            NavigationView { ChatsTab(rows: model.lists.chats, home: model) }
+            NavigationView { ChatsTab(rows: model.lists.chats, home: model).visibleBar(nearby) }
                 .navigationViewStyle(.stack)
                 .tabItem { Label("Chats", systemImage: "bubble.left.and.bubble.right") }
                 .badge(model.unreadTotal)
-            NavigationView { ProfileTab(model: profile) }
+            NavigationView { ProfileTab(model: profile).visibleBar(nearby) }
                 .navigationViewStyle(.stack)
                 .tabItem { Label("Profile", systemImage: "person.crop.circle") }
         }
         .onAppear { model.refresh() }
         .onReceive(ticks) { _ in model.refresh() }
+    }
+}
+
+/// While the radio is really advertising, a bar above the tab's content says
+/// so and offers the one-action stop (SRS-NBY-003, SRS-NBY-017). The Nearby
+/// tab shows its own controls, so the bar goes on the other tabs.
+private struct VisibleBar: ViewModifier {
+    @ObservedObject var nearby: VisibilityModel
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .top) {
+            if nearby.advertising {
+                HStack {
+                    Label("You are visible to people nearby", systemImage: "dot.radiowaves.left.and.right")
+                        .font(.subheadline)
+                    Spacer()
+                    Button("Stop Nearby") { nearby.turnOff() }
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: 44)
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 6)
+                .background(.thinMaterial)
+                .accessibilityElement(children: .contain)
+            }
+        }
+    }
+}
+
+private extension View {
+    func visibleBar(_ nearby: VisibilityModel) -> some View {
+        modifier(VisibleBar(nearby: nearby))
     }
 }
 
