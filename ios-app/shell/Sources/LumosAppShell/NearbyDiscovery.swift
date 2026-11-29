@@ -88,7 +88,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
         self.engine = DiscoveryEngine(
             radio: link, freshExchange: identity.freshExchange, nonces: Self.nonce,
             handshakeTimeoutMillis: Int64(LumosConstants.helloHandshakeTimeoutSecDefault) * 1000,
-            presence: PresenceTable(), refuses: { [unowned self] key in self.refuses(key) })
+            presence: PresenceTable(), refuses: { [unowned self] key in self.refuses(key) },
+            freshHandshake: identity.freshHandshake)
         engine.onFound = { [unowned self] peer, now in
             self.storage.async {
                 _ = self.feedPresence.record(peer, nowMillis: now)

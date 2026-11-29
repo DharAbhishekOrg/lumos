@@ -18,15 +18,19 @@
 /// U+0020), exactly Java's String.trim, so both apps accept the same bytes.
 
 import Foundation
+import LumosProtocol
 import LumosProtocolGenerated
 
 /// Encodes this person's request-stage preview and reads a peer's, defensively.
 public enum PreviewBlob {
 
-    /// The largest blob: the request's payload bound less its version byte and length prefix.
+    /// The largest blob: the request's payload bound less its version byte and
+    /// length prefix, and less the link's AEAD tag, because on a HELLO v2 link
+    /// the bound covers the sealed payload (CR-011).
     public static let maxBytes = LumosConstants.qrBootstrapMaxBytesDefault
         - LumosConstants.interestRequestV1LayoutVersionLen
         - LumosConstants.interestRequestV1LayoutPreviewLenLen
+        - LinkCipher.tagLen
 
     /// The fields left out, in this order, when a preview would not fit (as Android).
     public static let droppedFirst: [ProfileField] = [.bio, .interests, .relationshipIntent, .pronouns,

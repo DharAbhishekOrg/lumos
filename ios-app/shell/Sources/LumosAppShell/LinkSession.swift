@@ -1,7 +1,7 @@
 /// Lumos - LumosAppShell / One discovery link: both HELLOs, bounded, over frames.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: TRS-PROTO-017, TRS-ENV-002, SRS-IDN-002, SRS-NBY-005, SRS-SAF-002
-/// ADRs: ADR-002, ADR-008, ADR-013
+/// Implements: TRS-PROTO-017, TRS-ENV-002, SRS-IDN-002, SRS-NBY-005, SRS-SAF-002, TRS-PROTO-003, TRS-CRY-011
+/// ADRs: ADR-002, ADR-008, ADR-013, ADR-015
 /// Threading: serial-executor (the link's)
 /// Notes: The Swift twin of the Android LinkSession, so both apps run one
 /// tested handshake: open sends this side's HELLO frame; the peer's HELLO is
@@ -14,6 +14,13 @@
 /// timed out), never the peer's bytes. A HELLO or ACK from an identity the
 /// person blocked (SRS-SAF-002) ends the link with nothing sent and no code
 /// kept, so the blocked side gets no ACK to its own HELLO and never a card.
+///
+/// HELLO v2 (CR-011, ADR-015 option C): given a LinkKeyring, the link speaks
+/// v2 and, when done, holds a sealer and an opener derived from the
+/// handshake; a derivation that fails turns the link failed. A v1 peer steps
+/// the link down (answered in v1, our HELLO re-sent as v1): a card, but
+/// encrypted is false and seal/open refuse, so nothing after HELLO ever goes
+/// to an old phone. The ephemeral key is dropped once keyed or failed.
 
 import Foundation
 import LumosProtocol
@@ -55,6 +62,8 @@ public final class LinkSession {
     public private(set) var refused = false
 
     private let exchange: HelloExchange
+    private let keyring: LinkKeyring?
+    private var ciphers: LinkKeyring.Ciphers?
     private let outbox: (Data) -> Void
     private let nonces: () -> Data
     private let timeoutMillis: Int64
@@ -71,11 +80,13 @@ public final class LinkSession {
     ///   - nonces: fresh HELLO nonces
     ///   - timeoutMillis: how long the handshake may take once opened
     ///   - refuses: identities (card keys) never answered or recorded - the block list
+    ///   - keyring: this link's fresh secrets (HELLO v2, CR-011), or nil for a v1-only link
     public init(role: Role, exchange: HelloExchange, outbox: @escaping (Data) -> Void,
                 nonces: @escaping () -> Data, timeoutMillis: Int64,
-                refuses: @escaping (String) -> Bool = { _ in false }) {
+                refuses: @escaping (String) -> Bool = { _ in false }, keyring: LinkKeyring? = nil) {
         self.role = role
         self.exchange = exchange
+        self.keyring = keyring
         self.outbox = outbox
         self.nonces = nonces
         self.timeoutMillis = timeoutMillis
@@ -84,6 +95,27 @@ public final class LinkSession {
 
     /// The verified peer once DONE.
     public var peer: HelloExchange.Peer? { state == .done ? verified : nil }
+
+    /// True when the link is DONE and keyed: everything after HELLO is sealed (CR-011).
+    public var encrypted: Bool { state == .done && ciphers != nil }
+
+    /// Seals one frame for the peer; the sealer sets the sequence.
+    /// - Throws: ``LumosCrypto/WireError`` when the link is not keyed, or on a bound breach
+    public func seal(header: FrameHeader, plaintext: Data) throws -> Data {
+        guard encrypted, let ciphers else {
+            throw LumosCrypto.WireError(LumosErrors.errCryptoAeadAuthFailed, "link not keyed")
+        }
+        return try ciphers.sealer.seal(header: header, plaintext: plaintext)
+    }
+
+    /// Opens one frame from the peer.
+    /// - Throws: ``LumosCrypto/WireError`` when not keyed, on replay or on any AEAD failure
+    public func open(_ blob: Data) throws -> Frame {
+        guard encrypted, let ciphers else {
+            throw LumosCrypto.WireError(LumosErrors.errCryptoAeadAuthFailed, "link not keyed")
+        }
+        return try ciphers.opener.open(blob)
+    }
 
     /// Opens the link and sends this side's HELLO.
     /// - Parameter nowMillis: when
@@ -159,6 +191,10 @@ public final class LinkSession {
             }
             send(.helloAck, try exchange.onHello(hello))
             answered = true
+            if exchange.restart() {
+                // A v1 peer: our v2 HELLO meant nothing to it, so say HELLO again in v1.
+                send(.hello, exchange.start(nonce: nonces()))
+            }
         } catch let error as LumosCrypto.WireError {
             fail(error.code)
             return
@@ -196,15 +232,32 @@ public final class LinkSession {
     }
 
     private func finishIfDone() {
-        if state == .exchanging && answered && verified != nil {
-            state = .done
+        guard state == .exchanging, answered, let peer = verified else { return }
+        if let keyring {
+            if exchange.version == Hello.v2 {
+                do {
+                    ciphers = try keyring.derive(exchange: exchange, peer: peer)
+                } catch let error as LumosCrypto.WireError {
+                    fail(error.code)
+                    return
+                } catch {
+                    fail(LumosErrors.errHelloMalformed)
+                    return
+                }
+            } else {
+                // Stepped down to v1: a card, never keys.
+                keyring.wipe()
+            }
         }
+        state = .done
     }
 
     private func fail(_ code: String?) {
         state = .failed
         failure = code
         verified = nil
+        ciphers = nil
+        keyring?.wipe()
     }
 
     private func send(_ kind: MessageClass, _ payload: Data) {
