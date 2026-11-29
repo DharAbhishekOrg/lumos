@@ -473,7 +473,7 @@
     "swift:LumosAppShell:BackupExclusionTests.testMarkingAFileExcludesItFromBackup",
     "swift:LumosAppShell:BackupExclusionTests.testSqliteSidecarsAreExcludedAlongsideTheDatabase",
     "swift:LumosAppShell:BackupExclusionTests.testARealStoreDatabaseCanBeExcluded",
-    "swift:LumosAppShell:PlatformWiringTests.testAnOnboardedInstallBootsChatsAndBootsAgainAfterAKill",
+    "swift:LumosAppShell:AppBootTests.testAnOnboardedInstallBootsChatsAndBootsAgainAfterAKill",
     "swift:LumosAppShell:KeychainAttributesTests.testItemsAreAddedThisDeviceOnlyAndNeverSynchronised"
    ],
    "evidence": [],
