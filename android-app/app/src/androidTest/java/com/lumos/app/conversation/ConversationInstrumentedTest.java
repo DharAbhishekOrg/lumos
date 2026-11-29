@@ -165,10 +165,86 @@ public final class ConversationInstrumentedTest {
                         labels.add(act.getLabel().toString());
                     }
                 }
-                assertTrue(labels.toString(), labels.contains(a.getString(R.string.action_react))
-                        && labels.contains(a.getString(R.string.action_delete_for_everyone)));
+                // SRS-RMT-010: reply, react, copy, delete for me and (own)
+                // delete for everyone, reachable without a long-press.
+                for (final int action : new int[] {R.string.action_reply, R.string.action_react,
+                        R.string.action_copy, R.string.action_delete_for_me, R.string.action_delete_for_everyone}) {
+                    assertTrue(labels.toString(), labels.contains(a.getString(action)));
+                }
+                assertTrue("the time is spoken with the message", mine.startsWith("You, ")
+                        && mine.contains(":"));
             });
         }
+    }
+
+    /** The spoken label each state must end with, in DeliveryMachine order. */
+    private static int labelOf(final DeliveryMachine.State state) {
+        switch (state) {
+            case QUEUED: return R.string.delivery_queued;
+            case SENDING: return R.string.delivery_sending;
+            case SENT: return R.string.delivery_sent;
+            case DELIVERED: return R.string.delivery_delivered;
+            case READ: return R.string.delivery_read;
+            case FAILED: return R.string.delivery_failed;
+            default: return R.string.delivery_local_only_waiting;
+        }
+    }
+
+    @Test
+    public void everyDeliveryStateIsOnScreenAndAChangeShowsWithoutReopening() throws Exception {
+        // SRS-RMT-005: queued, sending, sent, delivered, read, failed and
+        // local-only waiting each read differently on the bubble itself; and a
+        // state that moves (a delivered receipt arriving) is redrawn while the
+        // conversation stays open.
+        final Scripted s = new Scripted();
+        final long now = System.currentTimeMillis();
+        final DeliveryMachine.State[] states = DeliveryMachine.State.values();
+        for (int i = 0; i < states.length; i++) {
+            s.messages.add(message(true, "m" + i, now - (states.length - i) * 1000L, states[i]));
+        }
+        ConversationActivity.setSource(s);
+        try (ActivityScenario<ConversationActivity> sc = ActivityScenario.launch(ConversationActivity.intent(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(), MATCH))) {
+            final int rows = states.length + 1; // the day divider first
+            waitFor(() -> lastBubbleEndsWith(sc, rows, labelOf(states[states.length - 1])));
+            sc.onActivity(a -> {
+                final RecyclerView rv = a.findViewById(R.id.conversation_messages);
+                for (int i = 0; i < states.length; i++) {
+                    final String said = rv.getChildAt(i + 1).getContentDescription().toString();
+                    assertTrue(states[i] + ": " + said, said.endsWith(a.getString(labelOf(states[i]))));
+                }
+            });
+
+            // The sent one is delivered while the screen is open.
+            final int sent = DeliveryMachine.State.SENT.ordinal();
+            final ChatRecords.Message was = s.messages.get(sent);
+            s.messages.set(sent, new ChatRecords.Message(was.messageId(), MATCH, true, was.body(),
+                    was.createdAtMillis(), was.sequence(), DeliveryMachine.State.DELIVERED, false, false, new byte[0],
+                    new byte[0], new byte[0]));
+            final boolean[] redrawn = new boolean[1];
+            for (int i = 0; i < 100 && !redrawn[0]; i++) {
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                sc.onActivity(a -> {
+                    final RecyclerView rv = a.findViewById(R.id.conversation_messages);
+                    redrawn[0] = rv.getChildCount() > sent + 1 && rv.getChildAt(sent + 1).getContentDescription()
+                            .toString().endsWith(a.getString(R.string.delivery_delivered));
+                });
+                Thread.sleep(100);
+            }
+            assertTrue("the delivered receipt is shown without reopening the conversation", redrawn[0]);
+        }
+    }
+
+    private static boolean lastBubbleEndsWith(final ActivityScenario<ConversationActivity> sc, final int rows,
+            final int label) {
+        final boolean[] ok = new boolean[1];
+        sc.onActivity(a -> {
+            final RecyclerView rv = a.findViewById(R.id.conversation_messages);
+            ok[0] = rv.getAdapter() != null && rv.getChildCount() == rows && rv.getChildAt(rows - 1)
+                    .getContentDescription() != null
+                    && rv.getChildAt(rows - 1).getContentDescription().toString().endsWith(a.getString(label));
+        });
+        return ok[0];
     }
 
     @Test

@@ -153,6 +153,22 @@ func TestOnlyRelayEligibleClassesCrossTheInternet(t *testing.T) {
 	})
 }
 
+// TestTypingIsRefusedSoNothingIsRetained pins CR-012: v1 has no typing
+// indicator, so the relay never accepts a TYPING envelope and never stores
+// one, not even for a moment (SRS-RMT-012).
+func TestTypingIsRefusedSoNothingIsRetained(t *testing.T) {
+	eachStore(t, func(t *testing.T, f *fixture) {
+		err := f.svc.Submit(f.ctx, f.sender, Send{Recipient: f.owner.ID, ID: f.id(),
+			Class: lumosconstants.MessageClassTyping, Capability: f.allowed, Payload: []byte{1}})
+		if code(err) != lumoserrors.ErrTransportLocalOnlyViolation {
+			t.Fatalf("TYPING must be refused (CR-012); got %v", err)
+		}
+		if n := len(f.mailbox(t)); n != 0 {
+			t.Fatalf("a refused TYPING envelope left %d stored", n)
+		}
+	})
+}
+
 func TestSizeLimitsComeFromTheRegister(t *testing.T) {
 	eachStore(t, func(t *testing.T, f *fixture) {
 		text, _ := lumosconstants.MaxPayloadBytes(lumosconstants.MessageClassTextMessage)

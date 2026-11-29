@@ -22,13 +22,13 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 
 | Group | Meaning | Count |
 | --- | --- | --- |
-| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 29 |
+| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 28 |
 | **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 29 |
-| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 21 |
+| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 22 |
 
 "Owner" rows become `tested` only with your evidence (a capture, a device run, an audit note). The agent prepares the test steps for each.
 
-## Group A: agent, closable now (29)
+## Group A: agent, closable now (28)
 
 | Req | WP | Now | What closes it | Slice |
 | --- | --- | --- | --- | --- |
@@ -56,11 +56,10 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NBY-009 | 03 | not | Only the approved preview before the person opens the profile: the preview sheet | screens |
 | SRS-IDN-006 | 04 | not | The re-verification notice when a match's identity key changes | screens |
 | TRS-CRY-004 | 05 | impl | Same flow as SRS-IDN-006 | screens |
-| SRS-RMT-005 | 05 | impl | Message states in the chat UI: the screens exist; UI tests | batch 5 |
-| SRS-RMT-013 | 05 | impl | Remote-deliverable versus nearby-only distinction: UI test | batch 5 |
-| SRS-RMT-014 | 05 | impl | Read receipts and typing toggles without touching delivery receipts: the read-receipt switch exists; typing toggle with SRS-RMT-012 | batch 5 |
-| SRS-RMT-012 | 05 | not | Typing indicators opt-in and ephemeral | batch 5 |
-| SRS-RMT-010 | 05 | impl | Reply, react, copy, local delete, timestamps: built (CS2a); UI tests on both apps | batch 5 |
+| SRS-RMT-005 | 05 | **tested** | Every one of the seven states reads differently on the bubble, and a delivered receipt redraws while the chat is open (emulator test); state machine and ticks on both apps | **batch 4, done** |
+| SRS-RMT-014 | 05 | **tested** | Read receipts off: read stays on the phone, delivered still goes (both apps); the switch on screen (emulator). Typing: none to switch, CR-012 | **batch 4, done** |
+| SRS-RMT-012 | 05 | **tested** | CR-012 (owner, 2026-11-29): no typing indicator in v1. The relay refuses TYPING and stores nothing; lint fails any app code naming it | **batch 4, done** |
+| SRS-RMT-010 | 05 | **tested** | Reply, react, copy, delete for me and delete for everyone are offered on every eligible bubble, reachable without a long-press; times are shown (emulator and Swift tests) | **batch 4, done** |
 
 ## Group B: owner, on devices, radio, cloud or review (29)
 
@@ -92,7 +91,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NFR-SEC-008 | 05 | TLS 1.3 on the deployed endpoint (a scan) |
 | TRS-BCK-012 | 05 | Cloud security audit of service accounts |
 
-## Group C: later work packages by design (21)
+## Group C: later work packages by design (22)
 
 | Req | WP | Why it waits | Destination |
 | --- | --- | --- | --- |
@@ -111,6 +110,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-SAF-001 | 04 | Block, mute, hide, unmatch, report from every context (venue context included) | WP-10 |
 | SRS-SAF-002 | 04 | Blocking across mesh routing and venue rooms (local and remote halves done) | WP-06 / WP-08 |
 | TRS-ARCH-009 | 04 | Every network and radio callback serialized: the mesh path does not exist yet | WP-06 |
+| SRS-RMT-013 | 05 | Visual distinction between relay text and nearby-only media or voice notes: there is no media or voice in chat until WP-07, so there is nothing to distinguish yet | WP-07 |
 | SRS-MAT-010 | 05 | Report flow's "retain evidence" choice (CR-007) | WP-10 |
 | SRS-RMT-016 | 05 | Blocking from every context | WP-10 |
 | TRS-BCK-001 | 05 | Venue, voucher, billing and report APIs | WP-08 / 09 / 10 |
@@ -126,3 +126,4 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | 1 | 2026-11-29 | 4 rows to `tested`: TRS-CONST-003, TRS-CICD-005, SRS-NFR-SEC-006, SRS-NFR-SEC-009. SRS-MAT-001 enforced and tested in the engine, still `implemented` | 75 (28 / 28 / 19) |
 | 2 | 2026-11-29 | 2 rows to `tested`: SRS-IDN-007, SRS-DAT-012. TRS-PROTO-016 to `implemented`, and to B (the release audit is the owner's). TRS-LOC-001 to C: six of its sixteen domains belong to WP-07..10 | 73 (24 / 29 / 20) |
 | 3 | 2026-11-29 | TRS-LOC-007 to `tested`. SRS-SAF-010 to C (only venue tokens are missing). Found and fixed: the emergency wipe had no button on either phone, though SRS-SAF-009 was `tested`; it is now under Profile → Safety on both, with a device test of the screen | 72 (22 / 29 / 21) |
+| 4 | 2026-11-29 | 4 rows to `tested`: SRS-RMT-005, SRS-RMT-010, SRS-RMT-012, SRS-RMT-014 (CR-012: no typing in v1). SRS-RMT-013 to C (no chat media until WP-07) | 68 (17 / 29 / 22) |

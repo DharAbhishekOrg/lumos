@@ -160,6 +160,7 @@ func checkFile(ctx context, want checks, path string) []Finding {
 		out = append(out, CheckArchitecture(ctx.root, path)...)
 		out = append(out, CheckMinSdkApis(ctx.root, path)...)
 		out = append(out, CheckCryptoHygiene(ctx.root, path)...)
+		out = append(out, CheckNoTypingIndicator(ctx.root, path)...)
 	}
 	if want.budgets {
 		out = append(out, CheckBudgets(path, ctx.knownADRs)...)
