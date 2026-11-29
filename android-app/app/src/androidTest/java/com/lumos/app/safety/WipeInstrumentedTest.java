@@ -109,7 +109,8 @@ public final class WipeInstrumentedTest {
                         ((TextView) activity.findViewById(R.id.wipe_body)).getText().toString());
                 assertEquals(activity.getString(R.string.wipe_confirm_prompt),
                         ((TextView) activity.findViewById(R.id.wipe_prompt)).getText().toString());
-                ((EditText) activity.findViewById(R.id.wipe_phrase)).setText("erase");
+                // Any words but the right ones: the screen's own title will do.
+                ((EditText) activity.findViewById(R.id.wipe_phrase)).setText(R.string.wipe_title);
                 activity.findViewById(R.id.wipe_button).performClick();
                 status.set(((TextView) activity.findViewById(R.id.wipe_status)).getText().toString());
             });
