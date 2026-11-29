@@ -33,6 +33,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.lumos.app.BuildProvenance;
 import com.lumos.app.R;
 import com.lumos.app.safety.WipeActivity;
 import java.util.List;
@@ -79,6 +80,7 @@ public final class ProfilePanel {
                 v -> preview(ProfileFieldPolicy.Audience.REQUESTER, R.string.profile_preview_as_requester));
         root.findViewById(R.id.profile_preview_match).setOnClickListener(
                 v -> preview(ProfileFieldPolicy.Audience.MATCH, R.string.profile_preview_as_match));
+        ((TextView) root.findViewById(R.id.profile_build)).setText(BuildProvenance.summary());
         root.findViewById(R.id.profile_wipe).setOnClickListener(
                 v -> context.startActivity(new Intent(context, WipeActivity.class)));
     }

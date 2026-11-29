@@ -5,9 +5,11 @@
 **Baseline:** SRS v1.1 / TRS v1.1 / EDP v1.0
 **Scope of this revision:** personal data held **locally on the user's device** (Zone A)
 after WP-02 — identity, profile, consent, safety state and the recovery export.
-**Last revised:** WP-02 slice S4c (2026-08-19) - consent evidence, the discarded
-date of birth and the Visible Nearby state are implemented rather than planned,
-and Sec. 7 open question 4 is resolved for the global floor.
+**Last revised:** WP-01..05 closure (2026-11-29) - nearby discovery, interest
+and matching, the chat, and the relay and push data held off the phone (Zone B)
+are mapped (Sec. 2.6 to 2.8); Sec. 6 keeps only what later packages add.
+Earlier: WP-02 slice S4c (2026-08-19) - consent evidence, the discarded date of
+birth and the Visible Nearby state.
 **Status:** living document. Seeded before WP-02 feature code (S0). **Owner
 ruling 2026-08-14: the special-category classification in this document —
 including the stricter treatment of free text and profile media in §2.2 — is
@@ -152,6 +154,44 @@ than have to infer it from an absence.
 
 ---
 
+### 2.6 Nearby discovery, interest and matching (WP-03, WP-04, ADR-016)
+
+| Field | Class | Purpose | Lawful basis (working position) | Store | Leaves device? | Retention |
+| --- | --- | --- | --- | --- | --- | --- |
+| People nearby (cards: authenticated peer key, capability bits, when seen) | P | Show who is here now | Consent (Visible Nearby) | **Memory only** | No | Aged out after `PRESENCE_AGEOUT_SEC` (90 s); all gone when Visible Nearby goes off |
+| Hidden people | O | Hide a card without telling anyone (SRS-NBY-012) | Consent | DB (blind-indexed) | No | Until wipe |
+| Own REQUESTER preview (what an interest request carries) | P / **SC** per field | Let the person asked decide | Explicit consent per field (the person chose the REQUESTER audience) | Built on demand, never stored | **Yes - sealed to one phone** on a fresh keyed consent link (ADR-015/016), never via the internet relay | Not kept |
+| A received request's preview | P / **SC** per field | Decide whether to say yes | Consent of the sender; the receiver stores nothing | **Memory only** | No | Until answered, 90 s, or Visible Nearby off |
+| Interest state per person (asked, declined, matched...) | P | The consent machine (SRS-MAT-004..009) | Contract | DB | No | Until wipe; a decline is never sent |
+| Match record (match id, state) | P | The match and its conversation | Contract | DB | No | Kept with its state on unmatch (SRS-MAT-010); until wipe |
+| Request rate budget | O | Anti-harassment limit (20 an hour) | Legitimate interest - safety | DB | No | Rolling hour |
+| Discovery success metric | O | Local diagnostics, closed grammar | Legitimate interest | DB | No | Until wipe |
+
+### 2.7 The chat (WP-05)
+
+| Field | Class | Purpose | Lawful basis (working position) | Store | Leaves device? | Retention |
+| --- | --- | --- | --- | --- | --- | --- |
+| Messages, edits, reactions, replies | **SC (assume)** | Conversation | Contract | DB (encrypted) | Yes - end-to-end encrypted to the match only | Until delete, unmatch or wipe |
+| Outbox (sealed envelopes waiting to go) | **SC (assume)** | Delivery while offline | Contract | DB (encrypted) | Yes - as ciphertext | Until the relay accepts them, or they fail |
+| Message-id cache | O | Show each message once (SRS-RMT-004) | Contract | DB | No | 7 days, at most 10,000 ids |
+| Read-receipt choice | O | SRS-RMT-014 | Consent | DB | No | Until changed or wipe |
+| Relay account (routing id, credential), routes swapped with matches | K / P | Reach the match over the internet | Contract | DB (encrypted) | The routing id and a capability proof, to the relay | Until wipe |
+| Typing or presence indicators | - | **Not collected** (CR-012) | - | - | Never | - |
+
+### 2.8 Held off the phone (Zone B: registry, relay, push)
+
+| Field | Class | Purpose | Lawful basis (working position) | Where | Retention |
+| --- | --- | --- | --- | --- | --- |
+| Device routing id, device public key, credential hash | P (pseudonymous) | Address a mailbox; authenticate the device | Contract | PostgreSQL (`devices`) | Until revoked |
+| Prekey bundle (public identity and prekeys, signatures) | P (pseudonymous) | Start an encrypted session (X3DH) | Contract | PostgreSQL | Replaced on rotation; one-time prekeys deleted when issued |
+| Send-capability proofs (SHA-256 only) | O | Only matched peers may write to a mailbox | Contract | PostgreSQL | Until the mailbox is revoked |
+| Push route (FCM or APNs token, provider) | P | Wake the phone; the push carries no content (TRS-BCK-006) | Contract | PostgreSQL | Replaced on rotation |
+| Relay envelope: recipient mailbox, class, size, created/expiry times, payload digest, **ciphertext** | P (metadata) / ciphertext | Store and forward | Contract | Redis | Until acknowledged, at most `RELAY_ENVELOPE_TTL_DAYS` (30) |
+| Per-device send counter | O | Rate limit (CR-004) | Legitimate interest - abuse | Redis | One minute |
+
+The relay never holds plaintext, a profile, a preview, a name or a typing signal
+(TRS-BCK-002). Previews never travel through it (SRS-MAT-002).
+
 ## 3. Data-subject rights
 
 | Right | How it is served | Requirement | Available after WP-02 |
@@ -226,13 +266,10 @@ Listed so their absence is a stated gap rather than an oversight.
 
 | Data | Zone | Destination work package |
 | --- | --- | --- |
-| Device routing identity, auth key, push route | B | WP-05 |
-| Prekey bundle (public) as held by the registry | B | WP-05 |
-| Relay envelope metadata: sender/recipient route, class, timestamps, TTL | B | WP-05 |
-| Push notification wake hints | B | WP-05 |
 | Venue activation, room membership, voucher redemption | B | WP-08 |
 | Billing and entitlement records | Store providers | WP-09 |
-| Crash analytics, if any is ever integrated | B / third party | WP-11 |
+| Crash analytics, if any is ever integrated (none today; CI refuses any SDK) | B / third party | WP-11 |
+| Received media and voice notes (nearby only) | A | WP-07 |
 | Partner and advertiser aggregate reports | B | WP-08 |
 
 ---

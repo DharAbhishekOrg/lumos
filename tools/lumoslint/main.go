@@ -105,6 +105,7 @@ func run(root string, headers, consts, arch, budgets bool) error {
 		findings = append(findings, checkFile(ctx, want, p)...)
 	}
 	if arch {
+		findings = append(findings, CheckNoCrashReporter(abs)...)
 		// The Android copy lives in resource XML, which the source walk skips.
 		copies, err := filepath.Glob(filepath.Join(abs, "android-app", "app", "src", "main", "res", "values*", "*.xml"))
 		if err != nil {
@@ -180,6 +181,7 @@ func checkFile(ctx context, want checks, path string) []Finding {
 		out = append(out, CheckNoTypingIndicator(ctx.root, path)...)
 		out = append(out, CheckUICopy(ctx.root, path)...)
 		out = append(out, CheckNoNearbySpinner(ctx.root, path)...)
+		out = append(out, CheckNoAppLogging(ctx.root, path)...)
 	}
 	if want.budgets {
 		out = append(out, CheckBudgets(path, ctx.knownADRs)...)

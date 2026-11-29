@@ -4,7 +4,9 @@
 **Implements:** TRS-REP-008 (phase 1 of 3)
 **Baseline:** SRS v1.1 / TRS v1.1 / EDP v1.0
 **Scope of this revision:** WP-02 — device-bound cryptographic identity, the local
-profile, encrypted persistence, backup exclusion, emergency wipe and offline onboarding.
+profile, encrypted persistence, backup exclusion, emergency wipe and offline onboarding;
+and, since the WP-01..05 closure (2026-11-29), the radio, consent and relay surfaces
+of WP-03..05 (§4a), where ADV-7 and ADV-8 become reachable.
 **Status:** living document. Seeded before WP-02 feature code (S0); §0.2 records
 owner rulings received 2026-08-14, before the S1 key-hierarchy implementation.
 
@@ -120,8 +122,8 @@ device, and the only one whose protection depends on a human choice.
 | ADV-4 | Malicious app on the same device | No root, sandboxed, sees what the OS lets it see: shared storage, backups, clipboards, screenshots, notifications | Yes |
 | ADV-5 | Rooted / jailbroken device with active malware | Reads process memory, hooks APIs, can invoke keystore operations as the app | Partly — see §5 |
 | ADV-6 | Cloud-backup adversary | Holds the platform account, not the device | Yes |
-| ADV-7 | Network attacker | Full control of radio and network | Not reachable in WP-02; WP-03/05 |
-| ADV-8 | Malicious or compromised backend | Zone B | Not reachable in WP-02; WP-05 |
+| ADV-7 | Network attacker | Full control of radio and network | Yes, since WP-03/05 — §4a |
+| ADV-8 | Malicious or compromised backend | Zone B | Yes, since WP-05 — §4a |
 
 **ADV-2 is the adversary this product exists in tension with.** A dating
 application's user may be at risk from someone who has held their unlocked phone,
@@ -222,6 +224,24 @@ from the preview for **every** field in the policy — rather than for the field
 someone remembered — is what keeps it true.
 
 ---
+
+## 4a. Radio, consent and relay surfaces (WP-03..05)
+
+| Threat | Adversary | Mitigation in the code | Verified by |
+| --- | --- | --- | --- |
+| Tracking someone by their radio over time | ADV-7 | The advertisement carries a rotating EID, never a stable identifier; nothing about the person is advertised (SRS-IDN-004, SRS-NFR-PRI-002) | Vectors in three languages; the 15-minute capture is G-01 (owner) |
+| Reading a preview or request off the air | ADV-7 | Every link is HELLO v2 with a fresh ephemeral key per link; previews and requests are sealed (ChaCha20-Poly1305, the header as AAD, rising sequence) and go to one verified phone (CR-011, ADR-015/016) | Link vectors in three languages; G-07 review (owner) before wider builds |
+| Spoofing a person nearby | ADV-7 | A card exists only after an authenticated HELLO; a consent item is accepted only on a link whose HELLO verified the sender | Engine and conformance tests |
+| Pestering or probing with requests | ADV-2, ADV-7 | Requests only to someone on a card now, 20 an hour, checked before any radio work; a blocked person is never answered; "Not now" sends nothing, so a no is never revealed | ConsentDeskTest / ConsentDeskTests, ConsentLinkTest |
+| A man in the middle after a match (a swapped key on the registry) | ADV-8 | The match pins the peer's identity; a bundle with another identity starts no session, queues nothing, and the chat asks the two to meet and match again (SRS-IDN-006) | RelaySyncTest / RelaySyncTests |
+| The relay reading or keeping conversations | ADV-8 | End-to-end encryption (X3DH, Double Ratchet); the relay holds ciphertext, routing ids, class, size and times only, deletes on acknowledgement, and drops all at `RELAY_ENVELOPE_TTL_DAYS`; no previews, no typing signal (CR-012) | Backend and conformance tests; data map §2.8 |
+| Push revealing content | ADV-8, ADV-4 | A push is a bare wake, nothing about sender or message (TRS-BCK-006) | Push tests |
+| Someone in danger needing to erase the app now | ADV-1, ADV-2 | Emergency wipe on the Profile tab of both phones: typed words, keys first; on Android the screen is blocked from screenshots and the process ends afterwards; on iPhone every unlocked object is dropped and the app returns to onboarding | AppWipe tests; WipeInstrumentedTest on the emulator |
+| Logs or crash reports leaking | ADV-4, ADV-8 | The apps neither log nor ship a crash or analytics SDK; CI refuses both (SRS-NFR-SEC-013) | lumoslint rules and their tests |
+
+What §4a does not claim: radio-level behaviour on real phones (capture, MTU,
+background) is owner-verified on hardware, and the G-07 cryptographic review is
+still required before any build sending previews goes beyond the owner's phones.
 
 ## 5. What is explicitly not mitigated
 

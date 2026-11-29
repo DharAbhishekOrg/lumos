@@ -484,3 +484,42 @@ func TestNearbyScreensHaveNoSpinner(t *testing.T) {
 		t.Errorf("other screens are not this rule's: %v", got)
 	}
 }
+
+func TestTheAppsNeitherLogNorShipACrashReporter(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) string {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	refused := map[string]string{
+		"android-app/app/src/main/java/com/x/A.java":  "class A { void f() { Log.d(\"t\", \"name\"); } }\n",
+		"android-app/app/src/main/java/com/x/B.java":  "class B { void f() { e.printStackTrace(); } }\n",
+		"ios-app/shell/Sources/LumosAppShell/A.swift": "print(profile)\n",
+		"ios-app/app/Lumos/B.swift":                   "NSLog(\"%@\", x)\n",
+	}
+	for rel, body := range refused {
+		if got := CheckNoAppLogging(root, write(rel, body)); len(got) != 1 {
+			t.Errorf("%s: want 1 finding, got %v", rel, got)
+		}
+	}
+	silent := map[string]string{
+		"android-app/app/src/test/java/com/x/T.java":  "class T { void f() { System.out.println(1); } }\n",
+		"ios-app/shell/Sources/LumosAppShell/C.swift": "// print(x) is never called\nlet blueprint = x.blueprint(y)\n",
+		"ios-app/shell/Tests/X/T.swift":               "print(1)\n",
+	}
+	for rel, body := range silent {
+		if got := CheckNoAppLogging(root, write(rel, body)); len(got) != 0 {
+			t.Errorf("%s must be silent: %v", rel, got)
+		}
+	}
+	write("gradle/libs.versions.toml", "[libraries]\ncrashlytics = { module = \"com.google.firebase:firebase-crashlytics\" }\n")
+	if got := CheckNoCrashReporter(root); len(got) != 1 {
+		t.Errorf("a crash SDK must be refused: %v", got)
+	}
+}

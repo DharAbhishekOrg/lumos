@@ -28,6 +28,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.0.0-dev"
+        // TRS-REP-007: the artefact names the source it was built from. CI sets
+        // GITHUB_SHA; a local build says so rather than guessing.
+        buildConfigField("String", "LUMOS_REVISION",
+            "\"" + (System.getenv("GITHUB_SHA")?.take(7) ?: "local") + "\"")
 
         // The ABIs Android actually runs today. Lazysodium's AAR carries libsodium
         // for armeabi as well, and JNA's carries libjnidispatch for armeabi, mips

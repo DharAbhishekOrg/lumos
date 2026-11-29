@@ -18,17 +18,28 @@
 
 Where a requirement's stated verification is a review or an inspection, it is graded the way the closeouts already graded such rows: an automated inspection in CI counts when it checks exactly what the review would; a human act (an audit of the cloud, a store build, a reviewer's sign-off) stays with the owner.
 
+## Where WP-01..05 stands (2026-11-29, after batch 7)
+
+| Group | Count | Open now | What closes the rest |
+| --- | --- | --- | --- |
+| A. Agent | 23 | **0** | Done: every row closed in code and CI, or moved with its reason |
+| B. Owner | 31 | 31 | Hardware, radio, cloud or a reviewer: steps in `docs/handover/tuesday-device-checks.md` |
+| C. Later WP | 25 | 25 | The package named in each row (WP-06..WP-11, or the CR-006 slice) |
+
+Rows moved between groups as batches went on; each move is recorded in the
+Progress table at the end, with its reason.
+
 **Three kinds of open item:**
 
 | Group | Meaning | Count |
 | --- | --- | --- |
-| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 26 |
-| **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 30 |
-| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 23 |
+| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 23 |
+| **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 31 |
+| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 25 |
 
 "Owner" rows become `tested` only with your evidence (a capture, a device run, an audit note). The agent prepares the test steps for each.
 
-## Group A: agent, closable now (26)
+## Group A: agent, closable now (23)
 
 | Req | WP | Now | What closes it | Slice |
 | --- | --- | --- | --- | --- |
@@ -39,11 +50,8 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | TRS-CICD-005 | 01 | **tested** | A second protocol version exists (HELLO v1 and v2); v1/v2 step-down and config rollback/hash-mismatch vectors run in three languages on every PR | **batch 1, done** |
 | SRS-IDN-007 | 02 | **tested** | One match's envelope opens and changes nothing in another, and no secret of one stored ratchet state appears in the other (key-state inspection), on both apps | **batch 2, done** |
 | SRS-DAT-012 | 02 | **tested** | Android backup off with every domain excluded; iOS database, sidecars and media excluded, Keychain items ThisDeviceOnly and never synchronised. A real iCloud restore stays RR-4 (owner, TRS-IOS-007) | **batch 2, done** |
-| TRS-LOC-006 | 02 | not | Cache quotas, LRU/TTL cleanup, low-storage handling: media store and dedup cache quotas plus a low-storage path | batch 3 |
 | TRS-LOC-007 | 02 | **tested** | The install's wipe: KEK (and its keystore alias), wrapped data key, store keys; then rows (outbox included), photo files, scheduled relay work. Pinned by test on both apps and on an Android emulator under the real keystore | **batch 3, done** |
-| SRS-NFR-SEC-013 | 02 | impl | Sensitive data out of logs, screenshots, backups, crash payloads: screenshot protection on the sensitive screens, a log-redaction test | batch 3 |
-| SRS-ONB-004 | 02 | impl | Permission requests in context with a reason: the Bluetooth flow exists; camera, microphone and notifications are asked only where used (photos use the picker, no permission) | batch 3 |
-| SRS-ONB-005 | 02 | impl | Reduced feature set on denial, with a way back: the Nearby denial state exists; test the others | batch 3 |
+| SRS-NFR-SEC-013 | 02 | **tested** | Encrypted at rest (no plaintext in the database file), out of backups (both apps), out of screenshots and the app switcher (tested), and out of logs and crash payloads: the apps have neither, and a lint rule fails any logging call in app code or any crash or analytics SDK in a build file | **batch 7, done** |
 | SRS-NBY-003 | 03 | **tested** | While advertising is really on, Matches, Chats and Profile show a bar with the stop; Nearby has its own (emulator test over every tab); same bar on iPhone | **batch 5, done** |
 | SRS-NBY-008 | 03 | **tested** | Every string a person can read on either phone is scanned on every PR for MAC, UUID, MTU, mesh, GATT, EID and identifier-like hex; proven to fail on both apps | **batch 5, done** |
 | SRS-NBY-012 | 03 | **tested** | Tap Hide on a real authenticated card: it is gone and only recorded locally (emulator test) | **batch 5, done** |
@@ -59,16 +67,17 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-RMT-012 | 05 | **tested** | CR-012 (owner, 2026-11-29): no typing indicator in v1. The relay refuses TYPING and stores nothing; lint fails any app code naming it | **batch 4, done** |
 | SRS-RMT-010 | 05 | **tested** | Reply, react, copy, delete for me and delete for everyone are offered on every eligible bubble, reachable without a long-press; times are shown (emulator and Swift tests) | **batch 4, done** |
 
-## Group B: owner, on devices, radio, cloud or review (30)
+## Group B: owner, on devices, radio, cloud or review (31)
 
 | Req | WP | What the owner runs (the agent prepares the steps) |
 | --- | --- | --- |
 | TRS-CICD-001 | 01 | Pipeline inspection (a reviewer's act) |
+| SRS-ONB-004 | 02 | Permissions only at first use. Built that way: Bluetooth is asked when Visible Nearby is first turned on (iPhone creates its Bluetooth managers only then), the photo picker needs no permission, and camera, microphone and notifications have no feature yet. The requirement's own check is a permission-flow run on both phones: install fresh, confirm nothing is asked at launch, turn Visible Nearby on, see the Bluetooth question |
+| SRS-ONB-005 | 02 | Reduced features on denial, with the exact loss named. Built: deny Bluetooth and Nearby says why and how to allow it; the rest of the app keeps working. The check is the deny matrix on both phones |
 | TRS-PROTO-016 | 01 | Release process audit. The agent half is done (batch 2): CI now fails a register change whose CR has no versioning and compatibility section; CR-011 has one. The audit at release is the owner's |
 | TRS-REP-005 | 01 | Secret scan review (the CI gate runs; the verification is the review) |
 | TRS-REP-006 | 01 | Bootstrap on a fresh machine (the laptop, Tuesday) |
-| TRS-REP-007 | 01 | Release artefacts carry version, protocol version, config-key-set version, revision: the agent wires the APK/IPA half (batch 2), the owner inspects a store build |
-| TRS-REP-008 | 01 | ADRs, threat model, data map, generated docs: the agent brings them current (batch 2); the review is the owner's |
+| TRS-REP-007 | 01 | Release artefacts carry version, protocol version, constants set and revision. The agent half is done (batch 7): both apps build them in (Android BuildConfig and the register; iPhone Info.plist, set by the TestFlight job) and show one line at the foot of Profile, tested on both. The check is an inspection of a real store build |
 | SRS-IDN-001, SRS-NFR-SEC-003, TRS-IOS-007 | 02 | StrongBox / Secure Enclave on the real phones |
 | SRS-IDN-004 | 03 | 15-minute BLE capture: EIDs rotate, no static correlator (AT-003, G-01) |
 | SRS-NBY-005, SRS-NFR-BAT-001 | 03 | Battery and radio trace on hardware |
@@ -90,7 +99,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NFR-SEC-008 | 05 | TLS 1.3 on the deployed endpoint (a scan) |
 | TRS-BCK-012 | 05 | Cloud security audit of service accounts |
 
-## Group C: later work packages by design (23)
+## Group C: later work packages by design (25)
 
 | Req | WP | Why it waits | Destination |
 | --- | --- | --- | --- |
@@ -102,6 +111,8 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NBY-011 | 03 | Filter by compatible intent and preferences: CR-006 (accepted 2026-11-23) makes this mutual and mandatory and is ruled to run after WP-05. The local filter engine is already tested | CR-006 slice |
 | TRS-LOC-001 | 02 | Schema coverage: 11 of the 16 domains exist after WP-05 (note brought up to date in batch 2); chunk state, venue, voucher, configuration, entitlement and report arrive with their packages | WP-07 / 08 / 09 / 10 |
 | SRS-SAF-010 | 02 | The wipe now clears every store that exists after WP-05 (profile, matches, conversations, messages, queued packets, photos, scheduled work, crypto state), and says so on screen. Venue tokens have no store until WP-08 | WP-08 |
+| TRS-LOC-006 | 02 | Cache quotas, cleanup and low storage: every cache that exists has them (message-id cache: 7-day expiry and 10,000 cap; the store refuses writes on low storage; received previews live in memory and age out at 90 s), tested on both apps. The media cache and its quota arrive with nearby media | WP-07 |
+| TRS-REP-008 | 01 | ADRs, threat model, privacy data map, generated docs. Brought current for WP-03..05 in batch 7 (threat model §4a: radio, consent and relay; data map §2.6 to §2.8: nearby, matching, chat and everything held off the phone). Both documents name WP-11 for the final documentation audit | WP-11 |
 | TRS-LOC-004 | 02 | Media transfer state surviving process death (the outbox half is done) | WP-07 |
 | TRS-LOC-005 | 02 | Dedup at high message volume (mesh volume) | WP-06 |
 | TRS-LOC-008 | 02 | Support export through a redaction layer | WP-09 |
@@ -129,3 +140,4 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | 4 | 2026-11-29 | 4 rows to `tested`: SRS-RMT-005, SRS-RMT-010, SRS-RMT-012, SRS-RMT-014 (CR-012: no typing in v1). SRS-RMT-013 to C (no chat media until WP-07) | 68 (17 / 29 / 22) |
 | 5 | 2026-11-29 | 7 rows to `tested`: SRS-NBY-003, -008, -012, -014, -015, SRS-NFR-PERF-009, SRS-NFR-BAT-002. SRS-NBY-017 to B (radio trace). SRS-NBY-011 to C (CR-006, after WP-05) | 61 (8 / 30 / 23) |
 | 6 | 2026-11-29 | 4 rows to `tested`: SRS-MAT-001, SRS-NBY-009, SRS-IDN-006, TRS-CRY-004 (key-change notice). Built on both phones: Interested on a card, the request list with the asker's preview, Interested / Not now, the match moment with the shared token | 57 (4 / 30 / 23) |
+| 7 | 2026-11-29 | SRS-NFR-SEC-013 to `tested` (no logs, no crash SDK, enforced in CI). SRS-ONB-004/005 to B (their check is a permission run on phones). TRS-LOC-006 to `implemented` and C (media cache with WP-07). Also the agent halves of two B rows: build provenance on both apps (TRS-REP-007), and the threat model and data map brought current (TRS-REP-008, its audit to WP-11). **Group A is now empty.** | 56 (0 / 31 / 25) |
