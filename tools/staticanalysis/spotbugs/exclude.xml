@@ -247,6 +247,12 @@
     <Class name="com.lumos.app.conversation.ConversationActivity"/>
     <Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
   </Match>
+  <!-- The emergency wipe screen reads its views with the same generic
+       findViewById (each id is that type in activity_wipe.xml). -->
+  <Match>
+    <Class name="com.lumos.app.safety.WipeActivity"/>
+    <Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
+  </Match>
   <!-- The adapter binds its rows' views with the same generic findViewById. -->
   <Match>
     <Class name="com.lumos.app.conversation.MessageAdapter"/>

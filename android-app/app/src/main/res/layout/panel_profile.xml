@@ -2,12 +2,13 @@
 <!--
   Lumos - android-app/app / The Profile tab: the person's own profile, field by field.
   Author: dhar.abhishek.email@gmail.com
-  Implements: SRS-PRO-001, SRS-PRO-003, SRS-PRO-008, SRS-PRO-009, SRS-PRO-010, SRS-UX-008
+  Implements: SRS-PRO-001, SRS-PRO-003, SRS-PRO-008, SRS-PRO-009, SRS-PRO-010, SRS-UX-008, SRS-SAF-009
   ADRs: -
   Threading: n/a
   Notes: The photos (hidden until the encrypted media store is open), one line
   per field (ProfilePanel inflates item_profile_field for each), a note while
-  the profile is incomplete, and "See what others see" at the bottom.
+  the profile is incomplete, "See what others see", and the emergency wipe
+  at the bottom.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/profile_page"
@@ -137,5 +138,18 @@
             android:layout_height="wrap_content"
             android:minHeight="48dp"
             android:text="@string/profile_preview_as_match" />
+
+        <!-- Safety: the emergency wipe, at the end of the person's own page
+             (SRS-SAF-009). It opens a screen that says what is lost and asks
+             for typed words, so a tap alone never erases anything. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/profile_wipe"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_4"
+            android:minHeight="48dp"
+            android:text="@string/wipe_title"
+            android:textColor="@color/lumos_danger" />
     </LinearLayout>
 </ScrollView>

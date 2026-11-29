@@ -177,7 +177,7 @@ final class ProfilePhotosTests: XCTestCase {
         let store = try vault()
         _ = try store.put(Data("a photo".utf8))
         let wipe = EmergencyWipe(kek: SoftwareKekStore(), store: try TestStores.openInMemory(), media: store)
-        XCTAssertTrue(wipe.coverage.covered.contains { $0.what == "profile photos" })
+        XCTAssertTrue(wipe.coverage.covered.contains { $0.what.contains("profile photos") })
         let confirmation = try DeliberateConfirmation
             .issue(action: .emergencyWipe, requiredPhrase: "erase everything", nowUtcMillis: 0)
             .confirm(typed: "erase everything", nowUtcMillis: 1)

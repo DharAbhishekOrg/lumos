@@ -21,6 +21,7 @@
 package com.lumos.app.profile;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
@@ -33,6 +34,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.lumos.app.R;
+import com.lumos.app.safety.WipeActivity;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -77,6 +79,8 @@ public final class ProfilePanel {
                 v -> preview(ProfileFieldPolicy.Audience.REQUESTER, R.string.profile_preview_as_requester));
         root.findViewById(R.id.profile_preview_match).setOnClickListener(
                 v -> preview(ProfileFieldPolicy.Audience.MATCH, R.string.profile_preview_as_match));
+        root.findViewById(R.id.profile_wipe).setOnClickListener(
+                v -> context.startActivity(new Intent(context, WipeActivity.class)));
     }
 
     /** Reads the stored profile and draws it. Main thread. */

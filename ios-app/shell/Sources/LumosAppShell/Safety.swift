@@ -153,39 +153,42 @@ public struct WipeCoverage: Sendable {
     /// What no application can reach, and why that is survivable here.
     public let beyondReach: [WipeCoverageItem]
 
-    /// This statement with the profile photos among what is destroyed.
+    /// This statement with the photos among what is destroyed.
     public var withProfilePhotos: WipeCoverage {
-        WipeCoverage(covered: covered + [WipeCoverageItem(
-                        what: "profile photos",
-                        status: "the key is destroyed first, then every encrypted photo file is deleted")],
-                     notYetBuilt: notYetBuilt, beyondReach: beyondReach)
+        adding(WipeCoverageItem(what: "cached objects: your profile photos",
+                                status: "the key is destroyed first, then every encrypted photo file is deleted"))
     }
 
-    /// The coverage of the stores that exist after WP-02 slice S4c.
-    public static let forWpTwo = WipeCoverage(
+    /// This statement with the scheduled background work among what is stopped.
+    public var withScheduledWork: WipeCoverage {
+        adding(WipeCoverageItem(what: "scheduled background work",
+                                status: "the relay check the phone would run later is cancelled"))
+    }
+
+    private func adding(_ item: WipeCoverageItem) -> WipeCoverage {
+        WipeCoverage(covered: covered + [item], notYetBuilt: notYetBuilt, beyondReach: beyondReach)
+    }
+
+    private static let rows = "every row is deleted after the keys are gone"
+
+    /// The coverage of the stores every install has after WP-05. Only venue
+    /// tokens have no store yet (WP-08).
+    public static let current = WipeCoverage(
         covered: [
             WipeCoverageItem(
                 what: "app cryptographic state",
-                status: "the key-encryption key is destroyed first, so everything it "
-                    + "protected becomes unreadable at that moment"),
-            WipeCoverageItem(
-                what: "the local profile, its visibility policy and its media metadata",
-                status: "every row is deleted after the keys are gone"),
-            WipeCoverageItem(
-                what: "the block list",
-                status: "every row is deleted after the keys are gone"),
-            WipeCoverageItem(
-                what: "onboarding consent evidence and the Visible Nearby setting",
-                status: "every row is deleted after the keys are gone"),
-            WipeCoverageItem(
-                what: "local diagnostic events",
-                status: "every row is deleted after the keys are gone")
+                status: "the key-encryption key and the wrapped data key are destroyed first, so "
+                    + "everything they protected becomes unreadable at that moment"),
+            WipeCoverageItem(what: "the local profile, its visibility policy and its media metadata", status: rows),
+            WipeCoverageItem(what: "matches, conversations and messages", status: rows),
+            WipeCoverageItem(what: "queued packets: messages and receipts waiting to be sent", status: rows),
+            WipeCoverageItem(what: "your relay address, prekeys and chat sessions", status: rows),
+            WipeCoverageItem(what: "the block list and the people you hid", status: rows),
+            WipeCoverageItem(what: "onboarding consent evidence and the Visible Nearby setting", status: rows),
+            WipeCoverageItem(what: "local diagnostic events", status: rows)
         ],
         notYetBuilt: [
-            WipeCoverageItem(what: "conversations", status: "no message store exists yet - WP-05"),
-            WipeCoverageItem(what: "cached objects", status: "no object cache exists yet - WP-05"),
-            WipeCoverageItem(what: "queued packets", status: "no outbox exists yet - WP-03"),
-            WipeCoverageItem(what: "venue tokens", status: "no venue store exists yet - WP-07")
+            WipeCoverageItem(what: "venue tokens", status: "no venue store exists yet - WP-08")
         ],
         beyondReach: [
             WipeCoverageItem(
@@ -209,6 +212,10 @@ public struct EmergencyWipe {
     public static let stageLocalRecords = "local records"
     /// The stage name for deleting every encrypted media file (profile photos).
     public static let stageMediaObjects = "media objects"
+    /// The stage name for deleting the wrapped data key (the key root record).
+    public static let stageKeyRoot = "wrapped data key"
+    /// The stage name for cancelling the install's scheduled work.
+    public static let stageScheduledWork = "scheduled work"
 
     /// Report of one executed wipe, with the coverage it actually had.
     public struct Outcome: Sendable {
@@ -227,6 +234,8 @@ public struct EmergencyWipe {
     private let kek: KekStore
     private let store: LocalStore
     private let media: MediaObjectStore?
+    private let keyRoot: (() throws -> Void)?
+    private let scheduledWork: (() throws -> Void)?
 
     /// Assembles the wipe from the stores it must clear.
     ///
@@ -236,15 +245,22 @@ public struct EmergencyWipe {
     ///   - kek: the key-encryption key, destroyed first
     ///   - store: the encrypted record store
     ///   - media: the encrypted media store, or nil when none is open
-    public init(kek: KekStore, store: LocalStore, media: MediaObjectStore? = nil) {
+    ///   - keyRoot: deletes the wrapped data key, with the keys (TRS-LOC-007)
+    ///   - scheduledWork: cancels the install's scheduled work, after the content
+    public init(kek: KekStore, store: LocalStore, media: MediaObjectStore? = nil,
+                keyRoot: (() throws -> Void)? = nil, scheduledWork: (() throws -> Void)? = nil) {
         self.kek = kek
         self.store = store
         self.media = media
+        self.keyRoot = keyRoot
+        self.scheduledWork = scheduledWork
     }
 
     /// The consequences a user must be shown before confirming (SRS-SAF-009).
     public var coverage: WipeCoverage {
-        media == nil ? WipeCoverage.forWpTwo : WipeCoverage.forWpTwo.withProfilePhotos
+        var c = WipeCoverage.current
+        if media != nil { c = c.withProfilePhotos }
+        return scheduledWork == nil ? c : c.withScheduledWork
     }
 
     /// Runs the wipe (SRS-SAF-010).
@@ -262,12 +278,17 @@ public struct EmergencyWipe {
         guard confirmation.action == .emergencyWipe else {
             throw NotConfirmed.malformedChallenge
         }
-        var wipe = KeysFirstWipe()
-            .registerKeyMaterial(Self.stageKek) { kek.destroy() }
-            .registerKeyMaterial(Self.stageStoreKeys) { store.destroyKeys() }
+        var wipe = KeysFirstWipe().registerKeyMaterial(Self.stageKek) { kek.destroy() }
+        if let keyRoot {
+            wipe = wipe.registerKeyMaterial(Self.stageKeyRoot, action: keyRoot)
+        }
+        wipe = wipe.registerKeyMaterial(Self.stageStoreKeys) { store.destroyKeys() }
             .registerContent(Self.stageLocalRecords) { try store.deleteEverything() }
         if let media {
             wipe = wipe.registerContent(Self.stageMediaObjects) { _ = try media.wipeAll() }
+        }
+        if let scheduledWork {
+            wipe = wipe.registerContent(Self.stageScheduledWork, action: scheduledWork)
         }
         let report = wipe.execute()
         return Outcome(report: report, coverage: coverage)

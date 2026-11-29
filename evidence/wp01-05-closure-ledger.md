@@ -22,13 +22,13 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 
 | Group | Meaning | Count |
 | --- | --- | --- |
-| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 30 |
+| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 29 |
 | **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 29 |
-| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 20 |
+| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 21 |
 
 "Owner" rows become `tested` only with your evidence (a capture, a device run, an audit note). The agent prepares the test steps for each.
 
-## Group A: agent, closable now (30)
+## Group A: agent, closable now (29)
 
 | Req | WP | Now | What closes it | Slice |
 | --- | --- | --- | --- | --- |
@@ -40,8 +40,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-IDN-007 | 02 | **tested** | One match's envelope opens and changes nothing in another, and no secret of one stored ratchet state appears in the other (key-state inspection), on both apps | **batch 2, done** |
 | SRS-DAT-012 | 02 | **tested** | Android backup off with every domain excluded; iOS database, sidecars and media excluded, Keychain items ThisDeviceOnly and never synchronised. A real iCloud restore stays RR-4 (owner, TRS-IOS-007) | **batch 2, done** |
 | TRS-LOC-006 | 02 | not | Cache quotas, LRU/TTL cleanup, low-storage handling: media store and dedup cache quotas plus a low-storage path | batch 3 |
-| TRS-LOC-007 | 02 | not | Wipe order: database, object files, key aliases, queued work. Media is in the wipe now; add the outbox and pin the order by test | batch 3 |
-| SRS-SAF-010 | 02 | impl | Wipe covers profile, conversations, cached objects, queued packets, venue tokens, crypto state. All but venue tokens exist now; the venue-token half is group C (WP-08) | batch 3 (C for venue) |
+| TRS-LOC-007 | 02 | **tested** | The install's wipe: KEK (and its keystore alias), wrapped data key, store keys; then rows (outbox included), photo files, scheduled relay work. Pinned by test on both apps and on an Android emulator under the real keystore | **batch 3, done** |
 | SRS-NFR-SEC-013 | 02 | impl | Sensitive data out of logs, screenshots, backups, crash payloads: screenshot protection on the sensitive screens, a log-redaction test | batch 3 |
 | SRS-ONB-004 | 02 | impl | Permission requests in context with a reason: the Bluetooth flow exists; camera, microphone and notifications are asked only where used (photos use the picker, no permission) | batch 3 |
 | SRS-ONB-005 | 02 | impl | Reduced feature set on denial, with a way back: the Nearby denial state exists; test the others | batch 3 |
@@ -93,7 +92,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NFR-SEC-008 | 05 | TLS 1.3 on the deployed endpoint (a scan) |
 | TRS-BCK-012 | 05 | Cloud security audit of service accounts |
 
-## Group C: later work packages by design (20)
+## Group C: later work packages by design (21)
 
 | Req | WP | Why it waits | Destination |
 | --- | --- | --- | --- |
@@ -103,6 +102,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | TRS-CONST-006 | 01 | Environment profiles from signed config | WP-06 / WP-08 |
 | TRS-CONST-002 | 01 | A client that rejects bad signed config at runtime | WP-08 |
 | TRS-LOC-001 | 02 | Schema coverage: 11 of the 16 domains exist after WP-05 (note brought up to date in batch 2); chunk state, venue, voucher, configuration, entitlement and report arrive with their packages | WP-07 / 08 / 09 / 10 |
+| SRS-SAF-010 | 02 | The wipe now clears every store that exists after WP-05 (profile, matches, conversations, messages, queued packets, photos, scheduled work, crypto state), and says so on screen. Venue tokens have no store until WP-08 | WP-08 |
 | TRS-LOC-004 | 02 | Media transfer state surviving process death (the outbox half is done) | WP-07 |
 | TRS-LOC-005 | 02 | Dedup at high message volume (mesh volume) | WP-06 |
 | TRS-LOC-008 | 02 | Support export through a redaction layer | WP-09 |
@@ -118,11 +118,11 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | TRS-CRY-010 | 05 | Trust-anchor rotation (active, next, emergency) for signed config | WP-08 |
 | TRS-CRY-016 | 05 | Post-quantum upgrade path (a design review) | WP-11 |
 
-SRS-SAF-010 is counted in group A; only its venue-token half waits for WP-08.
 
 ## Progress
 
 | Batch | Date | Closed | Open after (A / B / C) |
 | --- | --- | --- | --- |
 | 1 | 2026-11-29 | 4 rows to `tested`: TRS-CONST-003, TRS-CICD-005, SRS-NFR-SEC-006, SRS-NFR-SEC-009. SRS-MAT-001 enforced and tested in the engine, still `implemented` | 75 (28 / 28 / 19) |
-| 2 | 2026-11-29 | 2 rows to `tested`: SRS-IDN-007, SRS-DAT-012. TRS-PROTO-016 to `implemented`, and to B (the release audit is the owner's). TRS-LOC-001 to C: six of its sixteen domains belong to WP-07..10 | 73 (26 / 29 / 20) |
+| 2 | 2026-11-29 | 2 rows to `tested`: SRS-IDN-007, SRS-DAT-012. TRS-PROTO-016 to `implemented`, and to B (the release audit is the owner's). TRS-LOC-001 to C: six of its sixteen domains belong to WP-07..10 | 73 (24 / 29 / 20) |
+| 3 | 2026-11-29 | TRS-LOC-007 to `tested`. SRS-SAF-010 to C (only venue tokens are missing). Found and fixed: the emergency wipe had no button on either phone, though SRS-SAF-009 was `tested`; it is now under Profile → Safety on both, with a device test of the screen | 72 (22 / 29 / 21) |

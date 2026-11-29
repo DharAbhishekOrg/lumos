@@ -189,7 +189,7 @@ final class EmergencyWipeTest {
 
     @Test
     void theCoverageStatementNamesEverySrsSaf010ItemHonestly() {
-        final WipeCoverage coverage = WipeCoverage.forWpTwo();
+        final WipeCoverage coverage = WipeCoverage.current().withProfilePhotos();
         final String everything = (render(coverage.covered()) + render(coverage.notYetBuilt())
                 + render(coverage.beyondReach())).toLowerCase(java.util.Locale.ROOT);
 
@@ -201,7 +201,7 @@ final class EmergencyWipeTest {
                     + " and the coverage statement does not mention it");
         }
         assertFalse(coverage.notYetBuilt().isEmpty(),
-                "four of the six have no store in WP-02 and the statement must say so");
+                "venue tokens have no store until WP-08 and the statement must say so");
         assertFalse(coverage.beyondReach().isEmpty(),
                 "the platform limit is part of 'to the documented platform limit'");
         for (final WipeCoverage.Item item : coverage.notYetBuilt()) {

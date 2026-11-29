@@ -1,7 +1,7 @@
 /// Lumos - ios-app/app / The Profile tab: edit each field, choose who sees it, see what others see.
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-PRO-001, SRS-PRO-002, SRS-PRO-003, SRS-PRO-005, SRS-PRO-008, SRS-PRO-009, SRS-PRO-010,
-///             SRS-PRO-012, SRS-NFR-A11Y-001
+///             SRS-PRO-012, SRS-NFR-A11Y-001, SRS-SAF-009
 /// ADRs: ADR-003
 /// Threading: main actor
 /// Notes: The iPhone twin of Android's Profile tab, over the shell's
@@ -16,7 +16,7 @@
 /// Each row's "Who can see this" is a menu of the three audiences; every
 /// field starts as "Only your matches". "See what others see" shows exactly
 /// what each audience would get. While name or age is missing a note says
-/// the profile cannot be seen yet.
+/// the profile cannot be seen yet. Last, under Safety, the emergency wipe.
 
 import Combine
 import LumosAppShell
@@ -31,6 +31,8 @@ final class ProfileModel: ObservableObject {
     /// Decoded thumbnails by photo identifier, rebuilt when the photos change.
     @Published private(set) var thumbnails: [String: UIImage] = [:]
     let editor: ProfileEditor
+    /// The emergency wipe, set by the app once the install is open (SRS-SAF-009).
+    var wipe: (@MainActor (DeliberateConfirmation.Confirmation) -> Bool)?
 
     init(repository: ProfileRepository?, photos: ProfilePhotos? = nil) {
         editor = ProfileEditor(repository: repository, photos: photos)
@@ -72,6 +74,7 @@ struct ProfileTab: View {
     @State private var previewing: Previewing?
     @State private var choosing: PhotoChoice?
     @State private var removing: PhotoChoice?
+    @State private var wiping = false
 
     /// Sheet and alert items (wrappers, so no shell type needs a retroactive conformance).
     private struct Editing: Identifiable {
@@ -117,8 +120,19 @@ struct ProfileTab: View {
             } header: {
                 Text("See what others see")
             }
+            if model.wipe != nil {
+                Section {
+                    Button("Emergency wipe", role: .destructive) { wiping = true }
+                        .frame(minHeight: 44)
+                } header: {
+                    Text("Safety")
+                }
+            }
         }
         .navigationTitle("Profile")
+        .sheet(isPresented: $wiping) {
+            WipeScreen { model.wipe?($0) ?? false }
+        }
         .onAppear { model.reload() }
         .sheet(item: $editing) { item in
             FieldEditor(field: item.field, value: model.editor.profile.value(item.field)) { model.set(item.field, $0) }
