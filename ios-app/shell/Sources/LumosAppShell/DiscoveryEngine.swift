@@ -39,6 +39,7 @@ public final class DiscoveryEngine {
 
     private let radio: DiscoveryRadio
     private let freshExchange: () -> HelloExchange
+    private let freshHandshake: (() -> LinkHandshake)?
     private let nonces: () -> Data
     private let handshakeTimeoutMillis: Int64
     private let triage = DiscoveryTriage()
@@ -64,11 +65,14 @@ public final class DiscoveryEngine {
     ///   - refuses: identities never answered or recorded - the block list
     ///     (SRS-SAF-002); a refused sighting is not dialled again until the
     ///     presence age-out bound passes
+    ///   - freshHandshake: a keyed (HELLO v2, CR-011) handshake per link; nil keeps v1
     public init(radio: DiscoveryRadio, freshExchange: @escaping () -> HelloExchange,
                 nonces: @escaping () -> Data, handshakeTimeoutMillis: Int64,
                 presence: PresenceTable = PresenceTable(),
-                refuses: @escaping (String) -> Bool = { _ in false }) {
+                refuses: @escaping (String) -> Bool = { _ in false },
+                freshHandshake: (() -> LinkHandshake)? = nil) {
         self.refuses = refuses
+        self.freshHandshake = freshHandshake
         self.radio = radio
         self.freshExchange = freshExchange
         self.nonces = nonces
@@ -152,9 +156,11 @@ public final class DiscoveryEngine {
     }
 
     private func session(_ role: LinkSession.Role, _ handle: String) -> LinkSession {
-        LinkSession(role: role, exchange: freshExchange(),
-                    outbox: { [weak radio] frame in radio?.send(handle: handle, frame: frame) },
-                    nonces: nonces, timeoutMillis: handshakeTimeoutMillis, refuses: refuses)
+        let handshake = freshHandshake?() ?? LinkHandshake(exchange: freshExchange(), keyring: nil)
+        return LinkSession(role: role, exchange: handshake.exchange,
+                           outbox: { [weak radio] frame in radio?.send(handle: handle, frame: frame) },
+                           nonces: nonces, timeoutMillis: handshakeTimeoutMillis, refuses: refuses,
+                           keyring: handshake.keyring)
     }
 
     private func add(_ handle: String, _ link: LinkSession) {

@@ -25,11 +25,15 @@ public struct NearbyIdentity {
 
     private let own: Hello.Fields
     private let signer: (Data) throws -> Data
+    private let identityDH: LinkKeys.Agreement?
 
     /// - Parameters:
     ///   - record: the stored identity (public halves and the binding signature)
     ///   - signer: signs with the identity's Ed25519 key
-    public init(record: IdentityKeyRecord, signer: @escaping (Data) throws -> Data) {
+    ///   - identityDH: one X25519 agreement with the identity DH private key; given, every link is keyed (CR-011)
+    public init(record: IdentityKeyRecord, signer: @escaping (Data) throws -> Data,
+                identityDH: LinkKeys.Agreement? = nil) {
+        self.identityDH = identityDH
         self.own = Hello.Fields(protocolVersion: LumosConstants.protocolVersionEncoded,
                                 capabilityBits: Self.noCapabilities, venueHint: Self.noVenue,
                                 eid: Data(count: Hello.eidLen), ed25519Public: record.ed25519Public,
@@ -41,5 +45,14 @@ public struct NearbyIdentity {
     /// - Returns: a fresh HELLO exchange for one link
     public func freshExchange() -> HelloExchange {
         HelloExchange(signer: signer, own: own)
+    }
+
+    /// - Returns: a keyed (HELLO v2) handshake for one link, with a fresh
+    ///   random ephemeral key; v1 when no identity DH agreement was given
+    public func freshHandshake() -> LinkHandshake {
+        guard let identityDH else { return LinkHandshake(exchange: freshExchange(), keyring: nil) }
+        let keyring = LinkKeyring(identityDH: identityDH, ownPeerId: Hello.peerId(own.ed25519Public))
+        return LinkHandshake(exchange: HelloExchange(signer: signer, own: own.asV2(ephemeral: keyring.ephemeralPublic)),
+                             keyring: keyring)
     }
 }

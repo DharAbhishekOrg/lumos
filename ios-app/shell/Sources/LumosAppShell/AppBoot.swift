@@ -20,6 +20,7 @@
 /// rule. A kill mid-pass is what the relay layer was built for (SRS-RMT-017).
 
 import Foundation
+import LumosProtocol
 
 /// Everything the boot needs from the app target.
 public struct BootConfig {
@@ -82,7 +83,13 @@ public enum AppBoot {
     public static func nearbyIdentity(_ root: KeyRoot, store: LocalStore) throws -> NearbyIdentity? {
         guard let record = try IdentityRepository(store: store).load() else { return nil }
         let identity = try ChatIdentity.unlock(record: record, kek: root.kek)
-        return NearbyIdentity(record: record, signer: { try identity.sign($0) })
+        // HELLO v2 (CR-011): every link is keyed; the identity DH private key
+        // stays inside the unlocked identity and is used through this closure only.
+        let identityDH = identity.identity.identityDHPriv
+        return NearbyIdentity(record: record, signer: { try identity.sign($0) },
+                              identityDH: { peer in
+                                  try LumosCrypto.x25519(privateKeyRaw: identityDH, publicKeyRaw: peer)
+                              })
     }
 
     /// Opens the store under a key root, and excludes the database family

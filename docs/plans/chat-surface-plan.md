@@ -236,7 +236,9 @@
 - **Before any preview crosses a radio:** the local link must be encrypted
   after HELLO. ADR-015 accepted, option C (owner, 2026-11-28); its
   register values are CR-011, accepted 2026-11-29 (version kept at 1.0).
-  Go reference and vectors done (2026-11-29); then Java and Swift, G-07. Until it is built, CS4
+  Go reference and vectors done (2026-11-29). iPhone done (2026-11-29):
+  every link is HELLO v2 with a fresh ephemeral key, keyed when both phones
+  speak v2, a card only for an old v1 phone. G-07 is the owner's. Until it is built, CS4
   screens run against a test link only.
 - **First, the profile itself:** a Profile tab to create and edit the
   SRS-PRO-001 fields with per-field visibility (SRS-PRO-003) and "see what
