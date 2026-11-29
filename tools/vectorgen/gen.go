@@ -529,6 +529,10 @@ func buildCryptoVectors(_ string, _ *schema.Register, constantsHash string) ([]V
 	if err != nil {
 		return nil, err
 	}
+	linkV2, err := buildLinkVectors(constantsHash)
+	if err != nil {
+		return nil, err
+	}
 	matchTimelines, err := buildMatchVectors(constantsHash)
 	if err != nil {
 		return nil, err
@@ -553,6 +557,7 @@ func buildCryptoVectors(_ string, _ *schema.Register, constantsHash string) ([]V
 		vectorDoc{"test-vectors/crypto/recovery_record.json", recoveryRecord.Implements, recoveryRecord},
 		vectorDoc{"test-vectors/crypto/identity_binding.json", identityBinding.implementsIDs(), identityBinding},
 		vectorDoc{"test-vectors/session/hello_exchange.json", helloExchange.implementsIDs(), helloExchange},
+		vectorDoc{"test-vectors/session/link_v2.json", linkV2.implementsIDs(), linkV2},
 		vectorDoc{"test-vectors/matches/match_timelines.json", matchTimelines.implementsIDs(), matchTimelines},
 		vectorDoc{"test-vectors/chat/delivery_states.json", deliveryStates.implementsIDs(), deliveryStates},
 		vectorDoc{"test-vectors/chat/remote_text.json", remoteText.implementsIDs(), remoteText},

@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:94e199020c6e7b5264ed423fe8eacdb535f5eb512a620938e0d05e9c9fa13627
+// constants_hash: sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28
 
 package lumosconstants
 
@@ -14,7 +14,7 @@ package lumosconstants
 const ServiceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
 // ConstantsHash binds generated code to the register that produced it (TRS-CONST-005).
-const ConstantsHash = "sha256:94e199020c6e7b5264ed423fe8eacdb535f5eb512a620938e0d05e9c9fa13627"
+const ConstantsHash = "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28"
 
 // SchemaVersion is the register schema version.
 const SchemaVersion = 1
@@ -128,6 +128,15 @@ const HelloAckV1LayoutOverridable = false
 // HelloAckV1LayoutTotalLen is crypto_protocol.HELLO_ACK_V1_LAYOUT.total_len.
 const HelloAckV1LayoutTotalLen = 228
 
+// HelloAckV2LayoutAuthSigLen is crypto_protocol.HELLO_ACK_V2_LAYOUT.auth_sig_len.
+const HelloAckV2LayoutAuthSigLen = 64
+
+// HelloAckV2LayoutOverridable is crypto_protocol.HELLO_ACK_V2_LAYOUT.overridable.
+const HelloAckV2LayoutOverridable = false
+
+// HelloAckV2LayoutTotalLen is crypto_protocol.HELLO_ACK_V2_LAYOUT.total_len.
+const HelloAckV2LayoutTotalLen = 260
+
 // HelloAuthInfoOverridable is crypto_protocol.HELLO_AUTH_INFO.overridable.
 const HelloAuthInfoOverridable = false
 
@@ -167,6 +176,45 @@ const HelloV1LayoutVenueHintLen = 4
 // HelloV1LayoutXPublicLen is crypto_protocol.HELLO_V1_LAYOUT.x_public_len.
 const HelloV1LayoutXPublicLen = 32
 
+// HelloV2LayoutBindingSigLen is crypto_protocol.HELLO_V2_LAYOUT.binding_sig_len.
+const HelloV2LayoutBindingSigLen = 64
+
+// HelloV2LayoutCapabilityBitsLen is crypto_protocol.HELLO_V2_LAYOUT.capability_bits_len.
+const HelloV2LayoutCapabilityBitsLen = 2
+
+// HelloV2LayoutEdPublicLen is crypto_protocol.HELLO_V2_LAYOUT.ed_public_len.
+const HelloV2LayoutEdPublicLen = 32
+
+// HelloV2LayoutEIDLen is crypto_protocol.HELLO_V2_LAYOUT.eid_len.
+const HelloV2LayoutEIDLen = 12
+
+// HelloV2LayoutEphPublicLen is crypto_protocol.HELLO_V2_LAYOUT.eph_public_len.
+const HelloV2LayoutEphPublicLen = 32
+
+// HelloV2LayoutHelloVersion is crypto_protocol.HELLO_V2_LAYOUT.hello_version.
+const HelloV2LayoutHelloVersion = 2
+
+// HelloV2LayoutHelloVersionLen is crypto_protocol.HELLO_V2_LAYOUT.hello_version_len.
+const HelloV2LayoutHelloVersionLen = 1
+
+// HelloV2LayoutNonceLen is crypto_protocol.HELLO_V2_LAYOUT.nonce_len.
+const HelloV2LayoutNonceLen = 16
+
+// HelloV2LayoutOverridable is crypto_protocol.HELLO_V2_LAYOUT.overridable.
+const HelloV2LayoutOverridable = false
+
+// HelloV2LayoutProtocolVersionLen is crypto_protocol.HELLO_V2_LAYOUT.protocol_version_len.
+const HelloV2LayoutProtocolVersionLen = 1
+
+// HelloV2LayoutTotalLen is crypto_protocol.HELLO_V2_LAYOUT.total_len.
+const HelloV2LayoutTotalLen = 196
+
+// HelloV2LayoutVenueHintLen is crypto_protocol.HELLO_V2_LAYOUT.venue_hint_len.
+const HelloV2LayoutVenueHintLen = 4
+
+// HelloV2LayoutXPublicLen is crypto_protocol.HELLO_V2_LAYOUT.x_public_len.
+const HelloV2LayoutXPublicLen = 32
+
 // InterestRequestV1LayoutOverridable is crypto_protocol.INTEREST_REQUEST_V1_LAYOUT.overridable.
 const InterestRequestV1LayoutOverridable = false
 
@@ -196,6 +244,30 @@ const InterestResponseV1LayoutVersion = 1
 
 // InterestResponseV1LayoutVersionLen is crypto_protocol.INTEREST_RESPONSE_V1_LAYOUT.version_len.
 const InterestResponseV1LayoutVersionLen = 1
+
+// LinkAeadNonceLayoutOverridable is crypto_protocol.LINK_AEAD_NONCE_LAYOUT.overridable.
+const LinkAeadNonceLayoutOverridable = false
+
+// LinkAeadNonceLayoutSequenceLen is crypto_protocol.LINK_AEAD_NONCE_LAYOUT.sequence_len.
+const LinkAeadNonceLayoutSequenceLen = 4
+
+// LinkAeadNonceLayoutTotalLen is crypto_protocol.LINK_AEAD_NONCE_LAYOUT.total_len.
+const LinkAeadNonceLayoutTotalLen = 12
+
+// LinkAeadNonceLayoutZeroPrefixLen is crypto_protocol.LINK_AEAD_NONCE_LAYOUT.zero_prefix_len.
+const LinkAeadNonceLayoutZeroPrefixLen = 8
+
+// LinkKeyKdfInfoOverridable is crypto_protocol.LINK_KEY_KDF_INFO.overridable.
+const LinkKeyKdfInfoOverridable = false
+
+// LinkKeyKdfInfoValue is crypto_protocol.LINK_KEY_KDF_INFO.value.
+const LinkKeyKdfInfoValue = "lumos/link/key/v1"
+
+// LinkTranscriptInfoOverridable is crypto_protocol.LINK_TRANSCRIPT_INFO.overridable.
+const LinkTranscriptInfoOverridable = false
+
+// LinkTranscriptInfoValue is crypto_protocol.LINK_TRANSCRIPT_INFO.value.
+const LinkTranscriptInfoValue = "lumos/link/transcript/v1"
 
 // MatchIDKdfInfoOverridable is crypto_protocol.MATCH_ID_KDF_INFO.overridable.
 const MatchIDKdfInfoOverridable = false

@@ -7,7 +7,7 @@
  * GENERATED - DO NOT EDIT. Generator: tools/constantsgen
  * Source register: protocol/constants/lumos_constants.json
  * Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
- * constants_hash: sha256:94e199020c6e7b5264ed423fe8eacdb535f5eb512a620938e0d05e9c9fa13627
+ * constants_hash: sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28
  */
 package com.lumos.protocol;
 
@@ -24,7 +24,7 @@ public final class LumosConstants {
     public static final String SERVICE_UUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609";
 
     /** Binds generated code to the register that produced it (TRS-CONST-005). */
-    public static final String CONSTANTS_HASH = "sha256:94e199020c6e7b5264ed423fe8eacdb535f5eb512a620938e0d05e9c9fa13627";
+    public static final String CONSTANTS_HASH = "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28";
 
     /** Register schema version. */
     public static final int SCHEMA_VERSION = 1;
@@ -138,6 +138,15 @@ public final class LumosConstants {
     /** crypto_protocol.HELLO_ACK_V1_LAYOUT.total_len */
     public static final int HELLO_ACK_V1_LAYOUT_TOTAL_LEN = 228;
 
+    /** crypto_protocol.HELLO_ACK_V2_LAYOUT.auth_sig_len */
+    public static final int HELLO_ACK_V2_LAYOUT_AUTH_SIG_LEN = 64;
+
+    /** crypto_protocol.HELLO_ACK_V2_LAYOUT.overridable */
+    public static final boolean HELLO_ACK_V2_LAYOUT_OVERRIDABLE = false;
+
+    /** crypto_protocol.HELLO_ACK_V2_LAYOUT.total_len */
+    public static final int HELLO_ACK_V2_LAYOUT_TOTAL_LEN = 260;
+
     /** crypto_protocol.HELLO_AUTH_INFO.overridable */
     public static final boolean HELLO_AUTH_INFO_OVERRIDABLE = false;
 
@@ -177,6 +186,45 @@ public final class LumosConstants {
     /** crypto_protocol.HELLO_V1_LAYOUT.x_public_len */
     public static final int HELLO_V1_LAYOUT_X_PUBLIC_LEN = 32;
 
+    /** crypto_protocol.HELLO_V2_LAYOUT.binding_sig_len */
+    public static final int HELLO_V2_LAYOUT_BINDING_SIG_LEN = 64;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.capability_bits_len */
+    public static final int HELLO_V2_LAYOUT_CAPABILITY_BITS_LEN = 2;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.ed_public_len */
+    public static final int HELLO_V2_LAYOUT_ED_PUBLIC_LEN = 32;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.eid_len */
+    public static final int HELLO_V2_LAYOUT_EID_LEN = 12;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.eph_public_len */
+    public static final int HELLO_V2_LAYOUT_EPH_PUBLIC_LEN = 32;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.hello_version */
+    public static final int HELLO_V2_LAYOUT_HELLO_VERSION = 2;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.hello_version_len */
+    public static final int HELLO_V2_LAYOUT_HELLO_VERSION_LEN = 1;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.nonce_len */
+    public static final int HELLO_V2_LAYOUT_NONCE_LEN = 16;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.overridable */
+    public static final boolean HELLO_V2_LAYOUT_OVERRIDABLE = false;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.protocol_version_len */
+    public static final int HELLO_V2_LAYOUT_PROTOCOL_VERSION_LEN = 1;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.total_len */
+    public static final int HELLO_V2_LAYOUT_TOTAL_LEN = 196;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.venue_hint_len */
+    public static final int HELLO_V2_LAYOUT_VENUE_HINT_LEN = 4;
+
+    /** crypto_protocol.HELLO_V2_LAYOUT.x_public_len */
+    public static final int HELLO_V2_LAYOUT_X_PUBLIC_LEN = 32;
+
     /** crypto_protocol.INTEREST_REQUEST_V1_LAYOUT.overridable */
     public static final boolean INTEREST_REQUEST_V1_LAYOUT_OVERRIDABLE = false;
 
@@ -206,6 +254,30 @@ public final class LumosConstants {
 
     /** crypto_protocol.INTEREST_RESPONSE_V1_LAYOUT.version_len */
     public static final int INTEREST_RESPONSE_V1_LAYOUT_VERSION_LEN = 1;
+
+    /** crypto_protocol.LINK_AEAD_NONCE_LAYOUT.overridable */
+    public static final boolean LINK_AEAD_NONCE_LAYOUT_OVERRIDABLE = false;
+
+    /** crypto_protocol.LINK_AEAD_NONCE_LAYOUT.sequence_len */
+    public static final int LINK_AEAD_NONCE_LAYOUT_SEQUENCE_LEN = 4;
+
+    /** crypto_protocol.LINK_AEAD_NONCE_LAYOUT.total_len */
+    public static final int LINK_AEAD_NONCE_LAYOUT_TOTAL_LEN = 12;
+
+    /** crypto_protocol.LINK_AEAD_NONCE_LAYOUT.zero_prefix_len */
+    public static final int LINK_AEAD_NONCE_LAYOUT_ZERO_PREFIX_LEN = 8;
+
+    /** crypto_protocol.LINK_KEY_KDF_INFO.overridable */
+    public static final boolean LINK_KEY_KDF_INFO_OVERRIDABLE = false;
+
+    /** crypto_protocol.LINK_KEY_KDF_INFO.value */
+    public static final String LINK_KEY_KDF_INFO_VALUE = "lumos/link/key/v1";
+
+    /** crypto_protocol.LINK_TRANSCRIPT_INFO.overridable */
+    public static final boolean LINK_TRANSCRIPT_INFO_OVERRIDABLE = false;
+
+    /** crypto_protocol.LINK_TRANSCRIPT_INFO.value */
+    public static final String LINK_TRANSCRIPT_INFO_VALUE = "lumos/link/transcript/v1";
 
     /** crypto_protocol.MATCH_ID_KDF_INFO.overridable */
     public static final boolean MATCH_ID_KDF_INFO_OVERRIDABLE = false;

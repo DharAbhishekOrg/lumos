@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28",
+  "implements": [
+    "TRS-PROTO-003",
+    "TRS-PROTO-017",
+    "TRS-CRY-001",
+    "TRS-CRY-011",
+    "TRS-CRY-013",
+    "TRS-CRY-014",
+    "TRS-TST-001"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "CR-011 / ADR-015 option C. A dual HELLO v2 exchange (HELLO_V2_LAYOUT / HELLO_ACK_V2_LAYOUT), then the link key schedule step by step (lower = the side with the smaller peer identifier; DH1 = eph_lower x eph_higher, DH2 = id_lower x eph_higher, DH3 = eph_lower x id_higher; salt = SHA-256(LINK_TRANSCRIPT_INFO | hello_lower | ack_lower | hello_higher | ack_higher); HKDF-SHA-256(salt, X3DH_F_PREFIX | DH1 | DH2 | DH3, LINK_KEY_KDF_INFO, 64)), then ChaCha20-Poly1305 frames each way: AAD = the encoded header, nonce = 8 zero bytes | sequence (LINK_AEAD_NONCE_LAYOUT). CryptoKit randomises Ed25519 signatures, so the iPhone verifies the committed handshake bytes and derives from them rather than reproducing them.",
+  "initiator": {
+    "name": "initiator",
+    "testonly_ed_seed_hex": "009d5267e089163f48f8c6d90499dec6008de5e83d11e73cf1a28feca358ec79",
+    "testonly_x_scalar_hex": "8b241f65b522926020e857bcc0e6cebcb976619ed10a5f76c42ddc6225894439",
+    "capability_bits": 3,
+    "venue_hint": 0,
+    "eid_hex": "2e78443a9f50469a702b5325",
+    "ed_public_hex": "e47dd7fe3f1a3895a841165d96967ac43aea0451850bde261fc9bf714a574123",
+    "x_public_hex": "36695fc8db4358ad72d602c70a4c53a82bc1aa31ed8349dba97694001e858338",
+    "binding_sig_hex": "7e8061186b942d3cbed3f0f3c2c000f5fd23ddbfa3a7773e6358e763b37be07b64006c6eda1f7afb73a4449921597c3863bfeb0b9b3ef77c1a06e8bdceb2ee08",
+    "peer_id_hex": "20458e7e1325cdf136ef6fcc7d774c64",
+    "testonly_eph_scalar_hex": "2e7a40da662b7b5d54a20a0d87aca6162ca793bf3534e878fea2de082205a2b7",
+    "eph_public_hex": "c8c181b094cf3e2c171991cf8034074d90625df7640fe12a68a6ac2df064d94a"
+  },
+  "responder": {
+    "name": "responder-hintless",
+    "testonly_ed_seed_hex": "1beb490a0ff4d9e94cb41670a178cabad448874ce29748467f866e65158aa023",
+    "testonly_x_scalar_hex": "b9367b63ffb0b49077f6c8f54124e43c91df969d06d9e3e24792ce7b8c90a2cd",
+    "capability_bits": 1,
+    "venue_hint": 0,
+    "eid_hex": "000000000000000000000000",
+    "ed_public_hex": "0974944191206338bc2289bf0cb2acc2861cb8d2a92ee1f38db7aded9b5862ec",
+    "x_public_hex": "fec16904b166561baff450f995d8d675871a920fbf7edf835dfcf43e153b3766",
+    "binding_sig_hex": "eaf329025d28250995f6c202aeb3db6caf082e74672c0186f4cb4d819ad065b88ff19b4fd96e6ea78994afb0d3b126f56c903648bc674ac3e782dd2e87b50609",
+    "peer_id_hex": "fb0726c5a60f0bccd64af78f918e0739",
+    "testonly_eph_scalar_hex": "a00b68ec0472065ef213116b3aea6afc5a35d7aa6368fdbaca6e5e61a7bd9c9b",
+    "eph_public_hex": "030615efa4ec5a9319689e2ae6edab887385e315f422be61c910696f507ffe1b"
+  },
+  "exchange": {
+    "initiator_nonce_hex": "a1a3a5fc6ac16bb8e6988b31f54f1d3f",
+    "initiator_hello_hex": "10020003000000002e78443a9f50469a702b5325e47dd7fe3f1a3895a841165d96967ac43aea0451850bde261fc9bf714a57412336695fc8db4358ad72d602c70a4c53a82bc1aa31ed8349dba97694001e8583387e8061186b942d3cbed3f0f3c2c000f5fd23ddbfa3a7773e6358e763b37be07b64006c6eda1f7afb73a4449921597c3863bfeb0b9b3ef77c1a06e8bdceb2ee08c8c181b094cf3e2c171991cf8034074d90625df7640fe12a68a6ac2df064d94aa1a3a5fc6ac16bb8e6988b31f54f1d3f",
+    "responder_ack_hex": "10020001000000000000000000000000000000000974944191206338bc2289bf0cb2acc2861cb8d2a92ee1f38db7aded9b5862ecfec16904b166561baff450f995d8d675871a920fbf7edf835dfcf43e153b3766eaf329025d28250995f6c202aeb3db6caf082e74672c0186f4cb4d819ad065b88ff19b4fd96e6ea78994afb0d3b126f56c903648bc674ac3e782dd2e87b50609030615efa4ec5a9319689e2ae6edab887385e315f422be61c910696f507ffe1b00000000000000000000000000000000d002a08d0961e07a60ffc8959a1f547e4d9e2c87ba60d0f6d581bc7e20335f2ff6e4e2b526e072b702428d7d90c947b060b8bd245ecbcdcb8428273ac94b200a",
+    "responder_nonce_hex": "5f1d3a053d7771886105d521815225f7",
+    "responder_hello_hex": "10020001000000000000000000000000000000000974944191206338bc2289bf0cb2acc2861cb8d2a92ee1f38db7aded9b5862ecfec16904b166561baff450f995d8d675871a920fbf7edf835dfcf43e153b3766eaf329025d28250995f6c202aeb3db6caf082e74672c0186f4cb4d819ad065b88ff19b4fd96e6ea78994afb0d3b126f56c903648bc674ac3e782dd2e87b50609030615efa4ec5a9319689e2ae6edab887385e315f422be61c910696f507ffe1b5f1d3a053d7771886105d521815225f7",
+    "initiator_ack_hex": "10020003000000002e78443a9f50469a702b5325e47dd7fe3f1a3895a841165d96967ac43aea0451850bde261fc9bf714a57412336695fc8db4358ad72d602c70a4c53a82bc1aa31ed8349dba97694001e8583387e8061186b942d3cbed3f0f3c2c000f5fd23ddbfa3a7773e6358e763b37be07b64006c6eda1f7afb73a4449921597c3863bfeb0b9b3ef77c1a06e8bdceb2ee08c8c181b094cf3e2c171991cf8034074d90625df7640fe12a68a6ac2df064d94a00000000000000000000000000000000355c3d1ec97ffd1807393924d77884717c0cec75fb73c89a8df68b0a47826cf1238dfb6bbcd6c0bcaa3ee04a402ae0629a772e0e2e0981a5cc967c7fca53290c"
+  },
+  "keys": {
+    "lower": "initiator",
+    "transcript_hex": "0132aa5d0ac2b9ade94e74c858071e19b399d3e8237a6189ee9682e5ba4875c8",
+    "dh1_hex": "d8c0c94860e785b710e8198b27f5ef8cd9b8aaca3a97fa2b43857c3ca56c4839",
+    "dh2_hex": "7e0bfa014f550a8ca9139f6a38ddc8be3b1a878a19e0ae6c5507725cf15df164",
+    "dh3_hex": "5dd84413885604efc722af3e194bf1cd7a0b5277638bd6fd668d02d0a9d6a25c",
+    "key_lower_to_higher_hex": "90bbb2b2e0243de2565de8917b0666b916cb13fbd70f93caccfaee1fd93e56d4",
+    "key_higher_to_lower_hex": "054ba2647c3cde741906fd815cc087814ff7aa46576fd51a6519704ed4ebcef0"
+  },
+  "frames": [
+    {
+      "from": "initiator",
+      "sequence": 0,
+      "message_type": 3,
+      "flags": 8,
+      "session_id_hex": "3238a1064c8973fd82112ce6504975b1",
+      "message_id_hex": "0d34b85da3d9b664970ec3a2912ef897",
+      "expiry_seconds": 300,
+      "hop_limit": 0,
+      "plaintext_hex": "6c756d6f73206c696e6b206672616d65207a65726f",
+      "frame_hex": "4c4d10030008003a3238a1064c8973fd82112ce6504975b10d34b85da3d9b664970ec3a2912ef8970000000000000000000000250000012c0000c9200c31e02f331b78ddc7159b252dd51352270533cfa9d2dbf50c08fe53b90bcf2c145132"
+    },
+    {
+      "from": "initiator",
+      "sequence": 1,
+      "message_type": 3,
+      "flags": 8,
+      "session_id_hex": "3238a1064c8973fd82112ce6504975b1",
+      "message_id_hex": "0d34b85da3d9b664970ec3a2912ef897",
+      "expiry_seconds": 300,
+      "hop_limit": 0,
+      "plaintext_hex": "6c756d6f73206c696e6b206672616d65206f6e65",
+      "frame_hex": "4c4d10030008003a3238a1064c8973fd82112ce6504975b10d34b85da3d9b664970ec3a2912ef8970000000100000000000000240000012c0000bf180c1296fdc3974a98105530890f7e972d3d9bce3c2452ccb325a5e50571e092cc28cc"
+    },
+    {
+      "from": "responder",
+      "sequence": 0,
+      "message_type": 3,
+      "flags": 8,
+      "session_id_hex": "44192618be6bc4a203860534c55df7bc",
+      "message_id_hex": "2b950012ece22039046395185a3b3914",
+      "expiry_seconds": 300,
+      "hop_limit": 0,
+      "plaintext_hex": "6c756d6f73206c696e6b207265706c79",
+      "frame_hex": "4c4d10030008003a44192618be6bc4a203860534c55df7bc2b950012ece22039046395185a3b39140000000000000000000000200000012c0000dc82f411570f879b5abf3e1aa36e785068656ecd3b800870780b22c4a32219b0"
+    }
+  ],
+  "v1_step_down": {
+    "v1_peer_hello_hex": "10010001000000000000000000000000000000009e481bd3a0ec6b6dddadcf6ac5150390dec01990aa4f5f82d43e7e6efaf8961545657ee84aa3223684596892f2d51a346eb3b4c3dbc0f75bbe7accc70ef6f84cf4596446d7550c22f1f53356add7c39acffa07b09da3b172956f0f49df0a6a0f158f6135c84d7e6f95ef1716543398c03d64d3091f0fdaec1a114c1bebfbdb0211111111111111111111111111111111",
+    "ack_hex": "10010003000000002e78443a9f50469a702b5325e47dd7fe3f1a3895a841165d96967ac43aea0451850bde261fc9bf714a57412336695fc8db4358ad72d602c70a4c53a82bc1aa31ed8349dba97694001e8583387e8061186b942d3cbed3f0f3c2c000f5fd23ddbfa3a7773e6358e763b37be07b64006c6eda1f7afb73a4449921597c3863bfeb0b9b3ef77c1a06e8bdceb2ee0800000000000000000000000000000000bc02fdf606edfef205eb1dc83bbed44458b9d4749118843bc542ffbc6db938b2106eaadb4d1feddfb5b69eca456b9345402f7a05488b87d2460b05c11e816b0f",
+    "restart": true,
+    "restart_nonce_hex": "22222222222222222222222222222222",
+    "restart_hello_hex": "10010003000000002e78443a9f50469a702b5325e47dd7fe3f1a3895a841165d96967ac43aea0451850bde261fc9bf714a57412336695fc8db4358ad72d602c70a4c53a82bc1aa31ed8349dba97694001e8583387e8061186b942d3cbed3f0f3c2c000f5fd23ddbfa3a7773e6358e763b37be07b64006c6eda1f7afb73a4449921597c3863bfeb0b9b3ef77c1a06e8bdceb2ee0822222222222222222222222222222222",
+    "description": "The initiator (v2, its HELLO already sent with the pinned nonce) receives an old phone's v1 HELLO: it answers with a v1 ACK, reports a restart, and its next HELLO is v1. Such a link may grant a card; Derive refuses it keys."
+  },
+  "negatives": [
+    {
+      "name": "ephemeral_differs_between_hello_and_ack",
+      "mode": "derive",
+      "peer_ack_hex": "10020001000000000000000000000000000000000974944191206338bc2289bf0cb2acc2861cb8d2a92ee1f38db7aded9b5862ecfec16904b166561baff450f995d8d675871a920fbf7edf835dfcf43e153b3766eaf329025d28250995f6c202aeb3db6caf082e74672c0186f4cb4d819ad065b88ff19b4fd96e6ea78994afb0d3b126f56c903648bc674ac3e782dd2e87b50609dced8ac031ad61276df9b84b9b69ae92287123b56a5bc5b955630ca190f36d2000000000000000000000000000000000072aa71bb78541054a6d5a626b88e5e95e369a94b117fe85df9355af802b1071b904143e3c5cd29b34a618d33e141b79d13eb3de9f381fa57d5bc4aaf1146c07",
+      "expected_error": "ERR_HELLO_SIGNATURE_INVALID",
+      "description": "The responder's ACK (validly signed) carries another ephemeral key than the HELLO the initiator answered."
+    },
+    {
+      "name": "low_order_ephemeral",
+      "mode": "derive",
+      "peer_ack_hex": "10020001000000000000000000000000000000000974944191206338bc2289bf0cb2acc2861cb8d2a92ee1f38db7aded9b5862ecfec16904b166561baff450f995d8d675871a920fbf7edf835dfcf43e153b3766eaf329025d28250995f6c202aeb3db6caf082e74672c0186f4cb4d819ad065b88ff19b4fd96e6ea78994afb0d3b126f56c903648bc674ac3e782dd2e87b50609000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b1f4b45e243d57728aab68c4f598f499717d9b3913a065f758aa0cbe9e271fcdc92ee6d9e26f6e6fc8e09b77108646072eb018e36109e49f2cfa2392d239350c",
+      "peer_hello_answered_hex": "10020001000000000000000000000000000000000974944191206338bc2289bf0cb2acc2861cb8d2a92ee1f38db7aded9b5862ecfec16904b166561baff450f995d8d675871a920fbf7edf835dfcf43e153b3766eaf329025d28250995f6c202aeb3db6caf082e74672c0186f4cb4d819ad065b88ff19b4fd96e6ea78994afb0d3b126f56c903648bc674ac3e782dd2e87b5060900000000000000000000000000000000000000000000000000000000000000005f1d3a053d7771886105d521815225f7",
+      "expected_error": "ERR_HELLO_MALFORMED",
+      "description": "An all-zero ephemeral key: the DH result is zero and nothing is derived."
+    },
+    {
+      "name": "v1_link_asked_for_keys",
+      "mode": "derive",
+      "own_hello_hex": "10010003000000002e78443a9f50469a702b5325e47dd7fe3f1a3895a841165d96967ac43aea0451850bde261fc9bf714a57412336695fc8db4358ad72d602c70a4c53a82bc1aa31ed8349dba97694001e8583387e8061186b942d3cbed3f0f3c2c000f5fd23ddbfa3a7773e6358e763b37be07b64006c6eda1f7afb73a4449921597c3863bfeb0b9b3ef77c1a06e8bdceb2ee0822222222222222222222222222222222",
+      "expected_error": "ERR_HELLO_MALFORMED",
+      "description": "A link that stepped down to v1 has no keys."
+    },
+    {
+      "name": "tampered_header",
+      "mode": "open",
+      "frame_hex": "4c4d10030008003a3238a1064c8973fd82112ce6504975b10d34b85da3d9b664970ec3a2912ef8970000000000000000000000250001012c0000c9200c31e02f331b78ddc7159b252dd51352270533cfa9d2dbf50c08fe53b90bcf2c145132",
+      "expected_error": "ERR_CRYPTO_AEAD_AUTH_FAILED",
+      "description": "One header bit flipped (expiry): the header is the AAD (TRS-PROTO-003)."
+    },
+    {
+      "name": "tampered_ciphertext",
+      "mode": "open",
+      "frame_hex": "4c4d10030008003a3238a1064c8973fd82112ce6504975b10d34b85da3d9b664970ec3a2912ef8970000000000000000000000250000012c0000c9200c31e02f331b78ddc7159b252dd51352270533cfa9d2dbf50c08fe53b90bcf2c145133",
+      "expected_error": "ERR_CRYPTO_AEAD_AUTH_FAILED",
+      "description": "One tag bit flipped."
+    },
+    {
+      "name": "reflected_frame",
+      "mode": "open",
+      "frame_hex": "4c4d10030008003a44192618be6bc4a203860534c55df7bc2b950012ece22039046395185a3b39140000000000000000000000200000012c0000dc82f411570f879b5abf3e1aa36e785068656ecd3b800870780b22c4a32219b0",
+      "expected_error": "ERR_CRYPTO_AEAD_AUTH_FAILED",
+      "description": "The responder's own frame sent back to it: the other direction's key does not open it."
+    },
+    {
+      "name": "replayed_sequence",
+      "mode": "open_after",
+      "before_hex": [
+        "4c4d10030008003a3238a1064c8973fd82112ce6504975b10d34b85da3d9b664970ec3a2912ef8970000000000000000000000250000012c0000c9200c31e02f331b78ddc7159b252dd51352270533cfa9d2dbf50c08fe53b90bcf2c145132"
+      ],
+      "frame_hex": "4c4d10030008003a3238a1064c8973fd82112ce6504975b10d34b85da3d9b664970ec3a2912ef8970000000000000000000000250000012c0000c9200c31e02f331b78ddc7159b252dd51352270533cfa9d2dbf50c08fe53b90bcf2c145132",
+      "expected_error": "ERR_CRYPTO_REPLAY",
+      "description": "Frame 0 again after frame 0 was accepted."
+    },
+    {
+      "name": "older_sequence",
+      "mode": "open_after",
+      "before_hex": [
+        "4c4d10030008003a3238a1064c8973fd82112ce6504975b10d34b85da3d9b664970ec3a2912ef8970000000100000000000000240000012c0000bf180c1296fdc3974a98105530890f7e972d3d9bce3c2452ccb325a5e50571e092cc28cc"
+      ],
+      "frame_hex": "4c4d10030008003a3238a1064c8973fd82112ce6504975b10d34b85da3d9b664970ec3a2912ef8970000000000000000000000250000012c0000c9200c31e02f331b78ddc7159b252dd51352270533cfa9d2dbf50c08fe53b90bcf2c145132",
+      "expected_error": "ERR_CRYPTO_REPLAY",
+      "description": "Frame 0 after frame 1: a sequence must rise (TRS-CRY-011)."
+    },
+    {
+      "name": "v1_ack_to_a_v2_hello",
+      "mode": "verify_ack",
+      "own_hello_hex": "10020003000000002e78443a9f50469a702b5325e47dd7fe3f1a3895a841165d96967ac43aea0451850bde261fc9bf714a57412336695fc8db4358ad72d602c70a4c53a82bc1aa31ed8349dba97694001e8583387e8061186b942d3cbed3f0f3c2c000f5fd23ddbfa3a7773e6358e763b37be07b64006c6eda1f7afb73a4449921597c3863bfeb0b9b3ef77c1a06e8bdceb2ee08c8c181b094cf3e2c171991cf8034074d90625df7640fe12a68a6ac2df064d94aa1a3a5fc6ac16bb8e6988b31f54f1d3f",
+      "payload_hex": "10010001000000000000000000000000000000000974944191206338bc2289bf0cb2acc2861cb8d2a92ee1f38db7aded9b5862ecfec16904b166561baff450f995d8d675871a920fbf7edf835dfcf43e153b3766eaf329025d28250995f6c202aeb3db6caf082e74672c0186f4cb4d819ad065b88ff19b4fd96e6ea78994afb0d3b126f56c903648bc674ac3e782dd2e87b50609000000000000000000000000000000000318c6c535a10bb31cc499576c0f6c67e1212728b4def02fdad4f8199707470a036d482b257a289c486ec833b5dc676ddc5b1fa51edb87d0244709369d184108",
+      "expected_error": "ERR_HELLO_MALFORMED",
+      "description": "An ACK must be the version of the HELLO it answers: no silent downgrade."
+    }
+  ]
+}

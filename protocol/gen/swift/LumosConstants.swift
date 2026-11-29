@@ -6,7 +6,7 @@
 /// GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 /// Source register: protocol/constants/lumos_constants.json
 /// Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-/// constants_hash: sha256:94e199020c6e7b5264ed423fe8eacdb535f5eb512a620938e0d05e9c9fa13627
+/// constants_hash: sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28
 
 public enum LumosConstants {
 
@@ -14,7 +14,7 @@ public enum LumosConstants {
     public static let serviceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
     /// Binds generated code to the register that produced it (TRS-CONST-005).
-    public static let constantsHash = "sha256:94e199020c6e7b5264ed423fe8eacdb535f5eb512a620938e0d05e9c9fa13627"
+    public static let constantsHash = "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28"
 
     /// Register schema version.
     public static let schemaVersion = 1
@@ -128,6 +128,15 @@ public enum LumosConstants {
     /// crypto_protocol.HELLO_ACK_V1_LAYOUT.total_len
     public static let helloAckV1LayoutTotalLen = 228
 
+    /// crypto_protocol.HELLO_ACK_V2_LAYOUT.auth_sig_len
+    public static let helloAckV2LayoutAuthSigLen = 64
+
+    /// crypto_protocol.HELLO_ACK_V2_LAYOUT.overridable
+    public static let helloAckV2LayoutOverridable = false
+
+    /// crypto_protocol.HELLO_ACK_V2_LAYOUT.total_len
+    public static let helloAckV2LayoutTotalLen = 260
+
     /// crypto_protocol.HELLO_AUTH_INFO.overridable
     public static let helloAuthInfoOverridable = false
 
@@ -167,6 +176,45 @@ public enum LumosConstants {
     /// crypto_protocol.HELLO_V1_LAYOUT.x_public_len
     public static let helloV1LayoutXPublicLen = 32
 
+    /// crypto_protocol.HELLO_V2_LAYOUT.binding_sig_len
+    public static let helloV2LayoutBindingSigLen = 64
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.capability_bits_len
+    public static let helloV2LayoutCapabilityBitsLen = 2
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.ed_public_len
+    public static let helloV2LayoutEdPublicLen = 32
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.eid_len
+    public static let helloV2LayoutEIDLen = 12
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.eph_public_len
+    public static let helloV2LayoutEphPublicLen = 32
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.hello_version
+    public static let helloV2LayoutHelloVersion = 2
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.hello_version_len
+    public static let helloV2LayoutHelloVersionLen = 1
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.nonce_len
+    public static let helloV2LayoutNonceLen = 16
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.overridable
+    public static let helloV2LayoutOverridable = false
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.protocol_version_len
+    public static let helloV2LayoutProtocolVersionLen = 1
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.total_len
+    public static let helloV2LayoutTotalLen = 196
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.venue_hint_len
+    public static let helloV2LayoutVenueHintLen = 4
+
+    /// crypto_protocol.HELLO_V2_LAYOUT.x_public_len
+    public static let helloV2LayoutXPublicLen = 32
+
     /// crypto_protocol.INTEREST_REQUEST_V1_LAYOUT.overridable
     public static let interestRequestV1LayoutOverridable = false
 
@@ -196,6 +244,30 @@ public enum LumosConstants {
 
     /// crypto_protocol.INTEREST_RESPONSE_V1_LAYOUT.version_len
     public static let interestResponseV1LayoutVersionLen = 1
+
+    /// crypto_protocol.LINK_AEAD_NONCE_LAYOUT.overridable
+    public static let linkAeadNonceLayoutOverridable = false
+
+    /// crypto_protocol.LINK_AEAD_NONCE_LAYOUT.sequence_len
+    public static let linkAeadNonceLayoutSequenceLen = 4
+
+    /// crypto_protocol.LINK_AEAD_NONCE_LAYOUT.total_len
+    public static let linkAeadNonceLayoutTotalLen = 12
+
+    /// crypto_protocol.LINK_AEAD_NONCE_LAYOUT.zero_prefix_len
+    public static let linkAeadNonceLayoutZeroPrefixLen = 8
+
+    /// crypto_protocol.LINK_KEY_KDF_INFO.overridable
+    public static let linkKeyKdfInfoOverridable = false
+
+    /// crypto_protocol.LINK_KEY_KDF_INFO.value
+    public static let linkKeyKdfInfoValue = "lumos/link/key/v1"
+
+    /// crypto_protocol.LINK_TRANSCRIPT_INFO.overridable
+    public static let linkTranscriptInfoOverridable = false
+
+    /// crypto_protocol.LINK_TRANSCRIPT_INFO.value
+    public static let linkTranscriptInfoValue = "lumos/link/transcript/v1"
 
     /// crypto_protocol.MATCH_ID_KDF_INFO.overridable
     public static let matchIDKdfInfoOverridable = false
