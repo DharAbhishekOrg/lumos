@@ -389,3 +389,39 @@ func TestTheCryptoHygieneRuleFiresInShippedCodeOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestNoAppNamesTheTypingClass(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) string {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	refused := map[string]string{
+		"android-app/app/src/main/java/com/x/A.java": "class A { MessageClass c = MessageClass.TYPING; }\n",
+		"ios-app/shell/Sources/X/A.swift":            "let c = MessageClass.typing\n",
+		"ios-app/app/Lumos/B.swift":                  "send(kind: .typing)\n",
+	}
+	for rel, body := range refused {
+		if got := CheckNoTypingIndicator(root, write(rel, body)); len(got) != 1 {
+			t.Errorf("%s: want 1 finding, got %v", rel, got)
+		}
+	}
+	silent := map[string]string{
+		"android-app/app/src/main/java/com/x/C.java":   "// MessageClass.TYPING is reserved (CR-012)\nclass C {}\n",
+		"android-app/app/src/test/java/com/x/T.java":   "class T { MessageClass c = MessageClass.TYPING; }\n",
+		"android-app/protocol-java/src/main/X.java":    "TYPING(0x13),\n",
+		"ios-app/protocol-conformance/Sources/G.swift": "case typing = 19\n",
+		"ios-app/shell/Sources/X/D.swift":              "let typingSpeed = 1\n",
+	}
+	for rel, body := range silent {
+		if got := CheckNoTypingIndicator(root, write(rel, body)); len(got) != 0 {
+			t.Errorf("%s must be silent: %v", rel, got)
+		}
+	}
+}

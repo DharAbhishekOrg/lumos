@@ -19,6 +19,7 @@ frozen*, and names the slice that executes it.
 | [009](CR-009.md) | **Accepted** | After CS2c | Quoted replies: a fifth AMD-005 event kind REPLY (0x04), target + body like EDIT; the quote is drawn locally, never sent |
 | [010](CR-010.md) | **Accepted** | NB-1 step 2f (done) | The GATT link's two characteristic UUIDs and `HELLO_HANDSHAKE_TIMEOUT_SEC` (default 10, 5–30), per ADR-013 |
 | [011](CR-011.md) | **Accepted** (2026-11-29) | ADR-015 slice (after acceptance) | HELLO v2 with a signed ephemeral X25519 key; the link-key and transcript labels; the per-direction AEAD nonce from the frame sequence |
+| [012](CR-012.md) | **Accepted** (2026-11-29) | WP-01..05 closure, batch 4 (done) | No typing or presence indicator in v1: nothing about typing is sent; the relay refuses `TYPING`; no register change |
 
 A CR is applied in exactly one slice. Applying one that moves `constants_hash`
 also regenerates every golden vector that embeds it and reruns the full
