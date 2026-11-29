@@ -273,6 +273,24 @@ public final class LinkSession {
     }
 
     /**
+     * One sealed frame on a keyed, DONE link (a consent link, ADR-016).
+     * Only the two consent classes are accepted; anything else, a replay, or
+     * any AEAD failure is refused and the caller closes the link.
+     *
+     * @param blob the encoded frame
+     * @return the frame with its plaintext payload
+     * @throws Frame.WireException with the exact stable code
+     */
+    public Frame receiveSealed(final byte[] blob) throws Frame.WireException {
+        final Frame frame = open(blob);
+        final MessageClass kind = frame.header().messageClass();
+        if (kind != MessageClass.INTEREST_REQUEST && kind != MessageClass.INTEREST_RESPONSE) {
+            throw new Frame.WireException(LumosErrors.ERR_FRAME_UNKNOWN_TYPE, "not a consent class");
+        }
+        return frame;
+    }
+
+    /**
      * Checks the handshake timer.
      *
      * @param nowMillis when
