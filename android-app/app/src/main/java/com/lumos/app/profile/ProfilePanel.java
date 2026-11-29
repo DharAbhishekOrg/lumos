@@ -331,7 +331,13 @@ public final class ProfilePanel {
         return text.length() == 0 ? context.getString(R.string.profile_preview_nothing) : text.toString().trim();
     }
 
-    static int labelOf(final ProfileField field) {
+    /**
+     * A field's label, as the Profile tab and a request card show it.
+     *
+     * @param field the field
+     * @return its string resource
+     */
+    public static int labelOf(final ProfileField field) {
         switch (field) {
             case ALIAS:
                 return R.string.profile_field_alias;

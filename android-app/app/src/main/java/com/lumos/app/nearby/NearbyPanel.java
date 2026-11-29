@@ -53,6 +53,7 @@ public final class NearbyPanel {
     private final View root;
     private final NearbyHost host;
     private final NearbyCardAdapter adapter;
+    private final ConsentViews consent;
     private PermissionAsker asker;
     private boolean profileNeeded;
 
@@ -66,6 +67,7 @@ public final class NearbyPanel {
         this.root = root;
         this.host = host;
         this.adapter = new NearbyCardAdapter(host);
+        this.consent = new ConsentViews(root, host);
         final RecyclerView list = root.findViewById(R.id.nearby_list);
         list.setLayoutManager(new LinearLayoutManager(root.getContext()));
         list.setAdapter(adapter);
@@ -240,6 +242,7 @@ public final class NearbyPanel {
     /** Renders the host's current state. */
     public void render() {
         renderVisibleNearby();
+        consent.render();
         final FeedState state = host.currentState();
         final TextView message = root.findViewById(R.id.state_message);
         final RecyclerView list = root.findViewById(R.id.nearby_list);

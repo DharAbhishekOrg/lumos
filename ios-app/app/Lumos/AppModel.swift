@@ -1,6 +1,6 @@
 /// Lumos - ios-app/app / What the app is showing, and the onboarding steps behind it.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-006, SRS-ONB-008, SRS-SAF-009
+/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-006, SRS-ONB-008, SRS-SAF-009, SRS-MAT-001
 /// ADRs: ADR-008, ADR-012
 /// Threading: main-actor
 /// Notes: A thin bridge from SwiftUI to the shell's OnboardingService, which
@@ -128,6 +128,9 @@ final class AppModel: ObservableObject {
                 clock: { Int64(Date().timeIntervalSince1970 * 1000) },
                 changed: { Task { @MainActor in relay.model?.feedChanged() } })
         }
+        let desk = discovery.flatMap { live in
+            Self.consentDesk(store: store, profiles: profiles, discovery: live, relay: relay)
+        }
         let model = VisibilityModel(
             visibility: store.map { DiscoveryVisibility(store: $0) },
             advertiser: DiscoveringAdvertiser(
@@ -146,8 +149,23 @@ final class AppModel: ObservableObject {
         profile = ProfileModel(repository: profiles, photos: photos)
         profile?.wipe = { [weak self] in self?.emergencyWipe($0) ?? false }
         relay.model = model
+        model.desk = desk
         nearby = model
         phase = .ready
+    }
+
+    /// The consent desk over this install's interest ledger (ADR-016), on the
+    /// main queue where discovery's store side lives.
+    private static func consentDesk(store: LocalStore?, profiles: ProfileRepository?,
+                                    discovery: NearbyDiscovery, relay: FeedRelay) -> ConsentDesk? {
+        guard let store, let desk = ConsentDesk.forInstall(
+            store: store, profiles: profiles,
+            courier: { key, messageClass, payload in
+                discovery.sendConsent(peerKey: key, messageClass: messageClass, payload: payload)
+            },
+            changed: { Task { @MainActor in relay.model?.consentChanged() } }) else { return nil }
+        discovery.attachConsent(desk)
+        return desk
     }
 
     /// Erases this install (SRS-SAF-009, SRS-SAF-010): radios off, then the

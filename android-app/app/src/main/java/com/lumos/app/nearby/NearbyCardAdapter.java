@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / The card list, as thin as a list can be.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-NBY-008, SRS-NBY-012, SRS-NBY-015
+ * Implements: SRS-MAT-001, SRS-NBY-008, SRS-NBY-012, SRS-NBY-015
  * ADRs: ADR-002
  * Threading: main
  * Notes: Every decision was made before this class: the controller chose and
@@ -17,10 +17,12 @@ package com.lumos.app.nearby;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.lumos.app.R;
 import com.lumos.app.ble.PresenceTable;
+import com.lumos.app.match.ConsentDesk;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,6 +78,36 @@ public final class NearbyCardAdapter extends RecyclerView.Adapter<NearbyCardAdap
         final PresenceTable.Card card = cards.get(position);
         holder.itemView.findViewById(R.id.card_hide)
                 .setOnClickListener(view -> host.hideCard(card.peerKey()));
+        // SRS-MAT-001: a request goes only to someone on a card now, from their card.
+        final ConsentDesk.Sent sent = host.consent().sent().get(card.peerKey());
+        final TextView status = holder.itemView.findViewById(R.id.card_status);
+        final View interested = holder.itemView.findViewById(R.id.card_interested);
+        status.setVisibility(sent == null ? View.GONE : View.VISIBLE);
+        if (sent != null) {
+            status.setText(statusText(sent));
+        }
+        interested.setVisibility(sent == null || sent == ConsentDesk.Sent.UNREACHABLE ? View.VISIBLE : View.GONE);
+        interested.setOnClickListener(view -> host.interested(card.peerKey()));
+    }
+
+    /**
+     * What a sent request's line says.
+     *
+     * @param sent the request's status
+     * @return its string resource
+     */
+    static int statusText(final ConsentDesk.Sent sent) {
+        switch (sent) {
+            case SENDING:
+                return R.string.nearby_sent_sending;
+            case DELIVERED:
+                return R.string.nearby_sent_delivered;
+            case LIMITED:
+                return R.string.nearby_sent_limited;
+            case UNREACHABLE:
+            default:
+                return R.string.nearby_sent_unreachable;
+        }
     }
 
     @Override

@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / The running app as the Nearby and home surfaces see it.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-ONB-001, SRS-NBY-003, SRS-NBY-005, SRS-NBY-010, SRS-NBY-017
+ * Implements: SRS-ONB-001, SRS-NBY-003, SRS-NBY-005, SRS-NBY-010, SRS-NBY-017, SRS-MAT-001
  * ADRs: ADR-012
  * Threading: main-safe (the entry answer is cached; the disk is read off the main thread)
  * Notes: The composition root's NearbyHost, installed at process start. Entry
@@ -22,6 +22,10 @@
  * or on an install whose identity cannot be unlocked, the feed says NOT_YET
  * while visible rather than claiming to look. Feed changes arrive on the
  * storage executor and are hopped to the main thread.
+ *
+ * Interest requests (ADR-016) run through a ConsentDesk on the storage
+ * executor, over the discovery engine's consent link; the screen reads its
+ * snapshot and calls interested / notNow / momentShown here.
  */
 
 package com.lumos.app;
@@ -36,6 +40,11 @@ import com.lumos.app.ble.AndroidBleScanner;
 import com.lumos.app.ble.AndroidGattLink;
 import com.lumos.app.ble.NearbyIdentity;
 import com.lumos.app.ble.TaskScheduler;
+import com.lumos.app.identity.IdentityKeyRecord;
+import com.lumos.app.identity.IdentityRepository;
+import com.lumos.app.match.ConsentDesk;
+import com.lumos.app.match.InterestLedger;
+import com.lumos.app.match.PersistedBudget;
 import com.lumos.app.media.BitmapReencoder;
 import com.lumos.app.media.MediaObjectStore;
 import com.lumos.app.nearby.DiscoveringAdvertiser;
@@ -45,10 +54,12 @@ import com.lumos.app.nearby.NearbyHost;
 import com.lumos.app.nearby.VisibleNearbyController;
 import com.lumos.app.onboarding.DiscoveryVisibility;
 import com.lumos.app.profile.ProfileRepository;
+import com.lumos.app.profile.PreviewBlob;
 import com.lumos.app.profile.ProfilePhotos;
 import com.lumos.app.profile.ProfileSource;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
+import com.lumos.protocol.hello.Hello;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Optional;
@@ -65,6 +76,7 @@ public final class AppHost implements NearbyHost {
     private volatile boolean onboarded;
     private volatile VisibleNearbyController visibleNearby;
     private volatile NearbyDiscovery discovery;
+    private volatile ConsentDesk consent;
     private volatile ProfileSource profiles;
     private volatile ProfilePhotos photos;
     private volatile Executor storage;
@@ -128,6 +140,11 @@ public final class AppHost implements NearbyHost {
                         new AndroidGattLink(context, bluetooth, links, retries, System::currentTimeMillis),
                         new AndroidBleScanner(adapter, System::currentTimeMillis), identity.get(), store, links,
                         storage, System::currentTimeMillis, () -> main.post(this::changed));
+                final ConsentDesk desk = consentDesk(store, live);
+                if (desk != null) {
+                    live.attachConsent(desk);
+                    consent = desk;
+                }
                 main.post(() -> {
                     discovery = live;
                     radio.attach(live);
@@ -135,6 +152,28 @@ public final class AppHost implements NearbyHost {
                 });
             }
         });
+    }
+
+    /**
+     * The consent desk over this install's interest ledger (ADR-016): its own
+     * peer identifier comes from the stored identity, its preview from the
+     * profile at the moment a request goes. Store executor.
+     */
+    private ConsentDesk consentDesk(final LocalStore store, final NearbyDiscovery live) {
+        final Optional<IdentityKeyRecord> own;
+        try {
+            own = new IdentityRepository(store).load();
+        } catch (final StoreException unreadable) {
+            return null;
+        }
+        if (!own.isPresent()) {
+            return null;
+        }
+        final ProfileSource source = profiles;
+        return new ConsentDesk(
+                new InterestLedger(store, new PersistedBudget(store), Hello.peerId(own.get().ed25519Public())),
+                () -> source.load().map(e -> PreviewBlob.encode(e.profile(), e.policy()).blob()).orElse(new byte[0]),
+                live::sendConsent, () -> main.post(this::changed));
     }
 
     private void changed() {
@@ -238,6 +277,39 @@ public final class AppHost implements NearbyHost {
         final NearbyDiscovery live = discovery;
         if (live != null) {
             live.hideCard(peerKey);
+        }
+    }
+
+    @Override
+    public ConsentDesk.Snapshot consent() {
+        final ConsentDesk desk = consent;
+        return desk == null ? ConsentDesk.Snapshot.EMPTY : desk.snapshot();
+    }
+
+    @Override
+    public void interested(final String peerKey) {
+        final ConsentDesk desk = consent;
+        final Executor store = storage;
+        if (desk != null && store != null) {
+            store.execute(() -> desk.interested(peerKey, System.currentTimeMillis()));
+        }
+    }
+
+    @Override
+    public void notNow(final String peerKey) {
+        final ConsentDesk desk = consent;
+        final Executor store = storage;
+        if (desk != null && store != null) {
+            store.execute(() -> desk.notNow(peerKey, System.currentTimeMillis()));
+        }
+    }
+
+    @Override
+    public void momentShown() {
+        final ConsentDesk desk = consent;
+        final Executor store = storage;
+        if (desk != null && store != null) {
+            store.execute(desk::momentShown);
         }
     }
 

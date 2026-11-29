@@ -2,13 +2,15 @@
 <!--
   Lumos - android-app/app / One nearby card.
   Author: dhar.abhishek.email@gmail.com
-  Implements: SRS-NBY-008, SRS-NBY-012
+  Implements: SRS-NBY-008, SRS-NBY-012, SRS-MAT-001, SRS-NBY-009
   ADRs: ADR-002
   Threading: main
   Notes: A person, in words a person would use (SRS-NBY-008): no identifier,
   no signal number, no distance. The hide action is right on the card because
   SRS-NBY-012 is a one-tap, one-sided act - no dialog, no explanation sent
-  anywhere.
+  anywhere. Interested sends a request to this person only (ADR-016); the
+  line under it says how the request is doing. Nothing about them shows
+  before they answer (SRS-NBY-009).
 -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -42,7 +44,24 @@
                 android:layout_height="wrap_content"
                 android:text="@string/nearby_card_subtitle"
                 android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+            <TextView
+                android:id="@+id/card_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:paddingTop="4dp"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="gone" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/card_interested"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/nearby_card_interested" />
 
         <Button
             android:id="@+id/card_hide"
