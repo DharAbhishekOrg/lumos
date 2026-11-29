@@ -28,6 +28,9 @@ protocol-conformance suite in the same commit (TRS-CONST-003).
 header as ``- **Register hash after:** `sha256:…` ``. The constantsgen test
 `TestTheRegisterHashIsCarriedByAnAcceptedChangeRequest` fails CI unless the
 register's current hash is recorded by exactly one CR whose status is
-**ACCEPTED**, so a register edit cannot merge without the CR behind it. The
+**ACCEPTED**, so a register edit cannot merge without the CR behind it. That CR
+must also have a `## Versioning and compatibility` section: which versions
+move (frame, message, register schema), why, and how old and new phones meet
+(TRS-PROTO-016). The
 gate started with CR-011; earlier register hashes are superseded and are not
 recorded retroactively.

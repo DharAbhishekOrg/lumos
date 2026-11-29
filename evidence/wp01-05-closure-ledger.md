@@ -22,13 +22,13 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 
 | Group | Meaning | Count |
 | --- | --- | --- |
-| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 32 |
-| **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 28 |
-| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 19 |
+| **A. Agent, now** | Closable in code and CI without hardware (unit, conformance and the CI emulator job). Closed slice by slice below | 30 |
+| **B. Owner** | The requirement's own verification is on physical phones, a radio capture, the cloud or a reviewer's inspection (EDP §8 gates, AT-003/005/006/007). Code and CI tests exist; the agent may not mark them `tested` | 29 |
+| **C. Later WP by design** | The EDP gives the missing part to WP-06..WP-11 (mesh, venue, billing, safety UI, hardening). Closing it now means doing that package early | 20 |
 
 "Owner" rows become `tested` only with your evidence (a capture, a device run, an audit note). The agent prepares the test steps for each.
 
-## Group A: agent, closable now (32)
+## Group A: agent, closable now (30)
 
 | Req | WP | Now | What closes it | Slice |
 | --- | --- | --- | --- | --- |
@@ -37,10 +37,8 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NFR-SEC-006 | 05 | **tested** | The last gap, the dedup id cap, is enforced and tested on both apps; replay, MAX_SKIP and skipped-key limits were already conformance-tested | **batch 1, done** |
 | TRS-CONST-003 | 01 | **tested** | The loop ran for real (CR-010, CR-011), and a new CI gate fails any register whose hash is not recorded by an accepted CR (tested both ways) | **batch 1, done** |
 | TRS-CICD-005 | 01 | **tested** | A second protocol version exists (HELLO v1 and v2); v1/v2 step-down and config rollback/hash-mismatch vectors run in three languages on every PR | **batch 1, done** |
-| TRS-PROTO-016 | 01 | not | Semantic versioning plus compatibility review: CR-011 recorded both (protocol 1.0 kept, hello 1 to 2, v1 step-down); add a register/codegen check that a layout change bumps its version | batch 2 |
-| SRS-IDN-007 | 02 | not | Separate crypto context per match: one ratchet session per match exists; add the test that one match's keys open nothing of another's, on both apps | batch 2 |
-| SRS-DAT-012 | 02 | not | Backups exclude crypto state: Android backup rules and the iOS `isExcludedFromBackup` exist; add the tests and link them | batch 2 |
-| TRS-LOC-001 | 02 | not | Local schema coverage: map every entity the requirement lists to schema v8 tables, add what is missing (peer presence is in memory by design; say so) | batch 2 |
+| SRS-IDN-007 | 02 | **tested** | One match's envelope opens and changes nothing in another, and no secret of one stored ratchet state appears in the other (key-state inspection), on both apps | **batch 2, done** |
+| SRS-DAT-012 | 02 | **tested** | Android backup off with every domain excluded; iOS database, sidecars and media excluded, Keychain items ThisDeviceOnly and never synchronised. A real iCloud restore stays RR-4 (owner, TRS-IOS-007) | **batch 2, done** |
 | TRS-LOC-006 | 02 | not | Cache quotas, LRU/TTL cleanup, low-storage handling: media store and dedup cache quotas plus a low-storage path | batch 3 |
 | TRS-LOC-007 | 02 | not | Wipe order: database, object files, key aliases, queued work. Media is in the wipe now; add the outbox and pin the order by test | batch 3 |
 | SRS-SAF-010 | 02 | impl | Wipe covers profile, conversations, cached objects, queued packets, venue tokens, crypto state. All but venue tokens exist now; the venue-token half is group C (WP-08) | batch 3 (C for venue) |
@@ -65,11 +63,12 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-RMT-012 | 05 | not | Typing indicators opt-in and ephemeral | batch 5 |
 | SRS-RMT-010 | 05 | impl | Reply, react, copy, local delete, timestamps: built (CS2a); UI tests on both apps | batch 5 |
 
-## Group B: owner, on devices, radio, cloud or review (28)
+## Group B: owner, on devices, radio, cloud or review (29)
 
 | Req | WP | What the owner runs (the agent prepares the steps) |
 | --- | --- | --- |
 | TRS-CICD-001 | 01 | Pipeline inspection (a reviewer's act) |
+| TRS-PROTO-016 | 01 | Release process audit. The agent half is done (batch 2): CI now fails a register change whose CR has no versioning and compatibility section; CR-011 has one. The audit at release is the owner's |
 | TRS-REP-005 | 01 | Secret scan review (the CI gate runs; the verification is the review) |
 | TRS-REP-006 | 01 | Bootstrap on a fresh machine (the laptop, Tuesday) |
 | TRS-REP-007 | 01 | Release artefacts carry version, protocol version, config-key-set version, revision: the agent wires the APK/IPA half (batch 2), the owner inspects a store build |
@@ -94,7 +93,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | SRS-NFR-SEC-008 | 05 | TLS 1.3 on the deployed endpoint (a scan) |
 | TRS-BCK-012 | 05 | Cloud security audit of service accounts |
 
-## Group C: later work packages by design (19)
+## Group C: later work packages by design (20)
 
 | Req | WP | Why it waits | Destination |
 | --- | --- | --- | --- |
@@ -103,6 +102,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | TRS-CONST-004 | 01 | Calibration values from signed config | WP-06 / WP-08 |
 | TRS-CONST-006 | 01 | Environment profiles from signed config | WP-06 / WP-08 |
 | TRS-CONST-002 | 01 | A client that rejects bad signed config at runtime | WP-08 |
+| TRS-LOC-001 | 02 | Schema coverage: 11 of the 16 domains exist after WP-05 (note brought up to date in batch 2); chunk state, venue, voucher, configuration, entitlement and report arrive with their packages | WP-07 / 08 / 09 / 10 |
 | TRS-LOC-004 | 02 | Media transfer state surviving process death (the outbox half is done) | WP-07 |
 | TRS-LOC-005 | 02 | Dedup at high message volume (mesh volume) | WP-06 |
 | TRS-LOC-008 | 02 | Support export through a redaction layer | WP-09 |
@@ -122,8 +122,7 @@ SRS-SAF-010 is counted in group A; only its venue-token half waits for WP-08.
 
 ## Progress
 
-| Batch | Date | Closed |
-| --- | --- | --- |
-| 1 | 2026-11-29 | 4 rows to `tested`: TRS-CONST-003, TRS-CICD-005, SRS-NFR-SEC-006, SRS-NFR-SEC-009. SRS-MAT-001 enforced and tested in the engine, still `implemented` |
-
-**After batch 1:** 75 open (A 28, B 28, C 19).
+| Batch | Date | Closed | Open after (A / B / C) |
+| --- | --- | --- | --- |
+| 1 | 2026-11-29 | 4 rows to `tested`: TRS-CONST-003, TRS-CICD-005, SRS-NFR-SEC-006, SRS-NFR-SEC-009. SRS-MAT-001 enforced and tested in the engine, still `implemented` | 75 (28 / 28 / 19) |
+| 2 | 2026-11-29 | 2 rows to `tested`: SRS-IDN-007, SRS-DAT-012. TRS-PROTO-016 to `implemented`, and to B (the release audit is the owner's). TRS-LOC-001 to C: six of its sixteen domains belong to WP-07..10 | 73 (26 / 29 / 20) |
