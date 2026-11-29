@@ -20,6 +20,7 @@ onward are raised during implementation per TRS-AI-006 and captured here.
 | [013](ADR-013-gatt-link-layout.md) | **Accepted** | The GATT link: LINK_IN (write) and LINK_OUT (notify) under the Lumos service; both sides say HELLO; bounded handshake (CR-010) |
 | [014](ADR-014-hello-disclosure-order.md) | **Decided (A)** | Who says HELLO first: the owner kept both sides speaking on open; the residual "blocked person can tell she is near" risk is recorded |
 | [015](ADR-015-local-link-encryption.md) | **Accepted (C)** | Encrypt the local link after HELLO before any preview or interest: ephemeral X25519 in HELLO v2, ChaCha20-Poly1305 per link; values in CR-011 (accepted 2026-11-29); G-07 before release |
+| [016](ADR-016-consent-link.md) | **Accepted (B)** | How an interest request reaches someone nearby: a fresh keyed consent link per request (discovery links stay short) |
 
 **ADR-008 was ratified** with two binding conditions (Ed25519 as sole root of
 trust; signature verification fails closed before any DH), both enforced by test.

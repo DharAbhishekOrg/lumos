@@ -242,6 +242,10 @@
   is the owner's, before previews go beyond the owner's own phones. Until
   the preview and interest screens exist, CS4
   screens run against a test link only.
+- **Reaching someone after discovery:** discovery links close right after
+  HELLO, so an interest request needs its own link. ADR-016 accepted,
+  option B (owner, 2026-11-29): a fresh keyed consent link per request.
+  Build order: Android engine, iPhone engine, then the screens.
 - **First, the profile itself:** a Profile tab to create and edit the
   SRS-PRO-001 fields with per-field visibility (SRS-PRO-003) and "see what
   others see" (SRS-PRO-008); Visible Nearby stays off for an incomplete
