@@ -45,12 +45,35 @@ public final class LinkKeys {
     }
 
     /** One side's sent payloads and identifier. */
-    public record Side(byte[] hello, byte[] ack, byte[] peerId) {
-        /** Copies in. */
-        public Side {
-            hello = hello.clone();
-            ack = ack.clone();
-            peerId = peerId.clone();
+    public static final class Side {
+        private final byte[] hello;
+        private final byte[] ack;
+        private final byte[] peerId;
+
+        /**
+         * @param hello this side's HELLO exactly as sent (the one the peer's ACK answered)
+         * @param ack this side's ACK exactly as sent
+         * @param peerId this side's peer identifier
+         */
+        public Side(final byte[] hello, final byte[] ack, final byte[] peerId) {
+            this.hello = hello.clone();
+            this.ack = ack.clone();
+            this.peerId = peerId.clone();
+        }
+
+        /** @return a copy of the HELLO */
+        public byte[] hello() {
+            return hello.clone();
+        }
+
+        /** @return a copy of the ACK */
+        public byte[] ack() {
+            return ack.clone();
+        }
+
+        /** @return a copy of the peer identifier */
+        public byte[] peerId() {
+            return peerId.clone();
         }
     }
 
@@ -106,29 +129,8 @@ public final class LinkKeys {
     public static LinkKeys derive(final Side own, final Side peer, final byte[] peerHelloAnswered,
             final Agreement ownIdentityDh, final Agreement ownEphemeral, final byte[] ownEphemeralPublic)
             throws Frame.WireException {
-        for (final byte[] payload : new byte[][] {own.hello(), own.ack(), peer.hello(), peer.ack(), peerHelloAnswered}) {
-            if (payload.length < 2 || (payload[1] & 0xFF) != Hello.V2) {
-                throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "not a hello v2 link");
-            }
-        }
-        if (own.hello().length != Hello.HELLO_V2_LEN || peer.hello().length != Hello.HELLO_V2_LEN
-                || peerHelloAnswered.length != Hello.HELLO_V2_LEN
-                || own.ack().length != Hello.ACK_V2_LEN || peer.ack().length != Hello.ACK_V2_LEN) {
-            throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "hello v2 lengths");
-        }
+        checkPayloads(own, peer, peerHelloAnswered, ownEphemeralPublic);
         final byte[] peerEph = eph(peer.ack());
-        if (!MessageDigest.isEqual(peerEph, eph(peerHelloAnswered))) {
-            throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
-                    "ephemeral differs between hello and ack");
-        }
-        if (!MessageDigest.isEqual(peer.hello(), peerHelloAnswered)) {
-            throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
-                    "transcript hello differs from the answered one");
-        }
-        if (!MessageDigest.isEqual(eph(own.ack()), ownEphemeralPublic)
-                || !MessageDigest.isEqual(eph(own.hello()), ownEphemeralPublic)) {
-            throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "own ephemeral not in own payloads");
-        }
         final byte[] peerIdDh = Arrays.copyOfRange(peer.ack(), 52, 84);
         final int cmp = Arrays.compareUnsigned(own.peerId(), peer.peerId());
         if (cmp == 0) {
@@ -152,6 +154,33 @@ public final class LinkKeys {
         final byte[] highToLow = Arrays.copyOfRange(okm, KEY_LEN, 2 * KEY_LEN);
         Arrays.fill(okm, (byte) 0);
         return ownIsLower ? new LinkKeys(lowToHigh, highToLow) : new LinkKeys(highToLow, lowToHigh);
+    }
+
+    /** Demands a v2 link whose ephemeral keys are consistent. */
+    private static void checkPayloads(final Side own, final Side peer, final byte[] peerHelloAnswered,
+            final byte[] ownEphemeralPublic) throws Frame.WireException {
+        for (final byte[] payload : new byte[][] {own.hello(), own.ack(), peer.hello(), peer.ack(), peerHelloAnswered}) {
+            if (payload.length < 2 || (payload[1] & 0xFF) != Hello.V2) {
+                throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "not a hello v2 link");
+            }
+        }
+        if (own.hello().length != Hello.HELLO_V2_LEN || peer.hello().length != Hello.HELLO_V2_LEN
+                || peerHelloAnswered.length != Hello.HELLO_V2_LEN
+                || own.ack().length != Hello.ACK_V2_LEN || peer.ack().length != Hello.ACK_V2_LEN) {
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "hello v2 lengths");
+        }
+        if (!MessageDigest.isEqual(eph(peer.ack()), eph(peerHelloAnswered))) {
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
+                    "ephemeral differs between hello and ack");
+        }
+        if (!MessageDigest.isEqual(peer.hello(), peerHelloAnswered)) {
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
+                    "transcript hello differs from the answered one");
+        }
+        if (!MessageDigest.isEqual(eph(own.ack()), ownEphemeralPublic)
+                || !MessageDigest.isEqual(eph(own.hello()), ownEphemeralPublic)) {
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "own ephemeral not in own payloads");
+        }
     }
 
     private static byte[] eph(final byte[] v2Payload) {

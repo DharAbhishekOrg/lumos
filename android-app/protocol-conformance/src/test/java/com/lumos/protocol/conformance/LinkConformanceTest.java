@@ -49,7 +49,7 @@ public class LinkConformanceTest {
         final byte[] ephScalar;
         final byte[] ephPublic;
 
-        Party(final JsonObject p) throws Exception {
+        Party(final JsonObject p) throws java.security.GeneralSecurityException {
             final PrivateKey edPriv = KeyFactory.getInstance("Ed25519").generatePrivate(
                     new EdECPrivateKeySpec(NamedParameterSpec.ED25519, Vectors.hex(p, "testonly_ed_seed_hex")));
             final Hello.Signer signer = message -> {
