@@ -1982,7 +1982,7 @@
     "java:app-dev:VisibleNearbyControllerTest.turningOffAndLeavingTheScreenBothStopTheRadio",
     "swift:LumosAppShell:DiscoveringAdvertiserTests.testDiscoveryRunsExactlyWhileVisibleAndOpen",
     "swift:LumosAppShell:DiscoveringAdvertiserTests.testARadioRefusalStopsDiscoveryToo",
-    "swift:LumosAppShell:DiscoveryVisibilityTests.testTurningOffAndLeavingTheScreenBothStopTheRadio"
+    "swift:LumosAppShell:VisibleNearbyControllerTests.testTurningOffAndLeavingTheScreenBothStopTheRadio"
    ],
    "evidence": [],
    "adr": [],
@@ -4620,7 +4620,7 @@
     "swift:LumosProtocolConformance:DeliveryConformanceTests.testCommittedTimelinesReplayStepForStep",
     "swift:LumosProtocolConformance:ReceiptsConformanceTests.testTheRecordedSessionReplaysAndEveryRelabelFails",
     "java:app-instrumented:ConversationInstrumentedTest.everyDeliveryStateIsOnScreenAndAChangeShowsWithoutReopening",
-    "swift:LumosAppShell:ConversationScreenTests.testTheTickNeverClaimsMoreThanTheStateSays"
+    "swift:LumosAppShell:ConversationRowsTests.testTheTickNeverClaimsMoreThanTheStateSays"
    ],
    "evidence": [],
    "adr": [],
@@ -4810,9 +4810,9 @@
     "java:app-instrumented:ConversationInstrumentedTest.thePersonAndAScreenReaderGetTheWholeConversation",
     "swift:LumosAppShell:ChatStoreTests.testDeleteForMeWaitsUntilTheMessageHasGoneAndNeverTouchesThePeer",
     "java:app-instrumented:ConversationInstrumentedTest.aReplyShowsItsQuoteAndReplyingSendsOnlyTheAnsweredId",
-    "swift:LumosAppShell:ConversationScreenTests.testWhatABubbleOffers",
-    "swift:LumosAppShell:ConversationScreenTests.testRepliesReactionsAndDeletesCarryOnlyTheTargetsID",
-    "swift:LumosAppShell:ConversationScreenTests.testRunsFromOneSenderCarryTheTimeOnlyOnTheirLastBubble"
+    "swift:LumosAppShell:ConversationPresenterTests.testWhatABubbleOffers",
+    "swift:LumosAppShell:ConversationPresenterTests.testRepliesReactionsAndDeletesCarryOnlyTheTargetsID",
+    "swift:LumosAppShell:ConversationRowsTests.testRunsFromOneSenderCarryTheTimeOnlyOnTheirLastBubble"
    ],
    "evidence": [],
    "adr": [],
