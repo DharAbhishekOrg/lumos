@@ -4,11 +4,14 @@
  * Implements: TRS-LOC-001, SRS-DAT-002
  * ADRs: ADR-003
  * Threading: any
- * Notes: Nine of the sixteen domains TRS-LOC-001 enumerates - the ones WP-02's
- * own features touch. The rest (presence, match, conversation, message, outbox,
- * chunk state, dedup, venue, voucher, entitlement, configuration) arrive with
- * the work packages that own them, which is why TRS-LOC-001 stays not_started
- * until the set is complete rather than being claimed at seven-sixteenths.
+ * Notes: Of the sixteen domains TRS-LOC-001 enumerates, eleven are here after
+ * WP-05: identity, profile, field visibility, media object (profile media; the
+ * files themselves are in the media store), match, conversation, message,
+ * outbox, dedup, block, and peer presence's persistent half (hidden peers; live
+ * presence is in memory by design and never written). The rest (chunk state
+ * WP-07, venue and voucher WP-08, configuration WP-08, entitlement WP-09,
+ * report WP-10) arrive with the work packages that own them, which is why
+ * TRS-LOC-001 stays not_started until the set is complete.
  *
  * The enum name is the domain concept; the table name is its snake_case form,
  * derived once here so a table name cannot be mistyped at a call site. Names

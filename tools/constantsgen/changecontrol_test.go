@@ -1,6 +1,6 @@
 // Lumos - tools/constantsgen / The register's hash must be carried by an accepted change request.
 // Author: dhar.abhishek.email@gmail.com
-// Implements: TRS-CONST-003
+// Implements: TRS-CONST-003, TRS-PROTO-016
 // ADRs: ADR-004
 // Threading: any
 // Notes: TRS-CONST-003 says a frozen constant moves only under an approved CR,
@@ -11,6 +11,8 @@
 // "Register hash after", by a CR whose status is ACCEPTED fails CI. So a register
 // edit cannot merge without the CR that authorises it. Acceptance itself stays the
 // owner's act; the gate makes forgetting the CR impossible, not forging it.
+// The same CR must carry a "Versioning and compatibility" section: the
+// TRS-PROTO-016 review, written down where the owner accepts it.
 package main
 
 import (
@@ -26,6 +28,7 @@ import (
 var (
 	crAcceptedLine = regexp.MustCompile(`(?m)^- \*\*Status:\*\* \*\*ACCEPTED\*\*`)
 	crHashAfter    = regexp.MustCompile("(?m)^- \\*\\*Register hash after:\\*\\* `(sha256:[0-9a-f]{64})`")
+	crCompatReview = regexp.MustCompile(`(?m)^## Versioning and compatibility\s*$`)
 )
 
 // acceptedCRsCarrying returns the accepted CRs in dir that record hash as their
@@ -74,6 +77,15 @@ func TestTheRegisterHashIsCarriedByAnAcceptedChangeRequest(t *testing.T) {
 	}
 	if len(crs) > 1 {
 		t.Errorf("constants_hash %s is claimed by more than one CR %v: each register change has exactly one", declared, crs)
+	}
+	for _, cr := range crs {
+		body, err := os.ReadFile(filepath.Join(dir, cr+".md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !crCompatReview.Match(body) {
+			t.Errorf("%s moves the register but has no \"## Versioning and compatibility\" section (TRS-PROTO-016)", cr)
+		}
 	}
 }
 

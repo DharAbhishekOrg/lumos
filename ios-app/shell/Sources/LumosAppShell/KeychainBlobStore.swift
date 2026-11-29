@@ -46,13 +46,7 @@ public enum KeychainBlobStore {
         // Replace-on-write: a previous value under the account is deleted
         // first, and its absence is not an error.
         _ = try? delete(account: account)
-        var attributes = baseQuery(account: account)
-        attributes[kSecValueData as String] = blob
-        // ThisDeviceOnly: never migrated, never in an OS backup (SRS-DAT-012);
-        // AfterFirstUnlock: available to background work per ADR-010.
-        attributes[kSecAttrAccessible as String] =
-            kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(attributes as CFDictionary, nil)
+        let status = SecItemAdd(itemAttributes(blob, account: account) as CFDictionary, nil)
         guard status == errSecSuccess else {
             throw KeychainBlobError.failed(status)
         }
@@ -85,6 +79,22 @@ public enum KeychainBlobStore {
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainBlobError.failed(status)
         }
+    }
+
+    /// The attributes a new item is added with. Separate from put so CI can
+    /// check the protection class without a keychain (SRS-DAT-012).
+    /// - Parameters:
+    ///   - blob: the wrapped bytes
+    ///   - account: the item's name
+    /// - Returns: the add dictionary
+    static func itemAttributes(_ blob: Data, account: String) -> [String: Any] {
+        var attributes = baseQuery(account: account)
+        attributes[kSecValueData as String] = blob
+        // ThisDeviceOnly: never migrated, never in an OS backup (SRS-DAT-012);
+        // AfterFirstUnlock: available to background work per ADR-010.
+        attributes[kSecAttrAccessible as String] =
+            kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return attributes
     }
 
     /// The query attributes shared by every operation.
