@@ -346,6 +346,7 @@ public final class MediaSanitizer {
             final int length = ((jpeg[at + 2] & 0xFF) << 8) | (jpeg[at + 3] & 0xFF);
             // SOF0..SOF15 carry the frame header; DHT, DAC and RST do not.
             final boolean startOfFrame = marker >= 0xC0 && marker <= 0xCF
+                    // lumoslint:allow-literal - 0xC4 is the JPEG DHT marker (ITU T.81), not a register length.
                     && marker != 0xC4 && marker != 0xC8 && marker != 0xCC;
             if (startOfFrame) {
                 final int height = ((jpeg[at + 5] & 0xFF) << 8) | (jpeg[at + 6] & 0xFF);

@@ -235,8 +235,8 @@
 ### CS4 (Android) and CS5 (iOS): from Nearby to a match
 - **Before any preview crosses a radio:** the local link must be encrypted
   after HELLO. ADR-015 accepted, option C (owner, 2026-11-28); its
-  register values are CR-011 (proposed, needs the owner). Then: the Go
-  reference and vectors, Java and Swift, G-07. Until it is built, CS4
+  register values are CR-011, accepted 2026-11-29 (version kept at 1.0).
+  Go reference and vectors done (2026-11-29); then Java and Swift, G-07. Until it is built, CS4
   screens run against a test link only.
 - **First, the profile itself:** a Profile tab to create and edit the
   SRS-PRO-001 fields with per-field visibility (SRS-PRO-003) and "see what

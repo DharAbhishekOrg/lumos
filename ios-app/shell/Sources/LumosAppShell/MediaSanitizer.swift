@@ -179,6 +179,7 @@ public enum MediaSanitizer {
             let marker = bytes[at + 1]
             let length = Int(bytes[at + 2]) << 8 | Int(bytes[at + 3])
             let startOfFrame = marker >= 0xC0 && marker <= 0xCF
+                // lumoslint:allow-literal - 0xC4 is the JPEG DHT marker (ITU T.81), not a register length.
                 && marker != 0xC4 && marker != 0xC8 && marker != 0xCC
             if startOfFrame {
                 let height = Int(bytes[at + 5]) << 8 | Int(bytes[at + 6])

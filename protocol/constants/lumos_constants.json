@@ -5,7 +5,7 @@
  "$generator": "tools/constantsgen",
  "service_uuid": "E853EB6A-775C-4A49-A6BF-320E6A5CC609",
  "$service_uuid_provenance": "One fixed 128-bit GATT service UUID per ADR-002 / TRS Sec. 9.3, generated once from a CSPRNG as an RFC 4122 version-4 UUID in WP-01 slice S2 and frozen here. Advertised by both platforms and used for scan filtering. No 16-bit alias is registered for flagship. Regenerating this value is a breaking protocol change.",
- "constants_hash": "sha256:94e199020c6e7b5264ed423fe8eacdb535f5eb512a620938e0d05e9c9fa13627",
+ "constants_hash": "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28",
  "constants_hash_algorithm": {
   "digest": "SHA-256",
   "encoding": "lowercase hex, prefixed 'sha256:'",
@@ -506,6 +506,33 @@
    "value": "lumos/hello/auth/v1", "overridable": false,
    "notes": "Domain prefix of the HELLO_ACK authentication signature.",
    "anchors": ["TRS-PROTO-017"], "adr": ["ADR-002"], "source": "TRS 9.2 derivation"
+  },
+  "HELLO_V2_LAYOUT": {
+   "protocol_version_len": 1, "hello_version_len": 1, "capability_bits_len": 2, "venue_hint_len": 4,
+   "eid_len": 12, "ed_public_len": 32, "x_public_len": 32, "binding_sig_len": 64, "eph_public_len": 32,
+   "nonce_len": 16, "hello_version": 2, "total_len": 196, "overridable": false,
+   "notes": "HELLO v2 (class 0x01), CR-011 / ADR-015 option C: the hello_v1 fields in the v1 order, then a per-link ephemeral X25519 public key after binding_sig and before nonce. The key is fresh per link, never stored or reused, and the same in this side's HELLO and its HELLO_ACK on that link; a peer whose two differ is dropped. It is authenticated by the sender's own ACK signature. A v2 phone always sends v2; a v1 peer may still be a card but is never sent anything after HELLO.",
+   "anchors": ["TRS-PROTO-017", "TRS-CRY-014", "SRS-NFR-PRI-002"], "adr": ["ADR-015"], "source": "CR-011"
+  },
+  "HELLO_ACK_V2_LAYOUT": {
+   "auth_sig_len": 64, "total_len": 260, "overridable": false,
+   "notes": "HELLO_ACK v2 (0x02) = the responder's own hello_v2 fields followed by auth_sig, signed exactly as HELLO_ACK_V1_LAYOUT says (HELLO_AUTH_INFO | SHA-256(the HELLO it answers) | every ACK byte before the signature), so the signature now covers the sender's ephemeral key. CR-011.",
+   "anchors": ["TRS-PROTO-017", "TRS-ENV-002"], "adr": ["ADR-015"], "source": "CR-011"
+  },
+  "LINK_TRANSCRIPT_INFO": {
+   "value": "lumos/link/transcript/v1", "overridable": false,
+   "notes": "Domain prefix of the link transcript hash, the HKDF salt: SHA-256(info | hello_lower | ack_lower | hello_higher | ack_higher), each the exact payload that side sent; lower and higher order the two phones by peer identifier, byte by byte. CR-011.",
+   "anchors": ["TRS-CRY-014"], "adr": ["ADR-015"], "source": "CR-011"
+  },
+  "LINK_KEY_KDF_INFO": {
+   "value": "lumos/link/key/v1", "overridable": false,
+   "notes": "HKDF-SHA-256 info for the two per-direction link keys: ikm = X3DH_F_PREFIX | X25519(eph_lower, eph_higher) | X25519(identity_dh_lower, eph_higher) | X25519(eph_lower, identity_dh_higher); 64 bytes out, the lower-to-higher key first. An all-zero DH result fails closed. Every DH result, ikm, okm and the ephemeral private key are wiped after use. CR-011.",
+   "anchors": ["TRS-CRY-001", "TRS-CRY-014"], "adr": ["ADR-015"], "source": "CR-011"
+  },
+  "LINK_AEAD_NONCE_LAYOUT": {
+   "zero_prefix_len": 8, "sequence_len": 4, "total_len": 12, "overridable": false,
+   "notes": "On a v2 link every frame after HELLO and HELLO_ACK is ChaCha20-Poly1305 under that direction's link key, with the full encoded frame header as AAD (TRS-PROTO-003) and nonce = 8 zero bytes | header sequence (u32 big-endian). The sender's sequence starts at 0 and rises by one per frame, never repeating under a key; at 2^32-1 the link closes. The receiver accepts only a sequence above the last it accepted (ERR_CRYPTO_REPLAY otherwise); every AEAD failure is ERR_CRYPTO_AEAD_AUTH_FAILED and closes the link. The class payload bound applies to the ciphertext. CR-011.",
+   "anchors": ["TRS-PROTO-003", "TRS-CRY-011", "TRS-CRY-013"], "adr": ["ADR-015"], "source": "CR-011"
   },
   "PEER_ID_KDF_INFO": {
    "value": "lumos/peer-id/v1", "overridable": false,

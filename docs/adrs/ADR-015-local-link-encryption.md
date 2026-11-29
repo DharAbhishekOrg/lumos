@@ -1,6 +1,6 @@
 # ADR-015: Encrypt the local link after HELLO, before any preview or interest
 
-- **Status:** **Accepted: option C** (owner, 2026-11-28). Raised by the agent the same day, before CS4. Its register values are proposed in [CR-011](../change-requests/CR-011.md), which needs the owner's acceptance before any register edit (TRS-CONST-003). The G-07 cryptographic review is still required before a build carrying previews goes beyond the owner's own phones.
+- **Status:** **Accepted: option C** (owner, 2026-11-28). Raised by the agent the same day, before CS4. Its register values are in [CR-011](../change-requests/CR-011.md), accepted by the owner on 2026-11-29 (protocol version kept at 1.0). The G-07 cryptographic review is still required before a build carrying previews goes beyond the owner's own phones.
 - **Relates to:** ADR-001 (the crypto suite), ADR-002 (trust only at the authenticated HELLO), ADR-008 (identity-DH key), ADR-013 (GATT link), TRS-PROTO-003, TRS-PROTO-017, TRS-CRY-001, TRS-CRY-011, SRS-PRO-002/003/007, SRS-MAT-001/004, SRS-NFR-PRI-002, G-07
 
 ## Context

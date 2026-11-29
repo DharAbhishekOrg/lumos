@@ -57,6 +57,10 @@ var expectedRegister = map[string][]string{
 		// delivery rule (WP-03 S4), the same footing as the framing flag bits
 		// and the FRAG_* layout.
 		"HELLO_ACK_V1_LAYOUT", "HELLO_AUTH_INFO", "HELLO_V1_LAYOUT",
+		// HELLO_*_V2_LAYOUT and LINK_*: the ADR-015 option C local-link key
+		// and AEAD, added by CR-011 (owner-accepted 2026-11-29).
+		"HELLO_ACK_V2_LAYOUT", "HELLO_V2_LAYOUT",
+		"LINK_AEAD_NONCE_LAYOUT", "LINK_KEY_KDF_INFO", "LINK_TRANSCRIPT_INFO",
 		// MATCH_ID_* fix the SRS-MAT-007 stable-match-identifier derivation
 		// and the accept-accept race tiebreak under the TRS Sec. 19 AI
 		// delivery rule (WP-04 S2) - the PEER_ID_* precedent one layer up.
