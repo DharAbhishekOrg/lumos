@@ -322,7 +322,7 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testTheCoverageStatementNamesEverySrsSaf010ItemHonestly() {
-        let coverage = WipeCoverage.forWpTwo
+        let coverage = WipeCoverage.current.withProfilePhotos
         let everything = (coverage.covered + coverage.notYetBuilt + coverage.beyondReach)
             .map { "\($0.what) \($0.status)" }.joined(separator: " ").lowercased()
         for item in ["profile", "conversations", "cached objects", "queued packets",

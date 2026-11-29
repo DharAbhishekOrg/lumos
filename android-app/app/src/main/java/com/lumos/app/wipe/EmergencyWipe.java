@@ -22,11 +22,14 @@
  *    weaken it - notably, nothing here reads the store between the phases.
  *
  * SRS-SAF-010 names profile, conversations, cached objects, queued packets,
- * venue tokens and app cryptographic state. Four of those six have no store in
- * WP-02. WipeCoverage says so, out loud, in the type - because "to the
- * documented platform limit" is only honest if the limit is documented, and a
- * report that listed six covered stages when two exist would be the exact kind
- * of unearned claim AGENTS.md Sec. 3 forbids.
+ * venue tokens and app cryptographic state. After WP-05 only venue tokens have
+ * no store (WP-08). WipeCoverage says so, out loud, in the type - because "to
+ * the documented platform limit" is only honest if the limit is documented.
+ *
+ * TRS-LOC-007 adds the install's own pieces: the wrapped data key on disk (a
+ * key-material stage, so it goes with the KEK) and the scheduled work (a
+ * content stage, after the database and the files). InstallWipe registers
+ * them for a running install; the order is pinned by InstallWipeTest.
  */
 
 package com.lumos.app.wipe;
@@ -95,9 +98,17 @@ public final class EmergencyWipe {
     /** The stage name for deleting every encrypted media file (profile photos). */
     public static final String STAGE_MEDIA_OBJECTS = "media objects";
 
+    /** The stage name for deleting the wrapped data key's file. */
+    public static final String STAGE_KEY_ROOT = "wrapped data key";
+
+    /** The stage name for cancelling the install's scheduled work. */
+    public static final String STAGE_SCHEDULED_WORK = "scheduled work";
+
     private final KekStore kek;
     private final LocalStore store;
     private final MediaObjectStore media;
+    private KeysFirstWipe.WipeAction keyRoot;
+    private KeysFirstWipe.WipeAction scheduledWork;
 
     /**
      * Assembles the wipe from the stores it must clear.
@@ -137,7 +148,33 @@ public final class EmergencyWipe {
      * @return the coverage statement
      */
     public WipeCoverage coverage() {
-        return media == null ? WipeCoverage.forWpTwo() : WipeCoverage.forWpTwo().withProfilePhotos();
+        WipeCoverage c = WipeCoverage.current();
+        if (media != null) {
+            c = c.withProfilePhotos();
+        }
+        return scheduledWork == null ? c : c.withScheduledWork();
+    }
+
+    /**
+     * Also deletes the file holding the wrapped data key, with the keys.
+     *
+     * @param action the deletion
+     * @return this wipe
+     */
+    public EmergencyWipe withKeyRoot(final KeysFirstWipe.WipeAction action) {
+        this.keyRoot = action;
+        return this;
+    }
+
+    /**
+     * Also cancels the install's scheduled work, after the content.
+     *
+     * @param action the cancellation
+     * @return this wipe
+     */
+    public EmergencyWipe withScheduledWork(final KeysFirstWipe.WipeAction action) {
+        this.scheduledWork = action;
+        return this;
     }
 
     /**
@@ -159,8 +196,11 @@ public final class EmergencyWipe {
                     "emergency wipe requires a confirmation issued for emergency wipe");
         }
         final KeysFirstWipe wipe = new KeysFirstWipe()
-                .registerKeyMaterial(STAGE_KEK, kek::destroy)
-                .registerKeyMaterial(STAGE_STORE_KEYS, store::destroyKeys)
+                .registerKeyMaterial(STAGE_KEK, kek::destroy);
+        if (keyRoot != null) {
+            wipe.registerKeyMaterial(STAGE_KEY_ROOT, keyRoot);
+        }
+        wipe.registerKeyMaterial(STAGE_STORE_KEYS, store::destroyKeys)
                 .registerContent(STAGE_LOCAL_RECORDS, store::deleteEverything);
         if (media != null) {
             wipe.registerContent(STAGE_MEDIA_OBJECTS, () -> {
@@ -171,6 +211,9 @@ public final class EmergencyWipe {
                             "media files not all deleted", notDeleted);
                 }
             });
+        }
+        if (scheduledWork != null) {
+            wipe.registerContent(STAGE_SCHEDULED_WORK, scheduledWork);
         }
         return new Outcome(wipe.execute(), coverage());
     }

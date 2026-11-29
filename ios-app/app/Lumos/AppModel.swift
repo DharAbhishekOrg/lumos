@@ -1,6 +1,6 @@
 /// Lumos - ios-app/app / What the app is showing, and the onboarding steps behind it.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-006, SRS-ONB-008
+/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-006, SRS-ONB-008, SRS-SAF-009
 /// ADRs: ADR-008, ADR-012
 /// Threading: main-actor
 /// Notes: A thin bridge from SwiftUI to the shell's OnboardingService, which
@@ -8,6 +8,7 @@
 /// is on screen. A failure is shown as one plain notice: no error text, path
 /// or identifier is put on screen or in a log (TRS-OBS-002).
 
+import BackgroundTasks
 import Foundation
 import LumosAppShell
 
@@ -37,7 +38,7 @@ final class AppModel: ObservableObject {
     private(set) var profile: ProfileModel?
 
     private let config: BootConfig
-    private let onboarding: OnboardingService
+    private var onboarding: OnboardingService
     private var documents: LegalDocuments?
     private var started = false
 
@@ -143,9 +144,30 @@ final class AppModel: ObservableObject {
             return opened
         }()
         profile = ProfileModel(repository: profiles, photos: photos)
+        profile?.wipe = { [weak self] in self?.emergencyWipe($0) ?? false }
         relay.model = model
         nearby = model
         phase = .ready
+    }
+
+    /// Erases this install (SRS-SAF-009, SRS-SAF-010): radios off, then the
+    /// shell's keys-first wipe of the key root, the store, the photos and any
+    /// scheduled background work. When every key went, the tabs and every
+    /// unlocked object are dropped and the app starts again at onboarding.
+    /// - Parameter confirmation: the typed confirmation from the wipe screen
+    /// - Returns: true when every key-material stage completed
+    func emergencyWipe(_ confirmation: DeliberateConfirmation.Confirmation) -> Bool {
+        nearby?.turnOff()
+        let erased = (try? AppWipe.execute(config, confirmation: confirmation,
+                                           cancelWork: { BGTaskScheduler.shared.cancelAllTaskRequests() })) ?? false
+        guard erased else { return false }
+        home = nil
+        nearby = nil
+        profile = nil
+        documents = nil
+        onboarding = OnboardingService(clock: config.clock)
+        phase = .onboarding(onboarding.machine.state)
+        return true
     }
 
     /// Reads a document from the app bundle.

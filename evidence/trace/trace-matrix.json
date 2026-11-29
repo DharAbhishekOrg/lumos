@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -3254,7 +3254,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -4165,7 +4165,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -4184,7 +4184,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -4203,7 +4203,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -4281,7 +4281,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -4298,7 +4298,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -4314,7 +4314,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -4331,7 +4331,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -4348,7 +4348,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -5114,7 +5114,15 @@
     "android-app/app/src/main/res/values/strings.xml",
     "android-app/app/src/test/java/com/lumos/app/wipe/PostWipeRemnantScanTest.java",
     "ios-app/shell/Sources/LumosAppShell/KeysFirstWipe.swift",
-    "ios-app/shell/Sources/LumosAppShell/Safety.swift"
+    "ios-app/shell/Sources/LumosAppShell/Safety.swift",
+    "android-app/app/src/main/java/com/lumos/app/safety/WipeActivity.java",
+    "android-app/app/src/main/res/layout/activity_wipe.xml",
+    "android-app/app/src/main/java/com/lumos/app/profile/ProfilePanel.java",
+    "android-app/app/src/main/java/com/lumos/app/AppWipe.java",
+    "ios-app/app/Lumos/WipeScreen.swift",
+    "ios-app/app/Lumos/ProfileTab.swift",
+    "ios-app/app/Lumos/AppModel.swift",
+    "ios-app/shell/Sources/LumosAppShell/AppWipe.swift"
    ],
    "tests": [
     "java:app-dev:DeliberateConfirmationTest.aChallengeIsSingleUse",
@@ -5138,15 +5146,17 @@
     "swift:LumosAppShell:OnboardingTests.testAChallengeExpiresAndIsSingleUse",
     "swift:LumosAppShell:OnboardingTests.testAResetConfirmationCannotBeSpentOnAWipe",
     "swift:LumosAppShell:OnboardingTests.testTheCoverageStatementNamesEverySrsSaf010ItemHonestly",
-    "swift:LumosAppShell:OnboardingTests.testTheRightPhraseInTimeConfirmsAndTheWrongOneDoesNot"
+    "swift:LumosAppShell:OnboardingTests.testTheRightPhraseInTimeConfirmsAndTheWrongOneDoesNot",
+    "java:app-instrumented:WipeInstrumentedTest.theWipeScreenShowsEveryConsequenceAndAWrongPhraseErasesNothing",
+    "swift:LumosAppShell:AppWipeTests.testAConfirmationForAnotherActionErasesNothing"
    ],
    "evidence": [],
    "adr": [
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "3021eb4",
-   "updated": "2026-11-19"
+   "last_commit": "46fadf5",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-SAF-010",
@@ -5161,7 +5171,10 @@
     "android-app/app/src/test/java/com/lumos/app/wipe/PostWipeRemnantScanTest.java",
     "ios-app/shell/Sources/LumosAppShell/KeysFirstWipe.swift",
     "ios-app/shell/Sources/LumosAppShell/LocalStore.swift",
-    "ios-app/shell/Sources/LumosAppShell/Safety.swift"
+    "ios-app/shell/Sources/LumosAppShell/Safety.swift",
+    "android-app/app/src/main/java/com/lumos/app/AppWipe.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/RelayJobs.java",
+    "ios-app/shell/Sources/LumosAppShell/AppWipe.swift"
    ],
    "tests": [
     "java:app-dev:EmergencyWipeTest.anInterruptionAfterTheKeyPhaseStillLeavesCryptoErasure",
@@ -5187,15 +5200,21 @@
     "swift:LumosAppShell:OnboardingTests.testTheCoverageStatementNamesEverySrsSaf010ItemHonestly",
     "swift:LumosAppShell:StoreWipeTests.testEveryRecordKindIsClearedByTheContentStage",
     "swift:LumosAppShell:StoreWipeTests.testRowsSurvivingAnInterruptedWipeAreUnreadable",
-    "swift:LumosAppShell:StoreWipeTests.testWipeDestroysStoreKeysBeforeClearingRows"
+    "swift:LumosAppShell:StoreWipeTests.testWipeDestroysStoreKeysBeforeClearingRows",
+    "java:app-dev:AppWipeTest.theInstallsWipeRunsKeysFirstThenEverythingElseAndLeavesNothing",
+    "java:app-instrumented:WipeInstrumentedTest.theWipeErasesARealInstallUnderTheRealKeystore",
+    "swift:LumosAppShell:AppWipeTests.testTheInstallsWipeRunsKeysFirstThenEverythingElseAndLeavesNothing",
+    "swift:LumosAppShell:AppWipeTests.testAnUnreadableKeyRootStillErasesWhatIsOnDisk",
+    "java:app-dev:AppWipeTest.whatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending",
+    "swift:LumosAppShell:AppWipeTests.testWhatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending"
    ],
    "evidence": [],
    "adr": [
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "f409d2a",
-   "updated": "2026-11-23"
+   "last_commit": "46fadf5",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-SAF-011",
@@ -5954,7 +5973,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -5964,7 +5983,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -5974,7 +5993,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -5998,7 +6017,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6020,7 +6039,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6039,7 +6058,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6049,7 +6068,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6059,7 +6078,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6069,7 +6088,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6079,7 +6098,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6089,7 +6108,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6099,7 +6118,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -6774,7 +6793,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -7004,7 +7023,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -7058,7 +7077,7 @@
     "ci:pipeline#31737418465"
    ],
    "adr": [],
-   "last_commit": "034a5bc",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -7962,7 +7981,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -7972,7 +7991,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -7992,7 +8011,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8002,7 +8021,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8012,7 +8031,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8022,7 +8041,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8044,7 +8063,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8054,7 +8073,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8064,7 +8083,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8074,7 +8093,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8084,7 +8103,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8094,7 +8113,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -8229,13 +8248,26 @@
   },
   {
    "req_id": "TRS-LOC-007",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "tested",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/AppWipe.java",
+    "android-app/app/src/main/java/com/lumos/app/wipe/EmergencyWipe.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/RelayJobs.java",
+    "ios-app/shell/Sources/LumosAppShell/AppWipe.swift",
+    "ios-app/shell/Sources/LumosAppShell/Safety.swift"
+   ],
+   "tests": [
+    "java:app-dev:AppWipeTest.theInstallsWipeRunsKeysFirstThenEverythingElseAndLeavesNothing",
+    "java:app-instrumented:WipeInstrumentedTest.theWipeErasesARealInstallUnderTheRealKeystore",
+    "swift:LumosAppShell:AppWipeTests.testTheInstallsWipeRunsKeysFirstThenEverythingElseAndLeavesNothing",
+    "swift:LumosAppShell:AppWipeTests.testAnUnreadableKeyRootStillErasesWhatIsOnDisk"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-003"
+   ],
+   "last_commit": "46fadf5",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "TRS-LOC-008",
@@ -8270,7 +8302,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -9272,7 +9304,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {
@@ -9333,7 +9365,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "908ab16",
+   "last_commit": "46fadf5",
    "updated": "2026-11-29"
   },
   {

@@ -123,6 +123,12 @@
             android:theme="@style/Theme.Lumos.Conversation"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- The emergency wipe (SRS-SAF-009). Not exported: only the Profile
+             tab opens it. -->
+        <activity
+            android:name="com.lumos.app.safety.WipeActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>

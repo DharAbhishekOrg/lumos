@@ -11,10 +11,11 @@
  *
  * Two kinds of gap, and they are different in kind, so they are separate lists:
  *
- * - NOT YET BUILT. Conversations, cached objects, queued packets and venue
- *   tokens have no store in WP-02. Wipe does not miss them; there is nothing
- *   there. Each names the work package that will add it, and the WP-02 closeout
- *   is where the list has to be empty.
+ * - NOT YET BUILT. After WP-05 only venue tokens have no store (WP-08).
+ *   Wipe does not miss them; there is nothing there. Each pending item names
+ *   the work package that will add it. Conversations, messages, the outbox
+ *   (queued packets), photos (cached objects) and the scheduled relay work
+ *   exist now and are covered.
  * - CANNOT BE REACHED. Deleted rows may persist in SQLite free pages and in
  *   flash blocks the filesystem has released but the controller has not erased
  *   (threat model LT-14). No application can fix that on either platform. What
@@ -78,29 +79,25 @@ public final class WipeCoverage {
     }
 
     /**
-     * The coverage of the stores that exist after WP-02 slice S4c.
+     * The coverage of the stores every install has after WP-05.
      *
      * @return the statement
      */
-    public static WipeCoverage forWpTwo() {
+    public static WipeCoverage current() {
+        final String rows = "every row is deleted after the keys are gone";
         return new WipeCoverage(
                 List.of(
                         new Item("app cryptographic state",
-                                "the key-encryption key is destroyed first, so everything it "
-                                        + "protected becomes unreadable at that moment"),
-                        new Item("the local profile, its visibility policy and its media metadata",
-                                "every row is deleted after the keys are gone"),
-                        new Item("the block list",
-                                "every row is deleted after the keys are gone"),
-                        new Item("onboarding consent evidence and the Visible Nearby setting",
-                                "every row is deleted after the keys are gone"),
-                        new Item("local diagnostic events",
-                                "every row is deleted after the keys are gone")),
-                List.of(
-                        new Item("conversations", "no message store exists yet - WP-05"),
-                        new Item("cached objects", "no object cache exists yet - WP-05"),
-                        new Item("queued packets", "no outbox exists yet - WP-03"),
-                        new Item("venue tokens", "no venue store exists yet - WP-07")),
+                                "the key-encryption key and the wrapped data key are destroyed first, so "
+                                        + "everything they protected becomes unreadable at that moment"),
+                        new Item("the local profile, its visibility policy and its media metadata", rows),
+                        new Item("matches, conversations and messages", rows),
+                        new Item("queued packets: messages and receipts waiting to be sent", rows),
+                        new Item("your relay address, prekeys and chat sessions", rows),
+                        new Item("the block list and the people you hid", rows),
+                        new Item("onboarding consent evidence and the Visible Nearby setting", rows),
+                        new Item("local diagnostic events", rows)),
+                List.of(new Item("venue tokens", "no venue store exists yet - WP-08")),
                 List.of(
                         new Item("deleted rows in database free pages",
                                 "they are ciphertext and the key is already destroyed; no "
@@ -111,15 +108,29 @@ public final class WipeCoverage {
     }
 
     /**
-     * This statement with the profile photos among what is destroyed: the
-     * key goes first, then every encrypted photo file is deleted.
+     * This statement with the photos among what is destroyed: the key goes
+     * first, then every encrypted photo file is deleted.
      *
      * @return a new statement
      */
     public WipeCoverage withProfilePhotos() {
-        final List<Item> more = new ArrayList<>(covered);
-        more.add(new Item("profile photos",
+        return with(new Item("cached objects: your profile photos",
                 "the key is destroyed first, then every encrypted photo file is deleted"));
+    }
+
+    /**
+     * This statement with the scheduled background work among what is stopped.
+     *
+     * @return a new statement
+     */
+    public WipeCoverage withScheduledWork() {
+        return with(new Item("scheduled background work",
+                "the relay check the phone would run later is cancelled"));
+    }
+
+    private WipeCoverage with(final Item item) {
+        final List<Item> more = new ArrayList<>(covered);
+        more.add(item);
         return new WipeCoverage(more, notYetBuilt, beyondReach);
     }
 

@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / Scheduling the relay pass with the platform's JobScheduler.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-RMT-003, TRS-TRN-012, SRS-NFR-BAT-001
+ * Implements: SRS-RMT-003, TRS-TRN-012, SRS-NFR-BAT-001, TRS-LOC-007
  * ADRs: ADR-001
  * Threading: any
  * Notes: Every job carries a network constraint, so a pass only ever starts
@@ -55,6 +55,18 @@ public final class RelayJobs {
     public static void after(final Context context, final long delayMillis) {
         context.getSystemService(JobScheduler.class).schedule(builder(context, ONE_OFF_JOB)
                 .setMinimumLatency(delayMillis).build());
+    }
+
+    /**
+     * Cancels every relay pass, one-off and periodic: the scheduled-work stage
+     * of the emergency wipe (TRS-LOC-007).
+     *
+     * @param context any context
+     */
+    public static void cancelAll(final Context context) {
+        final JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+        scheduler.cancel(ONE_OFF_JOB);
+        scheduler.cancel(PERIODIC_JOB);
     }
 
     /**

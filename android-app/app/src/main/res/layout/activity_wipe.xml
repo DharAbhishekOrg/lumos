@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / The emergency wipe screen: what is lost, then typed words, then erase.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-SAF-009, SRS-SAF-010
+  ADRs: ADR-003
+  Threading: n/a
+  Notes: Every consequence is on screen before the button can do anything
+  (SRS-SAF-009): what goes, that it cannot be undone, that keys go first, and
+  the honest platform limit. The button only acts when the typed words match.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/lumos_space_4">
+
+        <TextView
+            android:id="@+id/wipe_heading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="@dimen/lumos_space_2"
+            android:text="@string/wipe_title"
+            android:textAppearance="?attr/textAppearanceHeadlineSmall"
+            android:textColor="@color/lumos_ink" />
+
+        <TextView
+            android:id="@+id/wipe_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="@dimen/lumos_space_2"
+            android:text="@string/wipe_body"
+            android:textColor="@color/lumos_ink" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="@dimen/lumos_space_2"
+            android:text="@string/wipe_irreversible"
+            android:textColor="@color/lumos_danger"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="@dimen/lumos_space_2"
+            android:text="@string/wipe_order_note"
+            android:textColor="@color/lumos_ink_muted" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="@dimen/lumos_space_4"
+            android:text="@string/wipe_residue_note"
+            android:textColor="@color/lumos_ink_muted" />
+
+        <TextView
+            android:id="@+id/wipe_prompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/wipe_phrase"
+            android:text="@string/wipe_confirm_prompt"
+            android:textColor="@color/lumos_ink" />
+
+        <EditText
+            android:id="@+id/wipe_phrase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints=""
+            android:importantForAutofill="no"
+            android:inputType="text|textNoSuggestions"
+            android:minHeight="48dp" />
+
+        <TextView
+            android:id="@+id/wipe_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:paddingTop="@dimen/lumos_space_2"
+            android:textColor="@color/lumos_ink" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/wipe_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_4"
+            android:backgroundTint="@color/lumos_danger"
+            android:minHeight="48dp"
+            android:text="@string/wipe_button" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/wipe_cancel"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/wipe_cancel" />
+    </LinearLayout>
+</ScrollView>
