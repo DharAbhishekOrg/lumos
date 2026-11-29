@@ -1,6 +1,6 @@
 # ADR-016: How an interest request reaches someone nearby (the consent link)
 
-- **Status:** **Proposed** (agent, 2026-11-29). Needs the owner's decision before the CS4 interest screens are wired to the radio.
+- **Status:** **Accepted: option B** (owner, 2026-11-29). Raised by the agent the same day.
 - **Relates to:** ADR-002 (trust only at the authenticated HELLO), ADR-013 (GATT link), ADR-015 / CR-011 (sealed link frames), TRS-PROTO-017, SRS-MAT-001/002/004/011, SRS-NBY-005, SRS-SAF-002, SRS-NFR-PRI-002, G-07
 
 ## Context
@@ -33,7 +33,7 @@ The next screens need more than a card. When Asha taps **Interested** on Ravi's 
 
 **B.** It keeps discovery scalable, gives every request its own fresh keys, and never sends a preview anywhere but the one phone it was meant for.
 
-## Consequences if B is accepted
+## Consequences (B accepted)
 
 1. Android first, then iPhone (alternating), each one slice:
    - the engine's consent-link states;
@@ -52,6 +52,6 @@ The next screens need more than a card. When Asha taps **Interested** on Ravi's 
 - **Privacy (GDPR Article 9):** a preview is sealed under fresh per-request keys and goes to exactly one phone. Nothing is stored on the receiver until it chooses to accept.
 - **Minors:** no change; the age gate at onboarding still decides who can use Nearby at all.
 
-## Owner decision
+## Decision
 
-Choose **A**, **B** or **C**, or describe another option.
+The owner chose **option B** on 2026-11-29: a fresh keyed consent link per request.
