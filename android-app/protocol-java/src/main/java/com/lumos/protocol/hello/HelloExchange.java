@@ -27,10 +27,24 @@ public final class HelloExchange {
 
         private final Hello.Fields fields;
         private final byte[] id;
+        private final byte[] ackBytes;
+        private final byte[] helloBytes;
 
-        private Peer(final Hello.Fields fields, final byte[] id) {
+        private Peer(final Hello.Fields fields, final byte[] id, final byte[] ackBytes, final byte[] helloBytes) {
             this.fields = fields;
             this.id = id;
+            this.ackBytes = ackBytes.clone();
+            this.helloBytes = helloBytes.clone();
+        }
+
+        /** @return a copy of the peer's exact ACK, for the v2 link transcript */
+        public byte[] ackBytes() {
+            return ackBytes.clone();
+        }
+
+        /** @return a copy of this side's HELLO that the ACK answered */
+        public byte[] helloBytes() {
+            return helloBytes.clone();
         }
 
         /** @return the authenticated hello fields */
@@ -45,9 +59,12 @@ public final class HelloExchange {
     }
 
     private final Hello.Signer signer;
-    private final Hello.Fields own;
+    private Hello.Fields own;
 
     private byte[] outstanding;
+    private boolean restart;
+    private byte[] answeredHello;
+    private byte[] sentAck;
 
     /**
      * @param signer this device's Ed25519 identity signer seam
@@ -81,8 +98,48 @@ public final class HelloExchange {
      */
     public byte[] onHello(final byte[] helloBytes)
             throws Frame.WireException, GeneralSecurityException {
-        Hello.parseHello(helloBytes);
-        return Hello.buildAck(own, helloBytes, signer);
+        final Hello.Fields peer = Hello.parseHello(helloBytes);
+        if (peer.helloVersion() == Hello.V1 && own.helloVersion() == Hello.V2) {
+            // A v1 peer steps this link down: answer in v1, and the link must
+            // send this side's HELLO again, now v1 (restart()). A card, never keys.
+            own = own.asV1();
+            restart = outstanding != null;
+            outstanding = null;
+        }
+        if (peer.helloVersion() == Hello.V2 && own.helloVersion() == Hello.V1) {
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "this side speaks hello v1 only");
+        }
+        final byte[] ack = Hello.buildAck(own, helloBytes, signer);
+        answeredHello = helloBytes.clone();
+        sentAck = ack.clone();
+        return ack;
+    }
+
+    /**
+     * Reports, once, that a v1 peer stepped this exchange down after this
+     * side's v2 HELLO went out: the link must call start again with a fresh nonce.
+     *
+     * @return whether to send this side's HELLO again
+     */
+    public boolean restart() {
+        final boolean r = restart;
+        restart = false;
+        return r;
+    }
+
+    /** @return the hello version this side now speaks on the link */
+    public int version() {
+        return own.helloVersion();
+    }
+
+    /** @return a copy of the peer's HELLO this side answered, or null before onHello succeeded */
+    public byte[] answeredHello() {
+        return answeredHello == null ? null : answeredHello.clone();
+    }
+
+    /** @return a copy of the ACK this side sent, or null before onHello succeeded */
+    public byte[] sentAck() {
+        return sentAck == null ? null : sentAck.clone();
     }
 
     /**
@@ -106,7 +163,8 @@ public final class HelloExchange {
             throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
                     "own identity echoed");
         }
+        final byte[] sent = outstanding;
         outstanding = null;
-        return new Peer(f, Hello.peerId(f.ed25519Public()));
+        return new Peer(f, Hello.peerId(f.ed25519Public()), ackBytes, sent);
     }
 }

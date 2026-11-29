@@ -28,6 +28,7 @@ import com.lumos.app.identity.LibsodiumIdentityCrypto;
 import com.lumos.app.keystore.AndroidKekStore;
 import com.lumos.app.keystore.KekStore;
 import com.lumos.app.media.MediaObjectStore;
+import com.lumos.protocol.wire.LumosCrypto;
 import com.lumos.app.relay.ChatRuntime;
 import com.lumos.app.relay.UrlConnectionTransport;
 import com.lumos.app.store.LocalStore;
@@ -183,6 +184,10 @@ public final class AppBoot {
         }
         final KekStore kek = AndroidKekStore.open(KEK_ALIAS, root.get().protection());
         final ChatIdentity identity = ChatIdentity.unlock(record.get(), kek, LibsodiumIdentityCrypto.load());
-        return Optional.of(new NearbyIdentity(record.get(), identity::sign));
+        // HELLO v2 (CR-011): every link is keyed; the identity DH private key
+        // stays inside the unlocked identity and is used through this seam only.
+        final byte[] identityDhPrivate = identity.identity().identityDhPriv();
+        return Optional.of(new NearbyIdentity(record.get(), identity::sign,
+                peer -> LumosCrypto.x25519(identityDhPrivate, peer), new SecureRandom()));
     }
 }

@@ -78,7 +78,25 @@ public final class DiscoveryEngine {
          * @return a fresh HELLO exchange for one link
          */
         HelloExchange freshExchange();
+
+        /**
+         * One link's handshake: a v2 exchange and its fresh keyring (CR-011).
+         * Identities that cannot key a link (tests, v1-only) keep the default.
+         *
+         * @return the exchange and its keyring, or a null keyring for v1
+         */
+        default Handshake freshHandshake() {
+            return new Handshake(freshExchange(), null);
+        }
     }
+
+    /**
+     * A link's exchange and the keyring its ephemeral key came from.
+     *
+     * @param exchange the HELLO exchange
+     * @param keyring the link's secrets, or null for a v1-only link
+     */
+    public record Handshake(HelloExchange exchange, LinkKeyring keyring) { }
 
     /** Hears about every peer a link verified, on the engine's executor. */
     public interface Found {
@@ -265,8 +283,9 @@ public final class DiscoveryEngine {
     }
 
     private LinkSession session(final LinkSession.Role role, final String handle) {
-        return new LinkSession(role, identity.freshExchange(), frame -> radio.send(handle, frame), nonces,
-                handshakeTimeoutMillis, refusals);
+        final Handshake handshake = identity.freshHandshake();
+        return new LinkSession(role, handshake.exchange(), frame -> radio.send(handle, frame), nonces,
+                handshakeTimeoutMillis, refusals, handshake.keyring());
     }
 
     /**
