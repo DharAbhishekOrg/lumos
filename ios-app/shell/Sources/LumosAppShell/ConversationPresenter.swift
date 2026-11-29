@@ -69,6 +69,8 @@ public final class ConversationPresenter {
         case tooLong
         /// No session can start yet (no route or no prekey bundle).
         case notReady
+        /// The match's identity changed: nothing went; re-verify first (SRS-IDN-006).
+        case identityChanged
         /// Refused or failed; nothing was queued.
         case failed
     }
@@ -205,7 +207,7 @@ public final class RuntimeConversationSource: ConversationSource {
         } catch is RelayError {
             return .notReady
         } catch {
-            return .failed
+            return runtime.identityChanged(matchID: matchID) ? .identityChanged : .failed
         }
     }
 

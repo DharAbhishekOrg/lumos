@@ -72,6 +72,8 @@ public final class ConversationPresenter {
         TOO_LONG,
         /** The chat is not set up yet: keep the text and say it will be possible once set up. */
         NOT_READY,
+        /** The match's identity changed: keep the text, nothing went, re-verify first (SRS-IDN-006). */
+        IDENTITY_CHANGED,
         /** Refused: keep the text. */
         FAILED
     }
@@ -266,6 +268,8 @@ public final class ConversationPresenter {
                 return SendResult.SENT;
             case NOT_READY:
                 return SendResult.NOT_READY;
+            case IDENTITY_CHANGED:
+                return SendResult.IDENTITY_CHANGED;
             default:
                 return SendResult.FAILED;
         }

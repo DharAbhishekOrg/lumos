@@ -115,7 +115,19 @@ public final class ChatRuntime {
     }
 
     /**
-     * Queues a text event, starting the session first when there is none.
+     * Whether this match's long-term identity changed: the registry answered
+     * with a different identity than the match pinned, so nothing can be
+     * sent until the two re-verify (SRS-IDN-006, TRS-CRY-004).
+     *
+     * @param matchId the conversation
+     * @return true while the change stands
+     */
+    public boolean identityChanged(final byte[] matchId) {
+        return sessions.identityChanged(matchId);
+    }
+
+    /**
+     * Seals and queues one text event for a match, starting the session first if needed.
      *
      * @param matchId the conversation
      * @param peerIdentityEd the identity the match pinned

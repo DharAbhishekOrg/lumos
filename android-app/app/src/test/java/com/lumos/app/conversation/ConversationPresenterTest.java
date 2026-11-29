@@ -126,9 +126,12 @@ class ConversationPresenterTest {
         assertEquals(ConversationPresenter.SendResult.NOT_READY, p.sendText("again"));
         s.outcome = ConversationSource.SendOutcome.FAILED;
         assertEquals(ConversationPresenter.SendResult.FAILED, p.sendText("again"));
+        s.outcome = ConversationSource.SendOutcome.IDENTITY_CHANGED;
+        assertEquals(ConversationPresenter.SendResult.IDENTITY_CHANGED, p.sendText("again"),
+                "a changed identity is its own answer, so the screen can ask for re-verification (SRS-IDN-006)");
         assertEquals(ConversationPresenter.SendResult.EMPTY, p.sendText("   "));
         assertEquals(ConversationPresenter.SendResult.TOO_LONG, p.sendText("a".repeat(ConversationPresenter.MAX_TEXT_BYTES + 1)));
-        assertEquals(3, s.sent.size(), "empty and over-long drafts never reach the chat stack");
+        assertEquals(4, s.sent.size(), "empty and over-long drafts never reach the chat stack");
     }
 
     @Test

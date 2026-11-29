@@ -106,7 +106,11 @@ public final class RuntimeConversationSource implements ConversationSource {
             return SendOutcome.QUEUED;
         } catch (final RelayException e) {
             return SendOutcome.NOT_READY;
-        } catch (final StoreException | GeneralSecurityException | Frame.WireException e) {
+        } catch (final Frame.WireException e) {
+            final Optional<ChatRuntime> rt = runtime();
+            return rt.isPresent() && rt.get().identityChanged(matchId) ? SendOutcome.IDENTITY_CHANGED
+                    : SendOutcome.FAILED;
+        } catch (final StoreException | GeneralSecurityException e) {
             return SendOutcome.FAILED;
         }
     }

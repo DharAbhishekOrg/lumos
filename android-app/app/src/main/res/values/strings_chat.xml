@@ -41,6 +41,10 @@
     <string name="composer_too_long">This message is too long. Try splitting it in two.</string>
     <string name="composer_not_ready">This chat is still being set up. Your message is kept. Try again soon.</string>
     <string name="composer_failed">That did not send. Your message is kept. Try again.</string>
+    <!-- SRS-IDN-006: a match's identity changed. Calm words: it is usually a reinstall. -->
+    <string name="identity_changed_title">Check before you continue</string>
+    <string name="identity_changed_body">This person\'s phone is no longer the one you matched with. That often happens after they reinstall Lumos. Nothing was sent. To keep chatting, meet again and match nearby.</string>
+    <string name="identity_changed_ok">OK</string>
 
     <string name="action_react">React</string>
     <string name="action_copy">Copy text</string>

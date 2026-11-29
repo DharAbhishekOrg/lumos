@@ -256,4 +256,22 @@ final class RelaySyncTests: XCTestCase {
         XCTAssertTrue(try alice.sessions.start(matchID: match, peerIdentityEd: bob.edPub), "starting again is a no-op")
         XCTAssertTrue(try alice.chat.hasSession(matchID: match))
     }
+
+    func testAChangedIdentityIsNeverTrustedAndTheScreenIsTold() throws {
+        // SRS-IDN-006 / TRS-CRY-004: the twin of the Android test.
+        let alice = try device(), bob = try device(), mallory = try device()
+        let match = randomBytes(16)
+        try alice.chat.acceptConversation(matchID: match, peerIdentityEd: bob.edPub)
+        try alice.routes.issue(matchID: match)
+        try alice.routes.setPeer(matchID: match, peerRoutingID: try mallory.routingID(), sendCapability: randomBytes(32))
+        XCTAssertFalse(alice.sessions.identityChanged(matchID: match))
+        XCTAssertThrowsError(try alice.sessions.start(matchID: match, peerIdentityEd: bob.edPub))
+        XCTAssertTrue(alice.sessions.identityChanged(matchID: match), "the screen can ask for re-verification")
+        XCTAssertFalse(try alice.chat.hasSession(matchID: match), "no session with the new identity")
+        XCTAssertTrue(try alice.chat.pendingOutbox().isEmpty, "nothing is queued")
+
+        try alice.routes.setPeer(matchID: match, peerRoutingID: try bob.routingID(), sendCapability: randomBytes(32))
+        XCTAssertTrue(try alice.sessions.start(matchID: match, peerIdentityEd: bob.edPub))
+        XCTAssertFalse(alice.sessions.identityChanged(matchID: match), "the pinned identity again: the notice goes")
+    }
 }

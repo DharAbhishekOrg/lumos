@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / Chat over the relay, offline, rate limited, refused, and killed at every step.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-RMT-001, SRS-RMT-003, SRS-RMT-004, SRS-RMT-009, SRS-RMT-015, SRS-RMT-017, SRS-RMT-018, TRS-TRN-012, TRS-PAT-004, TRS-TST-006, TRS-BCK-007
+ * Implements: SRS-RMT-001, SRS-RMT-003, SRS-RMT-004, SRS-RMT-009, SRS-RMT-015, SRS-RMT-017, SRS-RMT-018, TRS-TRN-012, TRS-PAT-004, TRS-TST-006, TRS-BCK-007, SRS-IDN-006, TRS-CRY-004
  * ADRs: ADR-001, ADR-003
  * Threading: test-only
  * Notes: Two or three RelayDevices - real chat stores on real SQLite files,
@@ -338,5 +338,29 @@ public class RelaySyncTest {
         assertTrue(alice.sessions.start(match, bob.edPub));
         assertTrue(alice.sessions.start(match, bob.edPub), "starting again is a no-op");
         assertTrue(alice.chat.hasSession(match));
+    }
+
+    @Test
+    void aChangedIdentityIsNeverTrustedAndTheScreenIsTold() throws Exception {
+        // SRS-IDN-006 / TRS-CRY-004: the match pinned one identity; the
+        // registry now answers for the route with another. No session starts
+        // (prior trust is not reused), the change is reported until the pinned
+        // identity is met again, and nothing is queued.
+        final RelayDevice alice = device();
+        final RelayDevice bob = device();
+        final RelayDevice mallory = device();
+        final byte[] match = random(16);
+        alice.chat.acceptConversation(match, bob.edPub);
+        alice.routes.issue(match);
+        alice.routes.setPeer(match, mallory.routingId(), random(32));
+        assertFalse(alice.sessions.identityChanged(match));
+        assertThrows(Frame.WireException.class, () -> alice.sessions.start(match, bob.edPub));
+        assertTrue(alice.sessions.identityChanged(match), "the screen can ask for re-verification");
+        assertFalse(alice.chat.hasSession(match), "no session with the new identity");
+        assertTrue(alice.chat.pendingOutbox().isEmpty(), "nothing is queued");
+
+        alice.routes.setPeer(match, bob.routingId(), random(32));
+        assertTrue(alice.sessions.start(match, bob.edPub));
+        assertFalse(alice.sessions.identityChanged(match), "the pinned identity again: the notice goes");
     }
 }
