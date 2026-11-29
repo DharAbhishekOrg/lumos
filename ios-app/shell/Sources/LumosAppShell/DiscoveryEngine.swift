@@ -48,8 +48,14 @@ public final class DiscoveryEngine {
     private var order: [String] = []
     private var peerByCandidate: [String: String] = [:]
     private var candidateByLink: [String: String] = [:]
+    /// The radio address each outgoing link dialled (a candidate's key may be its EID, not its address).
+    private var tokenByLink: [String: String] = [:]
     private var refusedUntil: [String: Int64] = [:]
     private let refuses: (String) -> Bool
+    private let consent = ConsentQueue()
+    private var listeningSince: [String: Int64] = [:]
+    /// Hears about consent items (ADR-016); weak, so it never keeps its owner alive.
+    public weak var onConsent: ConsentListener?
     private var nextHandle = 0
     /// True between start and stop.
     public private(set) var running = false
@@ -95,6 +101,17 @@ public final class DiscoveryEngine {
         running = true
     }
 
+    /// Queues one sealed consent item for a person on a card (ADR-016): a fresh
+    /// keyed link is dialled for it, it is sealed and written, and the link ends.
+    /// - Returns: false when discovery is off, this phone never reached them, or one is already waiting
+    public func sendConsent(peerKey: String, messageClass: UInt8, plaintext: Data, nowMillis: Int64) -> Bool {
+        guard running, messageClass == MessageClass.interestRequest.rawValue
+                || messageClass == MessageClass.interestResponse.rawValue else { return false }
+        return consent.offer(ConsentQueue.Item(
+            peerKey: peerKey, messageClass: messageClass, plaintext: plaintext,
+            deadlineMillis: nowMillis + Int64(LumosConstants.presenceAgeoutSecDefault) * 1000))
+    }
+
     /// The one-action stop (SRS-NBY-017).
     public func stop() {
         running = false
@@ -104,7 +121,10 @@ public final class DiscoveryEngine {
         links.removeAll()
         order.removeAll()
         candidateByLink.removeAll()
+        tokenByLink.removeAll()
         refusedUntil.removeAll()
+        listeningSince.removeAll()
+        consent.clear()
         for candidate in triage.candidates() {
             _ = triage.remove(key: candidate.key)
         }
@@ -127,11 +147,24 @@ public final class DiscoveryEngine {
         _ = triage.prune(nowMillis: nowMillis)
         _ = presence.prune(nowMillis: nowMillis)
         refusedUntil = refusedUntil.filter { $0.value > nowMillis }
+        for gone in consent.expire(nowMillis: nowMillis) {
+            onConsent?.unreachable(peerKey: gone.peerKey, messageClass: gone.messageClass)
+        }
         guard running else { return }
         // A peer already on a card is dropped from rotation without spending
         // budget; otherwise the same strongest few, all known, would fill
         // every wave and starve the peers still to be found.
         var budget = LumosConstants.maxConcurrentGATTLinksDefault - links.count - Self.inboundReserve
+        // Consent items go first: a person waiting on an answer outranks a new card.
+        for item in consent.waiting where budget > 0 {
+            guard let token = consent.token(item.peerKey) else { continue }
+            budget -= 1
+            nextHandle += 1
+            let handle = "k\(nextHandle)"
+            add(handle, session(.central, handle))
+            consent.dialled(handle: handle, item: item)
+            radio.connect(handle: handle, linkToken: token)
+        }
         for candidate in triage.candidates() where budget > 0 {
             _ = triage.remove(key: candidate.key)
             if alreadyPresent(candidate.key) || refusedUntil[candidate.key] != nil {
@@ -142,6 +175,7 @@ public final class DiscoveryEngine {
             let handle = "c\(nextHandle)"
             add(handle, session(.central, handle))
             candidateByLink[handle] = candidate.key
+            tokenByLink[handle] = candidate.linkToken
             radio.connect(handle: handle, linkToken: candidate.linkToken)
         }
     }
@@ -191,28 +225,84 @@ public final class DiscoveryEngine {
     /// A whole frame arrived on a link.
     public func onFrame(handle: String, frame: Data, nowMillis: Int64) {
         guard let link = links[handle] else { return }
+        if link.state == .done && listeningSince[handle] != nil {
+            receiveConsent(handle, link, frame)
+            return
+        }
         link.onFrame(frame, nowMillis: nowMillis)
         settle(handle, link, nowMillis)
+    }
+
+    /// A sealed frame on a done link: a consent item, or the link ends with nothing kept.
+    private func receiveConsent(_ handle: String, _ link: LinkSession, _ blob: Data) {
+        if let peer = link.peer, let opened = try? link.receiveSealed(blob) {
+            onConsent?.received(peer: peer, messageClass: opened.header.type, plaintext: opened.payload)
+        }
+        close(handle)
     }
 
     /// The link dropped.
     public func onLinkClosed(handle: String) {
         forget(handle)
+        if let item = consent.finish(handle) {
+            onConsent?.unreachable(peerKey: item.peerKey, messageClass: item.messageClass)
+        }
     }
 
     private func settle(_ handle: String, _ link: LinkSession, _ nowMillis: Int64) {
         if let peer = link.peer {
+            if let since = listeningSince[handle] {
+                if nowMillis - since >= handshakeTimeoutMillis { close(handle) }
+                return
+            }
             let card = presence.record(peer, nowMillis: nowMillis)
             onFound?(peer, nowMillis)
             if let candidate = candidateByLink[handle] {
                 peerByCandidate[candidate] = card.peerKey
+                if let token = tokenByLink[handle] {
+                    consent.remember(peerKey: card.peerKey, linkToken: token)
+                }
+            }
+            if consent.carries(handle) {
+                deliver(handle, link, card.peerKey)
+                // Stay up until the receiver hangs up (or the timeout), so the
+                // written frame is never cut off by our own disconnect.
+                listeningSince[handle] = nowMillis
+                return
+            }
+            if link.role == .peripheral && link.encrypted {
+                // An inbound keyed link may be a consent link: listen briefly for one item.
+                listeningSince[handle] = nowMillis
+                return
             }
             close(handle)
         } else if link.state == .failed {
+            if let item = consent.finish(handle) {
+                onConsent?.unreachable(peerKey: item.peerKey, messageClass: item.messageClass)
+            }
             if link.refused, let candidate = candidateByLink[handle] {
                 refusedUntil[candidate] = nowMillis + Int64(LumosConstants.presenceAgeoutSecDefault) * 1000
             }
             close(handle)
+        }
+    }
+
+    /// Seals the consent item to the verified person on this link, or reports it unreachable.
+    private func deliver(_ handle: String, _ link: LinkSession, _ verifiedPeerKey: String) {
+        guard let item = consent.finish(handle) else { return }
+        guard item.peerKey == verifiedPeerKey, link.encrypted else {
+            // The address now belongs to someone else, or an old phone: nothing is sent.
+            onConsent?.unreachable(peerKey: item.peerKey, messageClass: item.messageClass)
+            return
+        }
+        let header = FrameHeader(type: item.messageClass, flags: UInt16(LumosConstants.frameFlagLocalOnlyDefault),
+                                 sessionID: Data(count: 16), messageID: Data(count: 16),
+                                 expirySeconds: UInt32(LumosConstants.meshFrameTTLSecDefault))
+        do {
+            radio.send(handle: handle, frame: try link.seal(header: header, plaintext: item.plaintext))
+            onConsent?.delivered(peerKey: item.peerKey, messageClass: item.messageClass)
+        } catch {
+            onConsent?.unreachable(peerKey: item.peerKey, messageClass: item.messageClass)
         }
     }
 
@@ -222,6 +312,8 @@ public final class DiscoveryEngine {
     }
 
     private func forget(_ handle: String) {
+        listeningSince[handle] = nil
+        tokenByLink[handle] = nil
         links[handle] = nil
         order.removeAll { $0 == handle }
         candidateByLink[handle] = nil
