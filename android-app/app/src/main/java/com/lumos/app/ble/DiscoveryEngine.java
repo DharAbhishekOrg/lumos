@@ -34,7 +34,9 @@
 package com.lumos.app.ble;
 
 import com.lumos.protocol.LumosConstants;
+import com.lumos.protocol.MessageClass;
 import com.lumos.protocol.hello.HelloExchange;
+import com.lumos.protocol.wire.Frame;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -121,6 +123,9 @@ public final class DiscoveryEngine {
     private final Map<String, String> candidateByLink = new HashMap<>();
     private final Map<String, Long> refusedUntil = new HashMap<>();
     private final LinkSession.Refusals refusals;
+    private final ConsentQueue consent = new ConsentQueue();
+    private final Map<String, Long> listeningSince = new HashMap<>();
+    private ConsentListener onConsent;
     private Found onFound;
     private boolean running;
     private long nextHandle;
@@ -182,6 +187,36 @@ public final class DiscoveryEngine {
         this.onFound = listener;
     }
 
+    /**
+     * Sets who hears about consent items. Call on the engine's executor.
+     *
+     * @param listener the listener, or null for none
+     */
+    public void setOnConsent(final ConsentListener listener) {
+        this.onConsent = listener;
+    }
+
+    /**
+     * Queues one sealed consent item for a person on a card (ADR-016): a
+     * fresh keyed link is dialled for it, it is sealed and written, and the
+     * link closes. Call on the engine's executor.
+     *
+     * @param peerKey the person's card key
+     * @param messageClass MessageClass INTEREST_REQUEST or INTEREST_RESPONSE code
+     * @param plaintext the payload (an encoded request or response)
+     * @param nowMillis now
+     * @return false when discovery is off, this phone never reached them, or one is already waiting
+     */
+    public boolean sendConsent(final String peerKey, final int messageClass, final byte[] plaintext,
+            final long nowMillis) {
+        if (!running || (messageClass != MessageClass.INTEREST_REQUEST.code()
+                && messageClass != MessageClass.INTEREST_RESPONSE.code())) {
+            return false;
+        }
+        return consent.offer(new ConsentQueue.Item(peerKey, messageClass, plaintext,
+                nowMillis + (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000));
+    }
+
     /** Starts discovery: sightings count and links may open. */
     public void start() {
         running = true;
@@ -196,6 +231,8 @@ public final class DiscoveryEngine {
         links.clear();
         candidateByLink.clear();
         refusedUntil.clear();
+        listeningSince.clear();
+        consent.clear();
         for (final DiscoveryTriage.Candidate c : triage.candidates()) {
             triage.remove(c.key());
         }
@@ -241,6 +278,11 @@ public final class DiscoveryEngine {
         triage.prune(nowMillis);
         presence.prune(nowMillis);
         refusedUntil.values().removeIf(until -> until <= nowMillis);
+        for (final ConsentQueue.Item gone : consent.expire(nowMillis)) {
+            if (onConsent != null) {
+                onConsent.unreachable(gone.peerKey(), gone.messageClass());
+            }
+        }
         if (!running) {
             return;
         }
@@ -252,6 +294,17 @@ public final class DiscoveryEngine {
         // budget; otherwise the same strongest few, all known, would fill
         // every wave and starve the peers still to be found.
         int budget = LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT - links.size() - INBOUND_RESERVE;
+        // Consent items go first: a person waiting on an answer outranks a new card.
+        for (final ConsentQueue.Item item : consent.waiting()) {
+            if (budget <= 0) {
+                break;
+            }
+            budget--;
+            final String handle = "k" + (++nextHandle);
+            links.put(handle, session(LinkSession.Role.CENTRAL, handle));
+            consent.dialled(handle, item);
+            radio.connect(handle, consent.token(item.peerKey()).orElseThrow());
+        }
         for (final DiscoveryTriage.Candidate candidate : triage.candidates()) {
             if (budget <= 0) {
                 break;
@@ -330,10 +383,29 @@ public final class DiscoveryEngine {
      */
     public void onFrame(final String handle, final byte[] frame, final long nowMillis) {
         final LinkSession link = links.get(handle);
-        if (link != null) {
-            link.onFrame(frame, nowMillis);
-            settle(handle, link, nowMillis);
+        if (link == null) {
+            return;
         }
+        if (link.state() == LinkSession.State.DONE && listeningSince.containsKey(handle)) {
+            receiveConsent(handle, link, frame);
+            return;
+        }
+        link.onFrame(frame, nowMillis);
+        settle(handle, link, nowMillis);
+    }
+
+    /** A sealed frame on a DONE inbound link: a consent item, or the link closes. */
+    private void receiveConsent(final String handle, final LinkSession link, final byte[] blob) {
+        try {
+            final Frame opened = link.receiveSealed(blob);
+            if (onConsent != null) {
+                onConsent.received(link.peer(), opened.header().type, opened.payload());
+            }
+        } catch (final Frame.WireException refused) {
+            // Wrong class, replay or AEAD failure: nothing is kept, the link ends.
+            listeningSince.remove(handle);
+        }
+        close(handle);
     }
 
     /**
@@ -344,10 +416,24 @@ public final class DiscoveryEngine {
     public void onLinkClosed(final String handle) {
         links.remove(handle);
         candidateByLink.remove(handle);
+        listeningSince.remove(handle);
+        consent.finish(handle).ifPresent(this::unreachableNow);
+    }
+
+    private void unreachableNow(final ConsentQueue.Item item) {
+        if (onConsent != null) {
+            onConsent.unreachable(item.peerKey(), item.messageClass());
+        }
     }
 
     private void settle(final String handle, final LinkSession link, final long nowMillis) {
         if (link.state() == LinkSession.State.DONE) {
+            if (listeningSince.containsKey(handle)) {
+                if (nowMillis - listeningSince.get(handle) >= handshakeTimeoutMillis) {
+                    close(handle);
+                }
+                return;
+            }
             final PresenceTable.Card card = presence.record(link.peer(), nowMillis);
             if (onFound != null) {
                 onFound.found(link.peer(), nowMillis);
@@ -355,9 +441,22 @@ public final class DiscoveryEngine {
             final String candidate = candidateByLink.get(handle);
             if (candidate != null) {
                 peerByCandidate.put(candidate, card.peerKey());
+                consent.remember(card.peerKey(), candidate);
+            }
+            if (consent.carries(handle)) {
+                deliver(handle, link, card.peerKey());
+                // Stay up until the receiver hangs up (or the timeout), so the
+                // written frame is never cut off by our own disconnect.
+                listeningSince.put(handle, nowMillis);
+                return;
+            } else if (link.role() == LinkSession.Role.PERIPHERAL && link.encrypted()) {
+                // An inbound keyed link may be a consent link: listen briefly for one sealed item.
+                listeningSince.put(handle, nowMillis);
+                return;
             }
             close(handle);
         } else if (link.state() == LinkSession.State.FAILED) {
+            consent.finish(handle).ifPresent(this::unreachableNow);
             final String candidate = candidateByLink.get(handle);
             if (link.refused() && candidate != null) {
                 refusedUntil.put(candidate, nowMillis + (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000);
@@ -366,9 +465,32 @@ public final class DiscoveryEngine {
         }
     }
 
+    /** Seals the consent item to the verified person on this link, or reports it unreachable. */
+    private void deliver(final String handle, final LinkSession link, final String verifiedPeerKey) {
+        final ConsentQueue.Item item = consent.finish(handle).orElseThrow();
+        if (!item.peerKey().equals(verifiedPeerKey) || !link.encrypted()) {
+            // The address now belongs to someone else, or an old phone: nothing is sent.
+            unreachableNow(item);
+            return;
+        }
+        final Frame.Header header = new Frame.Header();
+        header.type = item.messageClass();
+        header.flags = LumosConstants.FRAME_FLAG_LOCAL_ONLY_DEFAULT;
+        header.expirySeconds = LumosConstants.MESH_FRAME_TTL_SEC_DEFAULT;
+        try {
+            radio.send(handle, link.seal(header, item.plaintext()));
+            if (onConsent != null) {
+                onConsent.delivered(item.peerKey(), item.messageClass());
+            }
+        } catch (final Frame.WireException unsealable) {
+            unreachableNow(item);
+        }
+    }
+
     private void close(final String handle) {
         links.remove(handle);
         candidateByLink.remove(handle);
+        listeningSince.remove(handle);
         radio.disconnect(handle);
     }
 }
