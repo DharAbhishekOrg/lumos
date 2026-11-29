@@ -121,6 +121,8 @@ public final class DiscoveryEngine {
     private final Map<String, LinkSession> links = new LinkedHashMap<>();
     private final Map<String, String> peerByCandidate = new HashMap<>();
     private final Map<String, String> candidateByLink = new HashMap<>();
+    /** The radio address each outgoing link dialled (a candidate's key may be its EID, not its address). */
+    private final Map<String, String> tokenByLink = new HashMap<>();
     private final Map<String, Long> refusedUntil = new HashMap<>();
     private final LinkSession.Refusals refusals;
     private final ConsentQueue consent = new ConsentQueue();
@@ -230,6 +232,7 @@ public final class DiscoveryEngine {
         }
         links.clear();
         candidateByLink.clear();
+        tokenByLink.clear();
         refusedUntil.clear();
         listeningSince.clear();
         consent.clear();
@@ -317,6 +320,7 @@ public final class DiscoveryEngine {
             final String handle = "c" + (++nextHandle);
             links.put(handle, session(LinkSession.Role.CENTRAL, handle));
             candidateByLink.put(handle, candidate.key());
+            tokenByLink.put(handle, candidate.linkToken());
             radio.connect(handle, candidate.linkToken());
         }
     }
@@ -416,6 +420,7 @@ public final class DiscoveryEngine {
     public void onLinkClosed(final String handle) {
         links.remove(handle);
         candidateByLink.remove(handle);
+        tokenByLink.remove(handle);
         listeningSince.remove(handle);
         consent.finish(handle).ifPresent(this::unreachableNow);
     }
@@ -441,7 +446,7 @@ public final class DiscoveryEngine {
             final String candidate = candidateByLink.get(handle);
             if (candidate != null) {
                 peerByCandidate.put(candidate, card.peerKey());
-                consent.remember(card.peerKey(), candidate);
+                consent.remember(card.peerKey(), tokenByLink.get(handle));
             }
             if (consent.carries(handle)) {
                 deliver(handle, link, card.peerKey());
@@ -490,6 +495,7 @@ public final class DiscoveryEngine {
     private void close(final String handle) {
         links.remove(handle);
         candidateByLink.remove(handle);
+        tokenByLink.remove(handle);
         listeningSince.remove(handle);
         radio.disconnect(handle);
     }

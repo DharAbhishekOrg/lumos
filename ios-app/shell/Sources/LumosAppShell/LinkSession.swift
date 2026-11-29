@@ -108,6 +108,18 @@ public final class LinkSession {
         return try ciphers.sealer.seal(header: header, plaintext: plaintext)
     }
 
+    /// One sealed frame on a keyed, done link (a consent link, ADR-016): only
+    /// the two consent classes are accepted; anything else, a replay or any
+    /// AEAD failure is refused and the caller closes the link.
+    public func receiveSealed(_ blob: Data) throws -> Frame {
+        let frame = try open(blob)
+        guard frame.header.type == MessageClass.interestRequest.rawValue
+                || frame.header.type == MessageClass.interestResponse.rawValue else {
+            throw LumosCrypto.WireError(LumosErrors.errFrameUnknownType, "not a consent class")
+        }
+        return frame
+    }
+
     /// Opens one frame from the peer.
     /// - Throws: ``LumosCrypto/WireError`` when not keyed, on replay or on any AEAD failure
     public func open(_ blob: Data) throws -> Frame {

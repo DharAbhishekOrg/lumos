@@ -52,10 +52,10 @@ The next screens need more than a card. When Asha taps **Interested** on Ravi's 
 - **Privacy (GDPR Article 9):** a preview is sealed under fresh per-request keys and goes to exactly one phone. Nothing is stored on the receiver until it chooses to accept.
 - **Minors:** no change; the age gate at onboarding still decides who can use Nearby at all.
 
-## Implementation notes (Android engine, 2026-11-29)
+## Implementation notes (both engines, 2026-11-29)
 
 - "Waits for a sealed delivery reply" is done without a new payload: the sender writes the sealed frame and keeps the link up until the receiver hangs up (it does, right after opening the frame) or the handshake timeout passes, so its own disconnect never cuts the write off. "Delivered" means sealed and written to the verified person's phone.
-- A person's radio address is learnt only from a link this phone dialled that verified them. If the address now answers as someone else, nothing is sent.
+- A person's radio address is learnt only from a link this phone dialled that verified them, and it is the address dialled, not the scan key (an Android phone's key is its rotating EID). If the address now answers as someone else, nothing is sent.
 - An old v1 phone cannot read a v2 HELLO at all, so it never becomes a card for a v2 phone and nothing can be queued for it.
 - A dial that fails reports "unreachable" at once; an item that cannot be dialled in time gives up at PRESENCE_AGEOUT_SEC. Stop forgets every item and address.
 

@@ -245,7 +245,10 @@
 - **Reaching someone after discovery:** discovery links close right after
   HELLO, so an interest request needs its own link. ADR-016 accepted,
   option B (owner, 2026-11-29): a fresh keyed consent link per request.
-  Android engine done (2026-11-29); next the iPhone engine, then the screens.
+  Android and iPhone engines done (2026-11-29); next the screens. Fixed on
+  both on the way: a person is re-dialled at the radio address this phone
+  used, not the scan key (for an Android phone broadcasting its rotating EID
+  the two differ, so the first Android build would have dialled nothing).
 - **First, the profile itself:** a Profile tab to create and edit the
   SRS-PRO-001 fields with per-field visibility (SRS-PRO-003) and "see what
   others see" (SRS-PRO-008); Visible Nearby stays off for an incomplete

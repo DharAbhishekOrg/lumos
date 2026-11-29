@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.lumos.app.nearby.PeerFixtures;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.MessageClass;
+import com.lumos.protocol.adv.Adv;
 import com.lumos.protocol.hello.Hello;
 import com.lumos.protocol.hello.HelloExchange;
 import java.nio.charset.StandardCharsets;
@@ -58,10 +59,12 @@ final class ConsentLinkTest {
         final byte[] peerId;
         final List<String> heard = new ArrayList<>();
         final List<byte[]> received = new ArrayList<>();
+        final byte[] kAdv = new byte[32];
         boolean silent;
 
         Phone(final String token, final int index, final boolean keyed) throws Exception {
             this.token = token;
+            java.util.Arrays.fill(kAdv, (byte) (index * 17));
             final PeerFixtures.Party party = fixtures.peer(index, 1);
             this.peerId = Hello.peerId(party.ed25519Public());
             final DiscoveryEngine.Identity identity = new DiscoveryEngine.Identity() {
@@ -156,12 +159,17 @@ final class ConsentLinkTest {
         }
     }
 
-    private void rounds(final int n) {
+    private boolean hinted;
+
+    private void rounds(final int n) throws Exception {
         for (int i = 0; i < n; i++) {
             for (final Phone scanner : byToken.values()) {
                 for (final Phone other : byToken.values()) {
                     if (scanner != other && !other.silent) {
-                        scanner.engine.onSighting(new ScanSighting(other.token, null, null, -50, now));
+                        // Android phones broadcast a rotating EID hint, so their triage key is
+                        // the EID, not the radio address: the consent dial must use the address.
+                        final byte[] hint = hinted ? Adv.build(other.kAdv, 0, 1) : null;
+                        scanner.engine.onSighting(new ScanSighting(other.token, hint, null, -50, now));
                     }
                 }
             }
@@ -194,6 +202,18 @@ final class ConsentLinkTest {
         assertArrayEquals(PREVIEW, ravi.received.get(0));
         assertTrue(meera.heard.isEmpty(), "nobody else hears anything");
         assertTrue(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now), "the next one may go");
+    }
+
+    @Test
+    void phonesThatBroadcastAnEidAreDialledAtTheirRadioAddress() throws Exception {
+        hinted = true;
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        rounds(4);
+        assertTrue(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now));
+        rounds(3);
+        assertEquals(List.of("delivered " + ravi.key()), asha.heard);
+        assertEquals(List.of("received " + asha.key() + " " + REQUEST), ravi.heard);
     }
 
     @Test
