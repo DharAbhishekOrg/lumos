@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -1516,23 +1516,28 @@
   },
   {
    "req_id": "SRS-NBY-003",
-   "status": "implemented",
+   "status": "tested",
    "code": [
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyActivity.java",
     "android-app/app/src/main/java/com/lumos/app/onboarding/DiscoveryVisibility.java",
     "android-app/app/src/main/res/layout/activity_nearby.xml",
-    "android-app/app/src/main/res/values/strings.xml"
+    "android-app/app/src/main/res/values/strings.xml",
+    "android-app/app/src/main/java/com/lumos/app/home/HomeActivity.java",
+    "android-app/app/src/main/res/layout/activity_home.xml",
+    "ios-app/app/Lumos/HomeScreen.swift",
+    "ios-app/app/Lumos/NearbyTab.swift"
    ],
    "tests": [
     "java:app-dev:VisibleNearbyDurationTest.theIndicatorReportsTheModeAndTheEnd",
-    "java:app-instrumented:NearbyStatesInstrumentedTest.theIndicatorShowsOnlyWhileAdvertisingAndStopIsOneAction"
+    "java:app-instrumented:NearbyStatesInstrumentedTest.theIndicatorShowsOnlyWhileAdvertisingAndStopIsOneAction",
+    "java:app-instrumented:HomeInstrumentedTest.whileVisibleEveryTabSaysSoAndOneTapAnywhereStopsIt"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "e782693",
-   "updated": "2026-11-20"
+   "last_commit": "874b96a",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NBY-004",
@@ -1624,21 +1629,23 @@
   },
   {
    "req_id": "SRS-NBY-008",
-   "status": "implemented",
+   "status": "tested",
    "code": [
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyCardAdapter.java",
     "android-app/app/src/main/res/layout/item_nearby_card.xml",
-    "android-app/app/src/main/res/values/strings.xml"
+    "android-app/app/src/main/res/values/strings.xml",
+    "tools/lumoslint/uicopy.go"
    ],
    "tests": [
-    "java:app-dev:NearbyCopyTest.noPlumbingVocabularyReachesAUser"
+    "java:app-dev:NearbyCopyTest.noPlumbingVocabularyReachesAUser",
+    "go:tools/lumoslint:TestUICopyRefusesPlumbingOnBothApps"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "e782693",
-   "updated": "2026-11-20"
+   "last_commit": "874b96a",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NBY-009",
@@ -1693,7 +1700,7 @@
   },
   {
    "req_id": "SRS-NBY-012",
-   "status": "implemented",
+   "status": "tested",
    "code": [
     "android-app/app/src/main/java/com/lumos/app/nearby/HiddenPeers.java",
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyFeedController.java",
@@ -1703,15 +1710,16 @@
    ],
    "tests": [
     "java:app-dev:NearbyFeedControllerTest.aHiddenCardStaysGoneForAFreshControllerOverTheSameStore",
-    "swift:LumosAppShell:NearbyFeedTests.testHiddenStaysGoneAndBlockedNeverReappearsUnderRotation"
+    "swift:LumosAppShell:NearbyFeedTests.testHiddenStaysGoneAndBlockedNeverReappearsUnderRotation",
+    "java:app-instrumented:NearbyStatesInstrumentedTest.hidingACardTakesItAwayAndTellsNobody"
    ],
    "evidence": [],
    "adr": [
     "ADR-002",
     "ADR-003"
    ],
-   "last_commit": "f2670dc",
-   "updated": "2026-11-19"
+   "last_commit": "874b96a",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NBY-013",
@@ -1738,44 +1746,48 @@
   },
   {
    "req_id": "SRS-NBY-014",
-   "status": "implemented",
+   "status": "tested",
    "code": [
     "android-app/app/src/main/java/com/lumos/app/nearby/FeedState.java",
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyActivity.java",
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyFeedController.java",
     "android-app/app/src/main/res/layout/activity_nearby.xml",
     "android-app/app/src/main/res/values/strings.xml",
-    "ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift"
+    "ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift",
+    "tools/lumoslint/uicopy.go"
    ],
    "tests": [
     "java:app-dev:NearbyFeedControllerTest.emptyIsAFirstClassStateAndCardsArriveNewestConfirmedFirst",
     "java:app-instrumented:NearbyStatesInstrumentedTest.everyRadioSituationShowsItsOwnSentenceAndEmptyIsASentenceNotASpinner",
-    "swift:LumosAppShell:NearbyFeedTests.testTheInterestFilterIsLocalAndOptInAndCardsArriveNewestFirst"
+    "swift:LumosAppShell:NearbyFeedTests.testTheInterestFilterIsLocalAndOptInAndCardsArriveNewestFirst",
+    "go:tools/lumoslint:TestNearbyScreensHaveNoSpinner"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "e782693",
-   "updated": "2026-11-20"
+   "last_commit": "874b96a",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NBY-015",
-   "status": "implemented",
+   "status": "tested",
    "code": [
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyFeedController.java",
-    "ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift"
+    "ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift",
+    "android-app/app/src/androidTest/java/com/lumos/app/nearby/DevicePeers.java"
    ],
    "tests": [
     "java:app-dev:FeedResponsivenessTest.aHundredRefreshesOverAHundredPlusPeersFitInsideTheStallBudget",
-    "swift:LumosAppShell:NearbyFeedTests.testAHundredRefreshesOverAHundredPlusPeersFitTheStallBudget"
+    "swift:LumosAppShell:NearbyFeedTests.testAHundredRefreshesOverAHundredPlusPeersFitTheStallBudget",
+    "java:app-instrumented:NearbyStatesInstrumentedTest.aHundredPlusPeersNeverStallTheScreen"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "f2670dc",
-   "updated": "2026-11-19"
+   "last_commit": "874b96a",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NBY-016",
@@ -1802,17 +1814,21 @@
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyActivity.java",
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyHost.java",
     "android-app/app/src/main/res/layout/activity_nearby.xml",
-    "android-app/app/src/main/res/values/strings.xml"
+    "android-app/app/src/main/res/values/strings.xml",
+    "android-app/app/src/main/java/com/lumos/app/home/HomeActivity.java",
+    "ios-app/app/Lumos/HomeScreen.swift"
    ],
    "tests": [
-    "java:app-instrumented:NearbyStatesInstrumentedTest.theIndicatorShowsOnlyWhileAdvertisingAndStopIsOneAction"
+    "java:app-instrumented:NearbyStatesInstrumentedTest.theIndicatorShowsOnlyWhileAdvertisingAndStopIsOneAction",
+    "java:app-instrumented:HomeInstrumentedTest.whileVisibleEveryTabSaysSoAndOneTapAnywhereStopsIt",
+    "java:app-dev:DiscoveringAdvertiserTest.discoveryRunsExactlyWhileVisibleAndOpen"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "e782693",
-   "updated": "2026-11-20"
+   "last_commit": "874b96a",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NFR-A11Y-001",
@@ -1952,13 +1968,26 @@
   },
   {
    "req_id": "SRS-NFR-BAT-002",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "tested",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/nearby/DiscoveringAdvertiser.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/VisibleNearbyController.java",
+    "android-app/app/src/main/java/com/lumos/app/home/HomeActivity.java",
+    "ios-app/shell/Sources/LumosAppShell/VisibleNearbyController.swift",
+    "ios-app/app/Lumos/NearbyTab.swift"
+   ],
+   "tests": [
+    "java:app-dev:DiscoveringAdvertiserTest.discoveryRunsExactlyWhileVisibleAndOpen",
+    "java:app-dev:DiscoveringAdvertiserTest.aRadioRefusalStopsDiscoveryToo",
+    "java:app-dev:VisibleNearbyControllerTest.turningOffAndLeavingTheScreenBothStopTheRadio",
+    "swift:LumosAppShell:DiscoveringAdvertiserTests.testDiscoveryRunsExactlyWhileVisibleAndOpen",
+    "swift:LumosAppShell:DiscoveringAdvertiserTests.testARadioRefusalStopsDiscoveryToo",
+    "swift:LumosAppShell:DiscoveryVisibilityTests.testTurningOffAndLeavingTheScreenBothStopTheRadio"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "874b96a",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NFR-BAT-003",
@@ -2826,21 +2855,23 @@
   },
   {
    "req_id": "SRS-NFR-PERF-009",
-   "status": "implemented",
+   "status": "tested",
    "code": [
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyFeedController.java",
-    "ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift"
+    "ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift",
+    "android-app/app/src/androidTest/java/com/lumos/app/nearby/DevicePeers.java"
    ],
    "tests": [
     "java:app-dev:FeedResponsivenessTest.aHundredRefreshesOverAHundredPlusPeersFitInsideTheStallBudget",
-    "swift:LumosAppShell:NearbyFeedTests.testAHundredRefreshesOverAHundredPlusPeersFitTheStallBudget"
+    "swift:LumosAppShell:NearbyFeedTests.testAHundredRefreshesOverAHundredPlusPeersFitTheStallBudget",
+    "java:app-instrumented:NearbyStatesInstrumentedTest.aHundredPlusPeersNeverStallTheScreen"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "f2670dc",
-   "updated": "2026-11-19"
+   "last_commit": "874b96a",
+   "updated": "2026-11-29"
   },
   {
    "req_id": "SRS-NFR-PERF-010",
@@ -3254,7 +3285,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -5989,7 +6020,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -5999,7 +6030,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6009,7 +6040,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6033,7 +6064,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6055,7 +6086,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6074,7 +6105,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6084,7 +6115,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6094,7 +6125,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6104,7 +6135,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6114,7 +6145,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6124,7 +6155,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6134,7 +6165,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6809,7 +6840,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -6983,7 +7014,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -7009,7 +7040,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -7056,7 +7087,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -7997,7 +8028,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8007,7 +8038,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8027,7 +8058,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8037,7 +8068,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8047,7 +8078,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8057,7 +8088,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8079,7 +8110,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8089,7 +8120,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8099,7 +8130,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8109,7 +8140,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8119,7 +8150,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -8129,7 +8160,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "46fadf5",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -9320,7 +9351,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {
@@ -9381,7 +9412,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "6f8238a",
+   "last_commit": "874b96a",
    "updated": "2026-11-29"
   },
   {

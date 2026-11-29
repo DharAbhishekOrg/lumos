@@ -425,3 +425,62 @@ func TestNoAppNamesTheTypingClass(t *testing.T) {
 		}
 	}
 }
+
+func TestUICopyRefusesPlumbingOnBothApps(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) string {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	refused := map[string]string{
+		"android-app/app/src/main/res/values/strings.xml":         "<resources><string name=\"a\">Your MAC address</string></resources>",
+		"android-app/app/src/main/res/values/plurals.xml":         "<resources><plurals name=\"p\"><item quantity=\"one\">One mesh hop</item></plurals></resources>",
+		"ios-app/app/Lumos/A.swift":                               "Text(\"Link MTU is low\")\n",
+		"ios-app/shell/Sources/LumosAppShell/ProfileEditor.swift": "let s = \"Your id is 0a1b2c3d4e5f6a7b\"\n",
+	}
+	for rel, body := range refused {
+		if got := CheckUICopy(root, write(rel, body)); len(got) != 1 {
+			t.Errorf("%s: want 1 finding, got %v", rel, got)
+		}
+	}
+	silent := map[string]string{
+		"android-app/app/src/main/res/values/ok.xml":           "<resources><!-- UUID in a comment --><string name=\"b\">Turn Bluetooth on</string></resources>",
+		"ios-app/app/Lumos/B.swift":                            "// the GATT link\nlet q = DispatchQueue(label: \"lumos.ble.link\")\nText(\"Nobody nearby yet\")\n",
+		"ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift": "throw Bad(\"peer key hex has odd length\")\n",
+		"android-app/app/src/main/java/com/x/A.java":           "String s = \"mesh packet\";\n",
+	}
+	for rel, body := range silent {
+		if got := CheckUICopy(root, write(rel, body)); len(got) != 0 {
+			t.Errorf("%s must be silent: %v", rel, got)
+		}
+	}
+}
+
+func TestNearbyScreensHaveNoSpinner(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, body string) string {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	if got := CheckNoNearbySpinner(root, write("android-app/app/src/main/res/layout/panel_nearby.xml", "<ProgressBar />")); len(got) != 1 {
+		t.Errorf("a spinner in the Nearby panel must fail: %v", got)
+	}
+	if got := CheckNoNearbySpinner(root, write("ios-app/app/Lumos/NearbyTab.swift", "ProgressView()")); len(got) != 1 {
+		t.Errorf("a spinner in the Nearby tab must fail: %v", got)
+	}
+	if got := CheckNoNearbySpinner(root, write("ios-app/app/Lumos/LumosApp.swift", "ProgressView()")); len(got) != 0 {
+		t.Errorf("other screens are not this rule's: %v", got)
+	}
+}

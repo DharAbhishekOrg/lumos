@@ -39,6 +39,8 @@ final class VisibilityModel: ObservableObject {
     @Published private(set) var indicator = DiscoveryVisibility.Indicator.off
     @Published private(set) var problem: VisibleNearbyController.RadioProblem?
     @Published private(set) var endedOnItsOwn = false
+    /// Whether the radio is really advertising now: the every-tab bar's state (SRS-NBY-003).
+    @Published private(set) var advertising = false
 
     @Published private(set) var feed = FeedState.notVisible
     /// True after a turn-on was refused because the profile cannot be shown (SRS-PRO-010).
@@ -97,6 +99,7 @@ final class VisibilityModel: ObservableObject {
         indicator = controller.indicator
         problem = controller.problem
         endedOnItsOwn = controller.endedOnItsOwn
+        advertising = controller.advertising
     }
 }
 

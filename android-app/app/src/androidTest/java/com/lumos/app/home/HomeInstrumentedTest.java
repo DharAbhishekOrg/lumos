@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / The home shell, on a device, against a scripted host and chat stack.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-UX-008, SRS-UX-007, SRS-ONB-001, SRS-RMT-005, SRS-RMT-014, SRS-NFR-A11Y-001,
+ * Implements: SRS-NBY-003, SRS-NBY-017, SRS-UX-008, SRS-UX-007, SRS-ONB-001, SRS-RMT-005, SRS-RMT-014, SRS-NFR-A11Y-001,
  *             SRS-NFR-SEC-013
  * ADRs: ADR-011
  * Threading: test-only
@@ -94,6 +94,38 @@ public final class HomeInstrumentedTest {
         @Override
         public void stopNearby() {
             // Not used here.
+        }
+    }
+
+    /** A host that is advertising until its one-action stop is used. */
+    private static final class VisibleHost implements NearbyHost {
+        private volatile boolean advertising = true;
+        private volatile int stops;
+
+        @Override
+        public boolean entryAllowed() {
+            return true;
+        }
+
+        @Override
+        public FeedState currentState() {
+            return FeedState.scanningEmpty();
+        }
+
+        @Override
+        public boolean advertisingActive() {
+            return advertising;
+        }
+
+        @Override
+        public void hideCard(final String peerKey) {
+            // Not used here.
+        }
+
+        @Override
+        public void stopNearby() {
+            stops++;
+            advertising = false;
         }
     }
 
@@ -215,6 +247,38 @@ public final class HomeInstrumentedTest {
                 final View row = ((RecyclerView) a.findViewById(R.id.matches_list)).getChildAt(0);
                 assertEquals(a.getString(R.string.matches_spoken, a.getString(R.string.conversation_fallback_name)),
                         row.getContentDescription().toString());
+            });
+        }
+    }
+
+    @Test
+    public void whileVisibleEveryTabSaysSoAndOneTapAnywhereStopsIt() {
+        // SRS-NBY-003: the indicator is on every main tab while advertising
+        // is really on; SRS-NBY-017: one visible action stops it, from any tab.
+        final VisibleHost host = new VisibleHost();
+        NearbyActivity.setHost(host);
+        HomeActivity.setSource(new Scripted());
+        try (ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class)) {
+            sc.onActivity(a -> {
+                final BottomNavigationView tabs = a.findViewById(R.id.home_tabs);
+                assertEquals("the Nearby tab shows its own indicator", View.VISIBLE,
+                        a.findViewById(R.id.visibility_indicator).getVisibility());
+                for (final int tab : new int[] {R.id.tab_matches, R.id.tab_chats, R.id.tab_profile}) {
+                    tabs.setSelectedItemId(tab);
+                    assertEquals("tab " + a.getResources().getResourceEntryName(tab) + " shows the bar",
+                            View.VISIBLE, a.findViewById(R.id.home_visible_bar).getVisibility());
+                }
+                tabs.setSelectedItemId(R.id.tab_nearby);
+                assertEquals("no second bar on Nearby", View.GONE,
+                        a.findViewById(R.id.home_visible_bar).getVisibility());
+
+                tabs.setSelectedItemId(R.id.tab_chats);
+                a.findViewById(R.id.home_visible_stop).performClick();
+                assertEquals("one tap, one stop", 1, host.stops);
+                assertEquals(View.GONE, a.findViewById(R.id.home_visible_bar).getVisibility());
+                tabs.setSelectedItemId(R.id.tab_nearby);
+                assertEquals("stopped everywhere", View.GONE,
+                        a.findViewById(R.id.visibility_indicator).getVisibility());
             });
         }
     }

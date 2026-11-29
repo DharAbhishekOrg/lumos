@@ -52,7 +52,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.LongSupplier;
 
 /** The app's live discovery. */
-public final class NearbyDiscovery {
+public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
 
     /** How often links are ticked (timeouts, triage) and the feed is refreshed. */
     static final long TICK_MILLIS = 1_000L;
@@ -116,6 +116,7 @@ public final class NearbyDiscovery {
     }
 
     /** Starts looking, connecting and answering. Main thread; idempotent. */
+    @Override
     public void start() {
         if (running) {
             return;
@@ -157,6 +158,7 @@ public final class NearbyDiscovery {
     }
 
     /** Stops everything at once: scanning, every link, every card. Main thread; idempotent. */
+    @Override
     public void stop() {
         if (!running) {
             return;
