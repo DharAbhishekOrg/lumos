@@ -10,10 +10,16 @@ files and that is a property of the JDK, not of `-source`/`-target`.
 
 ## Status
 
-Created in WP-01 slice S1. **No application code exists yet.** The empty-shell
-build that must compile clean is delivered in WP-01 slice S7; the pure-JVM
-`:protocol-conformance` module (JUnit, no Android framework) is delivered in
-slice S5. Feature modules land from WP-02 onward per EDP Sec. 7.
+Modules:
+
+| Module | What it is |
+| --- | --- |
+| `app` | The Android app: onboarding, profile, Nearby, interest and match, chat, safety and emergency wipe (WP-02..WP-05) |
+| `protocol-java` | Pure-JVM protocol library: frame codec, fragmentation, crypto primitives; shipped inside `app` |
+| `protocol-conformance` | Pure-JVM runner of the shared golden vectors; needs only a JDK |
+
+How to build and test on a fresh machine: the root [`README.md`](../README.md),
+section "Set up a fresh machine". Every `:app` task needs `-PlumosAndroid=true`.
 
 ## Rules
 

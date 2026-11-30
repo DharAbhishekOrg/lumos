@@ -24,7 +24,7 @@ enough. The agent turns them into trace evidence afterwards.
 
 | # | Step | Requirement | Pass when |
 | --- | --- | --- | --- |
-| 1.1 | On a clean checkout, follow `README.md` from the top: tools, `go test ./...`, the Android build | TRS-REP-006 | Everything builds without anything the README does not say |
+| 1.1 | On a clean checkout, follow the root `README.md`, section "Set up a fresh machine", steps 1 to 5 (skip the two Swift/iOS rows; they need a Mac) | TRS-REP-006 | Everything builds and every test passes, without needing anything the README does not say |
 | 1.2 | Read the CI pipeline file and the gates list in `docs/ci` | TRS-CICD-001 | You agree every gate in the TRS is present |
 | 1.3 | Look at the secret-scan job of the latest run | TRS-REP-005 | It ran over the full history and found nothing |
 
