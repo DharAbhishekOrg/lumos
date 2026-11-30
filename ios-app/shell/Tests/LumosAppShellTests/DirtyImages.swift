@@ -43,15 +43,18 @@ enum DirtyImages {
         exif += Data(plantedTimestamp.utf8) + Data([0])
         appendSegment(&out, marker: 0xE1, body: exif)
         // A SECOND APP1: a stripper that stopped at the first would miss it.
-        appendSegment(&out, marker: 0xE1,
-                      body: Data("http://ns.adobe.com/xap/1.0/\0".utf8) + Data(plantedXmp.utf8))
+        appendSegment(
+            &out, marker: 0xE1,
+            body: Data("http://ns.adobe.com/xap/1.0/\0".utf8) + Data(plantedXmp.utf8))
         appendSegment(&out, marker: 0xFE, body: Data(plantedComment.utf8))
-        appendSegment(&out, marker: 0xC0, body: Data([
-            8,
-            UInt8((height >> 8) & 0xFF), UInt8(height & 0xFF),
-            UInt8((width >> 8) & 0xFF), UInt8(width & 0xFF),
-            1, 1, 0x11, 0
-        ]))
+        appendSegment(
+            &out, marker: 0xC0,
+            body: Data([
+                8,
+                UInt8((height >> 8) & 0xFF), UInt8(height & 0xFF),
+                UInt8((width >> 8) & 0xFF), UInt8(width & 0xFF),
+                1, 1, 0x11, 0
+            ]))
         appendSegment(&out, marker: 0xDA, body: Data([1, 1, 0, 0, 63, 0]))
         out.append(contentsOf: [0x12, 0x34, 0xFF, 0xD9])
         return out
@@ -70,10 +73,12 @@ enum DirtyImages {
         ihdr.append(contentsOf: [8, 6, 0, 0, 0])
         appendChunk(&out, name: "IHDR", body: ihdr)
         appendChunk(&out, name: "tEXt", body: Data("Comment\0".utf8) + Data(plantedPngText.utf8))
-        appendChunk(&out, name: "iTXt",
-                    body: Data("XML:com.adobe.xmp\0\0\0\0\0".utf8) + Data(plantedXmp.utf8))
-        appendChunk(&out, name: "eXIf",
-                    body: Data(plantedLocation.utf8) + Data([0]) + Data(plantedDevice.utf8))
+        appendChunk(
+            &out, name: "iTXt",
+            body: Data("XML:com.adobe.xmp\0\0\0\0\0".utf8) + Data(plantedXmp.utf8))
+        appendChunk(
+            &out, name: "eXIf",
+            body: Data(plantedLocation.utf8) + Data([0]) + Data(plantedDevice.utf8))
         appendChunk(&out, name: "tIME", body: Data([7, 0xEA, 8, 14, 9, 15, 0]))
         appendChunk(&out, name: "IDAT", body: Data([0x78, 0x9C, 0x03, 0, 0, 0, 0, 1]))
         appendChunk(&out, name: "IEND", body: Data())

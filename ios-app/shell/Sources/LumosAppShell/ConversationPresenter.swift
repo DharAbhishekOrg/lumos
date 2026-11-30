@@ -124,7 +124,7 @@ public final class ConversationPresenter {
         let ok = Self.check(draft)
         guard ok == .sent else { return ok }
         guard Self.actions(for: answered).contains(.reply),
-              let event = try? RemoteText.TextEvent(kind: .reply, target: answered.messageID, body: Self.body(draft))
+            let event = try? RemoteText.TextEvent(kind: .reply, target: answered.messageID, body: Self.body(draft))
         else { return .failed }
         return source.send(matchID, event)
     }
@@ -149,7 +149,7 @@ public final class ConversationPresenter {
     /// Reacts to a message with one of ``reactions``.
     public func react(_ b: ConversationRows.Bubble, _ reaction: String) -> SendResult {
         guard Self.reactions.contains(reaction), Self.actions(for: b).contains(.react),
-              let event = try? RemoteText.TextEvent(kind: .reaction, target: b.messageID, body: Data(reaction.utf8))
+            let event = try? RemoteText.TextEvent(kind: .reaction, target: b.messageID, body: Data(reaction.utf8))
         else { return .failed }
         return source.send(matchID, event)
     }
@@ -157,7 +157,7 @@ public final class ConversationPresenter {
     /// Deletes one of your own messages for both people.
     public func deleteForEveryone(_ b: ConversationRows.Bubble) -> SendResult {
         guard Self.actions(for: b).contains(.deleteForEveryone),
-              let event = try? RemoteText.TextEvent(kind: .deleteForEveryone, target: b.messageID, body: nil)
+            let event = try? RemoteText.TextEvent(kind: .deleteForEveryone, target: b.messageID, body: nil)
         else { return .failed }
         return source.send(matchID, event)
     }

@@ -28,8 +28,10 @@ final class LumosTokensTests: XCTestCase {
         return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
     }
 
-    private func assertReadable(_ fg: LumosTokens.ThemedColor, on bg: LumosTokens.ThemedColor,
-                                min ratio: Double, _ what: String) {
+    private func assertReadable(
+        _ fg: LumosTokens.ThemedColor, on bg: LumosTokens.ThemedColor,
+        min ratio: Double, _ what: String
+    ) {
         XCTAssertGreaterThanOrEqual(contrast(fg.midnight, bg.midnight), ratio, "Midnight: \(what)")
         XCTAssertGreaterThanOrEqual(contrast(fg.daylight, bg.daylight), ratio, "Daylight: \(what)")
     }
@@ -65,7 +67,8 @@ final class LumosTokensTests: XCTestCase {
             }
         }
         XCTAssertEqual(DeliveryTickStyle.of(.read).tint.color, LumosTokens.Color.read)
-        XCTAssertNotEqual(DeliveryTickStyle.of(.read).tint.color, DeliveryTickStyle.of(.delivered).tint.color,
-                          "read and delivered differ in colour as well as in words")
+        XCTAssertNotEqual(
+            DeliveryTickStyle.of(.read).tint.color, DeliveryTickStyle.of(.delivered).tint.color,
+            "read and delivered differ in colour as well as in words")
     }
 }

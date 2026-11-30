@@ -53,8 +53,9 @@ final class RecoveryRecordTests: XCTestCase {
 
         XCTAssertEqual(try Vectors.int(format, "format_version"), Int(RecoveryRecord.formatVersion))
         XCTAssertEqual(try Vectors.int(format, "header_bytes"), RecoveryRecord.headerBytes)
-        XCTAssertEqual(try Vectors.int(format, "authenticated_header_bytes"),
-                       RecoveryRecord.authenticatedHeaderBytes)
+        XCTAssertEqual(
+            try Vectors.int(format, "authenticated_header_bytes"),
+            RecoveryRecord.authenticatedHeaderBytes)
         XCTAssertEqual(try Vectors.int(format, "nonce_bytes"), RecoveryRecord.nonceBytes)
         XCTAssertEqual(try Vectors.int(format, "tag_bytes"), RecoveryRecord.tagBytes)
         XCTAssertEqual(try Vectors.int(format, "salt_bytes"), LumosConstants.recoveryArgon2idSaltBytes)
@@ -65,19 +66,23 @@ final class RecoveryRecordTests: XCTestCase {
         let file = try Vectors.load(vectorPath, root: root)
         let limits = try Vectors.object(file, "limits")
 
-        XCTAssertEqual(try Vectors.int(limits, "max_acceptable_memory_kib"),
-                       Int(RecoveryParams.maxAcceptableMemoryKiB))
-        XCTAssertEqual(try Vectors.int(limits, "max_acceptable_iterations"),
-                       Int(RecoveryParams.maxAcceptableIterations))
-        XCTAssertEqual(try Vectors.int(limits, "supported_parallelism"),
-                       Int(RecoveryParams.supportedParallelism))
+        XCTAssertEqual(
+            try Vectors.int(limits, "max_acceptable_memory_kib"),
+            Int(RecoveryParams.maxAcceptableMemoryKiB))
+        XCTAssertEqual(
+            try Vectors.int(limits, "max_acceptable_iterations"),
+            Int(RecoveryParams.maxAcceptableIterations))
+        XCTAssertEqual(
+            try Vectors.int(limits, "supported_parallelism"),
+            Int(RecoveryParams.supportedParallelism))
         // CR-001 made RECOVERY_ARGON2ID.parallelism a fixed constant with no
         // bounds, so there is exactly one number to agree with. If the register
         // ever moves it, defaults start producing records validate() itself
         // refuses, and this is what says so.
-        XCTAssertEqual(LumosConstants.recoveryArgon2idParallelism,
-                       Int(RecoveryParams.supportedParallelism),
-                       "the register's parallelism is no longer the supported lane count")
+        XCTAssertEqual(
+            LumosConstants.recoveryArgon2idParallelism,
+            Int(RecoveryParams.supportedParallelism),
+            "the register's parallelism is no longer the supported lane count")
     }
 
     /// Argon2id on its own. When a record will not open and nobody can say why,
@@ -98,8 +103,9 @@ final class RecoveryRecordTests: XCTestCase {
                 passphrase: try Vectors.hex(c, "passphrase_hex"),
                 salt: try Vectors.hex(c, "salt_hex"),
                 params: try vectorParams(c))
-            XCTAssertEqual(Hex.encode(derived), try Vectors.string(c, "derived_key_hex"),
-                           "derived key for \(caseName(c))")
+            XCTAssertEqual(
+                Hex.encode(derived), try Vectors.string(c, "derived_key_hex"),
+                "derived key for \(caseName(c))")
         }
     }
 
@@ -117,21 +123,25 @@ final class RecoveryRecordTests: XCTestCase {
             let expected = try Vectors.hex(c, "record_hex")
             let content = try Vectors.hex(c, "content_hex")
 
-            XCTAssertEqual(try RecoveryRecord.open(passphrase: passphrase, record: expected),
-                           content, "opened content for \(caseName(c))")
+            XCTAssertEqual(
+                try RecoveryRecord.open(passphrase: passphrase, record: expected),
+                content, "opened content for \(caseName(c))")
 
             let resealed = try RecoveryRecord.exportWith(
                 passphrase: passphrase, content: content,
                 salt: try Vectors.hex(c, "salt_hex"),
                 nonce: try Vectors.hex(c, "nonce_hex"),
                 params: try vectorParams(c))
-            XCTAssertEqual(Hex.encode(resealed), try Vectors.string(c, "record_hex"),
-                           "re-sealed record for \(caseName(c))")
-            XCTAssertEqual(Hex.encode(resealed.prefix(RecoveryRecord.authenticatedHeaderBytes)),
-                           try Vectors.string(c, "authenticated_header_hex"),
-                           "authenticated header for \(caseName(c))")
-            XCTAssertEqual(try RecoveryRecord.params(of: expected), try vectorParams(c),
-                           "header parameters for \(caseName(c))")
+            XCTAssertEqual(
+                Hex.encode(resealed), try Vectors.string(c, "record_hex"),
+                "re-sealed record for \(caseName(c))")
+            XCTAssertEqual(
+                Hex.encode(resealed.prefix(RecoveryRecord.authenticatedHeaderBytes)),
+                try Vectors.string(c, "authenticated_header_hex"),
+                "authenticated header for \(caseName(c))")
+            XCTAssertEqual(
+                try RecoveryRecord.params(of: expected), try vectorParams(c),
+                "header parameters for \(caseName(c))")
         }
     }
 
@@ -177,12 +187,14 @@ final class RecoveryRecordTests: XCTestCase {
         }
         for c in openFailures {
             do {
-                _ = try RecoveryRecord.open(passphrase: try Vectors.hex(c, "passphrase_hex"),
-                                            record: try Vectors.hex(c, "record_hex"))
+                _ = try RecoveryRecord.open(
+                    passphrase: try Vectors.hex(c, "passphrase_hex"),
+                    record: try Vectors.hex(c, "record_hex"))
                 XCTFail("the record was ACCEPTED: \(caseName(c))")
             } catch let error as RecoveryError {
-                XCTAssertEqual(error, RecoveryError.openFailed,
-                               "\(caseName(c)) reported more than the uniform failure")
+                XCTAssertEqual(
+                    error, RecoveryError.openFailed,
+                    "\(caseName(c)) reported more than the uniform failure")
                 seen.insert(String(describing: error))
             }
         }
@@ -208,15 +220,17 @@ final class RecoveryRecordTests: XCTestCase {
     func testTwoExportsOfTheSameContentDiffer() throws {
         let passphrase = Data("TESTONLY-shell-passphrase".utf8)
         let content = Data("TESTONLY-same-content-twice".utf8)
-        XCTAssertNotEqual(try RecoveryRecord.export(passphrase: passphrase, content: content),
-                          try RecoveryRecord.export(passphrase: passphrase, content: content))
+        XCTAssertNotEqual(
+            try RecoveryRecord.export(passphrase: passphrase, content: content),
+            try RecoveryRecord.export(passphrase: passphrase, content: content))
     }
 
     /// The header is readable without a passphrase, which is what lets the UI
     /// warn about an old weak export before asking for one.
     func testDescribeReadsTheHeaderWithoutThePassphrase() throws {
-        let exported = try RecoveryRecord.export(passphrase: Data("TESTONLY-shell-passphrase".utf8),
-                                                 content: Data("TESTONLY-content".utf8))
+        let exported = try RecoveryRecord.export(
+            passphrase: Data("TESTONLY-shell-passphrase".utf8),
+            content: Data("TESTONLY-content".utf8))
         XCTAssertTrue(RecoveryRecord.describe(exported).contains("argon2id"))
         XCTAssertEqual(try RecoveryRecord.params(of: exported), RecoveryParams.registerDefaults)
         XCTAssertEqual(RecoveryRecord.describe(Data("not a record".utf8)), "unreadable recovery record")

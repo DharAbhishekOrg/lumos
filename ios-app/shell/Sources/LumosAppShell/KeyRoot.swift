@@ -83,9 +83,9 @@ public struct KeyRoot {
 
     private static func makeKek(preferHardware: Bool) throws -> KekStore {
         #if !os(Linux)
-        if preferHardware && SecureEnclaveKekStore.isAvailable {
-            return try SecureEnclaveKekStore()
-        }
+            if preferHardware && SecureEnclaveKekStore.isAvailable {
+                return try SecureEnclaveKekStore()
+            }
         #endif
         return SoftwareKekStore()
     }
@@ -96,9 +96,9 @@ public struct KeyRoot {
             return try SoftwareKekStore(rawKey: bytes)
         case .secureEnclave:
             #if !os(Linux)
-            return try SecureEnclaveKekStore(dataRepresentation: bytes)
+                return try SecureEnclaveKekStore(dataRepresentation: bytes)
             #else
-            throw Unreadable()
+                throw Unreadable()
             #endif
         }
     }
@@ -114,7 +114,7 @@ public struct KeyRoot {
         switch kek {
         case let s as SoftwareKekStore: material = s.rawKeyForPersistence
         #if !os(Linux)
-        case let e as SecureEnclaveKekStore: material = e.dataRepresentation
+            case let e as SecureEnclaveKekStore: material = e.dataRepresentation
         #endif
         default: material = nil
         }
@@ -153,28 +153,28 @@ public struct KeyRoot {
 }
 
 #if canImport(Security)
-/// The production vault: one ThisDeviceOnly, AfterFirstUnlock Keychain item.
-public final class KeychainKeyRootVault: KeyRootVault {
-    public init() {}
+    /// The production vault: one ThisDeviceOnly, AfterFirstUnlock Keychain item.
+    public final class KeychainKeyRootVault: KeyRootVault {
+        public init() {}
 
-    public func load() throws -> Data? {
-        do {
-            return try KeychainBlobStore.get(account: KeyRoot.keychainAccount)
-        } catch KeychainBlobError.notFound {
-            return nil
+        public func load() throws -> Data? {
+            do {
+                return try KeychainBlobStore.get(account: KeyRoot.keychainAccount)
+            } catch KeychainBlobError.notFound {
+                return nil
+            }
+        }
+
+        public func save(_ record: Data) throws {
+            try KeychainBlobStore.put(record, account: KeyRoot.keychainAccount)
+        }
+
+        public func delete() throws {
+            do {
+                try KeychainBlobStore.delete(account: KeyRoot.keychainAccount)
+            } catch KeychainBlobError.notFound {
+                return
+            }
         }
     }
-
-    public func save(_ record: Data) throws {
-        try KeychainBlobStore.put(record, account: KeyRoot.keychainAccount)
-    }
-
-    public func delete() throws {
-        do {
-            try KeychainBlobStore.delete(account: KeyRoot.keychainAccount)
-        } catch KeychainBlobError.notFound {
-            return
-        }
-    }
-}
 #endif

@@ -140,8 +140,10 @@ public struct Receipt: Equatable, Sendable {
 
     /// Opens one envelope; its authenticated id and kind must match what the relay delivered.
     /// - Throws: an authentication, replay, format or relabelling failure
-    public static func open(_ ratchet: inout DoubleRatchet, _ envelope: RemoteText.Envelope, delivered: Delivered,
-                            now: Int64, nextKey: () throws -> Data) throws -> Receipt {
+    public static func open(
+        _ ratchet: inout DoubleRatchet, _ envelope: RemoteText.Envelope, delivered: Delivered,
+        now: Int64, nextKey: () throws -> Data
+    ) throws -> Receipt {
         let pt = try ratchet.decrypt(envelope.header, envelope.ciphertext, now: now, nextKey: nextKey)
         let r = try decode(pt)
         guard r.id == delivered.id else { throw malformed("authenticated receipt id differs from the delivered id") }

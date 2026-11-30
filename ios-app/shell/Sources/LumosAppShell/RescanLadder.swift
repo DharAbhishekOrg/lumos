@@ -26,11 +26,10 @@ public final class RescanLadder {
         precondition(
             (LumosConstants.rescanLadderStepPCTMin...LumosConstants.rescanLadderStepPCTMax)
                 .contains(LumosConstants.rescanLadderStepPCT)
-                && (LumosConstants.rescanLadderTriggerEmptyCyclesMin
-                    ... LumosConstants.rescanLadderTriggerEmptyCyclesMax)
-                .contains(LumosConstants.rescanLadderTriggerEmptyCycles)
+                && (LumosConstants.rescanLadderTriggerEmptyCyclesMin...LumosConstants.rescanLadderTriggerEmptyCyclesMax)
+                    .contains(LumosConstants.rescanLadderTriggerEmptyCycles)
                 && (LumosConstants.rescanLadderMaxStepsMin...LumosConstants.rescanLadderMaxStepsMax)
-                .contains(LumosConstants.rescanLadderMaxSteps),
+                    .contains(LumosConstants.rescanLadderMaxSteps),
             "rescan ladder outside the register bounds")
     }
 
@@ -69,7 +68,8 @@ public final class RescanLadder {
         }
         emptyRun += 1
         if emptyRun >= LumosConstants.rescanLadderTriggerEmptyCycles,
-           stepValue < LumosConstants.rescanLadderMaxSteps {
+            stepValue < LumosConstants.rescanLadderMaxSteps
+        {
             stepValue += 1
             emptyRun = 0
             maxStep = max(maxStep, stepValue)

@@ -14,7 +14,8 @@ import XCTest
 
 final class ProfileStoreTests: XCTestCase {
 
-    static let profile = "lumos-profile/1\n"
+    static let profile =
+        "lumos-profile/1\n"
         + "lifecycle\tACTIVE\n"
         + "field\tALIAS\tSTATED\tAsha\n"
         + "field\tAGE_BAND\tSTATED\t25–34\n"
@@ -26,7 +27,8 @@ final class ProfileStoreTests: XCTestCase {
         + "field\tBIO\tSTATED\tline one%0Aline%09two 50%25\n"
         + "field\tMEDIA\tUNSET\t\n"
 
-    static let policy = "lumos-policy/1\n"
+    static let policy =
+        "lumos-policy/1\n"
         + "ALIAS\tNEARBY\n"
         + "AGE_BAND\tREQUESTER\n"
         + "PRONOUNS\tMATCH\n"

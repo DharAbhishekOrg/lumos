@@ -57,8 +57,9 @@ public final class OnboardingService {
         let before = machine.state
         let after = machine.on(.legalDocumentsAccepted(shown.versions))
         if before == .legalConsent && after == .identityCreation {
-            accepted = ConsentRecord(affirmedAtUtcMillis: clock(), minimumAgeYears: AgeGate.minimumAgeYears,
-                                     acceptedVersions: shown.versions)
+            accepted = ConsentRecord(
+                affirmedAtUtcMillis: clock(), minimumAgeYears: AgeGate.minimumAgeYears,
+                acceptedVersions: shown.versions)
         }
         return after
     }
@@ -73,8 +74,10 @@ public final class OnboardingService {
     /// - Returns: the store, open and holding the identity and the consent
     /// - Throws: ``OutOfOrder`` before the gate and the documents; otherwise
     ///   key, Keychain or store errors, after which the state is unchanged
-    public func createIdentity(vault: KeyRootVault, preferHardware: Bool = true,
-                               openStore: (KeyRoot) throws -> LocalStore) throws -> LocalStore {
+    public func createIdentity(
+        vault: KeyRootVault, preferHardware: Bool = true,
+        openStore: (KeyRoot) throws -> LocalStore
+    ) throws -> LocalStore {
         guard machine.state == .identityCreation, let consent = accepted else { throw OutOfOrder() }
         let root = try KeyRoot.create(in: vault, preferHardware: preferHardware)
         let store = try openStore(root)

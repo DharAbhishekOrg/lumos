@@ -75,8 +75,10 @@ public enum DeliberateConfirmation {
         private let issuedAtUtcMillis: Int64
         private var spent = false
 
-        fileprivate init(action: ConfirmableAction, requiredPhrase: String,
-                         issuedAtUtcMillis: Int64) {
+        fileprivate init(
+            action: ConfirmableAction, requiredPhrase: String,
+            issuedAtUtcMillis: Int64
+        ) {
             self.action = action
             self.requiredPhrase = requiredPhrase
             self.issuedAtUtcMillis = issuedAtUtcMillis
@@ -97,7 +99,8 @@ public enum DeliberateConfirmation {
         public func confirm(typed: String, nowUtcMillis: Int64) throws -> Confirmation {
             guard !spent else { throw NotConfirmed.alreadyUsed }
             guard nowUtcMillis >= issuedAtUtcMillis,
-                  nowUtcMillis - issuedAtUtcMillis <= DeliberateConfirmation.windowMillis else {
+                nowUtcMillis - issuedAtUtcMillis <= DeliberateConfirmation.windowMillis
+            else {
                 throw NotConfirmed.windowHasPassed
             }
             guard normalise(typed) == normalise(requiredPhrase) else {
@@ -119,13 +122,16 @@ public enum DeliberateConfirmation {
     ///   - nowUtcMillis: the current time
     /// - Returns: the outstanding challenge
     /// - Throws: ``NotConfirmed/malformedChallenge`` on a blank phrase
-    public static func issue(action: ConfirmableAction, requiredPhrase: String,
-                             nowUtcMillis: Int64) throws -> Challenge {
+    public static func issue(
+        action: ConfirmableAction, requiredPhrase: String,
+        nowUtcMillis: Int64
+    ) throws -> Challenge {
         guard !requiredPhrase.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw NotConfirmed.malformedChallenge
         }
-        return Challenge(action: action, requiredPhrase: requiredPhrase,
-                         issuedAtUtcMillis: nowUtcMillis)
+        return Challenge(
+            action: action, requiredPhrase: requiredPhrase,
+            issuedAtUtcMillis: nowUtcMillis)
     }
 }
 
@@ -155,14 +161,18 @@ public struct WipeCoverage: Sendable {
 
     /// This statement with the photos among what is destroyed.
     public var withProfilePhotos: WipeCoverage {
-        adding(WipeCoverageItem(what: "cached objects: your profile photos",
-                                status: "the key is destroyed first, then every encrypted photo file is deleted"))
+        adding(
+            WipeCoverageItem(
+                what: "cached objects: your profile photos",
+                status: "the key is destroyed first, then every encrypted photo file is deleted"))
     }
 
     /// This statement with the scheduled background work among what is stopped.
     public var withScheduledWork: WipeCoverage {
-        adding(WipeCoverageItem(what: "scheduled background work",
-                                status: "the relay check the phone would run later is cancelled"))
+        adding(
+            WipeCoverageItem(
+                what: "scheduled background work",
+                status: "the relay check the phone would run later is cancelled"))
     }
 
     private func adding(_ item: WipeCoverageItem) -> WipeCoverage {
@@ -247,8 +257,10 @@ public struct EmergencyWipe {
     ///   - media: the encrypted media store, or nil when none is open
     ///   - keyRoot: deletes the wrapped data key, with the keys (TRS-LOC-007)
     ///   - scheduledWork: cancels the install's scheduled work, after the content
-    public init(kek: KekStore, store: LocalStore, media: MediaObjectStore? = nil,
-                keyRoot: (() throws -> Void)? = nil, scheduledWork: (() throws -> Void)? = nil) {
+    public init(
+        kek: KekStore, store: LocalStore, media: MediaObjectStore? = nil,
+        keyRoot: (() throws -> Void)? = nil, scheduledWork: (() throws -> Void)? = nil
+    ) {
         self.kek = kek
         self.store = store
         self.media = media

@@ -31,8 +31,10 @@ final class MediaSanitizerTests: XCTestCase {
         // simply because the fixture never carried anything.
         let jpeg = DirtyImages.jpegWithEverything(width: 640, height: 480)
         let png = DirtyImages.pngWithEverything(width: 64, height: 48)
-        for secret in [DirtyImages.plantedLocation, DirtyImages.plantedDevice,
-                       DirtyImages.plantedTimestamp, DirtyImages.plantedComment] {
+        for secret in [
+            DirtyImages.plantedLocation, DirtyImages.plantedDevice,
+            DirtyImages.plantedTimestamp, DirtyImages.plantedComment
+        ] {
             XCTAssertNotNil(jpeg.range(of: Data(secret.utf8)), "fixture must plant \(secret)")
         }
         XCTAssertNotNil(png.range(of: Data(DirtyImages.plantedPngText.utf8)))
@@ -42,16 +44,18 @@ final class MediaSanitizerTests: XCTestCase {
     func testJpegStripRemovesEverySecret() throws {
         let clean = try MediaSanitizer.sanitize(DirtyImages.jpegWithEverything(width: 640, height: 480))
         for secret in DirtyImages.plantedSecrets {
-            XCTAssertNil(clean.bytes.range(of: Data(secret.utf8)),
-                         "prohibited metadata survived the strip: \(secret)")
+            XCTAssertNil(
+                clean.bytes.range(of: Data(secret.utf8)),
+                "prohibited metadata survived the strip: \(secret)")
         }
     }
 
     func testPngStripRemovesEverySecret() throws {
         let clean = try MediaSanitizer.sanitize(DirtyImages.pngWithEverything(width: 64, height: 48))
         for secret in DirtyImages.plantedSecrets {
-            XCTAssertNil(clean.bytes.range(of: Data(secret.utf8)),
-                         "prohibited metadata survived the strip: \(secret)")
+            XCTAssertNil(
+                clean.bytes.range(of: Data(secret.utf8)),
+                "prohibited metadata survived the strip: \(secret)")
         }
     }
 
@@ -113,9 +117,10 @@ final class MediaSanitizerTests: XCTestCase {
     }
 
     func testTheSizeBoundComesFromTheRegister() {
-        XCTAssertEqual(MediaSanitizer.maxImageBytes,
-                       LumosConstants.fullImageMaxMBDefault * 1024 * 1024,
-                       "ADR-004: the bound is the register's, not a literal")
+        XCTAssertEqual(
+            MediaSanitizer.maxImageBytes,
+            LumosConstants.fullImageMaxMBDefault * 1024 * 1024,
+            "ADR-004: the bound is the register's, not a literal")
     }
 
     // MARK: re-encode, which only a platform codec can do
@@ -125,8 +130,9 @@ final class MediaSanitizerTests: XCTestCase {
         // dirty by prepending a real EXIF segment with our own writer.
         let real = try realJpeg(width: 32, height: 24)
         let dirty = try injectExifSegment(into: real)
-        XCTAssertNotNil(dirty.range(of: Data(DirtyImages.plantedLocation.utf8)),
-                        "the fixture must be genuinely dirty before the pipeline runs")
+        XCTAssertNotNil(
+            dirty.range(of: Data(DirtyImages.plantedLocation.utf8)),
+            "the fixture must be genuinely dirty before the pipeline runs")
 
         let stripped = try MediaSanitizer.sanitize(dirty)
         let reencoded = try MediaSanitizer.reencode(stripped)
@@ -149,17 +155,21 @@ final class MediaSanitizerTests: XCTestCase {
         XCTAssertNil(properties[kCGImagePropertyGPSDictionary], "location: no GPS block may survive")
 
         let tiff = properties[kCGImagePropertyTIFFDictionary] as? [CFString: Any] ?? [:]
-        for deviceTag in [kCGImagePropertyTIFFMake, kCGImagePropertyTIFFModel,
-                          kCGImagePropertyTIFFDateTime] {
+        for deviceTag in [
+            kCGImagePropertyTIFFMake, kCGImagePropertyTIFFModel,
+            kCGImagePropertyTIFFDateTime
+        ] {
             XCTAssertNil(tiff[deviceTag], "device/timestamp tag \(deviceTag) must not survive")
         }
 
         let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
-        for identifyingTag in [kCGImagePropertyExifDateTimeOriginal,
-                               kCGImagePropertyExifDateTimeDigitized,
-                               kCGImagePropertyExifLensMake,
-                               kCGImagePropertyExifLensModel,
-                               kCGImagePropertyExifBodySerialNumber] {
+        for identifyingTag in [
+            kCGImagePropertyExifDateTimeOriginal,
+            kCGImagePropertyExifDateTimeDigitized,
+            kCGImagePropertyExifLensMake,
+            kCGImagePropertyExifLensModel,
+            kCGImagePropertyExifBodySerialNumber
+        ] {
             XCTAssertNil(exif[identifyingTag], "identifying tag \(identifyingTag) must not survive")
         }
     }
@@ -169,21 +179,26 @@ final class MediaSanitizerTests: XCTestCase {
         // location, a device and a time, all written by ImageIO itself.
         let width = 3200
         let height = 2400
-        let context = try XCTUnwrap(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
-                                              bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        let context = try XCTUnwrap(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
         context.setFillColor(CGColor(red: 0.8, green: 0.5, blue: 0.3, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let image = try XCTUnwrap(context.makeImage())
         let out = NSMutableData()
-        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(
-            out as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil))
+        let destination = try XCTUnwrap(
+            CGImageDestinationCreateWithData(
+                out as CFMutableData, UTType.jpeg.identifier as CFString, 1, nil))
         let planted: [CFString: Any] = [
             kCGImagePropertyOrientation: 6,
             kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: 51.5, kCGImagePropertyGPSLatitudeRef: "N"],
-            kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFMake: "SECRET-MAKE",
-                                             kCGImagePropertyTIFFModel: "SECRET-MODEL",
-                                             kCGImagePropertyTIFFDateTime: "2026:08:14 09:15:00"]
+            kCGImagePropertyTIFFDictionary: [
+                kCGImagePropertyTIFFMake: "SECRET-MAKE",
+                kCGImagePropertyTIFFModel: "SECRET-MODEL",
+                kCGImagePropertyTIFFDateTime: "2026:08:14 09:15:00"
+            ]
         ]
         CGImageDestinationAddImage(destination, image, planted as CFDictionary)
         XCTAssertTrue(CGImageDestinationFinalize(destination))
@@ -213,9 +228,10 @@ final class MediaSanitizerTests: XCTestCase {
 
     /// Encodes a real, decodable JPEG using the platform codec.
     private func realJpeg(width: Int, height: Int) throws -> Data {
-        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
-                                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
         context.setFillColor(CGColor(red: 0.2, green: 0.4, blue: 0.6, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let image = context.makeImage()!

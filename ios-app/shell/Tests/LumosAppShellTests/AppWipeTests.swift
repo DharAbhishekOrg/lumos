@@ -29,14 +29,17 @@ final class AppWipeTests: XCTestCase {
 
     private func config(_ vault: KeyRootVault) -> BootConfig {
         let clock = self.clock
-        return BootConfig(relayBaseURL: "", databaseURL: directory.appendingPathComponent("lumos.db"), vault: vault,
-                          transport: { _ in throw AppBoot.BadRelayBase() }, excludeFromBackup: { _ in },
-                          clock: { clock.now() })
+        return BootConfig(
+            relayBaseURL: "", databaseURL: directory.appendingPathComponent("lumos.db"), vault: vault,
+            transport: { _ in throw AppBoot.BadRelayBase() }, excludeFromBackup: { _ in },
+            clock: { clock.now() })
     }
 
     private func confirmation() throws -> DeliberateConfirmation.Confirmation {
-        try DeliberateConfirmation.issue(action: .emergencyWipe, requiredPhrase: "erase everything",
-                                         nowUtcMillis: 1).confirm(typed: "erase everything", nowUtcMillis: 2)
+        try DeliberateConfirmation.issue(
+            action: .emergencyWipe, requiredPhrase: "erase everything",
+            nowUtcMillis: 1
+        ).confirm(typed: "erase everything", nowUtcMillis: 2)
     }
 
     /// What an onboarded install has open.
@@ -66,15 +69,21 @@ final class AppWipeTests: XCTestCase {
         let install = try onboardedInstall(vault)
         let store = install.store
         var workCancelled = false
-        let outcome = try AppWipe.plan(kek: install.root.kek, store: store, media: install.media, vault: vault,
-                                       cancelWork: { workCancelled = true }).execute(confirmation: try confirmation())
+        let outcome = try AppWipe.plan(
+            kek: install.root.kek, store: store, media: install.media, vault: vault,
+            cancelWork: { workCancelled = true }
+        ).execute(confirmation: try confirmation())
 
-        XCTAssertEqual(outcome.report.results.map(\.name),
-                       [EmergencyWipe.stageKek, EmergencyWipe.stageKeyRoot, EmergencyWipe.stageStoreKeys,
-                        EmergencyWipe.stageLocalRecords, EmergencyWipe.stageMediaObjects,
-                        EmergencyWipe.stageScheduledWork])
-        XCTAssertEqual(outcome.report.results.map(\.phase),
-                       [.keyMaterial, .keyMaterial, .keyMaterial, .content, .content, .content])
+        XCTAssertEqual(
+            outcome.report.results.map(\.name),
+            [
+                EmergencyWipe.stageKek, EmergencyWipe.stageKeyRoot, EmergencyWipe.stageStoreKeys,
+                EmergencyWipe.stageLocalRecords, EmergencyWipe.stageMediaObjects,
+                EmergencyWipe.stageScheduledWork
+            ])
+        XCTAssertEqual(
+            outcome.report.results.map(\.phase),
+            [.keyMaterial, .keyMaterial, .keyMaterial, .content, .content, .content])
         XCTAssertTrue(outcome.report.results.allSatisfy(\.succeeded))
         XCTAssertTrue(outcome.cryptoErasureHolds)
         XCTAssertNil(try vault.load(), "the wrapped data key is gone")
@@ -90,10 +99,12 @@ final class AppWipeTests: XCTestCase {
     func testAnUnreadableKeyRootStillErasesWhatIsOnDisk() throws {
         let vault = MemoryVault()
         try onboardedInstall(vault)
-        vault.record = Data([0xFF, 0x00]) // damaged: KeyRoot.open cannot read it
+        vault.record = Data([0xFF, 0x00])  // damaged: KeyRoot.open cannot read it
         var workCancelled = false
-        XCTAssertTrue(try AppWipe.execute(config(vault), confirmation: try confirmation(),
-                                          cancelWork: { workCancelled = true }))
+        XCTAssertTrue(
+            try AppWipe.execute(
+                config(vault), confirmation: try confirmation(),
+                cancelWork: { workCancelled = true }))
         XCTAssertNil(try vault.load(), "the damaged record is deleted first")
         XCTAssertFalse(FileManager.default.fileExists(atPath: config(vault).databaseURL.path), "the database is gone")
         XCTAssertFalse(FileManager.default.fileExists(atPath: AppBoot.mediaDirectory(config(vault)).path))
@@ -103,8 +114,10 @@ final class AppWipeTests: XCTestCase {
     func testAConfirmationForAnotherActionErasesNothing() throws {
         let vault = MemoryVault()
         try onboardedInstall(vault)
-        let reset = try DeliberateConfirmation.issue(action: .identityReset, requiredPhrase: "new identity",
-                                                     nowUtcMillis: 1).confirm(typed: "new identity", nowUtcMillis: 2)
+        let reset = try DeliberateConfirmation.issue(
+            action: .identityReset, requiredPhrase: "new identity",
+            nowUtcMillis: 1
+        ).confirm(typed: "new identity", nowUtcMillis: 2)
         XCTAssertThrowsError(try AppWipe.execute(config(vault), confirmation: reset, cancelWork: {}))
         XCTAssertNotNil(try vault.load(), "nothing was touched")
         XCTAssertTrue(try AppBoot.isOnboarded(config(vault)))
@@ -113,11 +126,15 @@ final class AppWipeTests: XCTestCase {
     func testWhatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending() throws {
         let vault = MemoryVault()
         let install = try onboardedInstall(vault)
-        let coverage = AppWipe.plan(kek: install.root.kek, store: install.store, media: install.media, vault: vault,
-                                    cancelWork: {}).coverage
+        let coverage = AppWipe.plan(
+            kek: install.root.kek, store: install.store, media: install.media, vault: vault,
+            cancelWork: {}
+        ).coverage
         let covered = coverage.covered.map(\.what).joined(separator: " ").lowercased()
-        for thing in ["cryptographic state", "profile", "conversations", "messages", "queued packets",
-                      "cached objects", "scheduled background work", "block list"] {
+        for thing in [
+            "cryptographic state", "profile", "conversations", "messages", "queued packets",
+            "cached objects", "scheduled background work", "block list"
+        ] {
             XCTAssertTrue(covered.contains(thing), "the covered list does not name \(thing)")
         }
         XCTAssertEqual(coverage.notYetBuilt.map(\.what), ["venue tokens"])

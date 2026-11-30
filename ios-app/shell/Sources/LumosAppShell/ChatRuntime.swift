@@ -46,15 +46,18 @@ public final class ChatIdentity {
         let envelope = try kek.unwrap(record.wrappedPrivateKeys, aad: Data(IdentityKeyGenerator.envelopeAad.utf8))
         let keys = try IdentityKeyGenerator.decodeEnvelope(envelope)
         guard let signing = try? Curve25519.Signing.PrivateKey(rawRepresentation: keys.ed25519Raw),
-              signing.publicKey.rawRepresentation == record.ed25519Public,
-              let agreement = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: keys.x25519Raw),
-              agreement.publicKey.rawRepresentation == record.x25519Public else {
+            signing.publicKey.rawRepresentation == record.ed25519Public,
+            let agreement = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: keys.x25519Raw),
+            agreement.publicKey.rawRepresentation == record.x25519Public
+        else {
             throw IdentityError.envelopeMalformed
         }
-        return ChatIdentity(identity: RemoteSession.Identity(identityEd: record.ed25519Public,
-                                                             identityDHPriv: keys.x25519Raw,
-                                                             identityDHSig: record.bindingSignature),
-                            signing: signing)
+        return ChatIdentity(
+            identity: RemoteSession.Identity(
+                identityEd: record.ed25519Public,
+                identityDHPriv: keys.x25519Raw,
+                identityDHSig: record.bindingSignature),
+            signing: signing)
     }
 
     /// Signs with the identity key (prekey bundles).
@@ -119,8 +122,10 @@ public final class ChatRuntime {
     public let settings: ChatSettings
     private let sessions: RelaySessions
 
-    private init(chat: ChatStore, sync: RelaySync, exchange: RouteExchange, safety: ConversationSafety,
-                 conversations: ConversationList, settings: ChatSettings, sessions: RelaySessions) {
+    private init(
+        chat: ChatStore, sync: RelaySync, exchange: RouteExchange, safety: ConversationSafety,
+        conversations: ConversationList, settings: ChatSettings, sessions: RelaySessions
+    ) {
         self.chat = chat
         self.settings = settings
         self.conversations = conversations
@@ -137,24 +142,30 @@ public final class ChatRuntime {
     ///   - transport: the relay transport
     ///   - clock: the UTC-millisecond clock
     ///   - random: the CSPRNG
-    public static func assemble(store: LocalStore, identity: ChatIdentity, transport: HttpTransport,
-                                clock: @escaping () -> Int64,
-                                random: @escaping RandomBytes = secureRandomBytes) -> ChatRuntime {
+    public static func assemble(
+        store: LocalStore, identity: ChatIdentity, transport: HttpTransport,
+        clock: @escaping () -> Int64,
+        random: @escaping RandomBytes = secureRandomBytes
+    ) -> ChatRuntime {
         let chat = ChatStore(store: store, own: identity.identity, clock: clock, ratchetKeys: { random(32) })
         let routes = RelayRoutes(store: store, random: random)
         let account = RelayAccount(store: store)
-        let prekeys = PrekeyPublisher(store: store, chat: chat, own: identity.identity,
-                                      signer: { try identity.sign($0) }, random: random)
+        let prekeys = PrekeyPublisher(
+            store: store, chat: chat, own: identity.identity,
+            signer: { try identity.sign($0) }, random: random)
         let anonymous = RelayClient.anonymous(transport)
-        return ChatRuntime(chat: chat,
-                           sync: RelaySync(chat: chat, routes: routes, account: account, prekeys: prekeys,
-                                           anonymous: anonymous, clock: clock),
-                           exchange: RouteExchange(routes: routes, account: account),
-                           safety: ConversationSafety(store: store, chat: chat, routes: routes, clock: clock),
-                           conversations: ConversationList(store: store, chat: chat),
-                           settings: ChatSettings(store: store),
-                           sessions: RelaySessions(chat: chat, routes: routes, account: account, anonymous: anonymous,
-                                                   random: random))
+        return ChatRuntime(
+            chat: chat,
+            sync: RelaySync(
+                chat: chat, routes: routes, account: account, prekeys: prekeys,
+                anonymous: anonymous, clock: clock),
+            exchange: RouteExchange(routes: routes, account: account),
+            safety: ConversationSafety(store: store, chat: chat, routes: routes, clock: clock),
+            conversations: ConversationList(store: store, chat: chat),
+            settings: ChatSettings(store: store),
+            sessions: RelaySessions(
+                chat: chat, routes: routes, account: account, anonymous: anonymous,
+                random: random))
     }
 
     /// Whether this match's long-term identity changed, so nothing can be

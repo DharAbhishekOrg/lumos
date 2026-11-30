@@ -48,8 +48,9 @@ final class ConsentQueue {
     /// Queues one item; false when the person was never reached or already has one waiting.
     func offer(_ item: Item) -> Bool {
         guard tokenByPeer[item.peerKey] != nil,
-              !waitingOrder.contains(where: { $0.peerKey == item.peerKey }),
-              !inFlight.values.contains(where: { $0.peerKey == item.peerKey }) else { return false }
+            !waitingOrder.contains(where: { $0.peerKey == item.peerKey }),
+            !inFlight.values.contains(where: { $0.peerKey == item.peerKey })
+        else { return false }
         waitingOrder.append(item)
         return true
     }

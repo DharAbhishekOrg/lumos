@@ -94,8 +94,9 @@ final class RatchetConformanceTests: XCTestCase {
             }
             let (h, ct) = try XCTUnwrap(last)
             let kpB = try recorded(file, "testonly_responder_dh_turn_privs_hex")
-            XCTAssertEqual(code { _ = try bob.decrypt(h, ct, now: now, nextKey: kpB.next) },
-                           try Vectors.string(neg, "expected_error"))
+            XCTAssertEqual(
+                code { _ = try bob.decrypt(h, ct, now: now, nextKey: kpB.next) },
+                try Vectors.string(neg, "expected_error"))
             XCTAssertEqual(bob.skippedCount, 0, "refused before any key is stored")
         }
     }
@@ -106,12 +107,14 @@ final class RatchetConformanceTests: XCTestCase {
         let kpB = try recorded(file, "testonly_responder_dh_turn_privs_hex")
         let (h1, c1) = try alice.encrypt(Data([1]), now: now)
         XCTAssertEqual(try bob.decrypt(h1, c1, now: now, nextKey: kpB.next), Data([1]))
-        XCTAssertEqual(code { _ = try bob.decrypt(h1, c1, now: now, nextKey: kpB.next) },
-                       LumosErrors.errCryptoAeadAuthFailed, "a consumed key never decrypts twice")
+        XCTAssertEqual(
+            code { _ = try bob.decrypt(h1, c1, now: now, nextKey: kpB.next) },
+            LumosErrors.errCryptoAeadAuthFailed, "a consumed key never decrypts twice")
         let (h2, c2) = try alice.encrypt(Data([2]), now: now)
         let bent = DoubleRatchet.Header(dh: h2.dh, pn: h2.pn + 1, n: h2.n)
-        XCTAssertEqual(code { _ = try bob.decrypt(bent, c2, now: now, nextKey: kpB.next) },
-                       LumosErrors.errCryptoAeadAuthFailed, "the header is authenticated")
+        XCTAssertEqual(
+            code { _ = try bob.decrypt(bent, c2, now: now, nextKey: kpB.next) },
+            LumosErrors.errCryptoAeadAuthFailed, "the header is authenticated")
     }
 
     func testSkippedKeysAreConsumedOnceAndExpire() throws {
@@ -126,8 +129,9 @@ final class RatchetConformanceTests: XCTestCase {
         XCTAssertEqual(try bob.decrypt(m1.0, m1.1, now: now, nextKey: kpB.next), Data([1]))
         XCTAssertEqual(bob.skippedCount, 1, "a used skipped key is deleted")
         let late = now + DoubleRatchet.Bounds().skippedTTLSec + 1
-        XCTAssertEqual(code { _ = try bob.decrypt(m0.0, m0.1, now: late, nextKey: kpB.next) },
-                       LumosErrors.errCryptoAeadAuthFailed, "an expired key is simply gone")
+        XCTAssertEqual(
+            code { _ = try bob.decrypt(m0.0, m0.1, now: late, nextKey: kpB.next) },
+            LumosErrors.errCryptoAeadAuthFailed, "an expired key is simply gone")
         XCTAssertEqual(bob.skippedCount, 0)
     }
 
@@ -147,14 +151,19 @@ final class RatchetConformanceTests: XCTestCase {
         let scalar = Data(repeating: 0x42, count: 32)
         for hex in Self.lowOrderPoints {
             let point = try XCTUnwrap(Hex.decode(hex))
-            XCTAssertThrowsError(try LumosCrypto.x25519(privateKeyRaw: scalar, publicKeyRaw: point),
-                                 "agreement with \(hex) must be refused")
+            XCTAssertThrowsError(
+                try LumosCrypto.x25519(privateKeyRaw: scalar, publicKeyRaw: point),
+                "agreement with \(hex) must be refused")
             var (_, bob) = try pair(file)
             let kpB = try recorded(file, "testonly_responder_dh_turn_privs_hex")
             let forged = DoubleRatchet.Header(dh: point, pn: 0, n: 0)
-            XCTAssertEqual(code { _ = try bob.decrypt(forged, Data(repeating: 0, count: 32), now: now,
-                                                     nextKey: kpB.next) },
-                           LumosErrors.errCryptoAeadAuthFailed, "a ratchet key \(hex) is refused")
+            XCTAssertEqual(
+                code {
+                    _ = try bob.decrypt(
+                        forged, Data(repeating: 0, count: 32), now: now,
+                        nextKey: kpB.next)
+                },
+                LumosErrors.errCryptoAeadAuthFailed, "a ratchet key \(hex) is refused")
         }
     }
 }

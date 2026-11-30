@@ -49,8 +49,9 @@ final class VenueFeedPathTests: XCTestCase {
 
         func freshExchange() -> HelloExchange {
             let key = signing
-            return HelloExchange(signer: { message in try key.signature(for: message) },
-                                 own: fields)
+            return HelloExchange(
+                signer: { message in try key.signature(for: message) },
+                own: fields)
         }
     }
 
@@ -67,14 +68,18 @@ final class VenueFeedPathTests: XCTestCase {
     }
 
     /// One budgeted wave: one authenticated card per connect.
-    private func connectWave(triage: DiscoveryTriage, presence: PresenceTable, me: Party,
-                             byToken: [String: Party], nonceBase: Int) throws -> Int {
+    private func connectWave(
+        triage: DiscoveryTriage, presence: PresenceTable, me: Party,
+        byToken: [String: Party], nonceBase: Int
+    ) throws -> Int {
         let wave = triage.nextConnects(activeLinks: 0)
-        XCTAssertLessThanOrEqual(wave.count, LumosConstants.maxConcurrentGATTLinksDefault,
-                                 "no wave may exceed the register link budget (TRS-ENV-001)")
+        XCTAssertLessThanOrEqual(
+            wave.count, LumosConstants.maxConcurrentGATTLinksDefault,
+            "no wave may exceed the register link budget (TRS-ENV-001)")
         for (offset, candidate) in wave.enumerated() {
-            XCTAssertTrue(triage.remove(key: candidate.key),
-                          "a spent candidate leaves rotation so the next wave moves on")
+            XCTAssertTrue(
+                triage.remove(key: candidate.key),
+                "a spent candidate leaves rotation so the next wave moves on")
             let peer = try XCTUnwrap(byToken[candidate.linkToken])
             let mine = me.freshExchange()
             let hello = mine.start(nonce: nonce(nonceBase + offset))
@@ -94,55 +99,70 @@ final class VenueFeedPathTests: XCTestCase {
             let token = "venue:\(peer)"
             byToken[token] = try Party(index: peer)
             let hint = try Adv.build(kAdv: kAdv(peer), modeFlags: 0, epoch: 1)
-            _ = triage.ingest(BleSighting(linkToken: token, serviceData: hint,
-                                          rssiDbm: -40 - (peer % 55), atMillis: Self.now))
+            _ = triage.ingest(
+                BleSighting(
+                    linkToken: token, serviceData: hint,
+                    rssiDbm: -40 - (peer % 55), atMillis: Self.now))
         }
         for noise in 0..<Self.noiseSightings {
-            _ = triage.ingest(BleSighting(linkToken: "noise:\(noise)",
-                                          serviceData: Data([9, 9, 9]),
-                                          rssiDbm: -35, atMillis: Self.now))
+            _ = triage.ingest(
+                BleSighting(
+                    linkToken: "noise:\(noise)",
+                    serviceData: Data([9, 9, 9]),
+                    rssiDbm: -35, atMillis: Self.now))
         }
-        XCTAssertEqual(triage.candidates().count, Self.genuinePeers,
-                       "every genuine peer triages, noise does not")
+        XCTAssertEqual(
+            triage.candidates().count, Self.genuinePeers,
+            "every genuine peer triages, noise does not")
 
         var waves = 0
         var nonceBase = 0
         while presence.all().count < Self.genuinePeers {
-            let connected = try connectWave(triage: triage, presence: presence, me: me,
-                                            byToken: byToken, nonceBase: nonceBase)
+            let connected = try connectWave(
+                triage: triage, presence: presence, me: me,
+                byToken: byToken, nonceBase: nonceBase)
             XCTAssertGreaterThan(connected, 0, "the pipeline must make progress every wave")
             nonceBase += connected
             waves += 1
         }
-        XCTAssertEqual(presence.all().count, Self.genuinePeers,
-                       "every genuine advertiser ends up as exactly one card")
+        XCTAssertEqual(
+            presence.all().count, Self.genuinePeers,
+            "every genuine advertiser ends up as exactly one card")
         let budget = LumosConstants.maxConcurrentGATTLinksDefault
-        XCTAssertGreaterThanOrEqual(waves, (Self.genuinePeers + budget - 1) / budget,
-                                    "a bounded budget cannot beat the arithmetic")
+        XCTAssertGreaterThanOrEqual(
+            waves, (Self.genuinePeers + budget - 1) / budget,
+            "a bounded budget cannot beat the arithmetic")
 
         // EID rotation: same identities, fresh EIDs; presence must not grow.
         let keysBefore = Set(presence.all().map(\.peerKey))
         for peer in 0..<Self.rotatingPeers {
             let rotated = try Adv.build(kAdv: kAdv(peer), modeFlags: 0, epoch: 2)
-            _ = triage.ingest(BleSighting(linkToken: "venue:\(peer)", serviceData: rotated,
-                                          rssiDbm: -45, atMillis: Self.now + 1000))
+            _ = triage.ingest(
+                BleSighting(
+                    linkToken: "venue:\(peer)", serviceData: rotated,
+                    rssiDbm: -45, atMillis: Self.now + 1000))
         }
         XCTAssertEqual(triage.candidates().count, Self.rotatingPeers)
         while !triage.candidates().isEmpty {
-            nonceBase += try connectWave(triage: triage, presence: presence, me: me,
-                                         byToken: byToken, nonceBase: nonceBase)
+            nonceBase += try connectWave(
+                triage: triage, presence: presence, me: me,
+                byToken: byToken, nonceBase: nonceBase)
         }
-        XCTAssertEqual(presence.all().count, Self.genuinePeers,
-                       "an EID rotation is the same person, never a second card (SRS-NBY-006)")
-        XCTAssertEqual(Set(presence.all().map(\.peerKey)), keysBefore,
-                       "the card keys are identities, not addresses")
+        XCTAssertEqual(
+            presence.all().count, Self.genuinePeers,
+            "an EID rotation is the same person, never a second card (SRS-NBY-006)")
+        XCTAssertEqual(
+            Set(presence.all().map(\.peerKey)), keysBefore,
+            "the card keys are identities, not addresses")
 
         // The register age-out empties the venue at the bound and not before.
         let bound = Int64(LumosConstants.presenceAgeoutSecDefault) * 1000
-        XCTAssertEqual(presence.prune(nowMillis: Self.now + bound), 0,
-                       "the last millisecond inside keeps cards")
-        XCTAssertEqual(presence.prune(nowMillis: Self.now + bound + 1001), Self.genuinePeers,
-                       "past the bound every stale card goes (SRS-NBY-007)")
+        XCTAssertEqual(
+            presence.prune(nowMillis: Self.now + bound), 0,
+            "the last millisecond inside keeps cards")
+        XCTAssertEqual(
+            presence.prune(nowMillis: Self.now + bound + 1001), Self.genuinePeers,
+            "past the bound every stale card goes (SRS-NBY-007)")
         XCTAssertTrue(presence.all().isEmpty)
     }
 }

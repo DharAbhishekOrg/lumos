@@ -45,8 +45,10 @@ private final class Room: @unchecked Sendable {
         for scanner in all {
             guard let listener = scanner.scanningListener else { continue }
             for advertiser in all where advertiser !== scanner && advertiser.isServing {
-                listener(BleSighting(linkToken: advertiser.token, serviceData: nil, rssiDbm: -50,
-                                     atMillis: Int64(Date().timeIntervalSince1970 * 1000)))
+                listener(
+                    BleSighting(
+                        linkToken: advertiser.token, serviceData: nil, rssiDbm: -50,
+                        atMillis: Int64(Date().timeIntervalSince1970 * 1000)))
             }
         }
         Thread.sleep(forTimeInterval: 0.1)
@@ -89,11 +91,13 @@ private final class Phone: LinkRadio, BleScanning, @unchecked Sendable {
         let xPublic = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
         let binding = try signing.signature(for: Data(LumosConstants.x3dhIdentityBindingInfoValue.utf8) + xPublic)
         edPublic = signing.publicKey.rawRepresentation
-        let record = IdentityKeyRecord(ed25519Public: edPublic, x25519Public: xPublic, bindingSignature: binding,
-                                       wrappedPrivateKeys: Data(), protection: .softwareFallback)
+        let record = IdentityKeyRecord(
+            ed25519Public: edPublic, x25519Public: xPublic, bindingSignature: binding,
+            wrappedPrivateKeys: Data(), protection: .softwareFallback)
         let identity = NearbyIdentity(record: record, signer: { try signing.signature(for: $0) })
-        discovery = NearbyDiscovery(link: self, scanner: self, identity: identity, store: store,
-                                    linkQueue: linkQueue, storage: storage, clock: nowMillis, changed: {})
+        discovery = NearbyDiscovery(
+            link: self, scanner: self, identity: identity, store: store,
+            linkQueue: linkQueue, storage: storage, clock: nowMillis, changed: {})
         room.add(self)
     }
 
@@ -276,7 +280,8 @@ final class NearbyDiscoveryTests: XCTestCase {
         b.discovery.start()
         for _ in 0..<40 { room.scanRound() }
         XCTAssertTrue(a.discovery.state.cardList.isEmpty, "a never shows the person they blocked")
-        XCTAssertTrue(b.discovery.state.cardList.isEmpty,
-                      "and the blocked person never gets a card of a (SRS-SAF-002)")
+        XCTAssertTrue(
+            b.discovery.state.cardList.isEmpty,
+            "and the blocked person never gets a card of a (SRS-SAF-002)")
     }
 }

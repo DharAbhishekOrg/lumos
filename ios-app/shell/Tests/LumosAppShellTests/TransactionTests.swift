@@ -35,25 +35,27 @@ final class TransactionTests: XCTestCase {
 
     func testAFailureAfterTheFirstWriteRollsBackTheFirstWriteToo() throws {
         let store = try openInMemory()
-        XCTAssertThrowsError(try store.transaction {
-            try store.put(kind: .chatMessage, plaintext: Data([1]), naturalKey: tag)
-            // A tag-keyed kind without its tag: refused by put.
-            try store.put(kind: .ratchetSession, plaintext: Data([2]))
-        })
+        XCTAssertThrowsError(
+            try store.transaction {
+                try store.put(kind: .chatMessage, plaintext: Data([1]), naturalKey: tag)
+                // A tag-keyed kind without its tag: refused by put.
+                try store.put(kind: .ratchetSession, plaintext: Data([2]))
+            })
         XCTAssertEqual(try store.count(kind: .chatMessage), 0, "the message must not outlive its failed sibling")
     }
 
     func testANestedFailureCaughtByTheOuterBodyStillRollsEverythingBack() throws {
         let store = try openInMemory()
-        XCTAssertThrowsError(try store.transaction {
-            try store.put(kind: .chatMessage, plaintext: Data([1]), naturalKey: tag)
-            do {
-                try store.transaction { throw InnerFailure() }
-            } catch {
-                // The outer body carries on, as careless code might.
-            }
-            try store.put(kind: .outboxItem, plaintext: Data([2]))
-        })
+        XCTAssertThrowsError(
+            try store.transaction {
+                try store.put(kind: .chatMessage, plaintext: Data([1]), naturalKey: tag)
+                do {
+                    try store.transaction { throw InnerFailure() }
+                } catch {
+                    // The outer body carries on, as careless code might.
+                }
+                try store.put(kind: .outboxItem, plaintext: Data([2]))
+            })
         XCTAssertEqual(try store.count(kind: .chatMessage), 0)
         XCTAssertEqual(try store.count(kind: .outboxItem), 0)
     }

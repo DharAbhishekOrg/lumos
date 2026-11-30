@@ -34,8 +34,10 @@ final class CryptoConformanceTests: XCTestCase {
             ikm: messageKey, salt: zeroSalt,
             info: utf8(LumosConstants.ratchetMessageKdfInfoValue),
             length: LumosCrypto.aeadKeySize + LumosCrypto.aeadNonceSize)
-        return (Data(okm.prefix(LumosCrypto.aeadKeySize)),
-                Data(okm.suffix(LumosCrypto.aeadNonceSize)))
+        return (
+            Data(okm.prefix(LumosCrypto.aeadKeySize)),
+            Data(okm.suffix(LumosCrypto.aeadNonceSize))
+        )
     }
 
     func testAEADKnownAnswersAndTampers() throws {
@@ -84,8 +86,9 @@ final class CryptoConformanceTests: XCTestCase {
         }
         XCTAssertEqual(alphabet.count, 64)
         for (i, glyph) in alphabet.enumerated() {
-            XCTAssertEqual(glyph, LumosConstants.safetyNumberEmojiAlphabetGlyphs[i],
-                           "generated alphabet differs from the committed vector at \(i)")
+            XCTAssertEqual(
+                glyph, LumosConstants.safetyNumberEmojiAlphabetGlyphs[i],
+                "generated alphabet differs from the committed vector at \(i)")
         }
 
         for c in try Vectors.array(file, "cases") {
@@ -93,20 +96,23 @@ final class CryptoConformanceTests: XCTestCase {
             let b = try Vectors.hex(c, "identity_b_ed_pub_hex")
             let (lo, hi) = compare(a, b) <= 0 ? (a, b) : (b, a)
 
-            XCTAssertEqual(digits(lo) + digits(hi), try Vectors.string(c, "digits"),
-                           "digits for \(caseName(c))")
+            XCTAssertEqual(
+                digits(lo) + digits(hi), try Vectors.string(c, "digits"),
+                "digits for \(caseName(c))")
 
             let combined = LumosCrypto.sha256(
                 utf8(LumosConstants.safetyNumberKdfInfoValue) + lo + hi)
             guard let indices = c["emoji_indices"] as? [Int],
-                  let emoji = c["emoji"] as? [String] else {
+                let emoji = c["emoji"] as? [String]
+            else {
                 XCTFail("missing emoji fields"); continue
             }
             for i in 0..<6 {
                 let idx = Int(combined[combined.startIndex + i]) % 64
                 XCTAssertEqual(idx, indices[i], "emoji index \(i)")
-                XCTAssertEqual(LumosConstants.safetyNumberEmojiAlphabetGlyphs[idx], emoji[i],
-                               "emoji glyph \(i)")
+                XCTAssertEqual(
+                    LumosConstants.safetyNumberEmojiAlphabetGlyphs[idx], emoji[i],
+                    "emoji glyph \(i)")
             }
         }
     }
@@ -144,30 +150,33 @@ final class CryptoConformanceTests: XCTestCase {
 
             let transcript = LumosCrypto.sha256(
                 utf8(LumosConstants.x3dhTranscriptInfoValue)
-                + (try Vectors.hex(c, "initiator_identity_ed_pub_hex"))
-                + (try Vectors.hex(c, "responder_identity_ed_pub_hex"))
-                + (try Vectors.hex(c, "initiator_identity_dh_pub_hex"))
-                + (try Vectors.hex(c, "responder_identity_dh_pub_hex"))
-                + LumosCrypto.be32(UInt32(try Vectors.int(c, "signed_prekey_id")))
-                + LumosCrypto.be32(UInt32(truncatingIfNeeded: try Vectors.int(c, "one_time_prekey_id")))
-                + Data([UInt8(LumosConstants.protocolVersionEncoded)])
-                + matchID)
-            XCTAssertEqual(Hex.encode(transcript), try Vectors.string(c, "transcript_ad_hex"),
-                           "transcript for \(name)")
+                    + (try Vectors.hex(c, "initiator_identity_ed_pub_hex"))
+                    + (try Vectors.hex(c, "responder_identity_ed_pub_hex"))
+                    + (try Vectors.hex(c, "initiator_identity_dh_pub_hex"))
+                    + (try Vectors.hex(c, "responder_identity_dh_pub_hex"))
+                    + LumosCrypto.be32(UInt32(try Vectors.int(c, "signed_prekey_id")))
+                    + LumosCrypto.be32(UInt32(truncatingIfNeeded: try Vectors.int(c, "one_time_prekey_id")))
+                    + Data([UInt8(LumosConstants.protocolVersionEncoded)])
+                    + matchID)
+            XCTAssertEqual(
+                Hex.encode(transcript), try Vectors.string(c, "transcript_ad_hex"),
+                "transcript for \(name)")
 
             let respEd = try Vectors.hex(c, "responder_identity_ed_pub_hex")
-            XCTAssertTrue(LumosCrypto.ed25519Verify(
-                publicKeyRaw: respEd,
-                message: utf8(LumosConstants.x3dhIdentityBindingInfoValue)
-                    + (try Vectors.hex(c, "responder_identity_dh_pub_hex")),
-                signature: try Vectors.hex(c, "identity_dh_sig_hex")),
+            XCTAssertTrue(
+                LumosCrypto.ed25519Verify(
+                    publicKeyRaw: respEd,
+                    message: utf8(LumosConstants.x3dhIdentityBindingInfoValue)
+                        + (try Vectors.hex(c, "responder_identity_dh_pub_hex")),
+                    signature: try Vectors.hex(c, "identity_dh_sig_hex")),
                 "identity-DH binding signature for \(name)")
-            XCTAssertTrue(LumosCrypto.ed25519Verify(
-                publicKeyRaw: respEd,
-                message: utf8(LumosConstants.x3dhPrekeySigningInfoValue)
-                    + LumosCrypto.be32(UInt32(try Vectors.int(c, "signed_prekey_id")))
-                    + (try Vectors.hex(c, "responder_signed_prekey_pub_hex")),
-                signature: try Vectors.hex(c, "signed_prekey_sig_hex")),
+            XCTAssertTrue(
+                LumosCrypto.ed25519Verify(
+                    publicKeyRaw: respEd,
+                    message: utf8(LumosConstants.x3dhPrekeySigningInfoValue)
+                        + LumosCrypto.be32(UInt32(try Vectors.int(c, "signed_prekey_id")))
+                        + (try Vectors.hex(c, "responder_signed_prekey_pub_hex")),
+                    signature: try Vectors.hex(c, "signed_prekey_sig_hex")),
                 "signed-prekey signature for \(name)")
 
             let initIDDH = try Vectors.hex(c, "testonly_initiator_identity_dh_priv_hex")
@@ -185,13 +194,15 @@ final class CryptoConformanceTests: XCTestCase {
                     publicKeyRaw: try Vectors.hex(c, "responder_one_time_prekey_pub_hex"))
             }
 
-            let f = Data(repeating: UInt8(LumosConstants.x3dhFPrefixFillByte),
-                         count: LumosConstants.x3dhFPrefixLen)
+            let f = Data(
+                repeating: UInt8(LumosConstants.x3dhFPrefixFillByte),
+                count: LumosConstants.x3dhFPrefixLen)
             let sk = LumosCrypto.hkdf(
                 ikm: f + dh1 + dh2 + dh3 + dh4, salt: zeroSalt,
                 info: utf8(LumosConstants.x3dhKdfInfoValue), length: 32)
-            XCTAssertEqual(Hex.encode(sk), try Vectors.string(c, "shared_secret_hex"),
-                           "shared secret for \(name)")
+            XCTAssertEqual(
+                Hex.encode(sk), try Vectors.string(c, "shared_secret_hex"),
+                "shared secret for \(name)")
         }
 
         var negatives = 0
@@ -208,8 +219,9 @@ final class CryptoConformanceTests: XCTestCase {
                     + LumosCrypto.be32(UInt32(try Vectors.int(c, "signed_prekey_id")))
                     + (try Vectors.hex(c, "responder_signed_prekey_pub_hex")),
                 signature: try Vectors.hex(c, "signed_prekey_sig_hex"))
-            XCTAssertTrue(!idOK || !spkOK,
-                          "negative bundle \(caseName(c)) verified; must fail closed")
+            XCTAssertTrue(
+                !idOK || !spkOK,
+                "negative bundle \(caseName(c)) verified; must fail closed")
             negatives += 1
         }
         XCTAssertGreaterThanOrEqual(negatives, 2, "expected both bundle-signature negatives")
@@ -247,8 +259,9 @@ final class CryptoConformanceTests: XCTestCase {
         for c in try Vectors.array(file, "negatives") {
             let payload = try Vectors.hex(c, "adv_v1_hex")
             let epoch = try Vectors.int(c, "epoch")
-            XCTAssertFalse(advVerifies(kAdv: kAdv, payload: payload, epoch: epoch),
-                           "negative advertisement \(caseName(c)) verified")
+            XCTAssertFalse(
+                advVerifies(kAdv: kAdv, payload: payload, epoch: epoch),
+                "negative advertisement \(caseName(c)) verified")
             negatives += 1
         }
         XCTAssertGreaterThanOrEqual(negatives, 5, "expected the full adv negative set")
@@ -277,8 +290,9 @@ final class CryptoConformanceTests: XCTestCase {
         let plaintext = try Vectors.hex(file, "plaintext_hex")
         let chunkSize = try Vectors.int(file, "chunk_size")
 
-        XCTAssertEqual(Hex.encode(LumosCrypto.sha256(plaintext)),
-                       try Vectors.string(file, "plaintext_sha256_hex"), "plaintext digest")
+        XCTAssertEqual(
+            Hex.encode(LumosCrypto.sha256(plaintext)),
+            try Vectors.string(file, "plaintext_sha256_hex"), "plaintext digest")
 
         let objOKM = LumosCrypto.hkdf(
             ikm: objectKey, salt: zeroSalt,
@@ -287,8 +301,9 @@ final class CryptoConformanceTests: XCTestCase {
         let objKey = Data(objOKM.prefix(LumosCrypto.aeadKeySize))
         let objNonce = Data(objOKM.suffix(LumosCrypto.aeadNonceSize))
 
-        let ct = try LumosCrypto.aeadSeal(key: objKey, nonce: objNonce,
-                                          plaintext: plaintext, aad: objectID)
+        let ct = try LumosCrypto.aeadSeal(
+            key: objKey, nonce: objNonce,
+            plaintext: plaintext, aad: objectID)
         XCTAssertEqual(Hex.encode(ct), try Vectors.string(file, "ciphertext_hex"), "object ciphertext")
 
         let wrapOKM = LumosCrypto.hkdf(
@@ -299,8 +314,9 @@ final class CryptoConformanceTests: XCTestCase {
             key: Data(wrapOKM.prefix(LumosCrypto.aeadKeySize)),
             nonce: Data(wrapOKM.suffix(LumosCrypto.aeadNonceSize)),
             plaintext: objectKey, aad: objectID)
-        XCTAssertEqual(Hex.encode(wrapped), try Vectors.string(file, "wrapped_object_key_hex"),
-                       "wrapped object key")
+        XCTAssertEqual(
+            Hex.encode(wrapped), try Vectors.string(file, "wrapped_object_key_hex"),
+            "wrapped object key")
 
         let chunkCount = try Vectors.int(file, "chunk_count")
         XCTAssertEqual((ct.count + chunkSize - 1) / chunkSize, chunkCount, "chunk plan")
@@ -317,11 +333,13 @@ final class CryptoConformanceTests: XCTestCase {
         }
         XCTAssertEqual(Hex.encode(reassembled), Hex.encode(ct), "reassembly differs from the seal")
 
-        let back = try LumosCrypto.aeadOpen(key: objKey, nonce: objNonce,
-                                            ciphertext: reassembled, aad: objectID)
+        let back = try LumosCrypto.aeadOpen(
+            key: objKey, nonce: objNonce,
+            ciphertext: reassembled, aad: objectID)
         XCTAssertEqual(Hex.encode(back), Hex.encode(plaintext), "decrypted object")
-        XCTAssertEqual(Hex.encode(LumosCrypto.sha256(back)),
-                       try Vectors.string(file, "plaintext_sha256_hex"), "digest after reassembly")
+        XCTAssertEqual(
+            Hex.encode(LumosCrypto.sha256(back)),
+            try Vectors.string(file, "plaintext_sha256_hex"), "digest after reassembly")
 
         for c in try Vectors.array(file, "ack_cases") {
             guard let received = c["received"] as? [Int] else { XCTFail("no received"); continue }
@@ -329,8 +347,9 @@ final class CryptoConformanceTests: XCTestCase {
             for i in received {
                 bitmap[i / 8] |= UInt8(1 << (i % 8))
             }
-            XCTAssertEqual(Hex.encode(bitmap), try Vectors.string(c, "bitmap_hex"),
-                           "bitmap for \(caseName(c))")
+            XCTAssertEqual(
+                Hex.encode(bitmap), try Vectors.string(c, "bitmap_hex"),
+                "bitmap for \(caseName(c))")
         }
     }
 
@@ -341,14 +360,17 @@ final class CryptoConformanceTests: XCTestCase {
         for c in try Vectors.array(valid, "cases") {
             guard let payload = c["payload"] as? [String: Any] else { XCTFail("no payload"); continue }
             let canonical = try canonicalPackage(payload)
-            XCTAssertEqual(canonical, try Vectors.string(c, "canonical_bytes"),
-                           "canonical bytes for \(caseName(c))")
-            XCTAssertEqual("sha256:" + Hex.encode(LumosCrypto.sha256(utf8(canonical))),
-                           try Vectors.string(c, "payload_hash"), "payload hash")
-            XCTAssertTrue(LumosCrypto.ed25519Verify(
-                publicKeyRaw: anchor,
-                message: utf8(LumosConstants.configSigningInfoValue) + utf8(canonical),
-                signature: try Vectors.hex(c, "signature_hex")),
+            XCTAssertEqual(
+                canonical, try Vectors.string(c, "canonical_bytes"),
+                "canonical bytes for \(caseName(c))")
+            XCTAssertEqual(
+                "sha256:" + Hex.encode(LumosCrypto.sha256(utf8(canonical))),
+                try Vectors.string(c, "payload_hash"), "payload hash")
+            XCTAssertTrue(
+                LumosCrypto.ed25519Verify(
+                    publicKeyRaw: anchor,
+                    message: utf8(LumosConstants.configSigningInfoValue) + utf8(canonical),
+                    signature: try Vectors.hex(c, "signature_hex")),
                 "signature for \(caseName(c))")
         }
 
@@ -359,10 +381,11 @@ final class CryptoConformanceTests: XCTestCase {
             guard try Vectors.string(c, "expected_error") == "ERR_CONFIG_SIGNATURE_INVALID" else { continue }
             guard let payload = c["payload"] as? [String: Any] else { XCTFail("no payload"); continue }
             let canonical = try canonicalPackage(payload)
-            XCTAssertFalse(LumosCrypto.ed25519Verify(
-                publicKeyRaw: anchor2,
-                message: utf8(LumosConstants.configSigningInfoValue) + utf8(canonical),
-                signature: try Vectors.hex(c, "signature_hex")),
+            XCTAssertFalse(
+                LumosCrypto.ed25519Verify(
+                    publicKeyRaw: anchor2,
+                    message: utf8(LumosConstants.configSigningInfoValue) + utf8(canonical),
+                    signature: try Vectors.hex(c, "signature_hex")),
                 "negative \(caseName(c)) verified; must fail closed")
             signatureNegatives += 1
         }
@@ -375,8 +398,9 @@ final class CryptoConformanceTests: XCTestCase {
         for c in try Vectors.array(vouchers, "cases") {
             guard let payload = c["payload"] as? [String: Any] else { XCTFail("no payload"); continue }
             let canonical = try canonicalVoucher(payload)
-            XCTAssertEqual(canonical, try Vectors.string(c, "canonical_bytes"),
-                           "voucher canonical bytes for \(caseName(c))")
+            XCTAssertEqual(
+                canonical, try Vectors.string(c, "canonical_bytes"),
+                "voucher canonical bytes for \(caseName(c))")
             let sigOK = LumosCrypto.ed25519Verify(
                 publicKeyRaw: vAnchor,
                 message: utf8(LumosConstants.voucherSigningInfoValue) + utf8(canonical),

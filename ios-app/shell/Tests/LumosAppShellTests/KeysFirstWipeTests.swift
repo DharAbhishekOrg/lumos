@@ -30,8 +30,9 @@ final class KeysFirstWipeTests: XCTestCase {
             .registerKeyMaterial("envelopes") { order.append("envelopes") }
             .execute()
 
-        XCTAssertEqual(order, ["kek", "envelopes", "profile", "media"],
-                       "every key-material stage must run before any content stage")
+        XCTAssertEqual(
+            order, ["kek", "envelopes", "profile", "media"],
+            "every key-material stage must run before any content stage")
         XCTAssertTrue(report.fullyClean)
         XCTAssertTrue(report.allKeyMaterialDestroyed)
     }
@@ -46,11 +47,13 @@ final class KeysFirstWipeTests: XCTestCase {
             .execute()
 
         XCTAssertFalse(report.fullyClean, "the content failure must be reported, not swallowed")
-        XCTAssertTrue(report.allKeyMaterialDestroyed,
-                      "the guarantee: key material was destroyed before content was attempted")
+        XCTAssertTrue(
+            report.allKeyMaterialDestroyed,
+            "the guarantee: key material was destroyed before content was attempted")
         XCTAssertTrue(kek.isDestroyed)
-        XCTAssertThrowsError(try hierarchy.deriveKey(for: .database),
-                             "whatever the interrupted content phase left behind is ciphertext without a key")
+        XCTAssertThrowsError(
+            try hierarchy.deriveKey(for: .database),
+            "whatever the interrupted content phase left behind is ciphertext without a key")
     }
 
     func testAFailingKeyStageDoesNotStopTheOtherKeyStages() {
@@ -61,10 +64,12 @@ final class KeysFirstWipeTests: XCTestCase {
             .registerContent("content") { order.append("content") }
             .execute()
 
-        XCTAssertEqual(order, ["second", "content"],
-                       "as much key material as possible is destroyed even when one stage fails")
-        XCTAssertFalse(report.allKeyMaterialDestroyed,
-                       "a failed key stage must be visible: the crypto-erasure guarantee does NOT hold")
+        XCTAssertEqual(
+            order, ["second", "content"],
+            "as much key material as possible is destroyed even when one stage fails")
+        XCTAssertFalse(
+            report.allKeyMaterialDestroyed,
+            "a failed key stage must be visible: the crypto-erasure guarantee does NOT hold")
         XCTAssertEqual(report.results.first?.failure, "refused")
     }
 

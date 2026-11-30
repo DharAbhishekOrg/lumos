@@ -35,8 +35,9 @@ final class FragmentationConformanceTests: XCTestCase {
                 chunkPayload: try Vectors.int(c, "chunk_payload"))
             XCTAssertEqual(committed.count, fragments.count, "\(name): fragment count")
             for (i, fragment) in fragments.enumerated() {
-                XCTAssertEqual(committed[i], Hex.encode(fragment),
-                               "\(name): fragment \(i) must match the committed bytes")
+                XCTAssertEqual(
+                    committed[i], Hex.encode(fragment),
+                    "\(name): fragment \(i) must match the committed bytes")
             }
 
             // The committed fragments must also reassemble to the committed blob.
@@ -77,12 +78,14 @@ final class FragmentationConformanceTests: XCTestCase {
             XCTAssertNotEqual("error", expect, "\(at): expected an error, offer succeeded")
             XCTAssertEqual(expect, outcomeName(offer.outcome), "\(at): outcome")
             XCTAssertEqual(Vectors.bool(step, "restarted"), offer.restarted, "\(at): restarted")
-            XCTAssertEqual(Vectors.bool(step, "expired_previous"), offer.expiredPrevious,
-                           "\(at): expired_previous")
+            XCTAssertEqual(
+                Vectors.bool(step, "expired_previous"), offer.expiredPrevious,
+                "\(at): expired_previous")
             if expect == "complete" {
-                XCTAssertEqual(try Vectors.string(step, "payload_hex"),
-                               Hex.encode(offer.payload ?? Data()),
-                               "\(at): reassembled payload")
+                XCTAssertEqual(
+                    try Vectors.string(step, "payload_hex"),
+                    Hex.encode(offer.payload ?? Data()),
+                    "\(at): reassembled payload")
             }
         } catch let error as LumosCrypto.WireError {
             XCTAssertEqual("error", expect, "\(at): unexpected \(error.code)")

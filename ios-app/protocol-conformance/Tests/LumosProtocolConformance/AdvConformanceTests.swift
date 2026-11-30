@@ -29,28 +29,37 @@ final class AdvConformanceTests: XCTestCase {
 
         for c in schedule {
             let epoch = Int64(try Vectors.int(c, "epoch"))
-            XCTAssertEqual(epoch,
-                           Adv.epoch(unixSeconds: Int64(try Vectors.int(c, "unix_seconds")),
-                                     rotationSec: rotation),
-                           "epoch arithmetic")
+            XCTAssertEqual(
+                epoch,
+                Adv.epoch(
+                    unixSeconds: Int64(try Vectors.int(c, "unix_seconds")),
+                    rotationSec: rotation),
+                "epoch arithmetic")
 
-            XCTAssertEqual(try Vectors.hex(c, "eid_hex"),
-                           Adv.deriveEid(kAdv: kAdv, epoch: epoch), "eid")
-            XCTAssertEqual(try Vectors.string(c, "adv_v1_hex"),
-                           Hex.encode(try Adv.build(kAdv: kAdv,
-                                                    modeFlags: try Vectors.int(c, "mode_flags"),
-                                                    epoch: epoch)),
-                           "adv_v1 must build to the committed bytes")
+            XCTAssertEqual(
+                try Vectors.hex(c, "eid_hex"),
+                Adv.deriveEid(kAdv: kAdv, epoch: epoch), "eid")
+            XCTAssertEqual(
+                try Vectors.string(c, "adv_v1_hex"),
+                Hex.encode(
+                    try Adv.build(
+                        kAdv: kAdv,
+                        modeFlags: try Vectors.int(c, "mode_flags"),
+                        epoch: epoch)),
+                "adv_v1 must build to the committed bytes")
 
-            let verified = try Adv.verify(kAdv: kAdv, try Vectors.hex(c, "adv_v1_hex"),
-                                          epoch: epoch)
+            let verified = try Adv.verify(
+                kAdv: kAdv, try Vectors.hex(c, "adv_v1_hex"),
+                epoch: epoch)
             XCTAssertEqual(try Vectors.hex(c, "eid_hex"), verified.eid, "verified eid")
             XCTAssertEqual(try Vectors.hex(c, "auth_tag_hex"), verified.authTag, "verified tag")
-            XCTAssertEqual(try Vectors.string(c, "scan_response_hex"),
-                           Hex.encode(Adv.buildScanResponse(
-                                capabilityBits: try Vectors.int(file, "capability_bits"),
-                                venueHint: Int64(try Vectors.int(file, "venue_hint")))),
-                           "scan response")
+            XCTAssertEqual(
+                try Vectors.string(c, "scan_response_hex"),
+                Hex.encode(
+                    Adv.buildScanResponse(
+                        capabilityBits: try Vectors.int(file, "capability_bits"),
+                        venueHint: Int64(try Vectors.int(file, "venue_hint")))),
+                "scan response")
         }
     }
 
@@ -63,12 +72,14 @@ final class AdvConformanceTests: XCTestCase {
         for c in negatives {
             let name = try Vectors.string(c, "name")
             do {
-                _ = try Adv.verify(kAdv: kAdv, try Vectors.hex(c, "adv_v1_hex"),
-                                   epoch: Int64(try Vectors.int(c, "epoch")))
+                _ = try Adv.verify(
+                    kAdv: kAdv, try Vectors.hex(c, "adv_v1_hex"),
+                    epoch: Int64(try Vectors.int(c, "epoch")))
                 XCTFail("\(name): a hint that must be discarded verified")
             } catch let error as LumosCrypto.WireError {
-                XCTAssertEqual(try Vectors.string(c, "expected_error"), error.code,
-                               "\(name): stable code")
+                XCTAssertEqual(
+                    try Vectors.string(c, "expected_error"), error.code,
+                    "\(name): stable code")
             }
         }
     }

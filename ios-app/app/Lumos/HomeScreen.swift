@@ -62,8 +62,9 @@ final class HomeModel: ObservableObject {
     func refresh() {
         showStoredReadReceipts()
         guard let runtime, let summaries = try? runtime.conversations.all() else { return }
-        lists = HomeLists.build(summaries, nowMillis: Int64(Date().timeIntervalSince1970 * 1000),
-                                zone: .current, locale: .current)
+        lists = HomeLists.build(
+            summaries, nowMillis: Int64(Date().timeIntervalSince1970 * 1000),
+            zone: .current, locale: .current)
     }
 
     /// Shows the stored choice without storing it again.
@@ -167,9 +168,10 @@ struct MatchesTab: View {
     var body: some View {
         Group {
             if rows.isEmpty {
-                EmptyListNote(text: """
-                    No matches yet. When you and someone nearby are both interested, they show here.
-                    """)
+                EmptyListNote(
+                    text: """
+                        No matches yet. When you and someone nearby are both interested, they show here.
+                        """)
             } else {
                 List(rows) { row in
                     OpensConversation(home: home, matchID: row.matchID) {
@@ -218,13 +220,15 @@ struct ReadReceiptsSwitch: View {
             Toggle("Read receipts", isOn: $isOn)
                 .font(.body)
                 .frame(minHeight: 44)
-            Text("""
+            Text(
+                """
                 When this is on, people you chat with can see when you have read their messages. \
                 Delivered ticks are always sent.
-                """)
-                .font(.footnote)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                """
+            )
+            .font(.footnote)
+            .foregroundColor(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

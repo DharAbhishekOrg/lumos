@@ -76,7 +76,8 @@ public struct DoubleRatchet {
         public init(maxSkip: Int = 0, skippedCap: Int = 0, skippedTTLSec: Int64 = 0) {
             self.maxSkip = maxSkip == 0 ? LumosConstants.maxSkipPerChainDefault : maxSkip
             self.skippedCap = skippedCap == 0 ? LumosConstants.skippedKeysPerSessionCapDefault : skippedCap
-            self.skippedTTLSec = skippedTTLSec == 0
+            self.skippedTTLSec =
+                skippedTTLSec == 0
                 ? Int64(LumosConstants.skippedKeyTTLDaysDefault) * 86_400 : skippedTTLSec
         }
     }
@@ -114,8 +115,10 @@ public struct DoubleRatchet {
 
     /// Builds the sender-first side from X3DH's SK.
     /// - Throws: ERR_CRYPTO_AEAD_AUTH_FAILED if the agreement fails
-    public static func initiator(sk: Data, ad: Data, remoteRatchetPub: Data, ownRatchetPriv: Data,
-                                 bounds: Bounds = Bounds()) throws -> DoubleRatchet {
+    public static func initiator(
+        sk: Data, ad: Data, remoteRatchetPub: Data, ownRatchetPriv: Data,
+        bounds: Bounds = Bounds()
+    ) throws -> DoubleRatchet {
         var s = try DoubleRatchet(sk: sk, ad: ad, ownPriv: ownRatchetPriv, bounds: bounds)
         s.dhr = remoteRatchetPub
         let (root, chain) = DoubleRatchet.kdfRK(s.rk, try s.agree())
@@ -126,8 +129,10 @@ public struct DoubleRatchet {
 
     /// Builds the receiver-first side with its published ratchet key.
     /// - Throws: ERR_CRYPTO_AEAD_AUTH_FAILED on a malformed scalar
-    public static func responder(sk: Data, ad: Data, ownRatchetPriv: Data,
-                                 bounds: Bounds = Bounds()) throws -> DoubleRatchet {
+    public static func responder(
+        sk: Data, ad: Data, ownRatchetPriv: Data,
+        bounds: Bounds = Bounds()
+    ) throws -> DoubleRatchet {
         try DoubleRatchet(sk: sk, ad: ad, ownPriv: ownRatchetPriv, bounds: bounds)
     }
 
@@ -152,8 +157,10 @@ public struct DoubleRatchet {
     /// Consumes one message. A skipped-key hit consumes and deletes the key; a
     /// new remote key turns the DH ratchet with a fresh scalar from nextKey.
     /// - Throws: a stable crypto code; terminal for the frame
-    public mutating func decrypt(_ h: Header, _ ciphertext: Data, now: Int64,
-                                 nextKey: () throws -> Data) throws -> Data {
+    public mutating func decrypt(
+        _ h: Header, _ ciphertext: Data, now: Int64,
+        nextKey: () throws -> Data
+    ) throws -> Data {
         pruneExpired(now)
         if let hit = skip.removeValue(forKey: SkipKey(dh: h.dh, n: h.n)) {
             return try open(hit.mk, h, ciphertext)
@@ -231,15 +238,18 @@ public struct DoubleRatchet {
 
     /// KDF_RK: HKDF-SHA-256(salt=rk, ikm=dh_out) into (rk', ck).
     private static func kdfRK(_ rk: Data, _ dhOut: Data) -> (Data, Data) {
-        let okm = LumosCrypto.hkdf(ikm: dhOut, salt: rk,
-                                   info: Data(LumosConstants.ratchetRootKdfInfoValue.utf8), length: 64)
+        let okm = LumosCrypto.hkdf(
+            ikm: dhOut, salt: rk,
+            info: Data(LumosConstants.ratchetRootKdfInfoValue.utf8), length: 64)
         return (Data(okm.prefix(32)), Data(okm.suffix(32)))
     }
 
     /// KDF_CK: mk = HMAC(ck, 0x01), ck' = HMAC(ck, 0x02).
     private static func kdfCK(_ ck: Data) -> (Data, Data) {
-        (LumosCrypto.hmacSHA256(key: ck, data: Data([UInt8(LumosConstants.chainKeySeedsMessage)])),
-         LumosCrypto.hmacSHA256(key: ck, data: Data([UInt8(LumosConstants.chainKeySeedsNext)])))
+        (
+            LumosCrypto.hmacSHA256(key: ck, data: Data([UInt8(LumosConstants.chainKeySeedsMessage)])),
+            LumosCrypto.hmacSHA256(key: ck, data: Data([UInt8(LumosConstants.chainKeySeedsNext)]))
+        )
     }
 
     private func seal(_ mk: Data, _ h: Header, _ plaintext: Data) throws -> Data {
@@ -258,9 +268,10 @@ public struct DoubleRatchet {
 
     /// The register's message-key expansion: HKDF(mk, zero salt, msg info) into key || nonce.
     private static func expand(_ mk: Data) -> (Data, Data) {
-        let okm = LumosCrypto.hkdf(ikm: mk, salt: Data(count: 32),
-                                   info: Data(LumosConstants.ratchetMessageKdfInfoValue.utf8),
-                                   length: LumosCrypto.aeadKeySize + LumosCrypto.aeadNonceSize)
+        let okm = LumosCrypto.hkdf(
+            ikm: mk, salt: Data(count: 32),
+            info: Data(LumosConstants.ratchetMessageKdfInfoValue.utf8),
+            length: LumosCrypto.aeadKeySize + LumosCrypto.aeadNonceSize)
         return (Data(okm.prefix(LumosCrypto.aeadKeySize)), Data(okm.suffix(LumosCrypto.aeadNonceSize)))
     }
 
@@ -367,7 +378,7 @@ public struct DoubleRatchet {
         mutating func bytes(_ n: Int) throws -> Data {
             guard n >= 0, data.count - at >= n else { throw DoubleRatchet.malformed("short ratchet state") }
             defer { at += n }
-            return Data(data[data.startIndex + at ..< data.startIndex + at + n])
+            return Data(data[data.startIndex + at..<data.startIndex + at + n])
         }
 
         mutating func byte() throws -> UInt8 {

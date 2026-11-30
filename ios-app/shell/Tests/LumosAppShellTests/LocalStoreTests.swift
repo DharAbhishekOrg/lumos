@@ -64,10 +64,14 @@ final class LocalStoreTests: XCTestCase {
                 if case .text(let name)? = $0["name"] { return name }
                 return nil
             }
-            XCTAssertEqual(names, [LocalSchema.columnId, LocalSchema.columnPayload,
-                                   LocalSchema.columnLookupTag, LocalSchema.columnCreatedAt,
-                                   LocalSchema.columnUpdatedAt, LocalSchema.columnPayloadVersion],
-                           "\(kind.table) must have exactly the canonical column set")
+            XCTAssertEqual(
+                names,
+                [
+                    LocalSchema.columnId, LocalSchema.columnPayload,
+                    LocalSchema.columnLookupTag, LocalSchema.columnCreatedAt,
+                    LocalSchema.columnUpdatedAt, LocalSchema.columnPayloadVersion
+                ],
+                "\(kind.table) must have exactly the canonical column set")
         }
     }
 
@@ -101,10 +105,11 @@ final class LocalStoreTests: XCTestCase {
         try LocalStore.migrate(database: database)
         let before = LocalStore.storedVersion(database: database)
 
-        XCTAssertThrowsError(try database.inTransaction {
-            try database.execute("CREATE TABLE half_migrated (x INTEGER)", [])
-            try database.execute("THIS IS NOT SQL", [])
-        })
+        XCTAssertThrowsError(
+            try database.inTransaction {
+                try database.execute("CREATE TABLE half_migrated (x INTEGER)", [])
+                try database.execute("THIS IS NOT SQL", [])
+            })
 
         XCTAssertEqual(LocalStore.storedVersion(database: database), before)
         let leftovers = try database.query(
@@ -139,48 +144,58 @@ final class LocalStoreTests: XCTestCase {
     func testMintedIdentifiersAreUuidsAndTimestampsAreFromTheClock() throws {
         let database = try Sqlite3Database(path: ":memory:")
         defer { database.close() }
-        let store = try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                        capacity: RoomyCapacity(), now: { fixedNow })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: RoomyCapacity(), now: { fixedNow })
         let id = try store.put(kind: .localProfile, plaintext: Data("x".utf8))
         XCTAssertNotNil(UUID(uuidString: id), "TRS-LOC-010: identifiers are stable UUIDs")
 
         let rows = try database.query(
             "SELECT \(LocalSchema.columnCreatedAt) FROM \(RecordKind.localProfile.table) "
                 + "WHERE \(LocalSchema.columnId) = ?", [.text(id)])
-        XCTAssertEqual(rows.first?[LocalSchema.columnCreatedAt], .integer(fixedNow),
-                       "TRS-LOC-010: UTC milliseconds from the injected clock")
+        XCTAssertEqual(
+            rows.first?[LocalSchema.columnCreatedAt], .integer(fixedNow),
+            "TRS-LOC-010: UTC milliseconds from the injected clock")
     }
 
     func testBlockEntriesAreFoundByBlindIndexWithoutStoringThePeerIdentifier() throws {
         let database = try Sqlite3Database(path: ":memory:")
         defer { database.close() }
-        let store = try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                        capacity: RoomyCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: RoomyCapacity(), now: { 0 })
         let peer = Data("peer-identifier-that-must-not-be-stored".utf8)
         try store.put(kind: .blockEntry, plaintext: Data("blocked".utf8), naturalKey: peer)
 
-        XCTAssertEqual(try store.findByNaturalKey(kind: .blockEntry, naturalKey: peer),
-                       [Data("blocked".utf8)])
-        XCTAssertTrue(try store.findByNaturalKey(kind: .blockEntry,
-                                                 naturalKey: Data("some-other-peer".utf8)).isEmpty)
+        XCTAssertEqual(
+            try store.findByNaturalKey(kind: .blockEntry, naturalKey: peer),
+            [Data("blocked".utf8)])
+        XCTAssertTrue(
+            try store.findByNaturalKey(
+                kind: .blockEntry,
+                naturalKey: Data("some-other-peer".utf8)
+            ).isEmpty)
 
         let rows = try database.query(
             "SELECT \(LocalSchema.columnLookupTag) FROM \(RecordKind.blockEntry.table)", [])
-        XCTAssertNotEqual(rows.first?[LocalSchema.columnLookupTag], .blob(peer),
-                          "the stored tag must not be the peer identifier itself")
+        XCTAssertNotEqual(
+            rows.first?[LocalSchema.columnLookupTag], .blob(peer),
+            "the stored tag must not be the peer identifier itself")
     }
 
     func testKindNeedingATagRefusesAWriteWithout() throws {
         let store = try openInMemory()
-        XCTAssertThrowsError(try store.put(kind: .blockEntry, plaintext: Data("x".utf8)),
-                             "a block entry with no blind index could never be found again")
+        XCTAssertThrowsError(
+            try store.put(kind: .blockEntry, plaintext: Data("x".utf8)),
+            "a block entry with no blind index could never be found again")
     }
 
     func testLowStorageRefusesTheWriteAndLeavesNothing() throws {
         let database = try Sqlite3Database(path: ":memory:")
         defer { database.close() }
-        let store = try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                        capacity: FullCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: FullCapacity(), now: { 0 })
         XCTAssertThrowsError(try store.put(kind: .localProfile, plaintext: Data("x".utf8))) { error in
             XCTAssertEqual(error as? StoreError, .lowStorage)
         }
@@ -190,28 +205,32 @@ final class LocalStoreTests: XCTestCase {
     func testFailedTransactionLeavesNoPartialWrite() throws {
         let database = try Sqlite3Database(path: ":memory:")
         defer { database.close() }
-        let store = try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                        capacity: RoomyCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: RoomyCapacity(), now: { 0 })
         try store.put(kind: .localProfile, plaintext: Data("first".utf8))
 
-        XCTAssertThrowsError(try database.inTransaction {
-            try database.execute(
-                "INSERT INTO \(RecordKind.localProfile.table) (\(LocalSchema.columnId), "
-                    + "\(LocalSchema.columnPayload), \(LocalSchema.columnCreatedAt), "
-                    + "\(LocalSchema.columnUpdatedAt), \(LocalSchema.columnPayloadVersion)) "
-                    + "VALUES (?, ?, ?, ?, ?)",
-                [.text("second"), .blob(Data([1, 2, 3])), .integer(0), .integer(0), .integer(1)])
-            throw StoreError.engine("simulated crash mid-transaction")
-        })
+        XCTAssertThrowsError(
+            try database.inTransaction {
+                try database.execute(
+                    "INSERT INTO \(RecordKind.localProfile.table) (\(LocalSchema.columnId), "
+                        + "\(LocalSchema.columnPayload), \(LocalSchema.columnCreatedAt), "
+                        + "\(LocalSchema.columnUpdatedAt), \(LocalSchema.columnPayloadVersion)) "
+                        + "VALUES (?, ?, ?, ?, ?)",
+                    [.text("second"), .blob(Data([1, 2, 3])), .integer(0), .integer(0), .integer(1)])
+                throw StoreError.engine("simulated crash mid-transaction")
+            })
 
-        XCTAssertEqual(try store.count(kind: .localProfile), 1,
-                       "crash consistency: the interrupted transaction must have left nothing")
+        XCTAssertEqual(
+            try store.count(kind: .localProfile), 1,
+            "crash consistency: the interrupted transaction must have left nothing")
     }
 
     func testMissingRowReadsAsNilRatherThanFailing() throws {
         let store = try openInMemory()
-        XCTAssertNil(try store.get(kind: .localProfile, id: UUID().uuidString),
-                     "absence is a state; only an unopenable row is a failure")
+        XCTAssertNil(
+            try store.get(kind: .localProfile, id: UUID().uuidString),
+            "absence is a state; only an unopenable row is a failure")
     }
 
     // MARK: encryption at rest
@@ -222,8 +241,9 @@ final class LocalStoreTests: XCTestCase {
         let file = directory.appendingPathComponent("lumos-local.db")
 
         let database = try Sqlite3Database(path: file.path)
-        let store = try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                        capacity: RoomyCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: RoomyCapacity(), now: { 0 })
         for value in specialCategory {
             try store.put(kind: .localProfile, plaintext: Data(value.utf8))
         }
@@ -232,16 +252,18 @@ final class LocalStoreTests: XCTestCase {
         let onDisk = try everyByteIn(directory: directory)
         XCTAssertGreaterThan(onDisk.count, 0, "the test must actually have written a file to search")
         for value in specialCategory {
-            XCTAssertNil(onDisk.range(of: Data(value.utf8)),
-                         "special-category value found in plaintext on disk: \(value)")
+            XCTAssertNil(
+                onDisk.range(of: Data(value.utf8)),
+                "special-category value found in plaintext on disk: \(value)")
         }
     }
 
     func testRelocatedRowCannotBeOpened() throws {
         let database = try Sqlite3Database(path: ":memory:")
         defer { database.close() }
-        let store = try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                        capacity: RoomyCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: RoomyCapacity(), now: { 0 })
         let id = try store.put(kind: .localProfile, plaintext: Data("private".utf8))
 
         let rows = try database.query(
@@ -258,30 +280,35 @@ final class LocalStoreTests: XCTestCase {
             [.text("relocated"), .blob(sealed), .integer(0), .integer(0), .integer(1)])
 
         XCTAssertThrowsError(try store.get(kind: .localProfile, id: "relocated")) { error in
-            XCTAssertEqual(error as? StoreError, .unreadable,
-                           "a relocated payload must fail exactly as a tampered one does")
+            XCTAssertEqual(
+                error as? StoreError, .unreadable,
+                "a relocated payload must fail exactly as a tampered one does")
         }
     }
 
     func testADifferentKeyCannotOpenTheRecords() throws {
         let database = try Sqlite3Database(path: ":memory:")
         defer { database.close() }
-        let store = try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                        capacity: RoomyCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: RoomyCapacity(), now: { 0 })
         let id = try store.put(kind: .localProfile, plaintext: Data("private".utf8))
 
-        let other = try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                        capacity: RoomyCapacity(), now: { 0 })
-        XCTAssertThrowsError(try other.get(kind: .localProfile, id: id),
-                             "records must be unreadable under any key but the one that sealed them")
+        let other = try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: RoomyCapacity(), now: { 0 })
+        XCTAssertThrowsError(
+            try other.get(kind: .localProfile, id: id),
+            "records must be unreadable under any key but the one that sealed them")
     }
 
     // MARK: helpers
 
     private func openInMemory() throws -> LocalStore {
         let database = try Sqlite3Database(path: ":memory:")
-        return try LocalStore.open(database: database, databaseDomainKey: freshDomainKey(),
-                                   capacity: RoomyCapacity(), now: { 0 })
+        return try LocalStore.open(
+            database: database, databaseDomainKey: freshDomainKey(),
+            capacity: RoomyCapacity(), now: { 0 })
     }
 
     private func freshDomainKey() throws -> Data {
@@ -297,8 +324,10 @@ final class LocalStoreTests: XCTestCase {
 
     private func everyByteIn(directory: URL) throws -> Data {
         var all = Data()
-        for url in try FileManager.default.contentsOfDirectory(at: directory,
-                                                               includingPropertiesForKeys: nil) {
+        for url in try FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil)
+        {
             all.append(try Data(contentsOf: url))
         }
         return all

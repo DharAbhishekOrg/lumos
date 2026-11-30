@@ -72,9 +72,10 @@ final class FrameChannelTests: XCTestCase {
         var received: [Data] = []
         var gateOpen = true
         let queue = PacedWriteQueue(canSend: { gateOpen }, write: { wire.append($0) })
-        let sender = FrameChannel(queue: queue,
-                                  reassembler: FragmentReassembler(timeoutMillis: timeoutMillis),
-                                  onBlob: { _ in })
+        let sender = FrameChannel(
+            queue: queue,
+            reassembler: FragmentReassembler(timeoutMillis: timeoutMillis),
+            onBlob: { _ in })
         let receiver = FrameChannel(
             queue: PacedWriteQueue(canSend: { true }, write: { _ in }),
             reassembler: FragmentReassembler(timeoutMillis: timeoutMillis),
@@ -102,8 +103,9 @@ final class FrameChannelTests: XCTestCase {
             reassembler: FragmentReassembler(timeoutMillis: timeoutMillis),
             onBlob: { _ in XCTFail("garbage must never become a blob") })
         receiver.onFragmentReceived(Data([0x00, 0x09, 0x00, 0x00, 0x01]), nowMillis: 0)
-        XCTAssertEqual(1, receiver.drops(LumosErrors.errFragSequenceGap),
-                       "an unknown continuation is counted, never thrown at the radio loop")
+        XCTAssertEqual(
+            1, receiver.drops(LumosErrors.errFragSequenceGap),
+            "an unknown continuation is counted, never thrown at the radio loop")
     }
 }
 
@@ -116,9 +118,10 @@ final class DiscoveryTriageTests: XCTestCase {
     }
 
     private func hinted(_ peer: Int, rssi: Int, at: Int64) throws -> BleSighting {
-        BleSighting(linkToken: "and:\(peer)",
-                    serviceData: try Adv.build(kAdv: kAdv(peer), modeFlags: 0, epoch: 1),
-                    rssiDbm: rssi, atMillis: at)
+        BleSighting(
+            linkToken: "and:\(peer)",
+            serviceData: try Adv.build(kAdv: kAdv(peer), modeFlags: 0, epoch: 1),
+            rssiDbm: rssi, atMillis: at)
     }
 
     func testAHundredPlusAdvertisersTriageBoundedAndSorted() throws {
@@ -127,13 +130,17 @@ final class DiscoveryTriageTests: XCTestCase {
             triage.ingest(try hinted(peer, rssi: -40 - peer, at: 1000))
         }
         for peer in 0..<15 {
-            triage.ingest(BleSighting(linkToken: "ios:\(peer)", serviceData: nil,
-                                      rssiDbm: -50 - peer, atMillis: 1000))
+            triage.ingest(
+                BleSighting(
+                    linkToken: "ios:\(peer)", serviceData: nil,
+                    rssiDbm: -50 - peer, atMillis: 1000))
         }
         for noise in 0..<10 {
-            triage.ingest(BleSighting(linkToken: "noise:\(noise)",
-                                      serviceData: Data([1, 2, 3]),
-                                      rssiDbm: -30, atMillis: 1000))
+            triage.ingest(
+                BleSighting(
+                    linkToken: "noise:\(noise)",
+                    serviceData: Data([1, 2, 3]),
+                    rssiDbm: -30, atMillis: 1000))
         }
 
         XCTAssertEqual(115, triage.count, "every Lumos-shaped sighting is a candidate")
@@ -141,15 +148,19 @@ final class DiscoveryTriageTests: XCTestCase {
 
         let ordered = triage.candidates()
         for i in 1..<ordered.count {
-            XCTAssertGreaterThanOrEqual(ordered[i - 1].rssiDbm, ordered[i].rssiDbm,
-                                        "candidates must come strongest first")
+            XCTAssertGreaterThanOrEqual(
+                ordered[i - 1].rssiDbm, ordered[i].rssiDbm,
+                "candidates must come strongest first")
         }
 
-        XCTAssertEqual(LumosConstants.maxConcurrentGATTLinksDefault,
-                       triage.nextConnects(activeLinks: 0).count)
-        XCTAssertTrue(triage.nextConnects(
-            activeLinks: LumosConstants.maxConcurrentGATTLinksDefault).isEmpty,
-                      "a full table spends nothing")
+        XCTAssertEqual(
+            LumosConstants.maxConcurrentGATTLinksDefault,
+            triage.nextConnects(activeLinks: 0).count)
+        XCTAssertTrue(
+            triage.nextConnects(
+                activeLinks: LumosConstants.maxConcurrentGATTLinksDefault
+            ).isEmpty,
+            "a full table spends nothing")
     }
 
     func testRepeatSightingsOfOnePeerStayOneCandidate() throws {
@@ -169,12 +180,15 @@ final class DiscoveryTriageTests: XCTestCase {
     }
 
     func testRssiBandsFollowTheRegisterThresholds() throws {
-        let veryClose = triage.ingest(try hinted(
-            1, rssi: LumosConstants.rssiBandsDBMVeryCloseGte, at: 0))
-        let nearby = triage.ingest(try hinted(
-            2, rssi: LumosConstants.rssiBandsDBMNearbyGte, at: 0))
-        let far = triage.ingest(try hinted(
-            3, rssi: LumosConstants.rssiBandsDBMNearbyGte - 1, at: 0))
+        let veryClose = triage.ingest(
+            try hinted(
+                1, rssi: LumosConstants.rssiBandsDBMVeryCloseGte, at: 0))
+        let nearby = triage.ingest(
+            try hinted(
+                2, rssi: LumosConstants.rssiBandsDBMNearbyGte, at: 0))
+        let far = triage.ingest(
+            try hinted(
+                3, rssi: LumosConstants.rssiBandsDBMNearbyGte - 1, at: 0))
         XCTAssertEqual(.veryClose, veryClose?.band)
         XCTAssertEqual(.nearby, nearby?.band)
         XCTAssertEqual(.far, far?.band)

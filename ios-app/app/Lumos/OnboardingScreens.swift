@@ -74,11 +74,13 @@ struct AgeGateScreen: View {
     var body: some View {
         StepLayout {
             Heading(text: "How old are you?")
-            Text("""
+            Text(
+                """
                 Lumos is for adults only. Enter your date of birth so we can check. We do not keep it — we \
                 check it and throw it away, and all that stays on your phone is that you passed.
-                """)
-                .font(.body)
+                """
+            )
+            .font(.body)
             DatePicker("Date of birth", selection: $dateOfBirth, in: ...Date(), displayedComponents: .date)
                 .datePickerStyle(.wheel)
                 .onChange(of: dateOfBirth) { _ in chosen = true }
@@ -101,11 +103,13 @@ struct BlockedScreen: View {
     var body: some View {
         StepLayout {
             Heading(text: "You need to be 18 to use Lumos")
-            Text("""
+            Text(
+                """
                 That is the rule everywhere Lumos works, and there is no way around it. Come back on your \
                 eighteenth birthday.
-                """)
-                .font(.body)
+                """
+            )
+            .font(.body)
         } action: {
             EmptyView()
         }
@@ -125,8 +129,11 @@ struct ConsentScreen: View {
                 .font(.body)
             VStack(spacing: 0) {
                 ForEach(LegalDocument.allCases, id: \.self) { document in
-                    NavigationLink(destination: DocumentScreen(title: Self.title(of: document),
-                                                               text: model.text(of: document))) {
+                    NavigationLink(
+                        destination: DocumentScreen(
+                            title: Self.title(of: document),
+                            text: model.text(of: document))
+                    ) {
                         HStack {
                             Text(Self.title(of: document)).font(.body)
                             Spacer()
@@ -192,11 +199,13 @@ struct IdentityScreen: View {
             Heading(text: "Setting up your phone")
             Text("Lumos is making your account. It happens on this phone and takes a moment.")
                 .font(.body)
-            Text("""
+            Text(
+                """
                 There is no sign-up. Lumos never asks for your phone number, your email address or a login \
                 from anywhere else, and nothing about you is sent to us.
-                """)
-                .font(.body)
+                """
+            )
+            .font(.body)
             Text("This works with no internet connection.")
                 .font(.callout)
                 .foregroundColor(.secondary)

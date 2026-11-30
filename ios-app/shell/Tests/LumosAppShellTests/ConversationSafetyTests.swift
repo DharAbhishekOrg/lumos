@@ -30,10 +30,12 @@ final class ConversationSafetyTests: XCTestCase {
         let m = randomBytes(16)
         try a.chat.acceptConversation(matchID: m, peerIdentityEd: b.edPub)
         try b.chat.acceptConversation(matchID: m, peerIdentityEd: a.edPub)
-        _ = try b.exchange.take(matchID: m, state: .matched,
-                                payload: try XCTUnwrap(try a.exchange.offer(matchID: m, state: .matched)))
-        _ = try a.exchange.take(matchID: m, state: .matched,
-                                payload: try XCTUnwrap(try b.exchange.offer(matchID: m, state: .matched)))
+        _ = try b.exchange.take(
+            matchID: m, state: .matched,
+            payload: try XCTUnwrap(try a.exchange.offer(matchID: m, state: .matched)))
+        _ = try a.exchange.take(
+            matchID: m, state: .matched,
+            payload: try XCTUnwrap(try b.exchange.offer(matchID: m, state: .matched)))
         _ = try a.sync.run()
         _ = try b.sync.run()
         XCTAssertTrue(try a.sessions.start(matchID: m, peerIdentityEd: b.edPub))
@@ -76,8 +78,9 @@ final class ConversationSafetyTests: XCTestCase {
         XCTAssertEqual(try bob.store.count(kind: .ratchetSession), 0, "the session keys are gone")
         XCTAssertTrue(try XCTUnwrap(try bob.routes.forMatch(m)).ending, "the route waits to be revoked")
         XCTAssertTrue(try bob.routes.byProof().isEmpty, "and accepts nothing meanwhile")
-        XCTAssertFalse(try BlockedPeers(store: bob.store).isBlocked(peerKey: ConversationSafety.peerKey(of: alice.edPub)),
-                       "an unmatch is not a block")
+        XCTAssertFalse(
+            try BlockedPeers(store: bob.store).isBlocked(peerKey: ConversationSafety.peerKey(of: alice.edPub)),
+            "an unmatch is not a block")
     }
 
     func testTheNextPassRevokesSoTheirLaterMessagesNeverReachThisDevice() throws {
@@ -124,8 +127,9 @@ final class ConversationSafetyTests: XCTestCase {
         let m = try talked(alice, bob)
         XCTAssertTrue(try bob.safety.end(matchID: m, how: .block))
         let presenceKey = RelayHex.encode(Hello.peerId(alice.edPub))
-        XCTAssertEqual(ConversationSafety.peerKey(of: alice.edPub), presenceKey,
-                       "the key a presence card carries for the same identity")
+        XCTAssertEqual(
+            ConversationSafety.peerKey(of: alice.edPub), presenceKey,
+            "the key a presence card carries for the same identity")
         XCTAssertTrue(try BlockedPeers(store: bob.store).isBlocked(peerKey: presenceKey))
         XCTAssertEqual(try bob.store.count(kind: .blockEntry), 1)
         try BlockedPeers(store: bob.store).block(peerKey: presenceKey, atUtcMillis: clock.now())
@@ -173,9 +177,10 @@ final class ConversationSafetyTests: XCTestCase {
     }
 
     func testARowRoundTripsWithItsMarkAndAnUnknownMarkIsUnreadable() throws {
-        let r = RelayRoutes.Route(matchID: randomBytes(16), receiveCapability: randomBytes(RelayClient.keySize),
-                                  peerRoutingID: randomBytes(RelayClient.routingIDSize),
-                                  sendCapability: randomBytes(RelayClient.keySize), allowedFor: Data(), ending: true)
+        let r = RelayRoutes.Route(
+            matchID: randomBytes(16), receiveCapability: randomBytes(RelayClient.keySize),
+            peerRoutingID: randomBytes(RelayClient.routingIDSize),
+            sendCapability: randomBytes(RelayClient.keySize), allowedFor: Data(), ending: true)
         var row = r.encoded
         XCTAssertTrue(try RelayRoutes.Route.decode(row).ending)
         row[row.count - 1] = 2
@@ -188,8 +193,9 @@ final class ConversationSafetyTests: XCTestCase {
         try d.routes.issue(matchID: match)
         XCTAssertEqual(try d.routes.byProof().count, 1)
         try d.routes.markEnding(matchID: match)
-        try d.routes.setPeer(matchID: match, peerRoutingID: randomBytes(RelayClient.routingIDSize),
-                             sendCapability: randomBytes(RelayClient.keySize))
+        try d.routes.setPeer(
+            matchID: match, peerRoutingID: randomBytes(RelayClient.routingIDSize),
+            sendCapability: randomBytes(RelayClient.keySize))
         try d.routes.markAllowed(matchID: match, routingID: randomBytes(RelayClient.routingIDSize))
         let r = try XCTUnwrap(try d.routes.forMatch(match))
         XCTAssertTrue(r.ending, "neither the peer's half nor an allowance clears it")

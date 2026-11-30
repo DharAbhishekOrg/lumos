@@ -23,8 +23,9 @@ final class DeliveryConformanceTests: XCTestCase {
         for c in cases {
             let name = try Vectors.string(c, "state")
             let state = try XCTUnwrap(DeliveryMachine.State(rawValue: name), "unknown state \(name)")
-            XCTAssertEqual(try Vectors.string(c, "tick"), DeliveryMachine.tick(of: state).rawValue,
-                           "\(name): tick")
+            XCTAssertEqual(
+                try Vectors.string(c, "tick"), DeliveryMachine.tick(of: state).rawValue,
+                "\(name): tick")
         }
     }
 
@@ -37,13 +38,16 @@ final class DeliveryConformanceTests: XCTestCase {
             var state = DeliveryMachine.State.queued
             for (i, step) in try Vectors.array(script, "steps").enumerated() {
                 let eventName = try Vectors.string(step, "event")
-                let event = try XCTUnwrap(DeliveryMachine.Event(rawValue: eventName),
-                                          "\(name) step \(i): unknown event \(eventName)")
+                let event = try XCTUnwrap(
+                    DeliveryMachine.Event(rawValue: eventName),
+                    "\(name) step \(i): unknown event \(eventName)")
                 state = DeliveryMachine.step(state, event)
-                XCTAssertEqual(try Vectors.string(step, "expect_state"), state.rawValue,
-                               "\(name) step \(i): state")
-                XCTAssertEqual(try Vectors.string(step, "expect_tick"),
-                               DeliveryMachine.tick(of: state).rawValue, "\(name) step \(i): tick")
+                XCTAssertEqual(
+                    try Vectors.string(step, "expect_state"), state.rawValue,
+                    "\(name) step \(i): state")
+                XCTAssertEqual(
+                    try Vectors.string(step, "expect_tick"),
+                    DeliveryMachine.tick(of: state).rawValue, "\(name) step \(i): tick")
             }
         }
     }
@@ -65,8 +69,9 @@ final class DeliveryConformanceTests: XCTestCase {
                 let next = DeliveryMachine.step(state, event)
                 let entered = next != state && (next == .delivered || next == .read)
                 if entered {
-                    XCTAssertTrue(event == .deliveryReceipt || event == .readReceipt,
-                                  "\(state) + \(event) reached \(next) without a recipient receipt")
+                    XCTAssertTrue(
+                        event == .deliveryReceipt || event == .readReceipt,
+                        "\(state) + \(event) reached \(next) without a recipient receipt")
                 }
             }
         }

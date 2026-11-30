@@ -20,14 +20,16 @@ enum TestStores {
     static func openInMemory(now: @escaping @Sendable () -> Int64 = { 0 }) throws -> LocalStore {
         let database = try Sqlite3Database(path: ":memory:")
         let key = try DataKeyHierarchy.create(kek: SoftwareKekStore()).deriveKey(for: .database)
-        return try LocalStore.open(database: database, databaseDomainKey: key,
-                                   capacity: NoCapacityLimit(), now: now)
+        return try LocalStore.open(
+            database: database, databaseDomainKey: key,
+            capacity: NoCapacityLimit(), now: now)
     }
 
     /// A migrated, sealed store over a database FILE, so a test can drop every
     /// object and reopen it: the model of process death.
     static func openFile(_ path: String, key: Data, now: @escaping @Sendable () -> Int64 = { 0 }) throws -> LocalStore {
-        try LocalStore.open(database: try Sqlite3Database(path: path), databaseDomainKey: key,
-                            capacity: NoCapacityLimit(), now: now)
+        try LocalStore.open(
+            database: try Sqlite3Database(path: path), databaseDomainKey: key,
+            capacity: NoCapacityLimit(), now: now)
     }
 }

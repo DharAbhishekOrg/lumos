@@ -68,8 +68,9 @@ public struct LinkKeys: Sendable {
 
     /// The HKDF salt.
     public static func transcript(lower: Side, higher: Side) -> Data {
-        LumosCrypto.sha256(Data(LumosConstants.linkTranscriptInfoValue.utf8)
-            + lower.hello + lower.ack + higher.hello + higher.ack)
+        LumosCrypto.sha256(
+            Data(LumosConstants.linkTranscriptInfoValue.utf8)
+                + lower.hello + lower.ack + higher.hello + higher.ack)
     }
 
     /// Derives this side's keys for a finished v2 link.
@@ -95,8 +96,9 @@ public struct LinkKeys: Sendable {
             ikm.append(try dh(ownIdentityDH, peerEph))
         }
         let salt = ownIsLower ? transcript(lower: own, higher: peer) : transcript(lower: peer, higher: own)
-        let okm = LumosCrypto.hkdf(ikm: ikm, salt: salt,
-                                   info: Data(LumosConstants.linkKeyKdfInfoValue.utf8), length: 2 * keyLen)
+        let okm = LumosCrypto.hkdf(
+            ikm: ikm, salt: salt,
+            info: Data(LumosConstants.linkKeyKdfInfoValue.utf8), length: 2 * keyLen)
         ikm.resetBytes(in: 0..<ikm.count)
         let lowToHigh = Data(okm.prefix(keyLen))
         let highToLow = Data(okm.suffix(keyLen))
@@ -109,16 +111,18 @@ public struct LinkKeys: Sendable {
             throw LumosCrypto.WireError(LumosErrors.errHelloMalformed, "not a hello v2 link")
         }
         guard own.hello.count == Hello.helloV2Len, peer.hello.count == Hello.helloV2Len,
-              answered.count == Hello.helloV2Len,
-              own.ack.count == Hello.ackV2Len, peer.ack.count == Hello.ackV2Len else {
+            answered.count == Hello.helloV2Len,
+            own.ack.count == Hello.ackV2Len, peer.ack.count == Hello.ackV2Len
+        else {
             throw LumosCrypto.WireError(LumosErrors.errHelloMalformed, "hello v2 lengths")
         }
         guard eph(peer.ack) == eph(answered) else {
             throw LumosCrypto.WireError(LumosErrors.errHelloSignatureInvalid, "ephemeral differs between hello and ack")
         }
         guard peer.hello == answered else {
-            throw LumosCrypto.WireError(LumosErrors.errHelloSignatureInvalid,
-                                        "transcript hello differs from the answered one")
+            throw LumosCrypto.WireError(
+                LumosErrors.errHelloSignatureInvalid,
+                "transcript hello differs from the answered one")
         }
         guard eph(own.ack) == ownEphemeralPublic, eph(own.hello) == ownEphemeralPublic else {
             throw LumosCrypto.WireError(LumosErrors.errHelloMalformed, "own ephemeral not in own payloads")
@@ -185,8 +189,9 @@ public enum LinkCipher {
             header.sequence = UInt32(next)
             let encoded = try FrameCodec.encode(header: header, payload: Data(count: plaintext.count + tagLen))
             let aad = encoded.prefix(LumosConstants.frameHeaderLenBytesDefault)
-            let sealed = try LumosCrypto.aeadSeal(key: key, nonce: nonce(header.sequence),
-                                                  plaintext: plaintext, aad: Data(aad))
+            let sealed = try LumosCrypto.aeadSeal(
+                key: key, nonce: nonce(header.sequence),
+                plaintext: plaintext, aad: Data(aad))
             next += 1
             return Data(aad) + sealed
         }

@@ -53,12 +53,14 @@ final class RescanLadderTests: XCTestCase {
     func testTheLadderIsCappedAndASightingDropsItToBase() {
         let ladder = armed()
         emptyCycles(ladder, trigger * (maxSteps + 3))
-        XCTAssertEqual(ladder.step, maxSteps,
-                       "escalation is bounded by the register, however long the drought")
+        XCTAssertEqual(
+            ladder.step, maxSteps,
+            "escalation is bounded by the register, however long the drought")
         ladder.cycleCompleted(sightingsInCycle: 1)
         XCTAssertEqual(ladder.step, 0, "discovery working means no more leaning in")
-        XCTAssertEqual(ladder.maxStepReached, maxSteps,
-                       "the session high-water mark survives for the metric")
+        XCTAssertEqual(
+            ladder.maxStepReached, maxSteps,
+            "the session high-water mark survives for the metric")
     }
 
     func testLeavingNearbyOrGoingInvisibleResetsTheStep() {
@@ -82,9 +84,10 @@ final class RescanLadderTests: XCTestCase {
         for step in 1...maxSteps {
             emptyCycles(ladder, trigger)
             XCTAssertEqual(ladder.step, step)
-            XCTAssertEqual(ladder.onMillis(baseOnMillis: baseOn),
-                           baseOn * (100 + step * stepPct) / 100,
-                           "each step adds step_pct percent of the BASE window, linearly")
+            XCTAssertEqual(
+                ladder.onMillis(baseOnMillis: baseOn),
+                baseOn * (100 + step * stepPct) / 100,
+                "each step adds step_pct percent of the BASE window, linearly")
         }
     }
 

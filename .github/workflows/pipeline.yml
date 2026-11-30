@@ -429,6 +429,40 @@ jobs:
   # macOS job in conformance.yml, so WP-01 spends one macOS runner rather than
   # two. See that workflow's `swift` job.
 
+  # ---------------------------------------------------- Swift format ----
+  # TRS-CICD-001 format gate for Swift (owner's review, 2026-11-30). On Linux,
+  # with swift-format taken from the pinned official Swift 6.1.2 toolchain and
+  # checked against its SHA-256, so the formatter cannot change under the code
+  # the way the macOS image's Xcode does. Only swift-format and the shared
+  # libraries it links are extracted. .swift-format turns every rewriting
+  # rule off: this gate checks layout and nothing else, and SwiftLint keeps
+  # the style rules. Generated code under protocol/gen is excluded, as
+  # everywhere.
+  swift-format:
+    name: format - Swift
+    runs-on: ubuntu-24.04
+    env:
+      SWIFT_VERSION: 6.1.2
+      SWIFT_TARBALL_SHA256: d749d5fe2d6709ee988e96b16f02bca7b53304d09925e31063fd5ec56019de9f
+    steps:
+      - uses: actions/checkout@v7
+      - name: install swift-format (pinned toolchain, checksum-verified)
+        run: |
+          set -euo pipefail
+          base="swift-${SWIFT_VERSION}-RELEASE-ubuntu24.04"
+          curl -sSfL -o "$RUNNER_TEMP/swift.tar.gz" \
+            "https://download.swift.org/swift-${SWIFT_VERSION}-release/ubuntu2404/swift-${SWIFT_VERSION}-RELEASE/${base}.tar.gz"
+          echo "${SWIFT_TARBALL_SHA256}  $RUNNER_TEMP/swift.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/swift.tar.gz" -C "$RUNNER_TEMP" --wildcards \
+            "${base}/usr/bin/swift-format" "${base}/usr/lib/swift/linux/*.so"
+          echo "$RUNNER_TEMP/${base}/usr/bin" >> "$GITHUB_PATH"
+      - name: swift-format lint --strict
+        run: |
+          set -euo pipefail
+          swift-format --version
+          git ls-files -z '*.swift' ':!:protocol/gen/**' \
+            | xargs -0 swift-format lint --strict --configuration .swift-format
+
   # ------------------------------------------------------------- gate -------
   pipeline-gate:
     name: pipeline gate
@@ -443,6 +477,7 @@ jobs:
         shell-backend,
         shell-admin,
         shell-android,
+        swift-format,
       ]
     if: always()
     steps:
@@ -459,6 +494,7 @@ jobs:
             "shell-backend=${{ needs.shell-backend.result }}"
             "shell-admin=${{ needs.shell-admin.result }}"
             "shell-android=${{ needs.shell-android.result }}"
+            "swift-format=${{ needs.swift-format.result }}"
           )
           printf '%s\n' "${results[@]}"
           failed=0

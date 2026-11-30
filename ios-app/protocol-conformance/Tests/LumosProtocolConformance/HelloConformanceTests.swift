@@ -56,16 +56,19 @@ final class HelloConformanceTests: XCTestCase {
         // HELLO carries no fresh signature: it must byte-match everywhere.
         let iHello = initiator.exchange.start(
             nonce: try Vectors.hex(ex, "initiator_nonce_hex"))
-        XCTAssertEqual(try Vectors.string(ex, "initiator_hello_hex"), Hex.encode(iHello),
-                       "initiator hello must match the committed bytes")
+        XCTAssertEqual(
+            try Vectors.string(ex, "initiator_hello_hex"), Hex.encode(iHello),
+            "initiator hello must match the committed bytes")
 
         // The committed ACK was signed by Go and reproduced by the JCA and
         // libsodium; CryptoKit's part is to VERIFY it and grant the peer.
         let peer = try initiator.exchange.onAck(try Vectors.hex(ex, "responder_ack_hex"))
-        XCTAssertEqual(try Vectors.string(try Vectors.object(file, "responder"), "peer_id_hex"),
-                       Hex.encode(peer.id), "responder peer id")
-        XCTAssertEqual(Data(count: Hello.eidLen), peer.fields.eid,
-                       "the responder must be the hintless shape (TRS-PROTO-018)")
+        XCTAssertEqual(
+            try Vectors.string(try Vectors.object(file, "responder"), "peer_id_hex"),
+            Hex.encode(peer.id), "responder peer id")
+        XCTAssertEqual(
+            Data(count: Hello.eidLen), peer.fields.eid,
+            "the responder must be the hintless shape (TRS-PROTO-018)")
     }
 
     func testTheDualExchangeRoundTripsWithCryptoKitSigners() throws {
@@ -83,8 +86,9 @@ final class HelloConformanceTests: XCTestCase {
         XCTAssertEqual(try Vectors.string(ex, "responder_hello_hex"), Hex.encode(rHello))
         let iAck = try initiator.exchange.onHello(rHello)
         let peerOfResponder = try responder.exchange.onAck(iAck)
-        XCTAssertEqual(try Vectors.string(try Vectors.object(file, "initiator"), "peer_id_hex"),
-                       Hex.encode(peerOfResponder.id))
+        XCTAssertEqual(
+            try Vectors.string(try Vectors.object(file, "initiator"), "peer_id_hex"),
+            Hex.encode(peerOfResponder.id))
     }
 
     func testEveryNegativeFailsWithItsStableCode() throws {
@@ -104,24 +108,28 @@ final class HelloConformanceTests: XCTestCase {
                         ownHelloBytes: try Vectors.hex(c, "own_hello_hex"),
                         ackBytes: payload)
                 case "ack_without_outstanding":
-                    _ = try HelloExchange(signer: { _ in Data(count: 64) },
-                                          own: emptyFields()).onAck(payload)
+                    _ = try HelloExchange(
+                        signer: { _ in Data(count: 64) },
+                        own: emptyFields()
+                    ).onAck(payload)
                 default:
                     XCTFail("\(name): unknown mode")
                 }
                 XCTFail("\(name): a payload that must be rejected authenticated")
             } catch let error as LumosCrypto.WireError {
-                XCTAssertEqual(try Vectors.string(c, "expected_error"), error.code,
-                               "\(name): stable code")
+                XCTAssertEqual(
+                    try Vectors.string(c, "expected_error"), error.code,
+                    "\(name): stable code")
             }
         }
     }
 
     private func emptyFields() -> Hello.Fields {
-        Hello.Fields(protocolVersion: LumosConstants.protocolVersionEncoded,
-                     capabilityBits: 0, venueHint: 0,
-                     eid: Data(count: Hello.eidLen),
-                     ed25519Public: Data(count: 32), x25519Public: Data(count: 32),
-                     bindingSignature: Data(count: 64), nonce: Data(count: Hello.nonceLen))
+        Hello.Fields(
+            protocolVersion: LumosConstants.protocolVersionEncoded,
+            capabilityBits: 0, venueHint: 0,
+            eid: Data(count: Hello.eidLen),
+            ed25519Public: Data(count: 32), x25519Public: Data(count: 32),
+            bindingSignature: Data(count: 64), nonce: Data(count: Hello.nonceLen))
     }
 }

@@ -61,8 +61,10 @@ public final class ChatStore {
     ///   - own: this device's identity
     ///   - clock: the UTC-millisecond clock
     ///   - ratchetKeys: fresh ratchet scalars from the platform CSPRNG
-    public init(store: LocalStore, own: RemoteSession.Identity, clock: @escaping () -> Int64,
-                ratchetKeys: @escaping () throws -> Data) {
+    public init(
+        store: LocalStore, own: RemoteSession.Identity, clock: @escaping () -> Int64,
+        ratchetKeys: @escaping () throws -> Data
+    ) {
         self.store = store
         self.own = own
         self.clock = clock
@@ -73,16 +75,20 @@ public final class ChatStore {
 
     /// Stores a private prekey this device published.
     public func putPrekeySecret(_ secret: PrekeySecret) throws {
-        try store.putByNaturalKey(kind: .prekeySecret, plaintext: secret.encoded,
-                                  naturalKey: PrekeySecret.naturalKey(oneTime: secret.oneTime, id: secret.id))
+        try store.putByNaturalKey(
+            kind: .prekeySecret, plaintext: secret.encoded,
+            naturalKey: PrekeySecret.naturalKey(oneTime: secret.oneTime, id: secret.id))
     }
 
     /// Pins a matched peer's identity, so its first message can be accepted.
     public func acceptConversation(matchID: Data, peerIdentityEd: Data) throws {
-        try store.putByNaturalKey(kind: .conversation,
-                                  plaintext: ChatRecords.Conversation(matchID: matchID,
-                                                                      peerIdentityEd: peerIdentityEd).encoded,
-                                  naturalKey: matchID)
+        try store.putByNaturalKey(
+            kind: .conversation,
+            plaintext: ChatRecords.Conversation(
+                matchID: matchID,
+                peerIdentityEd: peerIdentityEd
+            ).encoded,
+            naturalKey: matchID)
     }
 
     /// The identity a match pinned for its peer: what a send must address.
@@ -99,14 +105,18 @@ public final class ChatStore {
     /// must belong to the identity the match pinned.
     /// - Throws: ERR_CRYPTO_PREKEY_SIGNATURE_INVALID when the bundle is not the
     ///   matched peer's or does not verify; ``StoreError`` on engine failure
-    public func startSession(matchID: Data, peerIdentityEd: Data, bundle: X3DH.Bundle,
-                             ephemeralPriv: Data, ratchetPriv: Data) throws {
+    public func startSession(
+        matchID: Data, peerIdentityEd: Data, bundle: X3DH.Bundle,
+        ephemeralPriv: Data, ratchetPriv: Data
+    ) throws {
         guard bundle.identityEd == peerIdentityEd else {
-            throw LumosCrypto.WireError(LumosErrors.errCryptoPrekeySignatureInvalid,
-                                        "the bundle is not the matched peer's")
+            throw LumosCrypto.WireError(
+                LumosErrors.errCryptoPrekeySignatureInvalid,
+                "the bundle is not the matched peer's")
         }
-        let (ratchet, prekey) = try RemoteSession.initiate(own: own, bundle: bundle, matchID: matchID,
-                                                           ephemeralPriv: ephemeralPriv, ratchetPriv: ratchetPriv)
+        let (ratchet, prekey) = try RemoteSession.initiate(
+            own: own, bundle: bundle, matchID: matchID,
+            ephemeralPriv: ephemeralPriv, ratchetPriv: ratchetPriv)
         try store.transaction {
             try acceptConversation(matchID: matchID, peerIdentityEd: peerIdentityEd)
             try sessions.save(matchID, ratchet, prekeyFields: prekey.encoded)
@@ -131,8 +141,9 @@ public final class ChatStore {
         try store.transaction {
             let target = try targetFor(matchID, event, mine: true)
             let envelope = try sessions.seal(matchID) { ratchet, prekey in
-                try RemoteSession.seal(&ratchet, RemoteText.Plaintext(messageID: id, event: event),
-                                       prekey: prekey, now: sessions.nowSeconds)
+                try RemoteSession.seal(
+                    &ratchet, RemoteText.Plaintext(messageID: id, event: event),
+                    prekey: prekey, now: sessions.nowSeconds)
             }
             try applyOwn(matchID, id, event, target)
             try enqueue(matchID, id, envelope, .textMessage)
@@ -143,10 +154,13 @@ public final class ChatStore {
     /// Writes an outbox item, last in the device-wide first-in-first-out order.
     private func enqueue(_ matchID: Data, _ id: Data, _ envelope: Data, _ cls: MessageClass) throws {
         let order = (try pendingOutbox().map(\.sequence).max() ?? 0) + 1
-        try store.put(kind: .outboxItem, id: ChatRecords.rowID(id),
-                      plaintext: ChatRecords.OutboxItem(messageID: id, matchID: matchID, envelope: envelope,
-                                                        createdAtMillis: clock(), sequence: order, attempts: 0,
-                                                        messageClass: cls).encoded)
+        try store.put(
+            kind: .outboxItem, id: ChatRecords.rowID(id),
+            plaintext: ChatRecords.OutboxItem(
+                messageID: id, matchID: matchID, envelope: envelope,
+                createdAtMillis: clock(), sequence: order, attempts: 0,
+                messageClass: cls
+            ).encoded)
     }
 
     private func targetFor(_ matchID: Data, _ event: RemoteText.TextEvent, mine: Bool) throws -> ChatRecords.Message? {
@@ -160,26 +174,32 @@ public final class ChatStore {
         return valid ? t : nil
     }
 
-    private func applyOwn(_ matchID: Data, _ id: Data, _ event: RemoteText.TextEvent,
-                          _ target: ChatRecords.Message?) throws {
+    private func applyOwn(
+        _ matchID: Data, _ id: Data, _ event: RemoteText.TextEvent,
+        _ target: ChatRecords.Message?
+    ) throws {
         guard !ChatStore.isNewMessage(event) else {
-            try putMessage(ChatRecords.Message(messageID: id, matchID: matchID, outgoing: true,
-                                               body: event.body ?? Data(), createdAtMillis: clock(),
-                                               sequence: try nextSequence(matchID), state: .queued,
-                                               replyTo: ChatStore.replyLink(event)))
+            try putMessage(
+                ChatRecords.Message(
+                    messageID: id, matchID: matchID, outgoing: true,
+                    body: event.body ?? Data(), createdAtMillis: clock(),
+                    sequence: try nextSequence(matchID), state: .queued,
+                    replyTo: ChatStore.replyLink(event)))
             return
         }
         guard let target else { throw StoreError.engine("that message cannot be the target of this event") }
         try putMessage(ChatStore.applied(target, event, mine: true))
     }
 
-    private static func applied(_ t: ChatRecords.Message, _ event: RemoteText.TextEvent,
-                                mine: Bool) -> ChatRecords.Message {
+    private static func applied(
+        _ t: ChatRecords.Message, _ event: RemoteText.TextEvent,
+        mine: Bool
+    ) -> ChatRecords.Message {
         switch event.kind {
         case .edit: return t.with(edit: event.body ?? Data())
         case .deleteForEveryone: return t.deletedForEveryone()
         case .reaction: return t.with(reaction: event.body ?? Data(), mine: mine)
-        default: return t // unreachable: TEXT and REPLY are new messages, never applied over another
+        default: return t  // unreachable: TEXT and REPLY are new messages, never applied over another
         }
     }
 
@@ -202,8 +222,9 @@ public final class ChatStore {
     }
 
     private func putMessage(_ m: ChatRecords.Message) throws {
-        try store.put(kind: .chatMessage, id: ChatRecords.rowID(m.messageID), plaintext: m.encoded,
-                      naturalKey: m.matchID)
+        try store.put(
+            kind: .chatMessage, id: ChatRecords.rowID(m.messageID), plaintext: m.encoded,
+            naturalKey: m.matchID)
     }
 
     private func message(_ id: Data) throws -> ChatRecords.Message? {
@@ -237,7 +258,7 @@ public final class ChatStore {
         do {
             p = try RemoteText.decodePlaintext(plaintext)
         } catch let e as LumosCrypto.WireError where e.code == LumosErrors.errTextUnknownEventKind {
-            return .ignored // consumed, safely ignored (SRS-RMT-011)
+            return .ignored  // consumed, safely ignored (SRS-RMT-011)
         }
         let outcome = try applyPeer(matchID, outerID, p.event)
         if outcome == .displayed {
@@ -257,10 +278,12 @@ public final class ChatStore {
         if ChatStore.isNewMessage(event) {
             // A reply is the other person's words: it always shows, whatever its target. Its link is
             // kept as sent; a quote may be drawn only from a message in this conversation (CR-009).
-            try putMessage(ChatRecords.Message(messageID: id, matchID: matchID, outgoing: false,
-                                               body: event.body ?? Data(), createdAtMillis: clock(),
-                                               sequence: try nextSequence(matchID), state: .delivered,
-                                               replyTo: ChatStore.replyLink(event)))
+            try putMessage(
+                ChatRecords.Message(
+                    messageID: id, matchID: matchID, outgoing: false,
+                    body: event.body ?? Data(), createdAtMillis: clock(),
+                    sequence: try nextSequence(matchID), state: .delivered,
+                    replyTo: ChatStore.replyLink(event)))
             return .displayed
         }
         guard let target = try targetFor(matchID, event, mine: false) else { return .ignored }
@@ -308,8 +331,10 @@ public final class ChatStore {
     /// message from another conversation, or the peer's own, changes nothing.
     /// - Returns: ``Outcome/applied``, ``Outcome/duplicate``, or ``Outcome/rejected(code:)``
     /// - Throws: ``StoreError`` on an engine failure
-    public func receiveReceipt(matchID: Data, outerID: Data, kind: MessageClass,
-                               envelope envelopeBytes: Data) throws -> Outcome {
+    public func receiveReceipt(
+        matchID: Data, outerID: Data, kind: MessageClass,
+        envelope envelopeBytes: Data
+    ) throws -> Outcome {
         guard outerID.count == RemoteText.messageIDSize else {
             return .rejected(code: LumosErrors.errPayloadMalformed)
         }
@@ -319,8 +344,10 @@ public final class ChatStore {
         do {
             return try store.transaction {
                 let envelope = try RemoteText.decodeEnvelope(envelopeBytes)
-                let r = try Receipt.decode(try sessions.open(try conversationOrRefuse(matchID), outerID: outerID,
-                                                             envelope: envelope))
+                let r = try Receipt.decode(
+                    try sessions.open(
+                        try conversationOrRefuse(matchID), outerID: outerID,
+                        envelope: envelope))
                 guard r.kind == kind else {
                     throw LumosCrypto.WireError(LumosErrors.errPayloadMalformed, "receipt kind differs")
                 }
@@ -386,7 +413,8 @@ public final class ChatStore {
     public func deleteForMe(messageID: Data) throws -> Bool {
         try store.transaction {
             guard try message(messageID) != nil,
-                  try store.get(kind: .outboxItem, id: ChatRecords.rowID(messageID)) == nil else { return false }
+                try store.get(kind: .outboxItem, id: ChatRecords.rowID(messageID)) == nil
+            else { return false }
             try store.delete(kind: .chatMessage, id: ChatRecords.rowID(messageID))
             return true
         }

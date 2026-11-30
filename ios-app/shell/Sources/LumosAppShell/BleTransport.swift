@@ -76,8 +76,9 @@ public protocol BleScanning: AnyObject {
     /// - Parameters:
     ///   - onSighting: where sightings go; may arrive at any rate
     ///   - onFailure: the typed failure that stopped or refused the scan
-    func start(onSighting: @escaping (BleSighting) -> Void,
-               onFailure: @escaping (BleScanFailure) -> Void)
+    func start(
+        onSighting: @escaping (BleSighting) -> Void,
+        onFailure: @escaping (BleScanFailure) -> Void)
 
     /// Stops scanning; a no-op when not scanning.
     func stop()

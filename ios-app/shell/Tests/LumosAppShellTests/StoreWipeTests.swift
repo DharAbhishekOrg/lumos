@@ -30,9 +30,10 @@ final class StoreWipeTests: XCTestCase {
         defer { database.close() }
         let kek = SoftwareKekStore()
         let hierarchy = try DataKeyHierarchy.create(kek: kek)
-        let store = try LocalStore.open(database: database,
-                                        databaseDomainKey: hierarchy.deriveKey(for: .database),
-                                        capacity: UnlimitedCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database,
+            databaseDomainKey: hierarchy.deriveKey(for: .database),
+            capacity: UnlimitedCapacity(), now: { 0 })
         try store.put(kind: .localProfile, plaintext: Data("private".utf8))
 
         var order: [String] = []
@@ -51,8 +52,9 @@ final class StoreWipeTests: XCTestCase {
             }
             .execute()
 
-        XCTAssertEqual(order, ["store-keys", "kek", "rows"],
-                       "both key stages must precede the content stage whatever the registration order")
+        XCTAssertEqual(
+            order, ["store-keys", "kek", "rows"],
+            "both key stages must precede the content stage whatever the registration order")
         XCTAssertTrue(report.fullyClean)
         XCTAssertEqual(try store.count(kind: .localProfile), 0)
     }
@@ -62,9 +64,10 @@ final class StoreWipeTests: XCTestCase {
         defer { database.close() }
         let kek = SoftwareKekStore()
         let hierarchy = try DataKeyHierarchy.create(kek: kek)
-        let store = try LocalStore.open(database: database,
-                                        databaseDomainKey: hierarchy.deriveKey(for: .database),
-                                        capacity: UnlimitedCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database,
+            databaseDomainKey: hierarchy.deriveKey(for: .database),
+            capacity: UnlimitedCapacity(), now: { 0 })
         let id = try store.put(kind: .localProfile, plaintext: Data("private".utf8))
 
         let report = KeysFirstWipe()
@@ -76,18 +79,21 @@ final class StoreWipeTests: XCTestCase {
         XCTAssertFalse(report.fullyClean, "the interrupted content stage must be reported")
         XCTAssertTrue(report.allKeyMaterialDestroyed, "the key phase completed, so erasure holds")
 
-        XCTAssertEqual(try store.count(kind: .localProfile), 1,
-                       "the row is still physically present - that is the point of the test")
-        XCTAssertThrowsError(try store.get(kind: .localProfile, id: id),
-                             "and it is ciphertext without a key, which makes the interruption survivable")
+        XCTAssertEqual(
+            try store.count(kind: .localProfile), 1,
+            "the row is still physically present - that is the point of the test")
+        XCTAssertThrowsError(
+            try store.get(kind: .localProfile, id: id),
+            "and it is ciphertext without a key, which makes the interruption survivable")
     }
 
     func testEveryRecordKindIsClearedByTheContentStage() throws {
         let database = try Sqlite3Database(path: ":memory:")
         defer { database.close() }
         let key = try DataKeyHierarchy.create(kek: SoftwareKekStore()).deriveKey(for: .database)
-        let store = try LocalStore.open(database: database, databaseDomainKey: key,
-                                        capacity: UnlimitedCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: key,
+            capacity: UnlimitedCapacity(), now: { 0 })
         for kind in RecordKind.allCases {
             let natural = kind.isLookedUpByTag ? Data("peer".utf8) : nil
             try store.put(kind: kind, plaintext: Data("x".utf8), naturalKey: natural)
@@ -96,8 +102,9 @@ final class StoreWipeTests: XCTestCase {
         try store.deleteEverything()
 
         for kind in RecordKind.allCases {
-            XCTAssertEqual(try store.count(kind: kind), 0,
-                           "\(kind.table) must be cleared; a table missed here is data the user asked to destroy")
+            XCTAssertEqual(
+                try store.count(kind: kind), 0,
+                "\(kind.table) must be cleared; a table missed here is data the user asked to destroy")
         }
     }
 }

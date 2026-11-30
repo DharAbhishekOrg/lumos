@@ -21,8 +21,9 @@ final class DataKeyHierarchyTests: XCTestCase {
         let media = try hierarchy.deriveKey(for: .mediaStore)
         XCTAssertEqual(db.count, 32)
         XCTAssertEqual(media.count, 32)
-        XCTAssertNotEqual(db, media,
-                          "domain separation must yield different keys for different stores")
+        XCTAssertNotEqual(
+            db, media,
+            "domain separation must yield different keys for different stores")
     }
 
     func testRestoreDerivesTheSameKeys() throws {
@@ -31,8 +32,9 @@ final class DataKeyHierarchyTests: XCTestCase {
         let before = try original.deriveKey(for: .database)
 
         let restored = DataKeyHierarchy.restore(kek: kek, wrappedRoot: original.wrappedRoot)
-        XCTAssertEqual(try restored.deriveKey(for: .database), before,
-                       "a restart must reopen the same database key from the persisted wrapped root")
+        XCTAssertEqual(
+            try restored.deriveKey(for: .database), before,
+            "a restart must reopen the same database key from the persisted wrapped root")
     }
 
     func testFreshHierarchiesAreIndependent() throws {
@@ -48,8 +50,9 @@ final class DataKeyHierarchyTests: XCTestCase {
         _ = try hierarchy.deriveKey(for: .database)
         kek.destroy()
         for domain in DataKeyHierarchy.DataDomain.allCases {
-            XCTAssertThrowsError(try hierarchy.deriveKey(for: domain),
-                                 "\(domain) must be unrecoverable once the KEK is gone (crypto-erasure)")
+            XCTAssertThrowsError(
+                try hierarchy.deriveKey(for: domain),
+                "\(domain) must be unrecoverable once the KEK is gone (crypto-erasure)")
         }
     }
 }

@@ -27,8 +27,9 @@ final class ConversationListTests: XCTestCase {
     private func pair(_ alice: ChatDevice, _ bob: ChatDevice, _ match: Data) throws {
         try bob.publishPrekeys()
         try bob.chat.acceptConversation(matchID: match, peerIdentityEd: alice.keys.edPub)
-        try alice.chat.startSession(matchID: match, peerIdentityEd: bob.keys.edPub, bundle: try bob.keys.bundle(),
-                                    ephemeralPriv: randomBytes(32), ratchetPriv: randomBytes(32))
+        try alice.chat.startSession(
+            matchID: match, peerIdentityEd: bob.keys.edPub, bundle: try bob.keys.bundle(),
+            ephemeralPriv: randomBytes(32), ratchetPriv: randomBytes(32))
     }
 
     /// Hands every queued text from one device to the other.
@@ -95,11 +96,14 @@ final class HomeListsTests: XCTestCase {
 
     private func id(_ n: UInt8) -> Data { Data(repeating: n, count: 16) }
 
-    private func chat(_ n: UInt8, outgoing: Bool = false, _ body: String = "x", at: Int64? = nil,
-                      deleted: Bool = false, unread: Int = 0) -> ConversationList.Summary {
-        let message = ChatRecords.Message(messageID: randomBytes(16), matchID: id(n), outgoing: outgoing,
-                                          body: deleted ? Data() : Data(body.utf8), createdAtMillis: at ?? now,
-                                          sequence: 1, state: outgoing ? .sent : .delivered, deleted: deleted)
+    private func chat(
+        _ n: UInt8, outgoing: Bool = false, _ body: String = "x", at: Int64? = nil,
+        deleted: Bool = false, unread: Int = 0
+    ) -> ConversationList.Summary {
+        let message = ChatRecords.Message(
+            messageID: randomBytes(16), matchID: id(n), outgoing: outgoing,
+            body: deleted ? Data() : Data(body.utf8), createdAtMillis: at ?? now,
+            sequence: 1, state: outgoing ? .sent : .delivered, deleted: deleted)
         return ConversationList.Summary(matchID: id(n), last: message, unread: unread)
     }
 
@@ -131,8 +135,9 @@ final class HomeListsTests: XCTestCase {
         let today = calendar.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(now) / 1000))
         func back(_ days: Int) -> Date { calendar.date(byAdding: .day, value: -days, to: today)! }
         XCTAssertEqual(HomeLists.when(day: today, today: today, calendar: calendar), .today)
-        XCTAssertEqual(HomeLists.when(day: back(-1), today: today, calendar: calendar), .today,
-                       "a clock that ran ahead reads as today")
+        XCTAssertEqual(
+            HomeLists.when(day: back(-1), today: today, calendar: calendar), .today,
+            "a clock that ran ahead reads as today")
         XCTAssertEqual(HomeLists.when(day: back(1), today: today, calendar: calendar), .yesterday)
         XCTAssertEqual(HomeLists.when(day: back(2), today: today, calendar: calendar), .weekday)
         XCTAssertEqual(HomeLists.when(day: back(6), today: today, calendar: calendar), .weekday)

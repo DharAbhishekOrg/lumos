@@ -29,8 +29,12 @@ public enum ChatRecords {
     public static func rowID(_ messageID: Data) -> String {
         precondition(messageID.count == idLen, "a message id is 16 bytes")
         let b = [UInt8](messageID)
-        return UUID(uuid: (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
-                           b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15])).uuidString.lowercased()
+        return UUID(
+            uuid: (
+                b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
+                b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15]
+            )
+        ).uuidString.lowercased()
     }
 
     /// A fresh random message id: a version-4 UUID's 16 bytes.
@@ -199,9 +203,11 @@ public enum ChatRecords {
         public var isReply: Bool { !replyTo.isEmpty }
 
         /// Creates the record.
-        public init(messageID: Data, matchID: Data, outgoing: Bool, body: Data, createdAtMillis: Int64,
-                    sequence: Int64, state: DeliveryMachine.State, edited: Bool = false, deleted: Bool = false,
-                    myReaction: Data = Data(), peerReaction: Data = Data(), replyTo: Data = Data()) {
+        public init(
+            messageID: Data, matchID: Data, outgoing: Bool, body: Data, createdAtMillis: Int64,
+            sequence: Int64, state: DeliveryMachine.State, edited: Bool = false, deleted: Bool = false,
+            myReaction: Data = Data(), peerReaction: Data = Data(), replyTo: Data = Data()
+        ) {
             self.messageID = messageID
             self.matchID = matchID
             self.outgoing = outgoing
@@ -218,31 +224,35 @@ public enum ChatRecords {
 
         /// This message in another delivery state.
         public func with(state next: DeliveryMachine.State) -> Message {
-            Message(messageID: messageID, matchID: matchID, outgoing: outgoing, body: body,
-                    createdAtMillis: createdAtMillis, sequence: sequence, state: next, edited: edited,
-                    deleted: deleted, myReaction: myReaction, peerReaction: peerReaction, replyTo: replyTo)
+            Message(
+                messageID: messageID, matchID: matchID, outgoing: outgoing, body: body,
+                createdAtMillis: createdAtMillis, sequence: sequence, state: next, edited: edited,
+                deleted: deleted, myReaction: myReaction, peerReaction: peerReaction, replyTo: replyTo)
         }
 
         /// This message, edited.
         public func with(edit newBody: Data) -> Message {
-            Message(messageID: messageID, matchID: matchID, outgoing: outgoing, body: newBody,
-                    createdAtMillis: createdAtMillis, sequence: sequence, state: state, edited: true,
-                    deleted: deleted, myReaction: myReaction, peerReaction: peerReaction, replyTo: replyTo)
+            Message(
+                messageID: messageID, matchID: matchID, outgoing: outgoing, body: newBody,
+                createdAtMillis: createdAtMillis, sequence: sequence, state: state, edited: true,
+                deleted: deleted, myReaction: myReaction, peerReaction: peerReaction, replyTo: replyTo)
         }
 
         /// This message, deleted for everyone: the body is gone, and so is what it answered.
         public func deletedForEveryone() -> Message {
-            Message(messageID: messageID, matchID: matchID, outgoing: outgoing, body: Data(),
-                    createdAtMillis: createdAtMillis, sequence: sequence, state: state, edited: edited,
-                    deleted: true, myReaction: myReaction, peerReaction: peerReaction)
+            Message(
+                messageID: messageID, matchID: matchID, outgoing: outgoing, body: Data(),
+                createdAtMillis: createdAtMillis, sequence: sequence, state: state, edited: edited,
+                deleted: true, myReaction: myReaction, peerReaction: peerReaction)
         }
 
         /// This message with a reaction set, this device's or the peer's.
         public func with(reaction: Data, mine: Bool) -> Message {
-            Message(messageID: messageID, matchID: matchID, outgoing: outgoing, body: body,
-                    createdAtMillis: createdAtMillis, sequence: sequence, state: state, edited: edited,
-                    deleted: deleted, myReaction: mine ? reaction : myReaction,
-                    peerReaction: mine ? peerReaction : reaction, replyTo: replyTo)
+            Message(
+                messageID: messageID, matchID: matchID, outgoing: outgoing, body: body,
+                createdAtMillis: createdAtMillis, sequence: sequence, state: state, edited: edited,
+                deleted: deleted, myReaction: mine ? reaction : myReaction,
+                peerReaction: mine ? peerReaction : reaction, replyTo: replyTo)
         }
 
         /// The state's index in the Android port's enum order, which the stored byte uses.
@@ -287,9 +297,10 @@ public enum ChatRecords {
             guard r.remaining == 0, replyTo.isEmpty || replyTo.count == ChatRecords.idLen else {
                 throw ChatRecords.corrupt()
             }
-            return Message(messageID: id, matchID: match, outgoing: out, body: body, createdAtMillis: created,
-                           sequence: sequence, state: states[stateIndex], edited: flags & 1 != 0,
-                           deleted: flags & 2 != 0, myReaction: mine, peerReaction: peer, replyTo: replyTo)
+            return Message(
+                messageID: id, matchID: match, outgoing: out, body: body, createdAtMillis: created,
+                sequence: sequence, state: states[stateIndex], edited: flags & 1 != 0,
+                deleted: flags & 2 != 0, myReaction: mine, peerReaction: peer, replyTo: replyTo)
         }
     }
 
@@ -314,8 +325,10 @@ public enum ChatRecords {
         public let messageClass: MessageClass
 
         /// Creates the record.
-        public init(messageID: Data, matchID: Data, envelope: Data, createdAtMillis: Int64, sequence: Int64,
-                    attempts: Int32, messageClass: MessageClass) {
+        public init(
+            messageID: Data, matchID: Data, envelope: Data, createdAtMillis: Int64, sequence: Int64,
+            attempts: Int32, messageClass: MessageClass
+        ) {
             self.messageID = messageID
             self.matchID = matchID
             self.envelope = envelope
@@ -352,8 +365,9 @@ public enum ChatRecords {
             let cls: MessageClass?
             cls = r.remaining > 0 ? MessageClass(rawValue: try r.byte()) : .textMessage
             guard let cls, r.remaining == 0 else { throw ChatRecords.corrupt() }
-            return OutboxItem(messageID: id, matchID: match, envelope: envelope, createdAtMillis: created,
-                              sequence: sequence, attempts: attempts, messageClass: cls)
+            return OutboxItem(
+                messageID: id, matchID: match, envelope: envelope, createdAtMillis: created,
+                sequence: sequence, attempts: attempts, messageClass: cls)
         }
     }
 

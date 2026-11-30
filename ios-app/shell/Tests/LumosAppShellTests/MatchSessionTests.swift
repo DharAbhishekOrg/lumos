@@ -21,8 +21,10 @@ private func peerID(_ seed: UInt8) -> Data {
 }
 
 private func forged(_ mc: MessageClass, _ payload: Data = Data("hi".utf8)) throws -> Data {
-    try FrameCodec.encode(header: FrameHeader(type: mc.rawValue, sessionID: Data(count: 16),
-                                              messageID: Data(count: 16), sequence: 99), payload: payload)
+    try FrameCodec.encode(
+        header: FrameHeader(
+            type: mc.rawValue, sessionID: Data(count: 16),
+            messageID: Data(count: 16), sequence: 99), payload: payload)
 }
 
 /// Collects one side's outbound frames.
@@ -50,8 +52,9 @@ final class MutualConsentFlowTests: XCTestCase {
 
         func talk(to peer: UInt8, preview: Data) {
             let out = self.out
-            session = InterestSession(ledger: ledger, peerKey: Hex.encode(peerID(peer)), requestStagePreview: preview,
-                                      outbox: { out.send($0) })
+            session = InterestSession(
+                ledger: ledger, peerKey: Hex.encode(peerID(peer)), requestStagePreview: preview,
+                outbox: { out.send($0) })
         }
     }
 
@@ -72,8 +75,9 @@ final class MutualConsentFlowTests: XCTestCase {
         ravi.talk(to: 0x11, preview: raviPreview)
         try asha.session.local(.localRequest, nowMillis: now)
         XCTAssertEqual(try deliver(asha, ravi), 1, "one request frame on the air")
-        XCTAssertEqual(ravi.session.lastReceivedPreview, ashaPreview,
-                       "the request carries exactly the requester-stage preview (SRS-MAT-002)")
+        XCTAssertEqual(
+            ravi.session.lastReceivedPreview, ashaPreview,
+            "the request carries exactly the requester-stage preview (SRS-MAT-002)")
         // Pre-match: nothing conversational leaves either side...
         XCTAssertFalse(try asha.session.sendConversation(.textMessage, Data([0])))
         XCTAssertFalse(try ravi.session.sendConversation(.objectMeta, Data([0])))
@@ -89,8 +93,9 @@ final class MutualConsentFlowTests: XCTestCase {
         // Ravi declines: the outbox stays EMPTY - there is no frame to send.
         try ravi.session.local(.localDecline, nowMillis: now + 1)
         XCTAssertTrue(ravi.out.frames.isEmpty, "a decline transmits nothing (SRS-MAT-004)")
-        XCTAssertEqual(try asha.ledger.stateOf(peerKey: Hex.encode(peerID(0x22))), .requestedOut,
-                       "Asha's view after a decline is identical to no answer yet")
+        XCTAssertEqual(
+            try asha.ledger.stateOf(peerKey: Hex.encode(peerID(0x22))), .requestedOut,
+            "Asha's view after a decline is identical to no answer yet")
     }
 
     func testMutualAcceptanceOpensTheDoorWithOneIdentifierAndOneToken() throws {
@@ -106,10 +111,12 @@ final class MutualConsentFlowTests: XCTestCase {
         XCTAssertEqual(try asha.ledger.stateOf(peerKey: Hex.encode(peerID(0x22))), .matched)
         XCTAssertEqual(try ravi.ledger.stateOf(peerKey: Hex.encode(peerID(0x11))), .matched)
         let matchHex = try XCTUnwrap(ravis.matchIDHex)
-        XCTAssertTrue(try XCTUnwrap(try asha.ledger.matchRecordOf(peerKey: Hex.encode(peerID(0x22))))
-            .contains(matchHex), "both stores hold the same match identifier (SRS-MAT-007)")
-        XCTAssertFalse(try MatchToken.derive(matchID: try XCTUnwrap(Hex.decode(matchHex))).colorName.isEmpty,
-                       "both screens can show the same token (SRS-MAT-008)")
+        XCTAssertTrue(
+            try XCTUnwrap(try asha.ledger.matchRecordOf(peerKey: Hex.encode(peerID(0x22))))
+                .contains(matchHex), "both stores hold the same match identifier (SRS-MAT-007)")
+        XCTAssertFalse(
+            try MatchToken.derive(matchID: try XCTUnwrap(Hex.decode(matchHex))).colorName.isEmpty,
+            "both screens can show the same token (SRS-MAT-008)")
         // The door is open both ways now.
         XCTAssertTrue(try asha.session.sendConversation(.textMessage, Data([0])))
         XCTAssertTrue(try ravi.session.onFrame(asha.out.frames.removeFirst(), nowMillis: now + 2).delivered)
@@ -120,8 +127,9 @@ final class MutualConsentFlowTests: XCTestCase {
         try asha.session.local(.localUnmatch, nowMillis: now + 4)
         try deliver(asha, ravi)
         XCTAssertEqual(try ravi.ledger.stateOf(peerKey: Hex.encode(peerID(0x11))), .unmatched)
-        XCTAssertFalse(try ravi.session.sendConversation(.textMessage, Data([0])),
-                       "after an unmatch the conversation path is shut (SRS-MAT-009)")
+        XCTAssertFalse(
+            try ravi.session.sendConversation(.textMessage, Data([0])),
+            "after an unmatch the conversation path is shut (SRS-MAT-009)")
         XCTAssertFalse(try ravi.session.onFrame(try forged(.textMessage), nowMillis: now + 5).delivered)
     }
 
@@ -168,11 +176,13 @@ final class NearbyRouteSwapTests: XCTestCase {
         init(_ own: UInt8, _ peer: UInt8, matchID: Data, clock: TestClock, relay: FakeRelay) throws {
             device = try RelayDevice(clock: clock, transport: relay)
             XCTAssertNil(try device.sync.run().stoppedBy)
-            let ledger = InterestLedger(store: device.store, budget: PersistedBudget(store: device.store),
-                                        ownPeerID: peerID(own))
+            let ledger = InterestLedger(
+                store: device.store, budget: PersistedBudget(store: device.store),
+                ownPeerID: peerID(own))
             let out = self.out
-            session = InterestSession(ledger: ledger, peerKey: Hex.encode(peerID(peer)),
-                                      requestStagePreview: Data("preview".utf8), outbox: { out.send($0) })
+            session = InterestSession(
+                ledger: ledger, peerKey: Hex.encode(peerID(peer)),
+                requestStagePreview: Data("preview".utf8), outbox: { out.send($0) })
             swap = NearbyRouteSwap(session: session, exchange: device.exchange, matchID: matchID)
         }
     }
@@ -208,8 +218,11 @@ final class NearbyRouteSwapTests: XCTestCase {
         _ = try asha.device.sync.run()
         _ = try ravi.device.sync.run()
         XCTAssertTrue(try asha.device.sessions.start(matchID: matchID, peerIdentityEd: ravi.device.edPub))
-        try asha.device.chat.send(matchID: matchID, event: try RemoteText.TextEvent(kind: .text, target: nil,
-                                                                                    body: Data("Made it home".utf8)))
+        try asha.device.chat.send(
+            matchID: matchID,
+            event: try RemoteText.TextEvent(
+                kind: .text, target: nil,
+                body: Data("Made it home".utf8)))
         XCTAssertEqual(try asha.device.sync.run().sent, 1)
         XCTAssertEqual(try ravi.device.sync.run().shown, 1)
     }
@@ -236,8 +249,12 @@ final class ChatRuntimeTests: XCTestCase {
             let record = try IdentityKeyGenerator.generate(kek: kek)
             let identity = try ChatIdentity.unlock(record: record, kek: kek)
             let store = try TestStores.openInMemory(now: { clock.now() })
-            return (record, ChatRuntime.assemble(store: store, identity: identity, transport: relay,
-                                                 clock: { clock.now() }))
+            return (
+                record,
+                ChatRuntime.assemble(
+                    store: store, identity: identity, transport: relay,
+                    clock: { clock.now() })
+            )
         }
         let (ashaRecord, asha) = try install()
         let (raviRecord, ravi) = try install()
@@ -246,15 +263,19 @@ final class ChatRuntimeTests: XCTestCase {
         let match = randomBytes(16)
         try asha.chat.acceptConversation(matchID: match, peerIdentityEd: raviRecord.ed25519Public)
         try ravi.chat.acceptConversation(matchID: match, peerIdentityEd: ashaRecord.ed25519Public)
-        _ = try ravi.exchange.take(matchID: match, state: .matched,
-                                   payload: try XCTUnwrap(try asha.exchange.offer(matchID: match, state: .matched)))
-        _ = try asha.exchange.take(matchID: match, state: .matched,
-                                   payload: try XCTUnwrap(try ravi.exchange.offer(matchID: match, state: .matched)))
+        _ = try ravi.exchange.take(
+            matchID: match, state: .matched,
+            payload: try XCTUnwrap(try asha.exchange.offer(matchID: match, state: .matched)))
+        _ = try asha.exchange.take(
+            matchID: match, state: .matched,
+            payload: try XCTUnwrap(try ravi.exchange.offer(matchID: match, state: .matched)))
         _ = try asha.sync.run()
         _ = try ravi.sync.run()
-        XCTAssertNotNil(try asha.send(matchID: match, peerIdentityEd: raviRecord.ed25519Public,
-                                      event: try RemoteText.TextEvent(kind: .text, target: nil, body: Data("hi".utf8))),
-                        "the session starts on demand from Ravi's published bundle")
+        XCTAssertNotNil(
+            try asha.send(
+                matchID: match, peerIdentityEd: raviRecord.ed25519Public,
+                event: try RemoteText.TextEvent(kind: .text, target: nil, body: Data("hi".utf8))),
+            "the session starts on demand from Ravi's published bundle")
         XCTAssertEqual(try asha.sync.run().sent, 1)
         XCTAssertEqual(try ravi.sync.run().shown, 1)
         _ = try ravi.sync.run()
@@ -266,23 +287,29 @@ final class ChatRuntimeTests: XCTestCase {
         let clock = TestClock(1_700_000_000_000)
         let kek = SoftwareKekStore()
         let record = try IdentityKeyGenerator.generate(kek: kek)
-        let runtime = ChatRuntime.assemble(store: try TestStores.openInMemory(),
-                                           identity: try ChatIdentity.unlock(record: record, kek: kek),
-                                           transport: FakeRelay(clock: clock), clock: { clock.now() })
-        XCTAssertNil(try runtime.send(matchID: randomBytes(16), peerIdentityEd: randomBytes(32),
-                                      event: try RemoteText.TextEvent(kind: .text, target: nil, body: Data("x".utf8))))
+        let runtime = ChatRuntime.assemble(
+            store: try TestStores.openInMemory(),
+            identity: try ChatIdentity.unlock(record: record, kek: kek),
+            transport: FakeRelay(clock: clock), clock: { clock.now() })
+        XCTAssertNil(
+            try runtime.send(
+                matchID: randomBytes(16), peerIdentityEd: randomBytes(32),
+                event: try RemoteText.TextEvent(kind: .text, target: nil, body: Data("x".utf8))))
         XCTAssertTrue(try runtime.chat.pendingOutbox().isEmpty)
     }
 
     func testTheIdentityUnlocksOnlyUnderItsOwnKekAndSignsUntilClosed() throws {
         let kek = SoftwareKekStore()
         let record = try IdentityKeyGenerator.generate(kek: kek)
-        XCTAssertThrowsError(try ChatIdentity.unlock(record: record, kek: SoftwareKekStore()),
-                             "another install's KEK cannot open it")
+        XCTAssertThrowsError(
+            try ChatIdentity.unlock(record: record, kek: SoftwareKekStore()),
+            "another install's KEK cannot open it")
         let identity = try ChatIdentity.unlock(record: record, kek: kek)
         let message = Data("prekey".utf8)
-        XCTAssertTrue(LumosCrypto.ed25519Verify(publicKeyRaw: record.ed25519Public, message: message,
-                                                signature: try identity.sign(message)))
+        XCTAssertTrue(
+            LumosCrypto.ed25519Verify(
+                publicKeyRaw: record.ed25519Public, message: message,
+                signature: try identity.sign(message)))
         XCTAssertEqual(try X3DH.publicKey(of: identity.identity.identityDHPriv), record.x25519Public)
         identity.close()
         XCTAssertThrowsError(try identity.sign(message), "closed means no more signatures")
@@ -304,15 +331,19 @@ final class RelayScheduleTests: XCTestCase {
         var more = RelaySync.Report()
         more.moreWaiting = true
         XCTAssertEqual(RelaySchedule.after(more, passesSoFar: 1), .again, "more waiting in the mailbox: again at once")
-        XCTAssertEqual(RelaySchedule.after(more, passesSoFar: RelaySchedule.maxPassesPerJob), .done,
-                       "but never more than the cap in one job")
-        XCTAssertEqual(RelaySchedule.after(stopped(.offline, -1), passesSoFar: 1), .whenOnline,
-                       "offline waits for a network, not a timer (SRS-RMT-003)")
-        XCTAssertEqual(RelaySchedule.after(stopped(.busy, 30), passesSoFar: 1), .afterDelay(millis: 30_000),
-                       "the server's Retry-After, to the millisecond")
+        XCTAssertEqual(
+            RelaySchedule.after(more, passesSoFar: RelaySchedule.maxPassesPerJob), .done,
+            "but never more than the cap in one job")
+        XCTAssertEqual(
+            RelaySchedule.after(stopped(.offline, -1), passesSoFar: 1), .whenOnline,
+            "offline waits for a network, not a timer (SRS-RMT-003)")
+        XCTAssertEqual(
+            RelaySchedule.after(stopped(.busy, 30), passesSoFar: 1), .afterDelay(millis: 30_000),
+            "the server's Retry-After, to the millisecond")
         XCTAssertEqual(RelaySchedule.after(stopped(.busy, -1), passesSoFar: 1), .backoff)
-        XCTAssertEqual(RelaySchedule.after(stopped(.auth, -1), passesSoFar: 1), .again,
-                       "a dropped credential re-registers on the next pass")
+        XCTAssertEqual(
+            RelaySchedule.after(stopped(.auth, -1), passesSoFar: 1), .again,
+            "a dropped credential re-registers on the next pass")
         XCTAssertEqual(RelaySchedule.after(stopped(.auth, -1), passesSoFar: RelaySchedule.maxPassesPerJob), .backoff)
         XCTAssertEqual(RelaySchedule.after(stopped(.refused, -1), passesSoFar: 1), .backoff)
         XCTAssertEqual(RelaySchedule.after(stopped(.notFound, -1), passesSoFar: 1), .backoff)

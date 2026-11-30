@@ -27,8 +27,10 @@ final class ChatSessions {
     private let clock: () -> Int64
     private let ratchetKeys: () throws -> Data
 
-    init(store: LocalStore, own: RemoteSession.Identity, clock: @escaping () -> Int64,
-         ratchetKeys: @escaping () throws -> Data) {
+    init(
+        store: LocalStore, own: RemoteSession.Identity, clock: @escaping () -> Int64,
+        ratchetKeys: @escaping () throws -> Data
+    ) {
         self.store = store
         self.own = own
         self.clock = clock
@@ -43,21 +45,28 @@ final class ChatSessions {
     }
 
     func save(_ matchID: Data, _ ratchet: DoubleRatchet, prekeyFields: Data) throws {
-        try store.putByNaturalKey(kind: .ratchetSession,
-                                  plaintext: ChatRecords.Session(ratchetState: ratchet.exportState(),
-                                                                 prekeyFields: prekeyFields).encoded,
-                                  naturalKey: matchID)
+        try store.putByNaturalKey(
+            kind: .ratchetSession,
+            plaintext: ChatRecords.Session(
+                ratchetState: ratchet.exportState(),
+                prekeyFields: prekeyFields
+            ).encoded,
+            naturalKey: matchID)
     }
 
     func prekey(oneTime: Bool, id: UInt32) throws -> LocalStore.Entry? {
-        try store.findEntriesByNaturalKey(kind: .prekeySecret,
-                                          naturalKey: PrekeySecret.naturalKey(oneTime: oneTime, id: id)).first
+        try store.findEntriesByNaturalKey(
+            kind: .prekeySecret,
+            naturalKey: PrekeySecret.naturalKey(oneTime: oneTime, id: id)
+        ).first
     }
 
     /// Seals with the stored session and saves the advanced ratchet.
     /// - Throws: ``StoreError`` with no session or on engine failure; the sealer's own error unchanged
-    func seal(_ matchID: Data,
-              _ sealer: (inout DoubleRatchet, RemoteText.PrekeyFields?) throws -> Data) throws -> Data {
+    func seal(
+        _ matchID: Data,
+        _ sealer: (inout DoubleRatchet, RemoteText.PrekeyFields?) throws -> Data
+    ) throws -> Data {
         guard let s = try session(matchID) else { throw StoreError.engine("no session with this match") }
         var ratchet = try ChatSessions.restore(s)
         let envelope = try sealer(&ratchet, try ChatSessions.decodePrekey(s.prekeyFields))
@@ -84,19 +93,22 @@ final class ChatSessions {
         } else {
             ratchet = try respond(conv, envelope)
         }
-        let plaintext = try ratchet.decrypt(envelope.header, envelope.ciphertext, now: nowSeconds,
-                                            nextKey: ratchetKeys)
+        let plaintext = try ratchet.decrypt(
+            envelope.header, envelope.ciphertext, now: nowSeconds,
+            nextKey: ratchetKeys)
         guard plaintext.count >= RemoteText.messageIDSize, plaintext.prefix(RemoteText.messageIDSize) == outerID else {
             throw LumosCrypto.WireError(LumosErrors.errPayloadMalformed, "authenticated id differs")
         }
         try save(matchID, ratchet, prekeyFields: prekeyFields)
         if existing == nil, let p = envelope.prekey, p.opkID != UInt32(LumosConstants.x3dhOpkIDNoneDefault),
-           let consumed = try prekey(oneTime: true, id: p.opkID) {
+            let consumed = try prekey(oneTime: true, id: p.opkID)
+        {
             try store.delete(kind: .prekeySecret, id: consumed.id)
         }
-        try store.put(kind: .messageDedup, id: ChatRecords.rowID(outerID),
-                      plaintext: ChatRecords.encodeDedup(
-                        expiresAtMillis: clock() + Int64(LumosConstants.dedupCacheDays) * ChatSessions.millisPerDay))
+        try store.put(
+            kind: .messageDedup, id: ChatRecords.rowID(outerID),
+            plaintext: ChatRecords.encodeDedup(
+                expiresAtMillis: clock() + Int64(LumosConstants.dedupCacheDays) * ChatSessions.millisPerDay))
         try ChatSessions.trimDedup(store, cap: LumosConstants.dedupCacheIDS)
         return plaintext
     }
@@ -132,10 +144,12 @@ final class ChatSessions {
         if p.opkID != UInt32(LumosConstants.x3dhOpkIDNoneDefault), let opk = try prekey(oneTime: true, id: p.opkID) {
             opkPriv = try PrekeySecret.decode(opk.content).privateKey
         }
-        let keys = RemoteSession.ResponderKeys(spkPriv: try PrekeySecret.decode(spk.content).privateKey,
-                                               spkID: p.spkID, opkPriv: opkPriv, opkID: p.opkID)
-        return try RemoteSession.respond(own: own, keys: keys, initiatorEd: conv.peerIdentityEd, prekey: p,
-                                         matchID: conv.matchID)
+        let keys = RemoteSession.ResponderKeys(
+            spkPriv: try PrekeySecret.decode(spk.content).privateKey,
+            spkID: p.spkID, opkPriv: opkPriv, opkID: p.opkID)
+        return try RemoteSession.respond(
+            own: own, keys: keys, initiatorEd: conv.peerIdentityEd, prekey: p,
+            matchID: conv.matchID)
     }
 
     static func restore(_ s: ChatRecords.Session) throws -> DoubleRatchet {

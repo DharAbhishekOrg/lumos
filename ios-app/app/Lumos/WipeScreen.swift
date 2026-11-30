@@ -35,19 +35,26 @@ struct WipeScreen: View {
         NavigationView {
             Form {
                 Section {
-                    Text("This erases everything Lumos holds on this phone. That is your profile, your photos, "
-                         + "your matches and your messages. It also erases messages still waiting to send, your "
-                         + "block list, your settings and your account keys.")
-                    Text("This cannot be undone, there is no confirmation email, and there is nothing to restore "
-                         + "from unless you already saved a recovery file.")
-                        .bold()
-                        .foregroundColor(.red)
-                    Text("Your keys are destroyed first. If the wipe is interrupted, whatever is left behind is "
-                         + "unreadable.")
-                        .foregroundColor(.secondary)
-                    Text("Small traces may sit in unused parts of your phone's storage until it reuses them. They "
-                         + "are locked and the key is already gone, so they cannot be read.")
-                        .foregroundColor(.secondary)
+                    Text(
+                        "This erases everything Lumos holds on this phone. That is your profile, your photos, "
+                            + "your matches and your messages. It also erases messages still waiting to send, your "
+                            + "block list, your settings and your account keys.")
+                    Text(
+                        "This cannot be undone, there is no confirmation email, and there is nothing to restore "
+                            + "from unless you already saved a recovery file."
+                    )
+                    .bold()
+                    .foregroundColor(.red)
+                    Text(
+                        "Your keys are destroyed first. If the wipe is interrupted, whatever is left behind is "
+                            + "unreadable."
+                    )
+                    .foregroundColor(.secondary)
+                    Text(
+                        "Small traces may sit in unused parts of your phone's storage until it reuses them. They "
+                            + "are locked and the key is already gone, so they cannot be read."
+                    )
+                    .foregroundColor(.secondary)
                 }
                 Section {
                     TextField("Type the words: \(Self.phrase)", text: $typed)
@@ -75,8 +82,9 @@ struct WipeScreen: View {
     }
 
     private func issue() -> DeliberateConfirmation.Challenge? {
-        try? DeliberateConfirmation.issue(action: .emergencyWipe, requiredPhrase: Self.phrase,
-                                          nowUtcMillis: Self.now())
+        try? DeliberateConfirmation.issue(
+            action: .emergencyWipe, requiredPhrase: Self.phrase,
+            nowUtcMillis: Self.now())
     }
 
     private static func now() -> Int64 {
@@ -86,7 +94,8 @@ struct WipeScreen: View {
     private func confirmAndErase() {
         guard !running else { return }
         guard let challenge,
-              let confirmation = try? challenge.confirm(typed: typed, nowUtcMillis: Self.now()) else {
+            let confirmation = try? challenge.confirm(typed: typed, nowUtcMillis: Self.now())
+        else {
             self.challenge = issue()
             note = "Those words don't match, or it took too long. Type them again to erase."
             return
@@ -96,7 +105,8 @@ struct WipeScreen: View {
         if !erase(confirmation) {
             running = false
             self.challenge = issue()
-            note = "Your keys could not all be destroyed. What could be deleted is gone. Restart your phone "
+            note =
+                "Your keys could not all be destroyed. What could be deleted is gone. Restart your phone "
                 + "and try again."
         }
     }

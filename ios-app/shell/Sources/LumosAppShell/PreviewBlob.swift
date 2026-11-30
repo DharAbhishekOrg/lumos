@@ -27,14 +27,17 @@ public enum PreviewBlob {
     /// The largest blob: the request's payload bound less its version byte and
     /// length prefix, and less the link's AEAD tag, because on a HELLO v2 link
     /// the bound covers the sealed payload (CR-011).
-    public static let maxBytes = LumosConstants.qrBootstrapMaxBytesDefault
+    public static let maxBytes =
+        LumosConstants.qrBootstrapMaxBytesDefault
         - LumosConstants.interestRequestV1LayoutVersionLen
         - LumosConstants.interestRequestV1LayoutPreviewLenLen
         - LinkCipher.tagLen
 
     /// The fields left out, in this order, when a preview would not fit (as Android).
-    public static let droppedFirst: [ProfileField] = [.bio, .interests, .relationshipIntent, .pronouns,
-                                                      .orientation, .genderIdentity]
+    public static let droppedFirst: [ProfileField] = [
+        .bio, .interests, .relationshipIntent, .pronouns,
+        .orientation, .genderIdentity
+    ]
 
     /// One visible character may be up to this many Unicode scalars (as Android).
     static let scalarsPerCharacter = 8
@@ -83,7 +86,8 @@ public enum PreviewBlob {
 
     /// The most Unicode scalars a peer's answer may hold.
     static func scalarLimit(_ field: ProfileField) -> Int {
-        let characters = field == .bio || field == .interests
+        let characters =
+            field == .bio || field == .interests
             ? ProfileEditor.longMaxCharacters : ProfileEditor.shortMaxCharacters
         return characters * scalarsPerCharacter
     }
@@ -97,12 +101,14 @@ public enum PreviewBlob {
         // A byte-order mark is refused outright: Foundation may drop one
         // silently, Java keeps it, and both apps must accept the same bytes.
         guard !blob.starts(with: [0xEF, 0xBB, 0xBF]),
-              let text = String(data: blob, encoding: .utf8) else { throw Rejected(detail: "not UTF-8") }
+            let text = String(data: blob, encoding: .utf8)
+        else { throw Rejected(detail: "not UTF-8") }
         let lines = text.components(separatedBy: "\n")
         guard lines.first == versionLine else { throw Rejected(detail: "not a lumos-profile/1 blob") }
-        let fields = Dictionary(uniqueKeysWithValues: ProfileField.allCases.map {
-            (ProfileCodec.wireName($0.rawValue), $0)
-        })
+        let fields = Dictionary(
+            uniqueKeysWithValues: ProfileField.allCases.map {
+                (ProfileCodec.wireName($0.rawValue), $0)
+            })
         let kinds: Set<String> = ["UNSET", "PREFER_NOT_TO_SAY", "STATED"]
         var shown: [ProfileField: String] = [:]
         for (index, line) in lines.enumerated().dropFirst() where !line.isEmpty {

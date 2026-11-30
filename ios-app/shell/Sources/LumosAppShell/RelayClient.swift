@@ -72,8 +72,9 @@ public struct RelayError: Error, Equatable, Sendable {
     public let retryAfterSeconds: Int64
 
     static let offline = RelayError(kind: .offline, code: "", retryAfterSeconds: -1)
-    static let malformedResponse = RelayError(kind: .busy, code: LumosErrors.errPayloadMalformed,
-                                              retryAfterSeconds: -1)
+    static let malformedResponse = RelayError(
+        kind: .busy, code: LumosErrors.errPayloadMalformed,
+        retryAfterSeconds: -1)
 
     /// OFFLINE and BUSY keep work queued for the next attempt.
     public var retryable: Bool { kind == .offline || kind == .busy }
@@ -174,8 +175,9 @@ public final class RelayClient {
         w.put("signature", RelayHex.encode(signature))
         let o = try expectBody(try call("POST", "/v1/devices", w.end()), 201)
         return try read {
-            RelayTypes.Registration(routingID: try RelayHex.decode(o.string("routing_id"), count: RelayClient.routingIDSize),
-                                    credential: try RelayHex.decode(o.string("credential"), count: RelayClient.keySize))
+            RelayTypes.Registration(
+                routingID: try RelayHex.decode(o.string("routing_id"), count: RelayClient.routingIDSize),
+                credential: try RelayHex.decode(o.string("credential"), count: RelayClient.keySize))
         }
     }
 
@@ -216,8 +218,9 @@ public final class RelayClient {
     public func prekeyStatus() throws -> RelayTypes.PrekeyStatus {
         let o = try expectBody(try call("GET", "/v1/prekeys/status", nil), 200)
         return try read {
-            RelayTypes.PrekeyStatus(remaining: try o.integer("one_time_remaining"),
-                                    needsReplenish: try o.bool("needs_replenish"))
+            RelayTypes.PrekeyStatus(
+                remaining: try o.integer("one_time_remaining"),
+                needsReplenish: try o.bool("needs_replenish"))
         }
     }
 
@@ -231,15 +234,17 @@ public final class RelayClient {
         return try read {
             let b = try o.object("bundle")
             let k = try o.optObject("one_time")
-            return X3DH.Bundle(identityEd: try RelayHex.decode(b.string("identity_key"), count: RelayClient.keySize),
-                               identityDH: try RelayHex.decode(b.string("identity_dh"), count: RelayClient.keySize),
-                               identityDHSig: try RelayHex.decode(b.string("identity_dh_sig"),
-                                                                  count: RelayClient.signatureSize),
-                               spkID: try RelayClient.uint32(b.integer("spk_id")),
-                               spk: try RelayHex.decode(b.string("spk"), count: RelayClient.keySize),
-                               spkSig: try RelayHex.decode(b.string("spk_sig"), count: RelayClient.signatureSize),
-                               opkID: try k.map { try RelayClient.uint32($0.integer("key_id")) } ?? 0,
-                               opk: try k.map { try RelayHex.decode($0.string("public_key"), count: RelayClient.keySize) })
+            return X3DH.Bundle(
+                identityEd: try RelayHex.decode(b.string("identity_key"), count: RelayClient.keySize),
+                identityDH: try RelayHex.decode(b.string("identity_dh"), count: RelayClient.keySize),
+                identityDHSig: try RelayHex.decode(
+                    b.string("identity_dh_sig"),
+                    count: RelayClient.signatureSize),
+                spkID: try RelayClient.uint32(b.integer("spk_id")),
+                spk: try RelayHex.decode(b.string("spk"), count: RelayClient.keySize),
+                spkSig: try RelayHex.decode(b.string("spk_sig"), count: RelayClient.signatureSize),
+                opkID: try k.map { try RelayClient.uint32($0.integer("key_id")) } ?? 0,
+                opk: try k.map { try RelayHex.decode($0.string("public_key"), count: RelayClient.keySize) })
         }
     }
 
@@ -352,7 +357,8 @@ public final class RelayClient {
 
     private static func codeOf(_ body: String) -> String {
         guard let c = try? RelayJson.parseObject(body).string("code"), (1...64).contains(c.utf16.count),
-              c.utf16.allSatisfy({ (0x41...0x5A).contains($0) || $0 == 0x5F }) else { return "" }
+            c.utf16.allSatisfy({ (0x41...0x5A).contains($0) || $0 == 0x5F })
+        else { return "" }
         return c
     }
 
@@ -370,7 +376,10 @@ public final class RelayClient {
     }
 
     private func requireLength(_ b: Data, _ n: Int) throws {
-        guard b.count == n else { throw RelayError(kind: .refused, code: LumosErrors.errPayloadMalformed,
-                                                   retryAfterSeconds: -1) }
+        guard b.count == n else {
+            throw RelayError(
+                kind: .refused, code: LumosErrors.errPayloadMalformed,
+                retryAfterSeconds: -1)
+        }
     }
 }

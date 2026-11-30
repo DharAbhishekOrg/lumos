@@ -55,17 +55,22 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener {
         let exchange = { HelloExchange(signer: { try signing.signature(for: $0) }, own: fields) }
         let handshake: () -> LinkHandshake = {
             guard keyed else { return LinkHandshake(exchange: exchange(), keyring: nil) }
-            let keyring = LinkKeyring(identityDH: { peer in
-                try agreement.sharedSecretFromKeyAgreement(
-                    with: try Curve25519.KeyAgreement.PublicKey(rawRepresentation: peer)).withUnsafeBytes { Data($0) }
-            }, ownPeerId: ownPeerId)
-            return LinkHandshake(exchange: HelloExchange(signer: { try signing.signature(for: $0) },
-                                                         own: fields.asV2(ephemeral: keyring.ephemeralPublic)),
-                                 keyring: keyring)
+            let keyring = LinkKeyring(
+                identityDH: { peer in
+                    try agreement.sharedSecretFromKeyAgreement(
+                        with: try Curve25519.KeyAgreement.PublicKey(rawRepresentation: peer)
+                    ).withUnsafeBytes { Data($0) }
+                }, ownPeerId: ownPeerId)
+            return LinkHandshake(
+                exchange: HelloExchange(
+                    signer: { try signing.signature(for: $0) },
+                    own: fields.asV2(ephemeral: keyring.ephemeralPublic)),
+                keyring: keyring)
         }
-        engine = DiscoveryEngine(radio: self, freshExchange: exchange,
-                                 nonces: { Data((0..<Hello.nonceLen).map { _ in UInt8.random(in: 0...255) }) },
-                                 handshakeTimeoutMillis: 10_000, freshHandshake: handshake)
+        engine = DiscoveryEngine(
+            radio: self, freshExchange: exchange,
+            nonces: { Data((0..<Hello.nonceLen).map { _ in UInt8.random(in: 0...255) }) },
+            handshakeTimeoutMillis: 10_000, freshHandshake: handshake)
         engine.onConsent = self
         air.byToken[token] = self
         engine.start()
@@ -84,7 +89,7 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener {
         let now = air.now
         air.pending.append { [unowned self] in
             if target.silent {
-                engine.onLinkClosed(handle: handle) // a connect that never completes is reported closed
+                engine.onLinkClosed(handle: handle)  // a connect that never completes is reported closed
             } else {
                 target.engine.onCentralSubscribed(handle: server, nowMillis: now)
                 engine.onLinkReady(handle: handle, nowMillis: now)
@@ -128,8 +133,10 @@ final class ConsentLinkTests: XCTestCase {
                 for other in air.byToken.values where scanner !== other && !other.silent {
                     // Android phones broadcast a rotating EID: their triage key is the EID, not the address.
                     let hint = hinted ? try Adv.build(kAdv: other.kAdv, modeFlags: 0, epoch: 1) : nil
-                    scanner.engine.onSighting(BleSighting(linkToken: other.token, serviceData: hint, rssiDbm: -50,
-                                                          atMillis: air.now))
+                    scanner.engine.onSighting(
+                        BleSighting(
+                            linkToken: other.token, serviceData: hint, rssiDbm: -50,
+                            atMillis: air.now))
                 }
             }
             for phone in air.byToken.values { phone.engine.tick(nowMillis: air.now) }
@@ -145,10 +152,14 @@ final class ConsentLinkTests: XCTestCase {
         let meera = try ConsentPhone(air, token: "M", keyed: true)
         try rounds(air, 4)
 
-        XCTAssertTrue(asha.engine.sendConsent(peerKey: ravi.key, messageClass: request, plaintext: preview,
-                                              nowMillis: air.now))
-        XCTAssertFalse(asha.engine.sendConsent(peerKey: ravi.key, messageClass: request, plaintext: preview,
-                                               nowMillis: air.now), "one item per person at a time")
+        XCTAssertTrue(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now))
+        XCTAssertFalse(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now), "one item per person at a time")
         try rounds(air, 3)
 
         XCTAssertEqual(asha.heard, ["delivered \(ravi.key)"])
@@ -162,8 +173,10 @@ final class ConsentLinkTests: XCTestCase {
         let asha = try ConsentPhone(air, token: "A", keyed: true)
         let ravi = try ConsentPhone(air, token: "R", keyed: true)
         try rounds(air, 4, hinted: true)
-        XCTAssertTrue(asha.engine.sendConsent(peerKey: ravi.key, messageClass: request, plaintext: preview,
-                                              nowMillis: air.now))
+        XCTAssertTrue(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now))
         try rounds(air, 3, hinted: true)
         XCTAssertEqual(asha.heard, ["delivered \(ravi.key)"])
         XCTAssertEqual(ravi.heard, ["received \(asha.key) \(request)"])
@@ -177,8 +190,10 @@ final class ConsentLinkTests: XCTestCase {
         ravi.silent = true
         try rounds(air, LumosConstants.presenceAgeoutSecDefault + 2)
         XCTAssertTrue(asha.engine.cards.isEmpty, "Ravi's card aged out")
-        XCTAssertFalse(asha.engine.sendConsent(peerKey: ravi.key, messageClass: request, plaintext: preview,
-                                               nowMillis: air.now), "SRS-MAT-001: only a currently or recently discovered peer")
+        XCTAssertFalse(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now), "SRS-MAT-001: only a currently or recently discovered peer")
         XCTAssertTrue(asha.heard.isEmpty)
     }
 
@@ -188,8 +203,10 @@ final class ConsentLinkTests: XCTestCase {
         let ravi = try ConsentPhone(air, token: "R", keyed: true)
         try rounds(air, 4)
         ravi.silent = true
-        XCTAssertTrue(asha.engine.sendConsent(peerKey: ravi.key, messageClass: request, plaintext: preview,
-                                              nowMillis: air.now))
+        XCTAssertTrue(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now))
         try rounds(air, 2)
         XCTAssertEqual(asha.heard, ["unreachable \(ravi.key)"])
         XCTAssertTrue(ravi.heard.isEmpty)
@@ -201,8 +218,10 @@ final class ConsentLinkTests: XCTestCase {
         let old = try ConsentPhone(air, token: "O", keyed: false)
         try rounds(air, 4)
         XCTAssertTrue(asha.engine.cards.isEmpty)
-        XCTAssertFalse(asha.engine.sendConsent(peerKey: old.key, messageClass: request, plaintext: preview,
-                                               nowMillis: air.now))
+        XCTAssertFalse(
+            asha.engine.sendConsent(
+                peerKey: old.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now))
         XCTAssertTrue(old.heard.isEmpty)
     }
 
@@ -211,14 +230,20 @@ final class ConsentLinkTests: XCTestCase {
         let asha = try ConsentPhone(air, token: "A", keyed: true)
         let ravi = try ConsentPhone(air, token: "R", keyed: true)
         try rounds(air, 4)
-        XCTAssertFalse(asha.engine.sendConsent(peerKey: "not-a-card", messageClass: request, plaintext: preview,
-                                               nowMillis: air.now))
-        XCTAssertFalse(asha.engine.sendConsent(peerKey: ravi.key, messageClass: MessageClass.textMessage.rawValue,
-                                               plaintext: preview, nowMillis: air.now))
+        XCTAssertFalse(
+            asha.engine.sendConsent(
+                peerKey: "not-a-card", messageClass: request, plaintext: preview,
+                nowMillis: air.now))
+        XCTAssertFalse(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: MessageClass.textMessage.rawValue,
+                plaintext: preview, nowMillis: air.now))
         asha.engine.stop()
         asha.engine.start()
-        XCTAssertFalse(asha.engine.sendConsent(peerKey: ravi.key, messageClass: request, plaintext: preview,
-                                               nowMillis: air.now), "stop forgot where Ravi was")
+        XCTAssertFalse(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now), "stop forgot where Ravi was")
     }
 
     func testTheQueueGivesUpAtTheDeadline() {

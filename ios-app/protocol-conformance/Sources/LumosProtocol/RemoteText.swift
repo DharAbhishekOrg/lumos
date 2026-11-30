@@ -56,7 +56,8 @@ public enum RemoteText {
         /// - Throws: ERR_PAYLOAD_MALFORMED when target or body is wrong for the kind
         public init(kind: TextEventKind, target: Data?, body: Data?) throws {
             guard RemoteText.hasTarget(kind) == (target != nil), target.map({ $0.count == RemoteText.messageIDSize }) ?? true,
-                  RemoteText.hasBody(kind) == (body != nil) else {
+                RemoteText.hasBody(kind) == (body != nil)
+            else {
                 throw RemoteText.malformed("target or body is wrong for the event kind")
             }
             self.kind = kind
@@ -158,10 +159,11 @@ public enum RemoteText {
         let b = [UInt8](input)
         guard b.count == prekeyFieldsSize else { throw malformed("prekey fields must be \(prekeyFieldsSize) bytes") }
         let ids = 2 * keySize + sigSize
-        return PrekeyFields(initiatorIdentityDH: Data(b[0..<keySize]),
-                            initiatorIdentityDHSig: Data(b[keySize..<keySize + sigSize]),
-                            ephemeral: Data(b[keySize + sigSize..<ids]),
-                            spkID: be32(b, ids), opkID: be32(b, ids + u32Size))
+        return PrekeyFields(
+            initiatorIdentityDH: Data(b[0..<keySize]),
+            initiatorIdentityDHSig: Data(b[keySize..<keySize + sigSize]),
+            ephemeral: Data(b[keySize + sigSize..<ids]),
+            spkID: be32(b, ids), opkID: be32(b, ids + u32Size))
     }
 
     /// One TEXT_MESSAGE relay payload.
@@ -198,10 +200,11 @@ public enum RemoteText {
         case formatPrekey:
             guard b.count - at >= prekeyFieldsSize else { throw malformed("prekey fields truncated") }
             let ids = at + 2 * keySize + sigSize
-            prekey = PrekeyFields(initiatorIdentityDH: Data(b[at..<at + keySize]),
-                                  initiatorIdentityDHSig: Data(b[at + keySize..<at + keySize + sigSize]),
-                                  ephemeral: Data(b[at + keySize + sigSize..<ids]),
-                                  spkID: be32(b, ids), opkID: be32(b, ids + u32Size))
+            prekey = PrekeyFields(
+                initiatorIdentityDH: Data(b[at..<at + keySize]),
+                initiatorIdentityDHSig: Data(b[at + keySize..<at + keySize + sigSize]),
+                ephemeral: Data(b[at + keySize + sigSize..<ids]),
+                spkID: be32(b, ids), opkID: be32(b, ids + u32Size))
             at += prekeyFieldsSize
         case formatNormal:
             break
@@ -265,25 +268,32 @@ public enum RemoteSession {
 
     /// Starts a session with a matched peer from its fetched bundle.
     /// - Throws: a bundle or agreement failure
-    public static func initiate(own: Identity, bundle: X3DH.Bundle, matchID: Data, ephemeralPriv: Data,
-                                ratchetPriv: Data) throws -> (DoubleRatchet, RemoteText.PrekeyFields) {
-        let res = try X3DH.initiate(identityEd: own.identityEd, identityDHPriv: own.identityDHPriv,
-                                    ephemeralPriv: ephemeralPriv, bundle: bundle, matchID: matchID)
-        let ratchet = try DoubleRatchet.initiator(sk: res.sk, ad: res.ad, remoteRatchetPub: bundle.spk,
-                                                  ownRatchetPriv: ratchetPriv)
+    public static func initiate(
+        own: Identity, bundle: X3DH.Bundle, matchID: Data, ephemeralPriv: Data,
+        ratchetPriv: Data
+    ) throws -> (DoubleRatchet, RemoteText.PrekeyFields) {
+        let res = try X3DH.initiate(
+            identityEd: own.identityEd, identityDHPriv: own.identityDHPriv,
+            ephemeralPriv: ephemeralPriv, bundle: bundle, matchID: matchID)
+        let ratchet = try DoubleRatchet.initiator(
+            sk: res.sk, ad: res.ad, remoteRatchetPub: bundle.spk,
+            ownRatchetPriv: ratchetPriv)
         let opkID = bundle.opk == nil ? UInt32(LumosConstants.x3dhOpkIDNoneDefault) : bundle.opkID
-        let fields = RemoteText.PrekeyFields(initiatorIdentityDH: try X3DH.publicKey(of: own.identityDHPriv),
-                                             initiatorIdentityDHSig: own.identityDHSig,
-                                             ephemeral: try X3DH.publicKey(of: ephemeralPriv),
-                                             spkID: bundle.spkID, opkID: opkID)
+        let fields = RemoteText.PrekeyFields(
+            initiatorIdentityDH: try X3DH.publicKey(of: own.identityDHPriv),
+            initiatorIdentityDHSig: own.identityDHSig,
+            ephemeral: try X3DH.publicKey(of: ephemeralPriv),
+            spkID: bundle.spkID, opkID: opkID)
         return (ratchet, fields)
     }
 
     /// Accepts a PREKEY envelope from the identity the match pinned. The caller
     /// deletes the consumed one-time prekey once the first message opens.
     /// - Throws: ERR_CRYPTO_PREKEY_SIGNATURE_INVALID when anything does not check out
-    public static func respond(own: Identity, keys: ResponderKeys, initiatorEd: Data,
-                               prekey p: RemoteText.PrekeyFields, matchID: Data) throws -> DoubleRatchet {
+    public static func respond(
+        own: Identity, keys: ResponderKeys, initiatorEd: Data,
+        prekey p: RemoteText.PrekeyFields, matchID: Data
+    ) throws -> DoubleRatchet {
         guard X3DH.verifyIdentityBinding(ed: initiatorEd, dh: p.initiatorIdentityDH, sig: p.initiatorIdentityDHSig) else {
             throw rejected("initiator identity binding rejected")
         }
@@ -292,9 +302,10 @@ public enum RemoteSession {
         guard namesNone == (keys.opkPriv == nil), keys.opkPriv == nil || p.opkID == keys.opkID else {
             throw rejected("one-time prekey id mismatch")
         }
-        let secrets = X3DH.ResponderSecrets(identityEd: own.identityEd, identityDHPriv: own.identityDHPriv,
-                                            spkPriv: keys.spkPriv, spkID: keys.spkID,
-                                            opkPriv: keys.opkPriv, opkID: keys.opkID)
+        let secrets = X3DH.ResponderSecrets(
+            identityEd: own.identityEd, identityDHPriv: own.identityDHPriv,
+            spkPriv: keys.spkPriv, spkID: keys.spkID,
+            opkPriv: keys.opkPriv, opkID: keys.opkID)
         let initiator = X3DH.InitiatorKeys(identityEd: initiatorEd, identityDH: p.initiatorIdentityDH, ephemeral: p.ephemeral)
         let res = try X3DH.respond(secrets, initiator: initiator, matchID: matchID)
         return try DoubleRatchet.responder(sk: res.sk, ad: res.ad, ownRatchetPriv: keys.spkPriv)
@@ -302,16 +313,20 @@ public enum RemoteSession {
 
     /// Encrypts one plaintext; prekey is non-nil while the peer has not replied.
     /// - Throws: on an encryption failure
-    public static func seal(_ ratchet: inout DoubleRatchet, _ plaintext: RemoteText.Plaintext,
-                            prekey: RemoteText.PrekeyFields?, now: Int64) throws -> Data {
+    public static func seal(
+        _ ratchet: inout DoubleRatchet, _ plaintext: RemoteText.Plaintext,
+        prekey: RemoteText.PrekeyFields?, now: Int64
+    ) throws -> Data {
         let (header, ciphertext) = try ratchet.encrypt(plaintext.encoded, now: now)
         return RemoteText.Envelope(prekey: prekey, header: header, ciphertext: ciphertext).encoded
     }
 
     /// Decrypts one envelope delivered under outerID.
     /// - Throws: an authentication, replay or format failure
-    public static func open(_ ratchet: inout DoubleRatchet, _ envelope: RemoteText.Envelope, outerID: Data,
-                            now: Int64, nextKey: () throws -> Data) throws -> RemoteText.Plaintext {
+    public static func open(
+        _ ratchet: inout DoubleRatchet, _ envelope: RemoteText.Envelope, outerID: Data,
+        now: Int64, nextKey: () throws -> Data
+    ) throws -> RemoteText.Plaintext {
         let pt = try ratchet.decrypt(envelope.header, envelope.ciphertext, now: now, nextKey: nextKey)
         let p = try RemoteText.decodePlaintext(pt)
         guard p.messageID == outerID else {

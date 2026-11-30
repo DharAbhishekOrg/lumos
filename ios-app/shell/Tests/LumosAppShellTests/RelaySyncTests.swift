@@ -39,12 +39,18 @@ final class RelaySyncTests: XCTestCase {
         let match = randomBytes(16)
         try initiator.chat.acceptConversation(matchID: match, peerIdentityEd: responder.edPub)
         try responder.chat.acceptConversation(matchID: match, peerIdentityEd: initiator.edPub)
-        XCTAssertEqual(try responder.exchange.take(matchID: match, state: .matched,
-                                                   payload: try XCTUnwrap(try initiator.exchange.offer(
-                                                    matchID: match, state: .matched))), .stored)
-        XCTAssertEqual(try initiator.exchange.take(matchID: match, state: .matched,
-                                                   payload: try XCTUnwrap(try responder.exchange.offer(
-                                                    matchID: match, state: .matched))), .stored)
+        XCTAssertEqual(
+            try responder.exchange.take(
+                matchID: match, state: .matched,
+                payload: try XCTUnwrap(
+                    try initiator.exchange.offer(
+                        matchID: match, state: .matched))), .stored)
+        XCTAssertEqual(
+            try initiator.exchange.take(
+                matchID: match, state: .matched,
+                payload: try XCTUnwrap(
+                    try responder.exchange.offer(
+                        matchID: match, state: .matched))), .stored)
         XCTAssertNil(try initiator.sync.run().stoppedBy)
         XCTAssertNil(try responder.sync.run().stoppedBy)
         XCTAssertTrue(try initiator.sessions.start(matchID: match, peerIdentityEd: responder.edPub))
@@ -65,8 +71,9 @@ final class RelaySyncTests: XCTestCase {
         try alice.chat.send(matchID: match, event: try text("Hi! Lovely meeting you tonight."))
         XCTAssertEqual(try alice.sync.run().sent, 1)
         XCTAssertTrue(try alice.chat.pendingOutbox().isEmpty, "the relay took it, so the outbox is done")
-        XCTAssertEqual(try alice.chat.messages(matchID: match).first?.state, .sent,
-                       "the relay taking it is one tick, never delivered (owner ruling 2026-11-21)")
+        XCTAssertEqual(
+            try alice.chat.messages(matchID: match).first?.state, .sent,
+            "the relay taking it is one tick, never delivered (owner ruling 2026-11-21)")
         let bobSecrets = try bob.store.count(kind: .prekeySecret)
         let got = try bob.sync.run()
         XCTAssertEqual(got.shown, 1)
@@ -185,10 +192,12 @@ final class RelaySyncTests: XCTestCase {
         XCTAssertNil(try bob.sync.run().stoppedBy, "the next pass registers again")
         let newRoute = try bob.routingID()
         XCTAssertNotEqual(oldRoute, newRoute, "a new registration is a new mailbox")
-        XCTAssertEqual(relay.oneTimeLeft(newRoute), LumosConstants.oneTimePrekeysUploadedDefault,
-                       "prekeys were published again under it")
-        XCTAssertEqual(try bob.routes.forMatch(match)?.allowedFor, newRoute,
-                       "and every conversation's proof was allowed again")
+        XCTAssertEqual(
+            relay.oneTimeLeft(newRoute), LumosConstants.oneTimePrekeysUploadedDefault,
+            "prekeys were published again under it")
+        XCTAssertEqual(
+            try bob.routes.forMatch(match)?.allowedFor, newRoute,
+            "and every conversation's proof was allowed again")
     }
 
     func testBadEnvelopesAreAcknowledgedNeverShownAndTheSessionCarriesOn() throws {
@@ -196,12 +205,15 @@ final class RelaySyncTests: XCTestCase {
         let match = try match(alice, bob)
         let proof = try XCTUnwrap(try bob.routes.forMatch(match)).proof
         let text = MessageClass.textMessage.rawValue
-        relay.inject(recipient: try bob.routingID(), messageID: randomBytes(16), senderProof: randomBytes(32),
-                     cls: text, payload: randomBytes(80))
-        relay.inject(recipient: try bob.routingID(), messageID: randomBytes(16), senderProof: proof, cls: text,
-                     payload: randomBytes(80))
-        relay.inject(recipient: try bob.routingID(), messageID: randomBytes(16), senderProof: proof,
-                     cls: MessageClass.deliveryReceipt.rawValue, payload: randomBytes(80))
+        relay.inject(
+            recipient: try bob.routingID(), messageID: randomBytes(16), senderProof: randomBytes(32),
+            cls: text, payload: randomBytes(80))
+        relay.inject(
+            recipient: try bob.routingID(), messageID: randomBytes(16), senderProof: proof, cls: text,
+            payload: randomBytes(80))
+        relay.inject(
+            recipient: try bob.routingID(), messageID: randomBytes(16), senderProof: proof,
+            cls: MessageClass.deliveryReceipt.rawValue, payload: randomBytes(80))
         let r = try bob.sync.run()
         XCTAssertEqual(r.shown, 0, "unknown sender, forged envelope and unexpected class show nothing (SRS-RMT-009)")
         XCTAssertEqual(r.acknowledged, 3, "and are acknowledged, so they are not fetched forever")
@@ -224,9 +236,10 @@ final class RelaySyncTests: XCTestCase {
         let match = try match(alice, bob)
         let id = try alice.chat.send(matchID: match, event: try text("this one is refused"))
         // Another envelope already holds this id at the relay: the replay rule refuses ours for good.
-        relay.inject(recipient: try bob.routingID(), messageID: id,
-                     senderProof: try XCTUnwrap(try bob.routes.forMatch(match)).proof,
-                     cls: MessageClass.textMessage.rawValue, payload: randomBytes(40))
+        relay.inject(
+            recipient: try bob.routingID(), messageID: id,
+            senderProof: try XCTUnwrap(try bob.routes.forMatch(match)).proof,
+            cls: MessageClass.textMessage.rawValue, payload: randomBytes(40))
         let r = try alice.sync.run()
         XCTAssertEqual(r.failed, 1)
         XCTAssertEqual(try alice.chat.messages(matchID: match).first?.state, .failed, "the red mark")
@@ -244,11 +257,14 @@ final class RelaySyncTests: XCTestCase {
         try alice.routes.issue(matchID: match)
         XCTAssertFalse(try alice.sessions.start(matchID: match, peerIdentityEd: bob.edPub), "no route to bob yet")
         try alice.routes.setPeer(matchID: match, peerRoutingID: randomBytes(16), sendCapability: randomBytes(32))
-        XCTAssertFalse(try alice.sessions.start(matchID: match, peerIdentityEd: bob.edPub),
-                       "an unknown routing id has no bundle")
+        XCTAssertFalse(
+            try alice.sessions.start(matchID: match, peerIdentityEd: bob.edPub),
+            "an unknown routing id has no bundle")
         try alice.routes.setPeer(matchID: match, peerRoutingID: try bob.routingID(), sendCapability: randomBytes(32))
-        XCTAssertThrowsError(try alice.sessions.start(matchID: match, peerIdentityEd: carol.edPub),
-                             "a bundle that is not the pinned peer's is refused") {
+        XCTAssertThrowsError(
+            try alice.sessions.start(matchID: match, peerIdentityEd: carol.edPub),
+            "a bundle that is not the pinned peer's is refused"
+        ) {
             XCTAssertTrue($0 is LumosCrypto.WireError)
         }
         XCTAssertFalse(try alice.chat.hasSession(matchID: match))

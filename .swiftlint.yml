@@ -80,3 +80,14 @@ identifier_name:
 # TRS-CODE-005: a bare TODO/FIXME is a finding.
 todo:
   severity: error
+
+# TRS-CICD-001 format gate (owner's review, 2026-11-30): swift-format owns
+# layout. When a declaration's header, a function signature or a statement's
+# conditions wrap over several lines, swift-format puts the opening brace on
+# a line of its own, and SwiftLint's default opening_brace rule forbids
+# exactly that. These three options are SwiftLint's own provision for
+# swift-format; every single-line case is still checked.
+opening_brace:
+  ignore_multiline_type_headers: true
+  ignore_multiline_statement_conditions: true
+  ignore_multiline_function_signatures: true

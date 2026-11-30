@@ -22,7 +22,7 @@
 
 import Foundation
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// The URLSession relay transport.
@@ -66,8 +66,9 @@ public final class URLSessionTransport: HttpTransport {
 
     static func isAcceptableOrigin(_ url: URL) -> Bool {
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false), let host = comps.host,
-              !host.isEmpty, comps.user == nil, comps.password == nil, comps.query == nil, comps.fragment == nil,
-              comps.path.isEmpty || comps.path == "/" else { return false }
+            !host.isEmpty, comps.user == nil, comps.password == nil, comps.query == nil, comps.fragment == nil,
+            comps.path.isEmpty || comps.path == "/"
+        else { return false }
         switch comps.scheme {
         case "https": return true
         case "http": return isLiteralLoopback(host)
@@ -82,14 +83,16 @@ public final class URLSessionTransport: HttpTransport {
         if bare == "::1" || bare == "0:0:0:0:0:0:0:1" { return true }
         let parts = bare.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 4, parts.allSatisfy({ !$0.isEmpty && $0.count <= 3 && $0.allSatisfy(\.isASCII) }),
-              let octets = Optional(parts.compactMap { UInt8($0) }), octets.count == 4 else { return false }
+            let octets = Optional(parts.compactMap { UInt8($0) }), octets.count == 4
+        else { return false }
         return octets[0] == 127
     }
 
     /// Retry-After as delta-seconds only; an HTTP date or anything else is absent (-1).
     static func retryAfter(_ header: String?) -> Int64 {
         guard let v = header?.trimmingCharacters(in: .whitespaces), (1...9).contains(v.count),
-              v.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }), let n = Int64(v) else { return -1 }
+            v.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }), let n = Int64(v)
+        else { return -1 }
         return n
     }
 
@@ -109,9 +112,10 @@ public final class URLSessionTransport: HttpTransport {
         }
         let outcome = guardian.run(session.dataTask(with: request))
         guard case .success(let response, let body) = outcome else { throw TransportUnreachable() }
-        return HttpResponse(status: response.statusCode, body: String(bytes: body, encoding: .utf8) ?? "",
-                            retryAfterSeconds: URLSessionTransport.retryAfter(
-                                response.value(forHTTPHeaderField: "Retry-After")))
+        return HttpResponse(
+            status: response.statusCode, body: String(bytes: body, encoding: .utf8) ?? "",
+            retryAfterSeconds: URLSessionTransport.retryAfter(
+                response.value(forHTTPHeaderField: "Retry-After")))
     }
 }
 
@@ -144,9 +148,11 @@ private final class Guardian: NSObject, URLSessionDataDelegate, @unchecked Senda
         return outcome
     }
 
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        completionHandler(nil) // never followed: the 3xx itself is the answer
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)  // never followed: the 3xx itself is the answer
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {

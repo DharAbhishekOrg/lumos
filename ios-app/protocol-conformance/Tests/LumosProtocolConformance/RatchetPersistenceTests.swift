@@ -35,9 +35,12 @@ final class RatchetPersistenceTests: XCTestCase {
     }
 
     private func pair(_ sk: Data, _ ad: Data, _ alicePriv: Data, _ bobPriv: Data) throws -> [DoubleRatchet] {
-        [try DoubleRatchet.initiator(sk: sk, ad: ad, remoteRatchetPub: try X3DH.publicKey(of: bobPriv),
-                                     ownRatchetPriv: alicePriv),
-         try DoubleRatchet.responder(sk: sk, ad: ad, ownRatchetPriv: bobPriv)]
+        [
+            try DoubleRatchet.initiator(
+                sk: sk, ad: ad, remoteRatchetPub: try X3DH.publicKey(of: bobPriv),
+                ownRatchetPriv: alicePriv),
+            try DoubleRatchet.responder(sk: sk, ad: ad, ownRatchetPriv: bobPriv)
+        ]
     }
 
     private func reborn(_ r: DoubleRatchet) throws -> DoubleRatchet {
@@ -68,8 +71,9 @@ final class RatchetPersistenceTests: XCTestCase {
         restarted[1] = try reborn(restarted[1])
         XCTAssertEqual(msg, try steady[0].decrypt(c.0, c.1, now: now, nextKey: steadyAlice.next))
         XCTAssertEqual(msg, try restarted[0].decrypt(d.0, d.1, now: now, nextKey: restartedAlice.next))
-        XCTAssertEqual(try reborn(restarted[0]).exportState(), restarted[0].exportState(),
-                       "export -> restore -> export is the identity")
+        XCTAssertEqual(
+            try reborn(restarted[0]).exportState(), restarted[0].exportState(),
+            "export -> restore -> export is the identity")
     }
 
     func testAKeyAlreadyUsedStaysGoneAfterARestart() throws {
@@ -78,8 +82,9 @@ final class RatchetPersistenceTests: XCTestCase {
         _ = try p[1].decrypt(first.0, first.1, now: now, nextKey: random32)
         var bobAfterDeath = try reborn(p[1])
         XCTAssertThrowsError(try bobAfterDeath.decrypt(first.0, first.1, now: now, nextKey: random32)) {
-            XCTAssertEqual(($0 as? LumosCrypto.WireError)?.code, LumosErrors.errCryptoAeadAuthFailed,
-                           "a used message key must not come back (SRS-RMT-017)")
+            XCTAssertEqual(
+                ($0 as? LumosCrypto.WireError)?.code, LumosErrors.errCryptoAeadAuthFailed,
+                "a used message key must not come back (SRS-RMT-017)")
         }
     }
 
@@ -105,7 +110,7 @@ final class RatchetPersistenceTests: XCTestCase {
         _ = try p[0].encrypt(utf8("x"), now: now)
         let good = p[0].exportState()
         var flag = good
-        flag[1 + 32] = 7 // the dhr presence flag
+        flag[1 + 32] = 7  // the dhr presence flag
         let bad: [Data] = [Data(), Data([9]), good.dropLast(), good + Data([0]), flag]
         for b in bad {
             XCTAssertThrowsError(try DoubleRatchet.restoreState(Data(b))) {

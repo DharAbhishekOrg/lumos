@@ -44,8 +44,9 @@ final class URLSessionTransportTests: XCTestCase {
             .init(429, headers: ["Retry-After": "17"], body: Data(#"{"code":"ERR_RELAY_RATE_LIMITED"}"#.utf8))
         }
         defer { server.stop() }
-        let r = try URLSessionTransport(base: server.base).exchange(method: "POST", path: "/v1/envelopes",
-                                                                    bearer: "x", jsonBody: "{}")
+        let r = try URLSessionTransport(base: server.base).exchange(
+            method: "POST", path: "/v1/envelopes",
+            bearer: "x", jsonBody: "{}")
         XCTAssertEqual(r.status, 429)
         XCTAssertEqual(r.retryAfterSeconds, 17)
         XCTAssertTrue(r.body.contains("ERR_RELAY_RATE_LIMITED"))
@@ -53,12 +54,14 @@ final class URLSessionTransportTests: XCTestCase {
 
     func testARedirectIsReturnedNotFollowed() throws {
         let server = try LoopbackHTTPServer { req in
-            req.path == "/elsewhere" ? .init(200, body: Data("followed".utf8))
+            req.path == "/elsewhere"
+                ? .init(200, body: Data("followed".utf8))
                 : .init(302, headers: ["Location": "/elsewhere"])
         }
         defer { server.stop() }
-        let r = try URLSessionTransport(base: server.base).exchange(method: "GET", path: "/v1/prekeys/status",
-                                                                    bearer: "secret", jsonBody: nil)
+        let r = try URLSessionTransport(base: server.base).exchange(
+            method: "GET", path: "/v1/prekeys/status",
+            bearer: "secret", jsonBody: nil)
         XCTAssertEqual(r.status, 302, "the 3xx is the answer")
         XCTAssertEqual(server.requests.count, 1, "the credential never went anywhere else")
     }
@@ -67,36 +70,49 @@ final class URLSessionTransportTests: XCTestCase {
         let big = Data(repeating: 0x61, count: Int(RelayClient.maxResponseBytes) + 1)
         let server = try LoopbackHTTPServer { _ in .init(200, body: big) }
         defer { server.stop() }
-        XCTAssertThrowsError(try URLSessionTransport(base: server.base).exchange(method: "GET", path: "/v1/envelopes",
-                                                                                 bearer: "x", jsonBody: nil)) {
+        XCTAssertThrowsError(
+            try URLSessionTransport(base: server.base).exchange(
+                method: "GET", path: "/v1/envelopes",
+                bearer: "x", jsonBody: nil)
+        ) {
             XCTAssertTrue($0 is TransportUnreachable)
         }
         let exact = Data(repeating: 0x61, count: Int(RelayClient.maxResponseBytes))
         let ok = try LoopbackHTTPServer { _ in .init(200, body: exact) }
         defer { ok.stop() }
-        XCTAssertEqual(try URLSessionTransport(base: ok.base).exchange(method: "GET", path: "/", bearer: nil,
-                                                                       jsonBody: nil).body.utf8.count,
-                       exact.count, "exactly at the cap is fine")
+        XCTAssertEqual(
+            try URLSessionTransport(base: ok.base).exchange(
+                method: "GET", path: "/", bearer: nil,
+                jsonBody: nil
+            ).body.utf8.count,
+            exact.count, "exactly at the cap is fine")
     }
 
     func testNoServerIsTransportUnreachable() throws {
         let server = try LoopbackHTTPServer { _ in .init(200) }
         let base = server.base
-        server.stop() // the port is now closed
-        XCTAssertThrowsError(try URLSessionTransport(base: base).exchange(method: "GET", path: "/", bearer: nil,
-                                                                          jsonBody: nil)) {
+        server.stop()  // the port is now closed
+        XCTAssertThrowsError(
+            try URLSessionTransport(base: base).exchange(
+                method: "GET", path: "/", bearer: nil,
+                jsonBody: nil)
+        ) {
             XCTAssertTrue($0 is TransportUnreachable, "the client reads this as OFFLINE")
         }
     }
 
     func testOnlyHttpsOrALiteralLoopbackOriginIsAccepted() {
-        for ok in ["https://relay.example", "https://relay.example/", "https://relay.example:8443",
-                   "http://127.0.0.1:8080", "http://127.9.9.9", "http://localhost:3000", "http://[::1]:8080"] {
+        for ok in [
+            "https://relay.example", "https://relay.example/", "https://relay.example:8443",
+            "http://127.0.0.1:8080", "http://127.9.9.9", "http://localhost:3000", "http://[::1]:8080"
+        ] {
             XCTAssertTrue(URLSessionTransport.isAcceptableOrigin(URL(string: ok)!), ok)
         }
-        for bad in ["http://relay.example", "http://10.0.0.1", "http://127.0.0.1.nip.io", "http://128.0.0.1",
-                    "https://relay.example/v1", "https://relay.example?x=1", "https://u:p@relay.example",
-                    "ftp://relay.example", "https://", "http://1270.0.0.1"] {
+        for bad in [
+            "http://relay.example", "http://10.0.0.1", "http://127.0.0.1.nip.io", "http://128.0.0.1",
+            "https://relay.example/v1", "https://relay.example?x=1", "https://u:p@relay.example",
+            "ftp://relay.example", "https://", "http://1270.0.0.1"
+        ] {
             XCTAssertFalse(URLSessionTransport.isAcceptableOrigin(URL(string: bad)!), bad)
         }
         XCTAssertThrowsError(try URLSessionTransport(base: URL(string: "http://relay.example")!))
@@ -128,13 +144,15 @@ final class KeyRootTests: XCTestCase {
         let created = try KeyRoot.create(in: vault, preferHardware: false)
         XCTAssertEqual(created.kek.protection, .softwareFallback, "the tier is recorded honestly")
         let reopened = try XCTUnwrap(try KeyRoot.open(from: vault))
-        XCTAssertEqual(try reopened.hierarchy.deriveKey(for: .database), try created.hierarchy.deriveKey(for: .database),
-                       "a relaunch derives the same database key")
+        XCTAssertEqual(
+            try reopened.hierarchy.deriveKey(for: .database), try created.hierarchy.deriveKey(for: .database),
+            "a relaunch derives the same database key")
         let first = vault.record
         _ = try KeyRoot.create(in: vault, preferHardware: false)
         XCTAssertNotEqual(vault.record, first, "a new onboarding replaces the record whole")
-        XCTAssertNotEqual(try XCTUnwrap(try KeyRoot.open(from: vault)).hierarchy.deriveKey(for: .database),
-                          try created.hierarchy.deriveKey(for: .database))
+        XCTAssertNotEqual(
+            try XCTUnwrap(try KeyRoot.open(from: vault)).hierarchy.deriveKey(for: .database),
+            try created.hierarchy.deriveKey(for: .database))
     }
 
     func testAnythingThatIsNotAKeyRootIsAnError() throws {
@@ -144,9 +162,11 @@ final class KeyRootTests: XCTestCase {
         var wrongTier = good
         wrongTier[1] = 9
         var otherKek = good
-        otherKek[4] ^= 0x01 // a different software KEK cannot open the root
-        let bad: [Data] = [Data(), Data([1]), Data([2]) + good.dropFirst(), wrongTier, good.dropLast(), good + Data([0]),
-                           otherKek, Data([1, 2, 0, 0, 0, 0])]
+        otherKek[4] ^= 0x01  // a different software KEK cannot open the root
+        let bad: [Data] = [
+            Data(), Data([1]), Data([2]) + good.dropFirst(), wrongTier, good.dropLast(), good + Data([0]),
+            otherKek, Data([1, 2, 0, 0, 0, 0])
+        ]
         for b in bad {
             vault.record = b
             XCTAssertThrowsError(try KeyRoot.open(from: vault)) { XCTAssertTrue($0 is KeyRoot.Unreadable) }
@@ -167,20 +187,24 @@ final class AppBootTests: XCTestCase {
         try? FileManager.default.removeItem(at: file)
     }
 
-    private func config(_ vault: KeyRootVault, _ relay: HttpTransport, base: String = "https://relay.example",
-                        excluded: @escaping (URL) -> Void = { _ in }) -> BootConfig {
+    private func config(
+        _ vault: KeyRootVault, _ relay: HttpTransport, base: String = "https://relay.example",
+        excluded: @escaping (URL) -> Void = { _ in }
+    ) -> BootConfig {
         let clock = self.clock
-        return BootConfig(relayBaseURL: base, databaseURL: file, vault: vault, transport: { _ in relay },
-                          excludeFromBackup: excluded, clock: { clock.now() })
+        return BootConfig(
+            relayBaseURL: base, databaseURL: file, vault: vault, transport: { _ in relay },
+            excludeFromBackup: excluded, clock: { clock.now() })
     }
 
     /// Onboarding's last steps on this install: key root, store, identity.
     private func onboard(_ vault: KeyRootVault) throws -> IdentityKeyRecord {
         let root = try KeyRoot.create(in: vault, preferHardware: false)
         let clock = self.clock
-        let store = try LocalStore.open(database: try Sqlite3Database(path: file.path),
-                                        databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
-                                        capacity: NoCapacityLimit(), now: { clock.now() })
+        let store = try LocalStore.open(
+            database: try Sqlite3Database(path: file.path),
+            databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
+            capacity: NoCapacityLimit(), now: { clock.now() })
         let record = try IdentityKeyGenerator.generate(kek: root.kek)
         try IdentityRepository(store: store).replace(record)
         return record
@@ -230,15 +254,20 @@ final class AppBootTests: XCTestCase {
         let match = randomBytes(16)
         try runtime.chat.acceptConversation(matchID: match, peerIdentityEd: peer.edPub)
         try peer.chat.acceptConversation(matchID: match, peerIdentityEd: record.ed25519Public)
-        _ = try peer.exchange.take(matchID: match, state: .matched,
-                                   payload: try XCTUnwrap(try runtime.exchange.offer(matchID: match, state: .matched)))
-        _ = try runtime.exchange.take(matchID: match, state: .matched,
-                                      payload: try XCTUnwrap(try peer.exchange.offer(matchID: match, state: .matched)))
+        _ = try peer.exchange.take(
+            matchID: match, state: .matched,
+            payload: try XCTUnwrap(try runtime.exchange.offer(matchID: match, state: .matched)))
+        _ = try runtime.exchange.take(
+            matchID: match, state: .matched,
+            payload: try XCTUnwrap(try peer.exchange.offer(matchID: match, state: .matched)))
         _ = try runtime.sync.run()
         _ = try peer.sync.run()
-        XCTAssertNotNil(try runtime.send(matchID: match, peerIdentityEd: peer.edPub,
-                                         event: try RemoteText.TextEvent(kind: .text, target: nil,
-                                                                         body: Data("before the kill".utf8))))
+        XCTAssertNotNil(
+            try runtime.send(
+                matchID: match, peerIdentityEd: peer.edPub,
+                event: try RemoteText.TextEvent(
+                    kind: .text, target: nil,
+                    body: Data("before the kill".utf8))))
 
         runtime = try XCTUnwrap(try AppBoot.boot(config(vault, relay)), "process death, then a fresh launch")
         XCTAssertEqual(try runtime.chat.pendingOutbox().count, 1, "the queued send survived the relaunch")
@@ -262,22 +291,29 @@ final class RelayRunnerTests: XCTestCase {
         XCTAssertTrue(reports.isEmpty, "it kept going while more was waiting")
 
         var n = 0
-        let capped = try RelayRunner.run(pass: { n += 1; return self.report(more: true) })
+        let capped = try RelayRunner.run(pass: {
+            n += 1; return self.report(more: true)
+        })
         XCTAssertEqual(capped.passes, RelaySchedule.maxPassesPerJob, "a bad server cannot pin the CPU")
         XCTAssertEqual(capped.after, .idle)
 
         XCTAssertEqual(try RelayRunner.run(pass: { self.report(stop: .offline) }).after, .whenOnline)
-        XCTAssertEqual(try RelayRunner.run(pass: {
-            self.report(stop: RelayError(kind: .busy, code: "", retryAfterSeconds: 30))
-        }).after, .notBefore(millis: 30_000))
-        XCTAssertEqual(try RelayRunner.run(pass: {
-            self.report(stop: RelayError(kind: .refused, code: "", retryAfterSeconds: -1))
-        }).after, .backoff)
+        XCTAssertEqual(
+            try RelayRunner.run(pass: {
+                self.report(stop: RelayError(kind: .busy, code: "", retryAfterSeconds: 30))
+            }).after, .notBefore(millis: 30_000))
+        XCTAssertEqual(
+            try RelayRunner.run(pass: {
+                self.report(stop: RelayError(kind: .refused, code: "", retryAfterSeconds: -1))
+            }).after, .backoff)
     }
 
     func testTheOSEndingTheJobStopsItBetweenPassesAndComesBackSoon() throws {
         var passes = 0
-        let r = try RelayRunner.run(pass: { passes += 1; return self.report(more: true) }, expired: { passes >= 2 })
+        let r = try RelayRunner.run(
+            pass: {
+                passes += 1; return self.report(more: true)
+            }, expired: { passes >= 2 })
         XCTAssertEqual(r.passes, 2)
         XCTAssertEqual(r.after, .notBefore(millis: 0), "work is still waiting: the next job should come soon")
     }

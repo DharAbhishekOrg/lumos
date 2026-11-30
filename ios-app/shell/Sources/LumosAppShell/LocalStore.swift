@@ -82,10 +82,12 @@ struct SealedRecordCodec {
     init(databaseDomainKey: Data) {
         let material = SymmetricKey(data: databaseDomainKey)
         let salt = Data(count: 32)
-        recordKey = HKDF<SHA256>.deriveKey(inputKeyMaterial: material, salt: salt,
-                                           info: Data(Self.recordKeyInfo.utf8), outputByteCount: 32)
-        lookupKey = HKDF<SHA256>.deriveKey(inputKeyMaterial: material, salt: salt,
-                                           info: Data(Self.lookupKeyInfo.utf8), outputByteCount: 32)
+        recordKey = HKDF<SHA256>.deriveKey(
+            inputKeyMaterial: material, salt: salt,
+            info: Data(Self.recordKeyInfo.utf8), outputByteCount: 32)
+        lookupKey = HKDF<SHA256>.deriveKey(
+            inputKeyMaterial: material, salt: salt,
+            info: Data(Self.lookupKeyInfo.utf8), outputByteCount: 32)
     }
 
     /// Seals a payload, binding it to the row it belongs in.
@@ -97,8 +99,9 @@ struct SealedRecordCodec {
     /// - Throws: ``StoreError/engine(_:)`` on cipher failure
     func seal(kind: RecordKind, id: String, plaintext: Data) throws -> Data {
         do {
-            let sealed = try AES.GCM.seal(plaintext, using: recordKey,
-                                          authenticating: Self.rowContext(kind: kind, id: id))
+            let sealed = try AES.GCM.seal(
+                plaintext, using: recordKey,
+                authenticating: Self.rowContext(kind: kind, id: id))
             guard let combined = sealed.combined else { throw StoreError.engine("record could not be sealed") }
             return combined
         } catch let error as StoreError {
@@ -118,8 +121,9 @@ struct SealedRecordCodec {
     func open(kind: RecordKind, id: String, sealed: Data) throws -> Data {
         do {
             let box = try AES.GCM.SealedBox(combined: sealed)
-            return try AES.GCM.open(box, using: recordKey,
-                                    authenticating: Self.rowContext(kind: kind, id: id))
+            return try AES.GCM.open(
+                box, using: recordKey,
+                authenticating: Self.rowContext(kind: kind, id: id))
         } catch {
             throw StoreError.unreadable
         }
@@ -165,8 +169,10 @@ public final class LocalStore {
     private let capacity: StorageCapacity
     private let now: @Sendable () -> Int64
 
-    private init(database: SqlDatabase, codec: SealedRecordCodec,
-                 capacity: StorageCapacity, now: @escaping @Sendable () -> Int64) {
+    private init(
+        database: SqlDatabase, codec: SealedRecordCodec,
+        capacity: StorageCapacity, now: @escaping @Sendable () -> Int64
+    ) {
         self.database = database
         self.codec = codec
         self.capacity = capacity
@@ -181,13 +187,16 @@ public final class LocalStore {
     ///   - now: a UTC-millisecond clock (TRS-LOC-010)
     /// - Returns: the opened store
     /// - Throws: ``StoreError`` if migration fails or the schema is from the future
-    public static func open(database: SqlDatabase, databaseDomainKey: Data,
-                            capacity: StorageCapacity,
-                            now: @escaping @Sendable () -> Int64) throws -> LocalStore {
+    public static func open(
+        database: SqlDatabase, databaseDomainKey: Data,
+        capacity: StorageCapacity,
+        now: @escaping @Sendable () -> Int64
+    ) throws -> LocalStore {
         try migrate(database: database)
-        return LocalStore(database: database,
-                          codec: SealedRecordCodec(databaseDomainKey: databaseDomainKey),
-                          capacity: capacity, now: now)
+        return LocalStore(
+            database: database,
+            codec: SealedRecordCodec(databaseDomainKey: databaseDomainKey),
+            capacity: capacity, now: now)
     }
 
     /// Runs the forward-only migration ladder.
@@ -225,12 +234,14 @@ public final class LocalStore {
     /// - Parameter database: the engine seam
     /// - Returns: the current version, or ``LocalSchema/versionEmpty``
     static func storedVersion(database: SqlDatabase) -> Int {
-        guard let rows = try? database.query(
-            "SELECT \(LocalSchema.metaValue) FROM \(LocalSchema.tableMeta) "
-                + "WHERE \(LocalSchema.metaKey) = ?",
-            [.text(LocalSchema.metaSchemaVersion)]),
+        guard
+            let rows = try? database.query(
+                "SELECT \(LocalSchema.metaValue) FROM \(LocalSchema.tableMeta) "
+                    + "WHERE \(LocalSchema.metaKey) = ?",
+                [.text(LocalSchema.metaSchemaVersion)]),
             case .text(let value)? = rows.first?[LocalSchema.metaValue],
-            let version = Int(value) else {
+            let version = Int(value)
+        else {
             // No meta table is the empty database: a state, not a failure.
             return LocalSchema.versionEmpty
         }
@@ -246,8 +257,10 @@ public final class LocalStore {
     /// - Returns: the row identifier written
     /// - Throws: ``StoreError`` on low storage, engine failure or a missing tag
     @discardableResult
-    public func put(kind: RecordKind, id: String? = nil, plaintext: Data,
-                    naturalKey: Data? = nil) throws -> String {
+    public func put(
+        kind: RecordKind, id: String? = nil, plaintext: Data,
+        naturalKey: Data? = nil
+    ) throws -> String {
         try capacity.requireRoomToWrite()
         if kind.isLookedUpByTag && naturalKey == nil {
             throw StoreError.engine("\(kind.table) is looked up by tag and needs a natural key")
@@ -267,8 +280,10 @@ public final class LocalStore {
                     + "\(LocalSchema.columnPayload) = excluded.\(LocalSchema.columnPayload), "
                     + "\(LocalSchema.columnLookupTag) = excluded.\(LocalSchema.columnLookupTag), "
                     + "\(LocalSchema.columnUpdatedAt) = excluded.\(LocalSchema.columnUpdatedAt)",
-                [.text(rowId), .blob(sealed), tag, .integer(timestamp), .integer(timestamp),
-                 .integer(Int64(LocalSchema.version))])
+                [
+                    .text(rowId), .blob(sealed), tag, .integer(timestamp), .integer(timestamp),
+                    .integer(Int64(LocalSchema.version))
+                ])
         }
         return rowId
     }
@@ -312,8 +327,10 @@ public final class LocalStore {
     ///   - naturalKey: the blind-index input
     /// - Returns: the row identifier written
     @discardableResult
-    public func putByNaturalKey(kind: RecordKind, plaintext: Data,
-                                naturalKey: Data) throws -> String {
+    public func putByNaturalKey(
+        kind: RecordKind, plaintext: Data,
+        naturalKey: Data
+    ) throws -> String {
         let rows = try database.query(
             "SELECT \(LocalSchema.columnId) FROM \(kind.table) "
                 + "WHERE \(LocalSchema.columnLookupTag) = ?",
@@ -332,7 +349,8 @@ public final class LocalStore {
             [.blob(codec.lookupTag(kind: kind, naturalKey: naturalKey))])
         return try rows.compactMap { row in
             guard case .text(let id)? = row[LocalSchema.columnId],
-                  case .blob(let sealed)? = row[LocalSchema.columnPayload] else { return nil }
+                case .blob(let sealed)? = row[LocalSchema.columnPayload]
+            else { return nil }
             return try codec.open(kind: kind, id: id, sealed: sealed)
         }
     }
@@ -351,7 +369,8 @@ public final class LocalStore {
             [.blob(codec.lookupTag(kind: kind, naturalKey: naturalKey))])
         return try rows.compactMap { row in
             guard case .text(let id)? = row[LocalSchema.columnId],
-                  case .blob(let sealed)? = row[LocalSchema.columnPayload] else { return nil }
+                case .blob(let sealed)? = row[LocalSchema.columnPayload]
+            else { return nil }
             return Entry(id: id, content: try codec.open(kind: kind, id: id, sealed: sealed))
         }
     }
@@ -390,7 +409,8 @@ public final class LocalStore {
                 + "ORDER BY \(LocalSchema.columnId)", [])
         return try rows.compactMap { row in
             guard case .text(let id)? = row[LocalSchema.columnId],
-                  case .blob(let sealed)? = row[LocalSchema.columnPayload] else { return nil }
+                case .blob(let sealed)? = row[LocalSchema.columnPayload]
+            else { return nil }
             return Entry(id: id, content: try codec.open(kind: kind, id: id, sealed: sealed))
         }
     }

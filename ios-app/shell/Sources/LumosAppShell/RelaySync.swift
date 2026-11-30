@@ -64,8 +64,10 @@ public final class RelaySync {
     private let anonymous: RelayClient
     private let clock: () -> Int64
 
-    public init(chat: ChatStore, routes: RelayRoutes, account: RelayAccount, prekeys: PrekeyPublisher,
-                anonymous: RelayClient, clock: @escaping () -> Int64) {
+    public init(
+        chat: ChatStore, routes: RelayRoutes, account: RelayAccount, prekeys: PrekeyPublisher,
+        anonymous: RelayClient, clock: @escaping () -> Int64
+    ) {
         self.chat = chat
         self.routes = routes
         self.account = account
@@ -134,9 +136,11 @@ public final class RelaySync {
                 continue
             }
             do {
-                try client.submit(RelayTypes.Send(recipient: route.peerRoutingID, messageID: item.messageID,
-                                                  messageClass: item.messageClass.rawValue,
-                                                  capability: route.sendCapability, payload: item.envelope))
+                try client.submit(
+                    RelayTypes.Send(
+                        recipient: route.peerRoutingID, messageID: item.messageID,
+                        messageClass: item.messageClass.rawValue,
+                        capability: route.sendCapability, payload: item.envelope))
                 try chat.markAccepted(messageID: item.messageID)
                 t.sent += 1
             } catch let e as RelayError where e.kind == .refused {
@@ -180,7 +184,8 @@ public final class RelaySync {
 
     private func open(_ byProof: [String: Data], _ e: RelayTypes.Envelope) throws -> Bool {
         guard let matchID = byProof[RelayHex.encode(e.senderProof)], e.expiresAt * 1000 > clock(),
-              let cls = MessageClass(rawValue: e.messageClass) else { return false }
+            let cls = MessageClass(rawValue: e.messageClass)
+        else { return false }
         switch cls {
         case .textMessage:
             let o = try chat.receive(matchID: matchID, outerID: e.messageID, envelope: e.payload)

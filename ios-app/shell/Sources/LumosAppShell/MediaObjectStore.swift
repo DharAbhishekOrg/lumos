@@ -46,12 +46,15 @@ public final class MediaObjectStore: @unchecked Sendable {
     ///   - mediaDomainKey: the MEDIA_STORE domain key; the caller keeps ownership
     ///   - excludeFromBackup: marks the directory as never backed up
     /// - Throws: ``Failure/io(_:)`` when the directory cannot be made or marked
-    public init(directory: URL, mediaDomainKey: Data,
-                excludeFromBackup: (URL) throws -> Void = BackupExclusion.exclude(url:)) throws {
+    public init(
+        directory: URL, mediaDomainKey: Data,
+        excludeFromBackup: (URL) throws -> Void = BackupExclusion.exclude(url:)
+    ) throws {
         self.directory = directory
-        key = HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: mediaDomainKey),
-                                     salt: Data(count: 32), info: Data(Self.objectKeyInfo.utf8),
-                                     outputByteCount: 32)
+        key = HKDF<SHA256>.deriveKey(
+            inputKeyMaterial: SymmetricKey(data: mediaDomainKey),
+            salt: Data(count: 32), info: Data(Self.objectKeyInfo.utf8),
+            outputByteCount: 32)
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try excludeFromBackup(directory)
@@ -70,8 +73,12 @@ public final class MediaObjectStore: @unchecked Sendable {
         let id = raw.map { String(format: "%02x", $0) }.joined()
         let sealed: Data
         do {
-            guard let combined = try AES.GCM.seal(sanitised, using: key,
-                                                  authenticating: Data((Self.aadPrefix + id).utf8)).combined else {
+            guard
+                let combined = try AES.GCM.seal(
+                    sanitised, using: key,
+                    authenticating: Data((Self.aadPrefix + id).utf8)
+                ).combined
+            else {
                 throw Failure.unreadable
             }
             sealed = combined
@@ -155,7 +162,8 @@ public final class MediaObjectStore: @unchecked Sendable {
 
     private func path(_ id: String) throws -> URL {
         guard id.count == Self.idBytes * 2,
-              id.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) || ("a"..."f").contains($0) }) else {
+            id.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) || ("a"..."f").contains($0) })
+        else {
             throw Failure.notAnIdentifier
         }
         return directory.appendingPathComponent(id)

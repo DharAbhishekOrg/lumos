@@ -31,14 +31,17 @@ public struct NearbyIdentity {
     ///   - record: the stored identity (public halves and the binding signature)
     ///   - signer: signs with the identity's Ed25519 key
     ///   - identityDH: one X25519 agreement with the identity DH private key; given, every link is keyed (CR-011)
-    public init(record: IdentityKeyRecord, signer: @escaping (Data) throws -> Data,
-                identityDH: LinkKeys.Agreement? = nil) {
+    public init(
+        record: IdentityKeyRecord, signer: @escaping (Data) throws -> Data,
+        identityDH: LinkKeys.Agreement? = nil
+    ) {
         self.identityDH = identityDH
-        self.own = Hello.Fields(protocolVersion: LumosConstants.protocolVersionEncoded,
-                                capabilityBits: Self.noCapabilities, venueHint: Self.noVenue,
-                                eid: Data(count: Hello.eidLen), ed25519Public: record.ed25519Public,
-                                x25519Public: record.x25519Public, bindingSignature: record.bindingSignature,
-                                nonce: Data(count: Hello.nonceLen))
+        self.own = Hello.Fields(
+            protocolVersion: LumosConstants.protocolVersionEncoded,
+            capabilityBits: Self.noCapabilities, venueHint: Self.noVenue,
+            eid: Data(count: Hello.eidLen), ed25519Public: record.ed25519Public,
+            x25519Public: record.x25519Public, bindingSignature: record.bindingSignature,
+            nonce: Data(count: Hello.nonceLen))
         self.signer = signer
     }
 
@@ -52,7 +55,8 @@ public struct NearbyIdentity {
     public func freshHandshake() -> LinkHandshake {
         guard let identityDH else { return LinkHandshake(exchange: freshExchange(), keyring: nil) }
         let keyring = LinkKeyring(identityDH: identityDH, ownPeerId: Hello.peerId(own.ed25519Public))
-        return LinkHandshake(exchange: HelloExchange(signer: signer, own: own.asV2(ephemeral: keyring.ephemeralPublic)),
-                             keyring: keyring)
+        return LinkHandshake(
+            exchange: HelloExchange(signer: signer, own: own.asV2(ephemeral: keyring.ephemeralPublic)),
+            keyring: keyring)
     }
 }

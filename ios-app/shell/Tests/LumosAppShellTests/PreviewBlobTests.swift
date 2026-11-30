@@ -20,8 +20,11 @@ final class PreviewBlobTests: XCTestCase {
         .with(.genderIdentity, .preferNotToSay)
         .with(.orientation, .stated("queer"))
         .with(.bio, .stated("Line one\nthen 100%\tdone"))
-        .withMedia([ProfileMedia(objectId: "0123456789abcdef0123456789abcdef", contentType: "image/jpeg",
-                                 widthPixels: 8, heightPixels: 8, byteCount: 99)])
+        .withMedia([
+            ProfileMedia(
+                objectId: "0123456789abcdef0123456789abcdef", contentType: "image/jpeg",
+                widthPixels: 8, heightPixels: 8, byteCount: 99)
+        ])
 
     private static let ashaPolicy = ProfileFieldPolicy.privateByDefault
         .with(.alias, .requester)
@@ -32,7 +35,8 @@ final class PreviewBlobTests: XCTestCase {
         .with(.media, .requester)
 
     /// Copied from PreviewBlobTest.java.
-    private static let golden = "lumos-profile/1\n"
+    private static let golden =
+        "lumos-profile/1\n"
         + "lifecycle\tACTIVE\n"
         + "field\tALIAS\tSTATED\tAsha\n"
         + "field\tAGE_BAND\tSTATED\t25–34\n"
@@ -51,8 +55,9 @@ final class PreviewBlobTests: XCTestCase {
     }
 
     func testAPeersPreviewReadsBackAsTheStatedFieldsOnly() throws {
-        XCTAssertEqual(try PreviewBlob.decode(Data(Self.golden.utf8)),
-                       [.alias: "Asha", .ageBand: "25–34", .pronouns: "she/her", .bio: "Line one\nthen 100%\tdone"])
+        XCTAssertEqual(
+            try PreviewBlob.decode(Data(Self.golden.utf8)),
+            [.alias: "Asha", .ageBand: "25–34", .pronouns: "she/her", .bio: "Line one\nthen 100%\tdone"])
     }
 
     func testTheLargestPossiblePreviewStillFitsTheInterestRequest() throws {
@@ -60,7 +65,8 @@ final class PreviewBlobTests: XCTestCase {
         var full = LocalProfile.empty
         var everyone = ProfileFieldPolicy.privateByDefault
         for field in ProfileEditor.edited {
-            let limit = field == .bio || field == .interests
+            let limit =
+                field == .bio || field == .interests
                 ? ProfileEditor.longMaxCharacters : ProfileEditor.shortMaxCharacters
             full = full.with(field, .stated(String(repeating: family, count: limit / 8)))
             everyone = everyone.with(field, .nearby)
@@ -93,12 +99,14 @@ final class PreviewBlobTests: XCTestCase {
         refused(head + "field\tALIAS\tSTATED\t   \n")
         refused(head + "field\tALIAS\tSTATED\t%41\n")
         refused(head + "field\tALIAS\tSTATED\t%\n")
-        refused(head + "field\tALIAS\tSTATED\t"
+        refused(
+            head + "field\tALIAS\tSTATED\t"
                 + String(repeating: "x", count: PreviewBlob.scalarLimit(.alias) + 1) + "\n")
         refused(head + String(repeating: "x", count: PreviewBlob.maxBytes))
         XCTAssertThrowsError(try PreviewBlob.decode(Data([0x6C, 0x75, 0xC3, 0x28])))
-        XCTAssertThrowsError(try PreviewBlob.decode(Data([0xEF, 0xBB, 0xBF]) + Data(Self.golden.utf8)),
-                             "a byte-order mark is refused, as Java does")
+        XCTAssertThrowsError(
+            try PreviewBlob.decode(Data([0xEF, 0xBB, 0xBF]) + Data(Self.golden.utf8)),
+            "a byte-order mark is refused, as Java does")
     }
 
     func testAPreferNotToSayFromAnOlderPeerShowsNothing() throws {
@@ -112,8 +120,9 @@ final class PreviewBlobTests: XCTestCase {
         for _ in 0..<5000 {
             var damaged = golden
             for _ in 0..<Int.random(in: 1...4, using: &generator) {
-                damaged[Int.random(in: 0..<damaged.count, using: &generator)] = UInt8.random(in: 0...255,
-                                                                                               using: &generator)
+                damaged[Int.random(in: 0..<damaged.count, using: &generator)] = UInt8.random(
+                    in: 0...255,
+                    using: &generator)
             }
             do {
                 _ = try PreviewBlob.decode(Data(damaged))

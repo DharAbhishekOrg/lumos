@@ -44,22 +44,26 @@ final class IdentityBindingConformanceTests: XCTestCase {
             let committedSig = try Vectors.hex(c, "binding_signature_hex")
 
             let signing = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
-            XCTAssertEqual(Hex.encode(signing.publicKey.rawRepresentation),
-                           try Vectors.string(c, "ed_public_hex"),
-                           "\(name): ed_public must derive to the committed bytes")
+            XCTAssertEqual(
+                Hex.encode(signing.publicKey.rawRepresentation),
+                try Vectors.string(c, "ed_public_hex"),
+                "\(name): ed_public must derive to the committed bytes")
 
             let agreement = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: scalar)
-            XCTAssertEqual(Hex.encode(agreement.publicKey.rawRepresentation),
-                           try Vectors.string(c, "x_public_hex"),
-                           "\(name): x_public must derive to the committed bytes")
+            XCTAssertEqual(
+                Hex.encode(agreement.publicKey.rawRepresentation),
+                try Vectors.string(c, "x_public_hex"),
+                "\(name): x_public must derive to the committed bytes")
 
-            XCTAssertTrue(signing.publicKey.isValidSignature(committedSig, for: message),
-                          "\(name): the committed signature must verify under CryptoKit")
+            XCTAssertTrue(
+                signing.publicKey.isValidSignature(committedSig, for: message),
+                "\(name): the committed signature must verify under CryptoKit")
 
             // CryptoKit's randomised signing: round-trip rather than byte-pin.
             let own = try signing.signature(for: message)
-            XCTAssertTrue(signing.publicKey.isValidSignature(own, for: message),
-                          "\(name): CryptoKit must verify its own signature")
+            XCTAssertTrue(
+                signing.publicKey.isValidSignature(own, for: message),
+                "\(name): CryptoKit must verify its own signature")
         }
     }
 
@@ -76,8 +80,9 @@ final class IdentityBindingConformanceTests: XCTestCase {
             let publicKey = try Curve25519.Signing.PublicKey(
                 rawRepresentation: try Vectors.hex(c, "ed_public_hex"))
             XCTAssertFalse(
-                publicKey.isValidSignature(try Vectors.hex(c, "binding_signature_hex"),
-                                           for: message),
+                publicKey.isValidSignature(
+                    try Vectors.hex(c, "binding_signature_hex"),
+                    for: message),
                 "\(name): a forged or transplanted binding verified")
         }
     }

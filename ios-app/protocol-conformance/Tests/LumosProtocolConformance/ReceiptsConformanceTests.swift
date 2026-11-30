@@ -125,12 +125,13 @@ private final class ReceiptReplay {
         steps = try Vectors.array(s, "steps")
         aliceKeys = try Vectors.stringArray(a, "testonly_ratchet_turn_privs_hex").map { try XCTUnwrap(Hex.decode($0)) }
         bobKeys = try Vectors.stringArray(b, "testonly_ratchet_turn_privs_hex").map { try XCTUnwrap(Hex.decode($0)) }
-        let bundle = X3DH.Bundle(identityEd: try Vectors.hex(b, "identity_ed_pub_hex"),
-                                 identityDH: try Vectors.hex(b, "identity_dh_pub_hex"),
-                                 identityDHSig: try Vectors.hex(b, "identity_dh_sig_hex"),
-                                 spkID: UInt32(try Vectors.int(b, "spk_id")),
-                                 spk: try Vectors.hex(b, "spk_pub_hex"), spkSig: try Vectors.hex(b, "spk_sig_hex"),
-                                 opkID: UInt32(try Vectors.int(b, "opk_id")), opk: try Vectors.hex(b, "opk_pub_hex"))
+        let bundle = X3DH.Bundle(
+            identityEd: try Vectors.hex(b, "identity_ed_pub_hex"),
+            identityDH: try Vectors.hex(b, "identity_dh_pub_hex"),
+            identityDHSig: try Vectors.hex(b, "identity_dh_sig_hex"),
+            spkID: UInt32(try Vectors.int(b, "spk_id")),
+            spk: try Vectors.hex(b, "spk_pub_hex"), spkSig: try Vectors.hex(b, "spk_sig_hex"),
+            opkID: UInt32(try Vectors.int(b, "opk_id")), opk: try Vectors.hex(b, "opk_pub_hex"))
         let started = try RemoteSession.initiate(
             own: try Self.identity(a), bundle: bundle, matchID: matchID,
             ephemeralPriv: try Vectors.hex(a, "testonly_ephemeral_priv_hex"),
@@ -140,9 +141,10 @@ private final class ReceiptReplay {
     }
 
     private static func identity(_ p: [String: Any]) throws -> RemoteSession.Identity {
-        RemoteSession.Identity(identityEd: try Vectors.hex(p, "identity_ed_pub_hex"),
-                               identityDHPriv: try Vectors.hex(p, "testonly_identity_dh_priv_hex"),
-                               identityDHSig: try Vectors.hex(p, "identity_dh_sig_hex"))
+        RemoteSession.Identity(
+            identityEd: try Vectors.hex(p, "identity_ed_pub_hex"),
+            identityDHPriv: try Vectors.hex(p, "testonly_identity_dh_priv_hex"),
+            identityDHSig: try Vectors.hex(p, "identity_dh_sig_hex"))
     }
 
     private func nextAlice() throws -> Data {
@@ -160,8 +162,9 @@ private final class ReceiptReplay {
         let pt = try Vectors.hex(m, "plaintext_hex")
         let env: Data
         if try Vectors.int(m, "class") == Int(MessageClass.textMessage.rawValue) {
-            env = try RemoteSession.seal(&alice, try RemoteText.decodePlaintext(pt), prekey: heardBack ? nil : prekey,
-                                         now: now)
+            env = try RemoteSession.seal(
+                &alice, try RemoteText.decodePlaintext(pt), prekey: heardBack ? nil : prekey,
+                now: now)
         } else {
             var state = try XCTUnwrap(bob)
             env = try Receipt.decode(pt).seal(&state, prekey: nil, now: now)
@@ -181,10 +184,11 @@ private final class ReceiptReplay {
             } else {
                 state = try RemoteSession.respond(
                     own: try Self.identity(b),
-                    keys: RemoteSession.ResponderKeys(spkPriv: try Vectors.hex(b, "testonly_spk_priv_hex"),
-                                                      spkID: UInt32(try Vectors.int(b, "spk_id")),
-                                                      opkPriv: try Vectors.hex(b, "testonly_opk_priv_hex"),
-                                                      opkID: UInt32(try Vectors.int(b, "opk_id"))),
+                    keys: RemoteSession.ResponderKeys(
+                        spkPriv: try Vectors.hex(b, "testonly_spk_priv_hex"),
+                        spkID: UInt32(try Vectors.int(b, "spk_id")),
+                        opkPriv: try Vectors.hex(b, "testonly_opk_priv_hex"),
+                        opkID: UInt32(try Vectors.int(b, "opk_id"))),
                     initiatorEd: try Vectors.hex(a, "identity_ed_pub_hex"), prekey: try XCTUnwrap(e.prekey),
                     matchID: matchID)
             }
@@ -196,8 +200,10 @@ private final class ReceiptReplay {
         if cls == .textMessage {
             return try RemoteSession.open(&alice, e, outerID: id, now: now, nextKey: nextAlice).encoded
         }
-        return try Receipt.open(&alice, e, delivered: Receipt.Delivered(id: id, messageClass: cls), now: now,
-                                nextKey: nextAlice).encode()
+        return try Receipt.open(
+            &alice, e, delivered: Receipt.Delivered(id: id, messageClass: cls), now: now,
+            nextKey: nextAlice
+        ).encode()
     }
 
     func run(_ stop: Int) throws {

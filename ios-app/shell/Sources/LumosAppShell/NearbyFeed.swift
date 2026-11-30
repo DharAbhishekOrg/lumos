@@ -73,15 +73,18 @@ public final class HiddenPeers {
     ///   - atUtcMillis: when the user chose it
     public func hide(peerKey: String, atUtcMillis: Int64) throws {
         let payload = Self.versionLine + "\n\(atUtcMillis)\n"
-        try store.put(kind: .hiddenPeer, plaintext: Data(payload.utf8),
-                      naturalKey: Self.naturalKey(peerKey))
+        try store.put(
+            kind: .hiddenPeer, plaintext: Data(payload.utf8),
+            naturalKey: Self.naturalKey(peerKey))
     }
 
     /// Whether a peer is hidden.
     /// - Parameter peerKey: the authenticated peer identifier, hex
     public func isHidden(peerKey: String) throws -> Bool {
-        try !store.findByNaturalKey(kind: .hiddenPeer,
-                                    naturalKey: Self.naturalKey(peerKey)).isEmpty
+        try !store.findByNaturalKey(
+            kind: .hiddenPeer,
+            naturalKey: Self.naturalKey(peerKey)
+        ).isEmpty
     }
 
     /// The canonical peer-list natural key: the raw identifier bytes - the
@@ -128,8 +131,10 @@ public final class BlockedPeers {
     /// Whether a peer is blocked.
     /// - Parameter peerKey: the authenticated peer identifier, hex
     public func isBlocked(peerKey: String) throws -> Bool {
-        try !store.findByNaturalKey(kind: .blockEntry,
-                                    naturalKey: HiddenPeers.naturalKey(peerKey)).isEmpty
+        try !store.findByNaturalKey(
+            kind: .blockEntry,
+            naturalKey: HiddenPeers.naturalKey(peerKey)
+        ).isEmpty
     }
 }
 
@@ -151,8 +156,10 @@ public final class NearbyFeedController {
     private var viewing = false
 
     /// Binds the controller to its collaborators.
-    public init(presence: PresenceTable, hidden: HiddenPeers, blocked: BlockedPeers,
-                ladder: RescanLadder, metric: DiscoverySuccessMetric) {
+    public init(
+        presence: PresenceTable, hidden: HiddenPeers, blocked: BlockedPeers,
+        ladder: RescanLadder, metric: DiscoverySuccessMetric
+    ) {
         self.presence = presence
         self.hidden = hidden
         self.blocked = blocked
@@ -173,8 +180,9 @@ public final class NearbyFeedController {
         guard viewing else { return }
         viewing = false
         let present = try state(nowMillis: nowMillis).cardList.count
-        try metric.record(cyclesRun: ladder.cyclesRun,
-                          maxStepReached: ladder.maxStepReached, peersPresent: present)
+        try metric.record(
+            cyclesRun: ladder.cyclesRun,
+            maxStepReached: ladder.maxStepReached, peersPresent: present)
         ladder.nearbyViewEnded()
     }
 
@@ -218,7 +226,8 @@ public final class NearbyFeedController {
             if let cached = vetoCache[card.peerKey] {
                 vetoed = cached
             } else {
-                vetoed = try hidden.isHidden(peerKey: card.peerKey)
+                vetoed =
+                    try hidden.isHidden(peerKey: card.peerKey)
                     || blocked.isBlocked(peerKey: card.peerKey)
                 vetoCache[card.peerKey] = vetoed
             }

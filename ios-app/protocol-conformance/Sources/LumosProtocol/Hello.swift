@@ -97,10 +97,12 @@ public enum Hello {
         ///   - nonce: the freshness nonce
         ///   - helloVersion: 1 (the default) or 2
         ///   - ephemeral: the v2 ephemeral public key; ignored for v1
-        public init(protocolVersion: Int, capabilityBits: Int, venueHint: Int64,
-                    eid: Data, ed25519Public: Data, x25519Public: Data,
-                    bindingSignature: Data, nonce: Data,
-                    helloVersion: Int = Hello.v1, ephemeral: Data = Data(count: Hello.ephLen)) {
+        public init(
+            protocolVersion: Int, capabilityBits: Int, venueHint: Int64,
+            eid: Data, ed25519Public: Data, x25519Public: Data,
+            bindingSignature: Data, nonce: Data,
+            helloVersion: Int = Hello.v1, ephemeral: Data = Data(count: Hello.ephLen)
+        ) {
             self.helloVersion = helloVersion
             self.ephemeral = helloVersion == Hello.v2 ? ephemeral : Data(count: Hello.ephLen)
             self.protocolVersion = protocolVersion
@@ -117,25 +119,28 @@ public enum Hello {
         /// - Parameter freshNonce: the fresh nonce
         /// - Returns: a copy carrying freshNonce
         public func withNonce(_ freshNonce: Data) -> Fields {
-            Fields(protocolVersion: protocolVersion, capabilityBits: capabilityBits,
-                   venueHint: venueHint, eid: eid, ed25519Public: ed25519Public,
-                   x25519Public: x25519Public, bindingSignature: bindingSignature,
-                   nonce: freshNonce, helloVersion: helloVersion, ephemeral: ephemeral)
+            Fields(
+                protocolVersion: protocolVersion, capabilityBits: capabilityBits,
+                venueHint: venueHint, eid: eid, ed25519Public: ed25519Public,
+                x25519Public: x25519Public, bindingSignature: bindingSignature,
+                nonce: freshNonce, helloVersion: helloVersion, ephemeral: ephemeral)
         }
 
         /// These fields as v2 with a per-link ephemeral key.
         public func asV2(ephemeral: Data) -> Fields {
-            Fields(protocolVersion: protocolVersion, capabilityBits: capabilityBits,
-                   venueHint: venueHint, eid: eid, ed25519Public: ed25519Public,
-                   x25519Public: x25519Public, bindingSignature: bindingSignature,
-                   nonce: nonce, helloVersion: Hello.v2, ephemeral: ephemeral)
+            Fields(
+                protocolVersion: protocolVersion, capabilityBits: capabilityBits,
+                venueHint: venueHint, eid: eid, ed25519Public: ed25519Public,
+                x25519Public: x25519Public, bindingSignature: bindingSignature,
+                nonce: nonce, helloVersion: Hello.v2, ephemeral: ephemeral)
         }
 
         /// These fields as v1, without an ephemeral key.
         public func asV1() -> Fields {
-            Fields(protocolVersion: protocolVersion, capabilityBits: capabilityBits,
-                   venueHint: venueHint, eid: eid, ed25519Public: ed25519Public,
-                   x25519Public: x25519Public, bindingSignature: bindingSignature, nonce: nonce)
+            Fields(
+                protocolVersion: protocolVersion, capabilityBits: capabilityBits,
+                venueHint: venueHint, eid: eid, ed25519Public: ed25519Public,
+                x25519Public: x25519Public, bindingSignature: bindingSignature, nonce: nonce)
         }
 
         /// Serialises the fields in register layout order.
@@ -203,8 +208,10 @@ public enum Hello {
     ///   - signer: the Ed25519 identity signer seam
     /// - Returns: the hello_ack_v1 bytes
     /// - Throws: whatever the signing seam throws
-    public static func buildAck(responder: Fields, helloBytes: Data,
-                                signer: (Data) throws -> Data) rethrows -> Data {
+    public static func buildAck(
+        responder: Fields, helloBytes: Data,
+        signer: (Data) throws -> Data
+    ) rethrows -> Data {
         let fields = responder.encode()
         return fields + (try signer(ackAuthMessage(helloBytes: helloBytes, ackFields: fields)))
     }
@@ -234,10 +241,12 @@ public enum Hello {
         let fieldBytes = Data(bytes[0..<fieldsLen])
         let f = try parseFields(fieldBytes)
         try verifyBinding(f)
-        guard LumosCrypto.ed25519Verify(
-            publicKeyRaw: f.ed25519Public,
-            message: ackAuthMessage(helloBytes: ownHelloBytes, ackFields: fieldBytes),
-            signature: Data(bytes[fieldsLen..<bytes.count])) else {
+        guard
+            LumosCrypto.ed25519Verify(
+                publicKeyRaw: f.ed25519Public,
+                message: ackAuthMessage(helloBytes: ownHelloBytes, ackFields: fieldBytes),
+                signature: Data(bytes[fieldsLen..<bytes.count]))
+        else {
             throw LumosCrypto.WireError(LumosErrors.errHelloSignatureInvalid, "ack auth signature")
         }
         return f
@@ -258,24 +267,29 @@ public enum Hello {
             // frame header (ADR-007): a differing MAJOR nibble fails closed.
             throw LumosCrypto.WireError(LumosErrors.errHelloVersionUnsupported, "major version")
         }
-        let venue = Int64(bytes[4]) << 24 | Int64(bytes[5]) << 16
+        let venue =
+            Int64(bytes[4]) << 24 | Int64(bytes[5]) << 16
             | Int64(bytes[6]) << 8 | Int64(bytes[7])
-        return Fields(protocolVersion: protocolVersion,
-                      capabilityBits: Int(bytes[2]) << 8 | Int(bytes[3]),
-                      venueHint: venue,
-                      eid: Data(bytes[8..<20]),
-                      ed25519Public: Data(bytes[20..<52]),
-                      x25519Public: Data(bytes[52..<84]),
-                      bindingSignature: Data(bytes[84..<148]),
-                      nonce: Data(bytes[(bytes.count - nonceLen)..<bytes.count]),
-                      helloVersion: version,
-                      ephemeral: version == v2 ? Data(bytes[ephOffset..<(ephOffset + ephLen)]) : Data(count: ephLen))
+        return Fields(
+            protocolVersion: protocolVersion,
+            capabilityBits: Int(bytes[2]) << 8 | Int(bytes[3]),
+            venueHint: venue,
+            eid: Data(bytes[8..<20]),
+            ed25519Public: Data(bytes[20..<52]),
+            x25519Public: Data(bytes[52..<84]),
+            bindingSignature: Data(bytes[84..<148]),
+            nonce: Data(bytes[(bytes.count - nonceLen)..<bytes.count]),
+            helloVersion: version,
+            ephemeral: version == v2 ? Data(bytes[ephOffset..<(ephOffset + ephLen)]) : Data(count: ephLen))
     }
 
     private static func verifyBinding(_ f: Fields) throws {
         let message = Data(LumosConstants.x3dhIdentityBindingInfoValue.utf8) + f.x25519Public
-        guard LumosCrypto.ed25519Verify(publicKeyRaw: f.ed25519Public, message: message,
-                                        signature: f.bindingSignature) else {
+        guard
+            LumosCrypto.ed25519Verify(
+                publicKeyRaw: f.ed25519Public, message: message,
+                signature: f.bindingSignature)
+        else {
             throw LumosCrypto.WireError(LumosErrors.errHelloBindingInvalid, "identity binding")
         }
     }

@@ -111,15 +111,19 @@ public final class InterestSession {
         do {
             if mc == .interestRequest {
                 lastReceivedPreview = try InterestWire.decodeRequest(frame.payload)
-                return Inbound(delivered: true, refusalCode: nil,
-                               state: try ledger.apply(peerKey: peerKey, event: .remoteRequest,
-                                                       nowMillis: nowMillis).state)
+                return Inbound(
+                    delivered: true, refusalCode: nil,
+                    state: try ledger.apply(
+                        peerKey: peerKey, event: .remoteRequest,
+                        nowMillis: nowMillis
+                    ).state)
             }
             if mc == .interestResponse {
                 let event: MatchMachine.Event =
                     try InterestWire.decodeResponse(frame.payload) == .accept ? .remoteAccept : .remoteUnmatch
-                return Inbound(delivered: true, refusalCode: nil,
-                               state: try ledger.apply(peerKey: peerKey, event: event, nowMillis: nowMillis).state)
+                return Inbound(
+                    delivered: true, refusalCode: nil,
+                    state: try ledger.apply(peerKey: peerKey, event: event, nowMillis: nowMillis).state)
             }
         } catch let e as InterestWire.WireError {
             return Inbound(delivered: false, refusalCode: e.code, state: try state())
@@ -146,8 +150,9 @@ public final class InterestSession {
         var messageID = Data(count: 16)
         messageID[0] = UInt8(truncatingIfNeeded: sequence >> 8)
         messageID[1] = UInt8(truncatingIfNeeded: sequence)
-        let header = FrameHeader(type: messageClass.rawValue, sessionID: Data(count: 16), messageID: messageID,
-                                 sequence: sequence)
+        let header = FrameHeader(
+            type: messageClass.rawValue, sessionID: Data(count: 16), messageID: messageID,
+            sequence: sequence)
         outbox(try FrameCodec.encode(header: header, payload: payload))
     }
 }
@@ -178,7 +183,8 @@ public final class NearbyRouteSwap {
     @discardableResult
     public func offerIfMatched() throws -> Bool {
         guard let offer = try exchange.offer(matchID: matchID, state: try session.state()), offer != lastOffered,
-              try session.sendConversation(.relayRoute, offer) else { return false }
+            try session.sendConversation(.relayRoute, offer)
+        else { return false }
         lastOffered = offer
         return true
     }

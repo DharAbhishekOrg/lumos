@@ -76,9 +76,11 @@ public final class NearbyDiscovery: @unchecked Sendable {
     ///   - storage: the store's serial queue
     ///   - clock: the millisecond clock
     ///   - changed: called after the feed state changes, on the store's queue
-    public init(link: LinkRadio, scanner: BleScanning, identity: NearbyIdentity, store: LocalStore,
-                linkQueue: DispatchQueue, storage: DispatchQueue,
-                clock: @escaping @Sendable () -> Int64, changed: @escaping @Sendable () -> Void) {
+    public init(
+        link: LinkRadio, scanner: BleScanning, identity: NearbyIdentity, store: LocalStore,
+        linkQueue: DispatchQueue, storage: DispatchQueue,
+        clock: @escaping @Sendable () -> Int64, changed: @escaping @Sendable () -> Void
+    ) {
         self.link = link
         self.scanner = scanner
         self.store = store
@@ -127,9 +129,10 @@ public final class NearbyDiscovery: @unchecked Sendable {
         lock.unlock()
         storage.async {
             self.feedPresence.clear()
-            let feed = NearbyFeedController(presence: self.feedPresence, hidden: HiddenPeers(store: self.store),
-                                            blocked: self.blocked, ladder: RescanLadder(),
-                                            metric: DiscoverySuccessMetric(store: self.store))
+            let feed = NearbyFeedController(
+                presence: self.feedPresence, hidden: HiddenPeers(store: self.store),
+                blocked: self.blocked, ladder: RescanLadder(),
+                metric: DiscoverySuccessMetric(store: self.store))
             feed.viewStarted()
             feed.visibilityChanged(visibleNearby: true)
             self.feed = feed
@@ -138,14 +141,16 @@ public final class NearbyDiscovery: @unchecked Sendable {
         linkQueue.async {
             _ = self.link.openServer()
             self.engine.start()
-            self.scanner.start(onSighting: { sighting in
-                self.linkQueue.async { self.engine.onSighting(sighting) }
-            }, onFailure: { failure in
-                self.storage.async {
-                    self.feed?.scanFailed(failure)
-                    self.publish()
-                }
-            })
+            self.scanner.start(
+                onSighting: { sighting in
+                    self.linkQueue.async { self.engine.onSighting(sighting) }
+                },
+                onFailure: { failure in
+                    self.storage.async {
+                        self.feed?.scanFailed(failure)
+                        self.publish()
+                    }
+                })
         }
         let ticker = DispatchSource.makeTimerSource(queue: linkQueue)
         ticker.schedule(deadline: .now() + .milliseconds(Self.tickMillis), repeating: .milliseconds(Self.tickMillis))
@@ -205,8 +210,10 @@ public final class NearbyDiscovery: @unchecked Sendable {
     /// (SRS-MAT-001). Store queue; the engine runs it on its own.
     public func sendConsent(peerKey: String, messageClass: UInt8, payload: Data) -> Bool {
         linkQueue.async {
-            if !self.engine.sendConsent(peerKey: peerKey, messageClass: messageClass, plaintext: payload,
-                                        nowMillis: self.clock()) {
+            if !self.engine.sendConsent(
+                peerKey: peerKey, messageClass: messageClass, plaintext: payload,
+                nowMillis: self.clock())
+            {
                 self.storage.async { self.desk?.unreachable(peerKey: peerKey, messageClass: messageClass) }
             }
         }

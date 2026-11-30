@@ -46,12 +46,14 @@ public final class DiscoverySuccessMetric {
     /// - Throws: ``StoreError`` on low storage or engine failure
     @discardableResult
     public func record(cyclesRun: Int, maxStepReached: Int, peersPresent: Int) throws -> String {
-        let payload = Self.versionLine + "\n"
+        let payload =
+            Self.versionLine + "\n"
             + "cycles=\(max(0, cyclesRun))\n"
             + "max_step=\(max(0, maxStepReached))\n"
             + "peers=\(Self.bucket(peersPresent: peersPresent))\n"
             + "success=\(peersPresent > 0)\n"
-        return try store.put(kind: .diagnosticEvent,
-                             plaintext: Data(payload.utf8))
+        return try store.put(
+            kind: .diagnosticEvent,
+            plaintext: Data(payload.utf8))
     }
 }

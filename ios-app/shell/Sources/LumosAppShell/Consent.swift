@@ -48,7 +48,8 @@ public enum LegalDocument: String, CaseIterable, Sendable, Comparable {
     /// Enum-declaration order, so the two platforms iterate identically.
     public static func < (lhs: LegalDocument, rhs: LegalDocument) -> Bool {
         guard let left = allCases.firstIndex(of: lhs),
-              let right = allCases.firstIndex(of: rhs) else { return false }
+            let right = allCases.firstIndex(of: rhs)
+        else { return false }
         return left < right
     }
 }
@@ -138,8 +139,10 @@ public struct ConsentRecord: Sendable, Equatable {
     ///   - affirmedAtUtcMillis: when consent was given
     ///   - minimumAgeYears: the adult minimum it was judged against
     ///   - acceptedVersions: the version accepted for each document
-    public init(affirmedAtUtcMillis: Int64, minimumAgeYears: Int,
-                acceptedVersions: [LegalDocument: String]) {
+    public init(
+        affirmedAtUtcMillis: Int64, minimumAgeYears: Int,
+        acceptedVersions: [LegalDocument: String]
+    ) {
         self.affirmedAtUtcMillis = affirmedAtUtcMillis
         self.minimumAgeYears = minimumAgeYears
         self.acceptedVersions = acceptedVersions
@@ -155,7 +158,8 @@ public struct ConsentRecord: Sendable, Equatable {
     public func outdated(against current: [LegalDocument: String]) -> [LegalDocument] {
         LegalDocument.allCases.filter { document in
             guard let accepted = acceptedVersions[document],
-                  let now = current[document] else { return true }
+                let now = current[document]
+            else { return true }
             return accepted != now
         }
     }
@@ -219,7 +223,8 @@ public enum ConsentCodec {
                 minimumAge = value
             case "accepted":
                 guard parts.count == 3,
-                      let document = LegalDocument(rawValue: String(parts[1])) else {
+                    let document = LegalDocument(rawValue: String(parts[1]))
+                else {
                     throw StoreError.unreadable
                 }
                 accepted[document] = String(parts[2])
@@ -227,8 +232,9 @@ public enum ConsentCodec {
                 throw StoreError.unreadable
             }
         }
-        return ConsentRecord(affirmedAtUtcMillis: affirmedAt, minimumAgeYears: minimumAge,
-                             acceptedVersions: accepted)
+        return ConsentRecord(
+            affirmedAtUtcMillis: affirmedAt, minimumAgeYears: minimumAge,
+            acceptedVersions: accepted)
     }
 }
 
@@ -250,8 +256,9 @@ public struct ConsentRepository {
     /// - Parameter record: what was affirmed and accepted
     /// - Throws: ``StoreError`` on low storage or engine failure
     public func save(_ record: ConsentRecord) throws {
-        try store.put(kind: .consentRecord, id: Self.consentId,
-                      plaintext: ConsentCodec.encode(record))
+        try store.put(
+            kind: .consentRecord, id: Self.consentId,
+            plaintext: ConsentCodec.encode(record))
     }
 
     /// Loads the consent record.

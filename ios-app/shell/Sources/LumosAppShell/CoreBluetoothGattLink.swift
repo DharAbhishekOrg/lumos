@@ -35,7 +35,8 @@ import LumosProtocolGenerated
 
 /// LinkRadio over CoreBluetooth's central and peripheral managers.
 public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerDelegate, CBPeripheralDelegate,
-    CBPeripheralManagerDelegate, @unchecked Sendable {
+    CBPeripheralManagerDelegate, @unchecked Sendable
+{
 
     /// The ATT header bytes on top of a write or notification payload.
     static let attHeader = 3
@@ -115,8 +116,9 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
 
     public func connect(handle: String, linkToken: String) {
         guard let central = centralManager, central.state == .poweredOn,
-              let uuid = UUID(uuidString: linkToken),
-              let peripheral = central.retrievePeripherals(withIdentifiers: [uuid]).first else {
+            let uuid = UUID(uuidString: linkToken),
+            let peripheral = central.retrievePeripherals(withIdentifiers: [uuid]).first
+        else {
             queue.async { self.engine?.onLinkClosed(handle: handle) }
             return
         }
@@ -196,15 +198,19 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
         peripheral.discoverServices([LumosService.uuid])
     }
 
-    public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral,
-                               error: Error?) {
+    public func centralManager(
+        _ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral,
+        error: Error?
+    ) {
         if let handle = handleByPeripheral[peripheral.identifier] {
             dropped(handle)
         }
     }
 
-    public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
-                               error: Error?) {
+    public func centralManager(
+        _ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
+        error: Error?
+    ) {
         if let handle = handleByPeripheral[peripheral.identifier] {
             dropped(handle)
         }
@@ -213,20 +219,24 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
     public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         guard let handle = handleByPeripheral[peripheral.identifier] else { return }
         guard error == nil,
-              let service = peripheral.services?.first(where: { $0.uuid == LumosService.uuid }) else {
+            let service = peripheral.services?.first(where: { $0.uuid == LumosService.uuid })
+        else {
             dropped(handle)
             return
         }
         peripheral.discoverCharacteristics([Self.linkIn, Self.linkOut], for: service)
     }
 
-    public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
-                           error: Error?) {
+    public func peripheral(
+        _ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService,
+        error: Error?
+    ) {
         guard let handle = handleByPeripheral[peripheral.identifier], let link = links[handle] else { return }
         let found = service.characteristics ?? []
         guard error == nil,
-              let remoteIn = found.first(where: { $0.uuid == Self.linkIn }),
-              let remoteOut = found.first(where: { $0.uuid == Self.linkOut }) else {
+            let remoteIn = found.first(where: { $0.uuid == Self.linkIn }),
+            let remoteOut = found.first(where: { $0.uuid == Self.linkOut })
+        else {
             // Not a Lumos link layout: nothing to say to it.
             dropped(handle)
             return
@@ -236,8 +246,10 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
         peripheral.setNotifyValue(true, for: remoteOut)
     }
 
-    public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
-                           error: Error?) {
+    public func peripheral(
+        _ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
+        error: Error?
+    ) {
         guard let handle = handleByPeripheral[peripheral.identifier], links[handle] != nil else { return }
         guard error == nil, characteristic.uuid == Self.linkOut, characteristic.isNotifying else {
             dropped(handle)
@@ -246,10 +258,13 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
         engine?.onLinkReady(handle: handle, nowMillis: clock())
     }
 
-    public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic,
-                           error: Error?) {
+    public func peripheral(
+        _ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic,
+        error: Error?
+    ) {
         guard error == nil, characteristic.uuid == Self.linkOut, let value = characteristic.value,
-              let handle = handleByPeripheral[peripheral.identifier], let link = links[handle] else { return }
+            let handle = handleByPeripheral[peripheral.identifier], let link = links[handle]
+        else { return }
         link.channel.onFragmentReceived(value, nowMillis: clock())
     }
 
@@ -282,20 +297,25 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
         guard wantServer, serverOut == nil, let manager = peripheralManager, manager.state == .poweredOn else {
             return
         }
-        let incoming = CBMutableCharacteristic(type: Self.linkIn, properties: [.write, .writeWithoutResponse],
-                                               value: nil, permissions: [.writeable])
-        let outgoing = CBMutableCharacteristic(type: Self.linkOut, properties: [.notify], value: nil,
-                                               permissions: [.readable])
+        let incoming = CBMutableCharacteristic(
+            type: Self.linkIn, properties: [.write, .writeWithoutResponse],
+            value: nil, permissions: [.writeable])
+        let outgoing = CBMutableCharacteristic(
+            type: Self.linkOut, properties: [.notify], value: nil,
+            permissions: [.readable])
         let service = CBMutableService(type: LumosService.uuid, primary: true)
         service.characteristics = [incoming, outgoing]
         manager.add(service)
         serverOut = outgoing
     }
 
-    public func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
-                                  didSubscribeTo characteristic: CBCharacteristic) {
+    public func peripheralManager(
+        _ peripheral: CBPeripheralManager, central: CBCentral,
+        didSubscribeTo characteristic: CBCharacteristic
+    ) {
         guard characteristic.uuid == Self.linkOut, handleByCentral[central.identifier] == nil,
-              let engine else { return }
+            let engine
+        else { return }
         nextPeripheralHandle += 1
         let handle = "p\(nextPeripheralHandle)"
         let link = makeLink(handle) { [unowned self] fragment in self.notifyCentral(handle, fragment) }
@@ -306,8 +326,10 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
         engine.onCentralSubscribed(handle: handle, nowMillis: clock())
     }
 
-    public func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
-                                  didUnsubscribeFrom characteristic: CBCharacteristic) {
+    public func peripheralManager(
+        _ peripheral: CBPeripheralManager, central: CBCentral,
+        didUnsubscribeFrom characteristic: CBCharacteristic
+    ) {
         if let handle = handleByCentral[central.identifier] {
             dropped(handle)
         }
@@ -316,7 +338,8 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
     public func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
         for request in requests where request.characteristic.uuid == Self.linkIn {
             guard let value = request.value, let handle = handleByCentral[request.central.identifier],
-                  let link = links[handle] else { continue }
+                let link = links[handle]
+            else { continue }
             link.channel.onFragmentReceived(value, nowMillis: clock())
         }
         if let first = requests.first {
@@ -340,7 +363,8 @@ public final class CoreBluetoothGattLink: NSObject, LinkRadio, CBCentralManagerD
 
     private func notifyCentral(_ handle: String, _ fragment: Data) {
         guard let link = links[handle], let central = link.central, let out = serverOut,
-              let manager = peripheralManager else { return }
+            let manager = peripheralManager
+        else { return }
         if !manager.updateValue(fragment, for: out, onSubscribedCentrals: [central]) {
             // CoreBluetooth's transmit queue is full: keep this fragment and
             // pause until peripheralManagerIsReady(toUpdateSubscribers:).

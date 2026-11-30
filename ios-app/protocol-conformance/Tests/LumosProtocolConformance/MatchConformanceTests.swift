@@ -28,15 +28,18 @@ final class MatchConformanceTests: XCTestCase {
             let name = try Vectors.string(c, "name")
             let a = try Vectors.hex(c, "peer_a_hex")
             let b = try Vectors.hex(c, "peer_b_hex")
-            XCTAssertEqual(try Vectors.string(c, "match_id_hex"),
-                           Hex.encode(try MatchID.derive(a, b)),
-                           "\(name): identifier")
-            XCTAssertEqual(try Vectors.string(c, "match_id_hex"),
-                           Hex.encode(try MatchID.derive(b, a)),
-                           "\(name): argument order must not matter (SRS-MAT-007)")
-            XCTAssertEqual(try Vectors.string(c, "initiator_on_race_hex"),
-                           Hex.encode(MatchID.initiatorOnRace(a, b)),
-                           "\(name): tiebreak")
+            XCTAssertEqual(
+                try Vectors.string(c, "match_id_hex"),
+                Hex.encode(try MatchID.derive(a, b)),
+                "\(name): identifier")
+            XCTAssertEqual(
+                try Vectors.string(c, "match_id_hex"),
+                Hex.encode(try MatchID.derive(b, a)),
+                "\(name): argument order must not matter (SRS-MAT-007)")
+            XCTAssertEqual(
+                try Vectors.string(c, "initiator_on_race_hex"),
+                Hex.encode(MatchID.initiatorOnRace(a, b)),
+                "\(name): tiebreak")
         }
     }
 
@@ -50,8 +53,9 @@ final class MatchConformanceTests: XCTestCase {
             let indices = try Vectors.intArray(c, "emoji_indices")
             XCTAssertEqual(indices[0], token.emojiIndices.0, "\(name): first emoji index")
             XCTAssertEqual(indices[1], token.emojiIndices.1, "\(name): second emoji index")
-            XCTAssertEqual(try Vectors.int(c, "color_index"), token.colorIndex,
-                           "\(name): colour index")
+            XCTAssertEqual(
+                try Vectors.int(c, "color_index"), token.colorIndex,
+                "\(name): colour index")
             let glyphs = try Vectors.stringArray(c, "emoji")
             XCTAssertEqual(glyphs[0], token.emoji.0, "\(name): first glyph")
             XCTAssertEqual(glyphs[1], token.emoji.1, "\(name): second glyph")
@@ -69,13 +73,16 @@ final class MatchConformanceTests: XCTestCase {
             var state = MatchMachine.State.none
             for (i, stepObj) in try Vectors.array(script, "steps").enumerated() {
                 let eventName = try Vectors.string(stepObj, "event")
-                let event = try XCTUnwrap(MatchMachine.Event(rawValue: eventName),
-                                          "\(name) step \(i): unknown event \(eventName)")
+                let event = try XCTUnwrap(
+                    MatchMachine.Event(rawValue: eventName),
+                    "\(name) step \(i): unknown event \(eventName)")
                 let result = MatchMachine.step(state, event)
-                XCTAssertEqual(try Vectors.string(stepObj, "expect_state"),
-                               result.state.rawValue, "\(name) step \(i): state")
-                XCTAssertEqual(try Vectors.string(stepObj, "expect_effect"),
-                               result.effect.rawValue, "\(name) step \(i): effect")
+                XCTAssertEqual(
+                    try Vectors.string(stepObj, "expect_state"),
+                    result.state.rawValue, "\(name) step \(i): state")
+                XCTAssertEqual(
+                    try Vectors.string(stepObj, "expect_effect"),
+                    result.effect.rawValue, "\(name) step \(i): effect")
                 state = result.state
             }
         }
@@ -92,20 +99,24 @@ final class MatchConformanceTests: XCTestCase {
             if verdictName.isEmpty {
                 let previewHex = (c["preview_hex"] as? String) ?? ""
                 let preview = Hex.decode(previewHex) ?? Data()
-                XCTAssertEqual(payloadHex,
-                               Hex.encode(try InterestWire.encodeRequest(preview: preview)),
-                               "\(name): encode")
+                XCTAssertEqual(
+                    payloadHex,
+                    Hex.encode(try InterestWire.encodeRequest(preview: preview)),
+                    "\(name): encode")
                 let committed = try XCTUnwrap(Hex.decode(payloadHex))
-                XCTAssertEqual(previewHex,
-                               Hex.encode(try InterestWire.decodeRequest(committed)),
-                               "\(name): decode")
+                XCTAssertEqual(
+                    previewHex,
+                    Hex.encode(try InterestWire.decodeRequest(committed)),
+                    "\(name): decode")
             } else {
                 let verdict: InterestWire.Verdict = verdictName == "accept" ? .accept : .unmatch
-                XCTAssertEqual(payloadHex, Hex.encode(InterestWire.encodeResponse(verdict)),
-                               "\(name): encode")
+                XCTAssertEqual(
+                    payloadHex, Hex.encode(InterestWire.encodeResponse(verdict)),
+                    "\(name): encode")
                 let committed = try XCTUnwrap(Hex.decode(payloadHex))
-                XCTAssertEqual(verdict, try InterestWire.decodeResponse(committed),
-                               "\(name): decode")
+                XCTAssertEqual(
+                    verdict, try InterestWire.decodeResponse(committed),
+                    "\(name): decode")
             }
         }
         for c in try Vectors.array(file, "wire_negatives") {
@@ -143,8 +154,9 @@ final class MatchConformanceTests: XCTestCase {
                 } else {
                     expected = true
                 }
-                XCTAssertEqual(ConsentGate.permits(messageClass, state), expected,
-                               "\(messageClass) in \(state) (SRS-MAT-006)")
+                XCTAssertEqual(
+                    ConsentGate.permits(messageClass, state), expected,
+                    "\(messageClass) in \(state) (SRS-MAT-006)")
             }
         }
     }
@@ -156,12 +168,14 @@ final class MatchConformanceTests: XCTestCase {
                 let event = try Vectors.string(stepObj, "event")
                 let effect = try Vectors.string(stepObj, "expect_effect")
                 if event == "local_decline" || event == "local_ignore" {
-                    XCTAssertEqual(effect, "none",
-                                   "a decline/ignore step carries an effect (SRS-MAT-004)")
+                    XCTAssertEqual(
+                        effect, "none",
+                        "a decline/ignore step carries an effect (SRS-MAT-004)")
                 }
                 if effect.contains("establish") {
-                    XCTAssertTrue(event == "local_accept" || event == "remote_accept",
-                                  "an establishing effect without an acceptance (SRS-MAT-005)")
+                    XCTAssertTrue(
+                        event == "local_accept" || event == "remote_accept",
+                        "an establishing effect without an acceptance (SRS-MAT-005)")
                 }
             }
         }

@@ -52,9 +52,10 @@ final class OnboardingServiceTests: XCTestCase {
     /// Opens the store under a root exactly as AppBoot does.
     private func open(_ root: KeyRoot) throws -> LocalStore {
         let clock = self.clock
-        return try LocalStore.open(database: try Sqlite3Database(path: file.path),
-                                   databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
-                                   capacity: NoCapacityLimit(), now: { clock.now() })
+        return try LocalStore.open(
+            database: try Sqlite3Database(path: file.path),
+            databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
+            capacity: NoCapacityLimit(), now: { clock.now() })
     }
 
     private func createIdentity(_ onboarding: OnboardingService) throws -> LocalStore {
@@ -72,10 +73,12 @@ final class OnboardingServiceTests: XCTestCase {
 
     func testSomeoneUnderAgeIsBlockedAndNoKeyIsEverMade() throws {
         let onboarding = service()
-        XCTAssertEqual(onboarding.declareAge(dateOfBirth: born(yearsAgo: 17), today: onboardingToday),
-                       .blockedUnderAge)
-        XCTAssertEqual(onboarding.acceptDocuments(try shipped("2026-08-19.1")), .blockedUnderAge,
-                       "the documents cannot be accepted past the gate")
+        XCTAssertEqual(
+            onboarding.declareAge(dateOfBirth: born(yearsAgo: 17), today: onboardingToday),
+            .blockedUnderAge)
+        XCTAssertEqual(
+            onboarding.acceptDocuments(try shipped("2026-08-19.1")), .blockedUnderAge,
+            "the documents cannot be accepted past the gate")
         XCTAssertThrowsError(try createIdentity(onboarding))
         XCTAssertNil(vault.record, "no key root for someone the gate refused")
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "and no store either")
@@ -98,16 +101,21 @@ final class OnboardingServiceTests: XCTestCase {
         let root = try XCTUnwrap(try KeyRoot.open(from: vault), "the root is in the vault")
         let reopened = try open(root)
         let consent = try XCTUnwrap(try ConsentRepository(store: reopened).load())
-        XCTAssertEqual(consent, ConsentRecord(affirmedAtUtcMillis: 1_764_028_800_000,
-                                              minimumAgeYears: AgeGate.minimumAgeYears,
-                                              acceptedVersions: documents.versions),
-                       "consent is stamped when the documents were accepted, not when the key was made")
+        XCTAssertEqual(
+            consent,
+            ConsentRecord(
+                affirmedAtUtcMillis: 1_764_028_800_000,
+                minimumAgeYears: AgeGate.minimumAgeYears,
+                acceptedVersions: documents.versions),
+            "consent is stamped when the documents were accepted, not when the key was made")
         XCTAssertFalse(try ConsentRepository(store: reopened).needsConsent(current: documents))
         let identity = try XCTUnwrap(try IdentityRepository(store: reopened).load())
-        XCTAssertNoThrow(try ChatIdentity.unlock(record: identity, kek: root.kek),
-                         "the identity opens under the root it was made with")
-        XCTAssertFalse(try DiscoveryVisibility(store: reopened).isVisibleNearby(nowMillis: Int64.max - 1),
-                       "finishing onboarding does not turn Visible Nearby on")
+        XCTAssertNoThrow(
+            try ChatIdentity.unlock(record: identity, kek: root.kek),
+            "the identity opens under the root it was made with")
+        XCTAssertFalse(
+            try DiscoveryVisibility(store: reopened).isVisibleNearby(nowMillis: Int64.max - 1),
+            "finishing onboarding does not turn Visible Nearby on")
     }
 
     func testAFailedLastStepChangesNothingAndCanBeRetried() throws {
@@ -130,8 +138,9 @@ final class OnboardingServiceTests: XCTestCase {
         let accepted = try shipped("2026-08-19.1")
         onboarding.acceptDocuments(accepted)
         clock.advance(1_000)
-        XCTAssertEqual(onboarding.acceptDocuments(try shipped("2027-01-01.1")), .identityCreation,
-                       "a second acceptance is not an event at this step")
+        XCTAssertEqual(
+            onboarding.acceptDocuments(try shipped("2027-01-01.1")), .identityCreation,
+            "a second acceptance is not an event at this step")
         _ = try createIdentity(onboarding)
         let reopened = try open(try XCTUnwrap(try KeyRoot.open(from: vault)))
         let consent = try XCTUnwrap(try ConsentRepository(store: reopened).load())
@@ -145,8 +154,9 @@ final class OnboardingServiceTests: XCTestCase {
         onboarding.acceptDocuments(try shipped("2026-08-19.1"))
         onboarding.machine.on(.restartRequested)
         XCTAssertThrowsError(try createIdentity(onboarding), "consent held from before a restart is not used")
-        XCTAssertEqual(onboarding.declareAge(dateOfBirth: born(yearsAgo: 16), today: onboardingToday),
-                       .blockedUnderAge)
+        XCTAssertEqual(
+            onboarding.declareAge(dateOfBirth: born(yearsAgo: 16), today: onboardingToday),
+            .blockedUnderAge)
         XCTAssertThrowsError(try createIdentity(onboarding), "nor after the gate then refuses")
         XCTAssertNil(vault.record)
     }

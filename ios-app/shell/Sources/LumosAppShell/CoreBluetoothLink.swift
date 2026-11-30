@@ -33,7 +33,8 @@ public enum LumosService {
 
 /// BleScanning over a CBCentralManager.
 public final class CoreBluetoothScanner: NSObject, BleScanning, CBCentralManagerDelegate,
-    @unchecked Sendable {
+    @unchecked Sendable
+{
 
     private let queue: DispatchQueue
     private let millisClock: () -> Int64
@@ -51,8 +52,10 @@ public final class CoreBluetoothScanner: NSObject, BleScanning, CBCentralManager
     ///   - onRestore: receives the link tokens of peripherals iOS restored
     ///     after relaunching the app in the background (TRS-IOS-009); empty
     ///     use is correct on platforms without restoration
-    public init(queue: DispatchQueue, millisClock: @escaping () -> Int64,
-                onRestore: @escaping ([String]) -> Void) {
+    public init(
+        queue: DispatchQueue, millisClock: @escaping () -> Int64,
+        onRestore: @escaping ([String]) -> Void
+    ) {
         self.queue = queue
         self.millisClock = millisClock
         self.onRestore = onRestore
@@ -62,18 +65,20 @@ public final class CoreBluetoothScanner: NSObject, BleScanning, CBCentralManager
     /// - Parameters:
     ///   - onSighting: where sightings go
     ///   - onFailure: where typed refusals go
-    public func start(onSighting: @escaping (BleSighting) -> Void,
-                      onFailure: @escaping (BleScanFailure) -> Void) {
+    public func start(
+        onSighting: @escaping (BleSighting) -> Void,
+        onFailure: @escaping (BleScanFailure) -> Void
+    ) {
         self.onSighting = onSighting
         self.onFailure = onFailure
         self.wantScanning = true
         if manager == nil {
             var options: [String: Any] = [:]
             #if os(iOS)
-            // TRS-IOS-003/009: a stable identifier opts into relaunch
-            // restoration; the OS hands back our scanning state in
-            // willRestoreState below.
-            options[CBCentralManagerOptionRestoreIdentifierKey] = "lumos.central"
+                // TRS-IOS-003/009: a stable identifier opts into relaunch
+                // restoration; the OS hands back our scanning state in
+                // willRestoreState below.
+                options[CBCentralManagerOptionRestoreIdentifierKey] = "lumos.central"
             #endif
             manager = CBCentralManager(delegate: self, queue: queue, options: options)
             return
@@ -102,7 +107,7 @@ public final class CoreBluetoothScanner: NSObject, BleScanning, CBCentralManager
         case .resetting:
             onFailure?(.resetting)
         case .unknown:
-            break // A transient startup state, not a refusal.
+            break  // A transient startup state, not a refusal.
         @unknown default:
             onFailure?(.undocumented)
         }
@@ -114,29 +119,37 @@ public final class CoreBluetoothScanner: NSObject, BleScanning, CBCentralManager
     ///   - peripheral: the sighted peripheral
     ///   - advertisementData: the merged advertisement record
     ///   - RSSI: the received signal strength
-    public func centralManager(_ central: CBCentralManager,
-                               didDiscover peripheral: CBPeripheral,
-                               advertisementData: [String: Any],
-                               rssi RSSI: NSNumber) {
-        let serviceData = (advertisementData[CBAdvertisementDataServiceDataKey]
+    public func centralManager(
+        _ central: CBCentralManager,
+        didDiscover peripheral: CBPeripheral,
+        advertisementData: [String: Any],
+        rssi RSSI: NSNumber
+    ) {
+        let serviceData =
+            (advertisementData[CBAdvertisementDataServiceDataKey]
             as? [CBUUID: Data])?[LumosService.uuid]
-        onSighting?(BleSighting(linkToken: peripheral.identifier.uuidString,
-                                serviceData: serviceData,
-                                rssiDbm: RSSI.intValue,
-                                atMillis: millisClock()))
+        onSighting?(
+            BleSighting(
+                linkToken: peripheral.identifier.uuidString,
+                serviceData: serviceData,
+                rssiDbm: RSSI.intValue,
+                atMillis: millisClock()))
     }
 
     #if os(iOS)
-    /// CBCentralManagerDelegate: relaunch restoration (TRS-IOS-009).
-    /// - Parameters:
-    ///   - central: the restored manager
-    ///   - dict: the state iOS preserved across the relaunch
-    public func centralManager(_ central: CBCentralManager,
-                               willRestoreState dict: [String: Any]) {
-        let peripherals = dict[CBCentralManagerRestoredStatePeripheralsKey]
-            as? [CBPeripheral] ?? []
-        onRestore(peripherals.map { $0.identifier.uuidString })
-    }
+        /// CBCentralManagerDelegate: relaunch restoration (TRS-IOS-009).
+        /// - Parameters:
+        ///   - central: the restored manager
+        ///   - dict: the state iOS preserved across the relaunch
+        public func centralManager(
+            _ central: CBCentralManager,
+            willRestoreState dict: [String: Any]
+        ) {
+            let peripherals =
+                dict[CBCentralManagerRestoredStatePeripheralsKey]
+                as? [CBPeripheral] ?? []
+            onRestore(peripherals.map { $0.identifier.uuidString })
+        }
     #endif
 
     private func beginScanIfPoweredOn() {
@@ -147,7 +160,8 @@ public final class CoreBluetoothScanner: NSObject, BleScanning, CBCentralManager
 
 /// BleAdvertising over a CBPeripheralManager: the service UUID, nothing else.
 public final class CoreBluetoothAdvertiser: NSObject, BleAdvertising,
-    CBPeripheralManagerDelegate, @unchecked Sendable {
+    CBPeripheralManagerDelegate, @unchecked Sendable
+{
 
     private let queue: DispatchQueue
     private var manager: CBPeripheralManager?
@@ -168,7 +182,7 @@ public final class CoreBluetoothAdvertiser: NSObject, BleAdvertising,
         if manager == nil {
             var options: [String: Any] = [:]
             #if os(iOS)
-            options[CBPeripheralManagerOptionRestoreIdentifierKey] = "lumos.peripheral"
+                options[CBPeripheralManagerOptionRestoreIdentifierKey] = "lumos.peripheral"
             #endif
             manager = CBPeripheralManager(delegate: self, queue: queue, options: options)
             return
@@ -207,25 +221,29 @@ public final class CoreBluetoothAdvertiser: NSObject, BleAdvertising,
     /// - Parameters:
     ///   - peripheral: the manager
     ///   - error: the platform's refusal, when there was one
-    public func peripheralManagerDidStartAdvertising(_ peripheral: CBPeripheralManager,
-                                                     error: Error?) {
+    public func peripheralManagerDidStartAdvertising(
+        _ peripheral: CBPeripheralManager,
+        error: Error?
+    ) {
         if error != nil {
             onFailure?(.refused)
         }
     }
 
     #if os(iOS)
-    /// CBPeripheralManagerDelegate: relaunch restoration (TRS-IOS-009).
-    /// - Parameters:
-    ///   - peripheral: the restored manager
-    ///   - dict: the state iOS preserved across the relaunch
-    public func peripheralManager(_ peripheral: CBPeripheralManager,
-                                  willRestoreState dict: [String: Any]) {
-        // Advertising is re-declared below from our own intent rather than
-        // trusted from the restored dictionary: what we advertise is a
-        // constant (the UUID), so the honest restoration is to start again.
-        beginAdvertisingIfPoweredOn()
-    }
+        /// CBPeripheralManagerDelegate: relaunch restoration (TRS-IOS-009).
+        /// - Parameters:
+        ///   - peripheral: the restored manager
+        ///   - dict: the state iOS preserved across the relaunch
+        public func peripheralManager(
+            _ peripheral: CBPeripheralManager,
+            willRestoreState dict: [String: Any]
+        ) {
+            // Advertising is re-declared below from our own intent rather than
+            // trusted from the restored dictionary: what we advertise is a
+            // constant (the UUID), so the honest restoration is to start again.
+            beginAdvertisingIfPoweredOn()
+        }
     #endif
 
     private func beginAdvertisingIfPoweredOn() {

@@ -96,8 +96,10 @@ public final class ConsentDesk: @unchecked Sendable {
     ///   - ownPreview: this person's REQUESTER-audience preview blob, read when a request goes
     ///   - courier: the consent link
     ///   - changed: called after the snapshot changes, on this desk's queue
-    public init(ledger: InterestLedger, ownPreview: @escaping () -> Data, courier: @escaping Courier,
-                changed: @escaping () -> Void) {
+    public init(
+        ledger: InterestLedger, ownPreview: @escaping () -> Data, courier: @escaping Courier,
+        changed: @escaping () -> Void
+    ) {
         self.ledger = ledger
         self.ownPreview = ownPreview
         self.courier = courier
@@ -113,17 +115,22 @@ public final class ConsentDesk: @unchecked Sendable {
     ///   - courier: the consent link
     ///   - changed: called after the snapshot changes
     /// - Returns: the desk, or nil
-    public static func forInstall(store: LocalStore, profiles: ProfileRepository?, courier: @escaping Courier,
-                                  changed: @escaping () -> Void) -> ConsentDesk? {
+    public static func forInstall(
+        store: LocalStore, profiles: ProfileRepository?, courier: @escaping Courier,
+        changed: @escaping () -> Void
+    ) -> ConsentDesk? {
         guard let record = try? IdentityRepository(store: store).load() else { return nil }
-        let ledger = InterestLedger(store: store, budget: PersistedBudget(store: store),
-                                    ownPeerID: Hello.peerId(record.ed25519Public))
-        return ConsentDesk(ledger: ledger, ownPreview: {
-            guard let profiles, let profile = try? profiles.load(), let policy = try? profiles.loadPolicy() else {
-                return Data()
-            }
-            return PreviewBlob.encode(profile, policy: policy).blob
-        }, courier: courier, changed: changed)
+        let ledger = InterestLedger(
+            store: store, budget: PersistedBudget(store: store),
+            ownPeerID: Hello.peerId(record.ed25519Public))
+        return ConsentDesk(
+            ledger: ledger,
+            ownPreview: {
+                guard let profiles, let profile = try? profiles.load(), let policy = try? profiles.loadPolicy() else {
+                    return Data()
+                }
+                return PreviewBlob.encode(profile, policy: policy).blob
+            }, courier: courier, changed: changed)
     }
 
     /// What the screen draws now.
@@ -135,8 +142,9 @@ public final class ConsentDesk: @unchecked Sendable {
 
     private func session(_ peerKey: String) -> InterestSession {
         if let existing = sessions[peerKey] { return existing }
-        let made = InterestSession(ledger: ledger, peerKey: peerKey, requestStagePreview: ownPreview(),
-                                   outbox: { [unowned self] frame in self.forward(peerKey, frame) })
+        let made = InterestSession(
+            ledger: ledger, peerKey: peerKey, requestStagePreview: ownPreview(),
+            outbox: { [unowned self] frame in self.forward(peerKey, frame) })
         sessions[peerKey] = made
         return made
     }
@@ -165,8 +173,9 @@ public final class ConsentDesk: @unchecked Sendable {
         incoming.removeAll { $0.peerKey == peerKey }
         do {
             let before = try ledger.stateOf(peerKey: peerKey)
-            let outcome = try session(peerKey).local(Self.asked(before) ? .localAccept : .localRequest,
-                                                     nowMillis: nowMillis)
+            let outcome = try session(peerKey).local(
+                Self.asked(before) ? .localAccept : .localRequest,
+                nowMillis: nowMillis)
             if outcome.rateLimited {
                 sent[peerKey] = .limited
             } else if let matchID = outcome.matchIDHex, outcome.effect.establishes {
@@ -209,10 +218,12 @@ public final class ConsentDesk: @unchecked Sendable {
         guard let before = try? session.state() else { return }
         let sequence = (inboundSequence[peerKey] ?? 0) &+ 1
         inboundSequence[peerKey] = sequence
-        let header = FrameHeader(type: messageClass, sessionID: Data(count: 16), messageID: Data(count: 16),
-                                 sequence: sequence)
+        let header = FrameHeader(
+            type: messageClass, sessionID: Data(count: 16), messageID: Data(count: 16),
+            sequence: sequence)
         guard let encoded = try? FrameCodec.encode(header: header, payload: payload),
-              let inbound = try? session.onFrame(encoded, nowMillis: nowMillis), inbound.delivered else { return }
+            let inbound = try? session.onFrame(encoded, nowMillis: nowMillis), inbound.delivered
+        else { return }
         if messageClass == MessageClass.interestRequest.rawValue && Self.asked(inbound.state) {
             guard let fields = try? PreviewBlob.decode(session.lastReceivedPreview) else {
                 incoming.removeAll { $0.peerKey == peerKey }

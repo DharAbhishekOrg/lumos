@@ -93,7 +93,8 @@ public enum RecordKind: String, CaseIterable, Sendable {
     public var isLookedUpByTag: Bool {
         switch self {
         case .blockEntry, .hiddenPeer, .interestRecord, .matchRecord,
-             .conversation, .chatMessage, .ratchetSession, .prekeySecret, .relayRoute: return true
+            .conversation, .chatMessage, .ratchetSession, .prekeySecret, .relayRoute:
+            return true
         default: return false
         }
     }
@@ -206,9 +207,11 @@ public enum LocalSchema {
 
     /// The complete statement list taking an empty database to version 1.
     public static var migrationToVersion1: [String] {
-        ["CREATE TABLE \(tableMeta) ("
-            + "\(metaKey) TEXT PRIMARY KEY NOT NULL, "
-            + "\(metaValue) TEXT NOT NULL)"] + createTables(for: version1Kinds)
+        [
+            "CREATE TABLE \(tableMeta) ("
+                + "\(metaKey) TEXT PRIMARY KEY NOT NULL, "
+                + "\(metaValue) TEXT NOT NULL)"
+        ] + createTables(for: version1Kinds)
     }
 
     /// The statements taking a version-1 database to version 2.
@@ -256,13 +259,15 @@ public enum LocalSchema {
     /// means discarding sealed payloads nobody can inspect first. A database
     /// from the future is refused, not "handled" (TRS-LOC-003).
     public static var migrations: [Migration] {
-        [Migration(fromVersion: versionEmpty, toVersion: 1, statements: migrationToVersion1),
-         Migration(fromVersion: 1, toVersion: 2, statements: migrationToVersion2),
-         Migration(fromVersion: 2, toVersion: 3, statements: migrationToVersion3),
-         Migration(fromVersion: 3, toVersion: 4, statements: migrationToVersion4),
-         Migration(fromVersion: 4, toVersion: 5, statements: migrationToVersion5),
-         Migration(fromVersion: 5, toVersion: 6, statements: migrationToVersion6),
-         Migration(fromVersion: 6, toVersion: 7, statements: migrationToVersion7),
-         Migration(fromVersion: 7, toVersion: 8, statements: migrationToVersion8)]
+        [
+            Migration(fromVersion: versionEmpty, toVersion: 1, statements: migrationToVersion1),
+            Migration(fromVersion: 1, toVersion: 2, statements: migrationToVersion2),
+            Migration(fromVersion: 2, toVersion: 3, statements: migrationToVersion3),
+            Migration(fromVersion: 3, toVersion: 4, statements: migrationToVersion4),
+            Migration(fromVersion: 4, toVersion: 5, statements: migrationToVersion5),
+            Migration(fromVersion: 5, toVersion: 6, statements: migrationToVersion6),
+            Migration(fromVersion: 6, toVersion: 7, statements: migrationToVersion7),
+            Migration(fromVersion: 7, toVersion: 8, statements: migrationToVersion8)
+        ]
     }
 }

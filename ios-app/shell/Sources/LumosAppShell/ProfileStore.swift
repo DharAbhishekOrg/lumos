@@ -65,7 +65,8 @@ public enum ProfileCodec {
             out += "field\t\(wireName(field.rawValue))\t\(kindName(value))\t\(escape(value.text))\n"
         }
         for media in profile.media {
-            out += "media\t\(escape(media.objectId))\t\(escape(media.contentType))\t"
+            out +=
+                "media\t\(escape(media.objectId))\t\(escape(media.contentType))\t"
                 + "\(media.widthPixels)\t\(media.heightPixels)\t\(media.byteCount)\n"
         }
         return Data(out.utf8)
@@ -98,9 +99,12 @@ public enum ProfileCodec {
                 }
             case "media":
                 guard parts.count >= 6, let width = Int(parts[3]), let height = Int(parts[4]),
-                      let bytes = Int(parts[5]) else { throw UnrecognisedFormat() }
-                media.append(ProfileMedia(objectId: unescape(parts[1]), contentType: unescape(parts[2]),
-                                          widthPixels: width, heightPixels: height, byteCount: bytes))
+                    let bytes = Int(parts[5])
+                else { throw UnrecognisedFormat() }
+                media.append(
+                    ProfileMedia(
+                        objectId: unescape(parts[1]), contentType: unescape(parts[2]),
+                        widthPixels: width, heightPixels: height, byteCount: bytes))
             default:
                 // A record type from a newer build: skipped, as on Android.
                 continue
@@ -126,8 +130,9 @@ public enum ProfileCodec {
         let lines = (String(bytes: payload, encoding: .utf8) ?? "").components(separatedBy: "\n")
         guard lines.first == policyVersionLine else { throw UnrecognisedFormat() }
         let fields = Dictionary(uniqueKeysWithValues: ProfileField.allCases.map { (wireName($0.rawValue), $0) })
-        let audiences = Dictionary(uniqueKeysWithValues: ProfileFieldPolicy.Audience.allCases
-            .map { (audienceName($0), $0) })
+        let audiences = Dictionary(
+            uniqueKeysWithValues: ProfileFieldPolicy.Audience.allCases
+                .map { (audienceName($0), $0) })
         var policy = ProfileFieldPolicy.privateByDefault
         for line in lines.dropFirst() {
             let parts = line.components(separatedBy: "\t")

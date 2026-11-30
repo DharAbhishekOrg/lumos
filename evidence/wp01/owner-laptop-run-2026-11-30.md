@@ -69,3 +69,18 @@ The owner reviewed the six things TRS-CICD-001 requires on every pull request an
 - Java, Swift and TypeScript style is enforced by lint rules, not by a formatter.
 
 His decision on 2026-11-30: add real formatter checks for Java, Swift and TypeScript. TRS-CICD-001 stays open until those land.
+
+### Resolved the same day
+
+The three formatter gates landed on 2026-11-30, each running in check mode on every pull request:
+
+| Language | Formatter | Where it runs | Pull request |
+| --- | --- | --- | --- |
+| Go | gofmt | `go conformance` | (already in place) |
+| TypeScript | Prettier 3.10.1 | `lint` job, `npm run format:check` | #135 |
+| Java | palantir-java-format 2.103.0 via Spotless 8.12.0 | `static analysis` job, `spotlessCheck` on all three modules | #136 |
+| Swift | swift-format from the pinned Swift 6.1.2 toolchain | new `format - Swift` job, under `pipeline gate` | #137 |
+
+`tools/cicheck/format_test.go` fails the build if any of the four steps is removed, is allowed to fail, or stops checking what it should. With "format" covered, every one of TRS-CICD-001's six gates runs on every pull request. That was the owner's condition for 1.2.
+
+**Verdict:** TRS-CICD-001 passes.

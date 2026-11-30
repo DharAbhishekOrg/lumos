@@ -27,10 +27,11 @@ private struct Party {
         var eid = Data(count: Hello.eidLen)
         eid[0] = UInt8(index & 0xFF)
         self.signing = signing
-        self.fields = Hello.Fields(protocolVersion: LumosConstants.protocolVersionEncoded, capabilityBits: index,
-                                   venueHint: 0, eid: eid, ed25519Public: signing.publicKey.rawRepresentation,
-                                   x25519Public: xPublic, bindingSignature: binding,
-                                   nonce: Data(count: Hello.nonceLen))
+        self.fields = Hello.Fields(
+            protocolVersion: LumosConstants.protocolVersionEncoded, capabilityBits: index,
+            venueHint: 0, eid: eid, ed25519Public: signing.publicKey.rawRepresentation,
+            x25519Public: xPublic, bindingSignature: binding,
+            nonce: Data(count: Hello.nonceLen))
     }
 
     func freshExchange() -> HelloExchange {
@@ -44,8 +45,10 @@ private func freshNonce() -> Data {
 }
 
 private func frame(_ kind: MessageClass, _ payload: Data) throws -> Data {
-    try FrameCodec.encode(header: FrameHeader(type: kind.rawValue, sessionID: Data(count: 16),
-                                              messageID: Data(count: 16)), payload: payload)
+    try FrameCodec.encode(
+        header: FrameHeader(
+            type: kind.rawValue, sessionID: Data(count: 16),
+            messageID: Data(count: 16)), payload: payload)
 }
 
 final class LinkSessionTests: XCTestCase {
@@ -56,13 +59,15 @@ final class LinkSessionTests: XCTestCase {
     private var toCentral: [Data] = []
 
     private func central(_ who: Party) -> LinkSession {
-        LinkSession(role: .central, exchange: who.freshExchange(), outbox: { [unowned self] in toPeripheral.append($0) },
-                    nonces: freshNonce, timeoutMillis: timeout)
+        LinkSession(
+            role: .central, exchange: who.freshExchange(), outbox: { [unowned self] in toPeripheral.append($0) },
+            nonces: freshNonce, timeoutMillis: timeout)
     }
 
     private func peripheral(_ who: Party) -> LinkSession {
-        LinkSession(role: .peripheral, exchange: who.freshExchange(), outbox: { [unowned self] in toCentral.append($0) },
-                    nonces: freshNonce, timeoutMillis: timeout)
+        LinkSession(
+            role: .peripheral, exchange: who.freshExchange(), outbox: { [unowned self] in toCentral.append($0) },
+            nonces: freshNonce, timeoutMillis: timeout)
     }
 
     private func pump(_ c: LinkSession, _ p: LinkSession) {
@@ -139,9 +144,10 @@ final class LinkSessionTests: XCTestCase {
         let bobKey = PresenceTable.keyFor(peerId: Hello.peerId(bob.fields.ed25519Public))
 
         let c = central(alice)
-        let p = LinkSession(role: .peripheral, exchange: bob.freshExchange(),
-                            outbox: { [unowned self] in toCentral.append($0) }, nonces: freshNonce,
-                            timeoutMillis: timeout, refuses: { $0 == aliceKey })
+        let p = LinkSession(
+            role: .peripheral, exchange: bob.freshExchange(),
+            outbox: { [unowned self] in toCentral.append($0) }, nonces: freshNonce,
+            timeoutMillis: timeout, refuses: { $0 == aliceKey })
         c.open(nowMillis: t0)
         pump(c, p)
         XCTAssertEqual(p.state, .failed)
@@ -151,9 +157,10 @@ final class LinkSessionTests: XCTestCase {
         c.tick(nowMillis: t0 + timeout)
         XCTAssertTrue(c.timedOut)
 
-        let c2 = LinkSession(role: .central, exchange: alice.freshExchange(),
-                             outbox: { [unowned self] in toPeripheral.append($0) }, nonces: freshNonce,
-                             timeoutMillis: timeout, refuses: { $0 == bobKey })
+        let c2 = LinkSession(
+            role: .central, exchange: alice.freshExchange(),
+            outbox: { [unowned self] in toPeripheral.append($0) }, nonces: freshNonce,
+            timeoutMillis: timeout, refuses: { $0 == bobKey })
         let p2 = peripheral(bob)
         p2.open(nowMillis: t0)
         c2.open(nowMillis: t0)
@@ -162,9 +169,10 @@ final class LinkSessionTests: XCTestCase {
         XCTAssertNil(c2.peer)
         XCTAssertNotEqual(p2.state, .done)
 
-        let c3 = LinkSession(role: .central, exchange: alice.freshExchange(),
-                             outbox: { [unowned self] in toPeripheral.append($0) }, nonces: freshNonce,
-                             timeoutMillis: timeout, refuses: { $0 == "someone-else" })
+        let c3 = LinkSession(
+            role: .central, exchange: alice.freshExchange(),
+            outbox: { [unowned self] in toPeripheral.append($0) }, nonces: freshNonce,
+            timeoutMillis: timeout, refuses: { $0 == "someone-else" })
         let p3 = peripheral(bob)
         c3.open(nowMillis: t0)
         pump(c3, p3)
@@ -202,8 +210,10 @@ private final class Air {
     func scan() {
         for scanner in phones.values {
             for advertiser in phones.values where scanner !== advertiser && advertiser.advertising {
-                scanner.engine.onSighting(BleSighting(linkToken: advertiser.token, serviceData: nil, rssiDbm: advertiser.rssi,
-                                                      atMillis: now))
+                scanner.engine.onSighting(
+                    BleSighting(
+                        linkToken: advertiser.token, serviceData: nil, rssiDbm: advertiser.rssi,
+                        atMillis: now))
             }
         }
     }
@@ -227,8 +237,9 @@ private final class Phone: DiscoveryRadio {
         self.air = air
         self.token = token
         let party = try Party(index: index)
-        engine = DiscoveryEngine(radio: self, freshExchange: party.freshExchange, nonces: freshNonce,
-                                 handshakeTimeoutMillis: 10_000)
+        engine = DiscoveryEngine(
+            radio: self, freshExchange: party.freshExchange, nonces: freshNonce,
+            handshakeTimeoutMillis: 10_000)
         air.phones[token] = self
         engine.start()
     }
@@ -283,8 +294,9 @@ final class DiscoveryEngineTests: XCTestCase {
         for phone in venue {
             XCTAssertEqual(phone.engine.cards.count, 11, "every phone shows every other, once each")
         }
-        XCTAssertLessThanOrEqual(air.maxLinks, LumosConstants.maxConcurrentGATTLinksDefault,
-                                 "no phone ever held more links than the register budget")
+        XCTAssertLessThanOrEqual(
+            air.maxLinks, LumosConstants.maxConcurrentGATTLinksDefault,
+            "no phone ever held more links than the register budget")
     }
 
     func testKnownStrongPeersDoNotStarveTheOnesStillToBeFound() throws {
