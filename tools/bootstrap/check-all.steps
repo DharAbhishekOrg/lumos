@@ -1,0 +1,27 @@
+# Lumos - tools/bootstrap / Every check a developer machine runs, in order (TRS-REP-006).
+# Author: dhar.abhishek.email@gmail.com
+# Implements: TRS-REP-006, TRS-CICD-001
+# ADRs: -
+# Threading: n/a
+# Notes: The ONE list both check-all.ps1 (Windows) and check-all.sh (Linux,
+# macOS) run, so the two can never disagree about what "everything passes"
+# means. Added after the owner's fresh-laptop run (2026-11-30), where the same
+# steps took a dozen hand-typed commands. Each line is
+#   hosts | step name | directory | command
+# hosts: all, windows, unix (Linux and macOS) or macos.
+# {gradlew} becomes .\gradlew.bat on Windows and ./gradlew elsewhere.
+# {bootstrap} becomes the host's bootstrap script (with -Install / --install
+# when check-all is given that switch). Every step runs even if an earlier one
+# failed, so one run shows every problem at once.
+
+all     | update from GitHub              | .             | git pull --ff-only
+all     | tools (bootstrap)               | .             | {bootstrap}
+all     | Go tests                        | .             | go test ./...
+all     | Java protocol tests             | .             | {gradlew} :protocol-conformance:test --console=plain
+all     | Android build + unit tests      | .             | {gradlew} -PlumosAndroid=true :app:assembleDevDebug :app:testDevDebugUnitTest --console=plain
+all     | Android lint + static analysis  | .             | {gradlew} -PlumosAndroid=true :app:lintDevDebug :app:checkstyleApp :app:spotbugsApp --console=plain
+all     | Java format                     | .             | {gradlew} -PlumosAndroid=true :protocol-java:spotlessCheck :protocol-conformance:spotlessCheck :app:spotlessCheck --console=plain
+all     | admin console install           | admin-console | npm ci
+all     | admin console lint + format     | admin-console | npm run lint && npm run typecheck && npm run format:check
+all     | admin console tests             | admin-console | npm test
+macos   | Swift tests                     | .             | swift test --parallel
