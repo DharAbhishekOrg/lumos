@@ -49,7 +49,7 @@ public enum Vectors {
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw LoadError(
                 "committed vector file is missing: \(relativePath) "
-                + "- a skipped vector file is a FAILED GATE (TRS Sec. 18.4)")
+                    + "- a skipped vector file is a FAILED GATE (TRS Sec. 18.4)")
         }
         let data = try Data(contentsOf: url)
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -61,7 +61,7 @@ public enum Vectors {
         guard hash == LumosConstants.constantsHash else {
             throw LoadError(
                 "stale vector file \(relativePath): constants_hash \(hash) does not match "
-                + "this build's \(LumosConstants.constantsHash) (TRS-CONST-005)")
+                    + "this build's \(LumosConstants.constantsHash) (TRS-CONST-005)")
         }
         return object
     }

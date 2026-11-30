@@ -40,8 +40,10 @@ public enum X3DH {
         public let opk: Data?
 
         /// Builds a bundle from its public parts.
-        public init(identityEd: Data, identityDH: Data, identityDHSig: Data, spkID: UInt32,
-                    spk: Data, spkSig: Data, opkID: UInt32, opk: Data?) {
+        public init(
+            identityEd: Data, identityDH: Data, identityDHSig: Data, spkID: UInt32,
+            spk: Data, spkSig: Data, opkID: UInt32, opk: Data?
+        ) {
             self.identityEd = identityEd
             self.identityDH = identityDH
             self.identityDHSig = identityDHSig
@@ -71,8 +73,9 @@ public enum X3DH {
 
     /// Whether sig binds dh to the Ed25519 identity ed (ADR-008).
     public static func verifyIdentityBinding(ed: Data, dh: Data, sig: Data) -> Bool {
-        LumosCrypto.ed25519Verify(publicKeyRaw: ed, message: utf8(LumosConstants.x3dhIdentityBindingInfoValue) + dh,
-                                  signature: sig)
+        LumosCrypto.ed25519Verify(
+            publicKeyRaw: ed, message: utf8(LumosConstants.x3dhIdentityBindingInfoValue) + dh,
+            signature: sig)
     }
 
     /// Checks both bundle signatures.
@@ -100,16 +103,18 @@ public enum X3DH {
 
     /// The TRS-CRY-014 transcript hash, initiator-first.
     public static func transcript(_ p: Parties, spkID: UInt32, opkID: UInt32, matchID: Data) -> Data {
-        LumosCrypto.sha256(utf8(LumosConstants.x3dhTranscriptInfoValue) + p.initiatorEd + p.responderEd
-            + p.initiatorDH + p.responderDH + LumosCrypto.be32(spkID) + LumosCrypto.be32(opkID)
-            + Data([UInt8(LumosConstants.protocolVersionEncoded)]) + matchID)
+        LumosCrypto.sha256(
+            utf8(LumosConstants.x3dhTranscriptInfoValue) + p.initiatorEd + p.responderEd
+                + p.initiatorDH + p.responderDH + LumosCrypto.be32(spkID) + LumosCrypto.be32(opkID)
+                + Data([UInt8(LumosConstants.protocolVersionEncoded)]) + matchID)
     }
 
     private static func deriveSK(_ dhs: [Data]) -> Data {
         var ikm = Data(repeating: UInt8(LumosConstants.x3dhFPrefixFillByte), count: LumosConstants.x3dhFPrefixLen)
         for d in dhs { ikm += d }
-        return LumosCrypto.hkdf(ikm: ikm, salt: Data(count: 32), info: utf8(LumosConstants.x3dhKdfInfoValue),
-                                length: skSize)
+        return LumosCrypto.hkdf(
+            ikm: ikm, salt: Data(count: 32), info: utf8(LumosConstants.x3dhKdfInfoValue),
+            length: skSize)
     }
 
     private static func dh(_ priv: Data, _ pub: Data) throws -> Data {
@@ -132,17 +137,22 @@ public enum X3DH {
 
     /// The initiator side, against a verified bundle.
     /// - Throws: a signature or agreement failure, with its stable code
-    public static func initiate(identityEd: Data, identityDHPriv: Data, ephemeralPriv: Data,
-                                bundle: Bundle, matchID: Data) throws -> Result {
+    public static func initiate(
+        identityEd: Data, identityDHPriv: Data, ephemeralPriv: Data,
+        bundle: Bundle, matchID: Data
+    ) throws -> Result {
         try verifyBundle(bundle)
-        var dhs = [try dh(identityDHPriv, bundle.spk), try dh(ephemeralPriv, bundle.identityDH),
-                   try dh(ephemeralPriv, bundle.spk)]
+        var dhs = [
+            try dh(identityDHPriv, bundle.spk), try dh(ephemeralPriv, bundle.identityDH),
+            try dh(ephemeralPriv, bundle.spk)
+        ]
         if let opk = bundle.opk {
             dhs.append(try dh(ephemeralPriv, opk))
         }
         let opkID = bundle.opk == nil ? UInt32(LumosConstants.x3dhOpkIDNoneDefault) : bundle.opkID
-        let parties = Parties(initiatorEd: identityEd, responderEd: bundle.identityEd,
-                              initiatorDH: try publicKey(of: identityDHPriv), responderDH: bundle.identityDH)
+        let parties = Parties(
+            initiatorEd: identityEd, responderEd: bundle.identityEd,
+            initiatorDH: try publicKey(of: identityDHPriv), responderDH: bundle.identityDH)
         let ad = transcript(parties, spkID: bundle.spkID, opkID: opkID, matchID: matchID)
         return Result(sk: deriveSK(dhs), ad: ad, usedOPK: bundle.opk != nil)
     }
@@ -193,14 +203,17 @@ public enum X3DH {
     /// The responder side, once the initiator's keys arrive.
     /// - Throws: an agreement failure, with its stable code
     public static func respond(_ own: ResponderSecrets, initiator: InitiatorKeys, matchID: Data) throws -> Result {
-        var dhs = [try dh(own.spkPriv, initiator.identityDH), try dh(own.identityDHPriv, initiator.ephemeral),
-                   try dh(own.spkPriv, initiator.ephemeral)]
+        var dhs = [
+            try dh(own.spkPriv, initiator.identityDH), try dh(own.identityDHPriv, initiator.ephemeral),
+            try dh(own.spkPriv, initiator.ephemeral)
+        ]
         if let opkPriv = own.opkPriv {
             dhs.append(try dh(opkPriv, initiator.ephemeral))
         }
         let used = own.opkPriv == nil ? UInt32(LumosConstants.x3dhOpkIDNoneDefault) : own.opkID
-        let parties = Parties(initiatorEd: initiator.identityEd, responderEd: own.identityEd,
-                              initiatorDH: initiator.identityDH, responderDH: try publicKey(of: own.identityDHPriv))
+        let parties = Parties(
+            initiatorEd: initiator.identityEd, responderEd: own.identityEd,
+            initiatorDH: initiator.identityDH, responderDH: try publicKey(of: own.identityDHPriv))
         let ad = transcript(parties, spkID: own.spkID, opkID: used, matchID: matchID)
         return Result(sk: deriveSK(dhs), ad: ad, usedOPK: own.opkPriv != nil)
     }

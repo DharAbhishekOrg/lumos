@@ -64,9 +64,10 @@ final class OnboardingTests: XCTestCase {
         let database = try Sqlite3Database(path: ":memory:")
         let kek = SoftwareKekStore()
         let hierarchy = try DataKeyHierarchy.create(kek: kek)
-        let store = try LocalStore.open(database: database,
-                                        databaseDomainKey: hierarchy.deriveKey(for: .database),
-                                        capacity: UnlimitedRoom(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database,
+            databaseDomainKey: hierarchy.deriveKey(for: .database),
+            capacity: UnlimitedRoom(), now: { 0 })
         return Stack(store: store, kek: kek, database: database)
     }
 
@@ -88,8 +89,9 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testADateInTheFutureIsNotAnAdult() {
-        XCTAssertFalse(AgeGate.evaluate(dateOfBirth: day(2027, 1, 1), today: today).isAdult,
-                       "a clock skew or a typo must fail closed")
+        XCTAssertFalse(
+            AgeGate.evaluate(dateOfBirth: day(2027, 1, 1), today: today).isAdult,
+            "a clock skew or a typo must fail closed")
     }
 
     func testTheDecisionRecordsWhatItWasJudgedAgainst() {
@@ -103,8 +105,9 @@ final class OnboardingTests: XCTestCase {
     func testAFreshDeviceCanReachTheAgeGateAndNothingElse() {
         let machine = OnboardingMachine()
         for surface in AppSurface.allCases {
-            XCTAssertEqual(machine.isReachable(surface), surface == .ageGate,
-                           "\(surface) reachability before the age gate")
+            XCTAssertEqual(
+                machine.isReachable(surface), surface == .ageGate,
+                "\(surface) reachability before the age gate")
         }
     }
 
@@ -113,8 +116,9 @@ final class OnboardingTests: XCTestCase {
         machine.on(.ageDeclared(AgeGate.evaluate(dateOfBirth: day(2015, 4, 7), today: today)))
         XCTAssertEqual(machine.state, .blockedUnderAge)
         for surface in AppSurface.allCases {
-            XCTAssertFalse(machine.isReachable(surface),
-                           "\(surface) must be closed to a user the gate refused")
+            XCTAssertFalse(
+                machine.isReachable(surface),
+                "\(surface) must be closed to a user the gate refused")
         }
     }
 
@@ -139,28 +143,33 @@ final class OnboardingTests: XCTestCase {
 
     func testRestartReturnsToTheGateFromEveryState() {
         for state in OnboardingState.allCases {
-            XCTAssertEqual(OnboardingMachine(state: state).on(.restartRequested), .ageGate,
-                           "restart from \(state)")
+            XCTAssertEqual(
+                OnboardingMachine(state: state).on(.restartRequested), .ageGate,
+                "restart from \(state)")
         }
     }
 
     // MARK: - Consent (SRS-ONB-002)
 
     func testAConsentRecordRoundTripsThroughTheSharedFormat() throws {
-        let record = ConsentRecord(affirmedAtUtcMillis: affirmedAt, minimumAgeYears: 18,
-                                   acceptedVersions: everyDocument(at: "2026-08-19.1"))
+        let record = ConsentRecord(
+            affirmedAtUtcMillis: affirmedAt, minimumAgeYears: 18,
+            acceptedVersions: everyDocument(at: "2026-08-19.1"))
         let back = try ConsentCodec.decode(ConsentCodec.encode(record))
         XCTAssertEqual(back, record)
     }
 
     func testTheEncodingIsTheOneAndroidWrites() {
-        let record = ConsentRecord(affirmedAtUtcMillis: affirmedAt, minimumAgeYears: 18,
-                                   acceptedVersions: [.termsOfUse: "1"])
+        let record = ConsentRecord(
+            affirmedAtUtcMillis: affirmedAt, minimumAgeYears: 18,
+            acceptedVersions: [.termsOfUse: "1"])
         let text = String(bytes: ConsentCodec.encode(record), encoding: .utf8) ?? ""
         // Byte-for-byte the Android format, because a database written by one
         // platform is read by the other.
-        XCTAssertEqual(text, "lumos-consent/1\naffirmed_at\t\(affirmedAt)\n"
-                       + "minimum_age_years\t18\naccepted\tTERMS_OF_USE\t1\n")
+        XCTAssertEqual(
+            text,
+            "lumos-consent/1\naffirmed_at\t\(affirmedAt)\n"
+                + "minimum_age_years\t18\naccepted\tTERMS_OF_USE\t1\n")
     }
 
     func testAnUnknownLineTagIsRefusedRatherThanSkipped() {
@@ -173,8 +182,9 @@ final class OnboardingTests: XCTestCase {
     }
 
     func testADocumentNeverAcceptedCountsAsOutdated() {
-        let record = ConsentRecord(affirmedAtUtcMillis: affirmedAt, minimumAgeYears: 18,
-                                   acceptedVersions: [.termsOfUse: "1"])
+        let record = ConsentRecord(
+            affirmedAtUtcMillis: affirmedAt, minimumAgeYears: 18,
+            acceptedVersions: [.termsOfUse: "1"])
         XCTAssertEqual(record.outdated(against: everyDocument(at: "1")).count, 3)
     }
 
@@ -188,8 +198,9 @@ final class OnboardingTests: XCTestCase {
 
     func testADocumentWithNoVersionLineIsARefusalNotADefault() {
         XCTAssertThrowsError(try LegalDocuments.load { _ in "# Terms\n\nNothing here.\n" }) {
-            XCTAssertEqual($0 as? LegalDocumentError,
-                           .noVersionLine(LegalDocument.termsOfUse.assetName))
+            XCTAssertEqual(
+                $0 as? LegalDocumentError,
+                .noVersionLine(LegalDocument.termsOfUse.assetName))
         }
     }
 
@@ -202,8 +213,10 @@ final class OnboardingTests: XCTestCase {
         let shipped = try LegalDocuments.load { _ in "Document version: 2026-08-19.1\n" }
 
         XCTAssertTrue(try repository.needsConsent(current: shipped))
-        try repository.save(ConsentRecord(affirmedAtUtcMillis: affirmedAt, minimumAgeYears: 18,
-                                          acceptedVersions: shipped.versions))
+        try repository.save(
+            ConsentRecord(
+                affirmedAtUtcMillis: affirmedAt, minimumAgeYears: 18,
+                acceptedVersions: shipped.versions))
         XCTAssertFalse(try repository.needsConsent(current: shipped))
 
         let moved = try LegalDocuments.load { _ in "Document version: 2027-01-01.1\n" }
@@ -217,8 +230,9 @@ final class OnboardingTests: XCTestCase {
         let store = stack.store
         let database = stack.database
         defer { database.close() }
-        XCTAssertFalse(try DiscoveryVisibility(store: store).isVisibleNearby(nowMillis: affirmedAt),
-                       "a device that has never been told otherwise is not discoverable")
+        XCTAssertFalse(
+            try DiscoveryVisibility(store: store).isVisibleNearby(nowMillis: affirmedAt),
+            "a device that has never been told otherwise is not discoverable")
     }
 
     func testOnlyAnExplicitRequestTurnsVisibleNearbyOn() throws {
@@ -238,38 +252,47 @@ final class OnboardingTests: XCTestCase {
         let store = stack.store
         let database = stack.database
         defer { database.close() }
-        try store.put(kind: .discoveryVisibility, id: DiscoveryVisibility.visibilityId,
-                      plaintext: Data("lumos-visibility/99\non\n0\n".utf8))
-        XCTAssertFalse(try DiscoveryVisibility(store: store).isVisibleNearby(nowMillis: affirmedAt),
-                       "a record from a format this build does not know fails towards off")
+        try store.put(
+            kind: .discoveryVisibility, id: DiscoveryVisibility.visibilityId,
+            plaintext: Data("lumos-visibility/99\non\n0\n".utf8))
+        XCTAssertFalse(
+            try DiscoveryVisibility(store: store).isVisibleNearby(nowMillis: affirmedAt),
+            "a record from a format this build does not know fails towards off")
     }
 
     // MARK: - Deliberate confirmation (SRS-SAF-009)
 
     func testTheRightPhraseInTimeConfirmsAndTheWrongOneDoesNot() throws {
         let phrase = "erase everything"
-        let issued = try DeliberateConfirmation.issue(action: .emergencyWipe,
-                                                      requiredPhrase: phrase, nowUtcMillis: 0)
-        XCTAssertThrowsError(try DeliberateConfirmation
-            .issue(action: .emergencyWipe, requiredPhrase: phrase, nowUtcMillis: 0)
-            .confirm(typed: "erase", nowUtcMillis: 1)) {
-                XCTAssertEqual($0 as? NotConfirmed, .phraseDoesNotMatch)
-            }
+        let issued = try DeliberateConfirmation.issue(
+            action: .emergencyWipe,
+            requiredPhrase: phrase, nowUtcMillis: 0)
+        XCTAssertThrowsError(
+            try DeliberateConfirmation
+                .issue(action: .emergencyWipe, requiredPhrase: phrase, nowUtcMillis: 0)
+                .confirm(typed: "erase", nowUtcMillis: 1)
+        ) {
+            XCTAssertEqual($0 as? NotConfirmed, .phraseDoesNotMatch)
+        }
         let confirmation = try issued.confirm(typed: "  Erase Everything ", nowUtcMillis: 1)
         XCTAssertEqual(confirmation.action, .emergencyWipe)
     }
 
     func testAChallengeExpiresAndIsSingleUse() throws {
         let phrase = "erase everything"
-        let stale = try DeliberateConfirmation.issue(action: .emergencyWipe,
-                                                     requiredPhrase: phrase, nowUtcMillis: 0)
-        XCTAssertThrowsError(try stale.confirm(
-            typed: phrase, nowUtcMillis: DeliberateConfirmation.windowMillis + 1)) {
-                XCTAssertEqual($0 as? NotConfirmed, .windowHasPassed)
-            }
+        let stale = try DeliberateConfirmation.issue(
+            action: .emergencyWipe,
+            requiredPhrase: phrase, nowUtcMillis: 0)
+        XCTAssertThrowsError(
+            try stale.confirm(
+                typed: phrase, nowUtcMillis: DeliberateConfirmation.windowMillis + 1)
+        ) {
+            XCTAssertEqual($0 as? NotConfirmed, .windowHasPassed)
+        }
 
-        let once = try DeliberateConfirmation.issue(action: .emergencyWipe,
-                                                    requiredPhrase: phrase, nowUtcMillis: 0)
+        let once = try DeliberateConfirmation.issue(
+            action: .emergencyWipe,
+            requiredPhrase: phrase, nowUtcMillis: 0)
         _ = try once.confirm(typed: phrase, nowUtcMillis: 1)
         XCTAssertThrowsError(try once.confirm(typed: phrase, nowUtcMillis: 2)) {
             XCTAssertEqual($0 as? NotConfirmed, .alreadyUsed)
@@ -286,24 +309,30 @@ final class OnboardingTests: XCTestCase {
         defer { database.close() }
         for kind in RecordKind.allCases {
             let payload = Data("private-\(kind.table)".utf8)
-            try store.put(kind: kind, id: kind.table, plaintext: payload,
-                          naturalKey: kind.isLookedUpByTag ? payload : nil)
+            try store.put(
+                kind: kind, id: kind.table, plaintext: payload,
+                naturalKey: kind.isLookedUpByTag ? payload : nil)
         }
 
-        let confirmation = try DeliberateConfirmation
+        let confirmation =
+            try DeliberateConfirmation
             .issue(action: .emergencyWipe, requiredPhrase: "erase everything", nowUtcMillis: 0)
             .confirm(typed: "erase everything", nowUtcMillis: 1)
         let outcome = try EmergencyWipe(kek: kek, store: store).execute(confirmation: confirmation)
 
         XCTAssertTrue(outcome.cryptoErasureHolds)
         XCTAssertTrue(outcome.report.fullyClean)
-        XCTAssertEqual(outcome.report.results.map(\.name),
-                       [EmergencyWipe.stageKek, EmergencyWipe.stageStoreKeys,
-                        EmergencyWipe.stageLocalRecords])
+        XCTAssertEqual(
+            outcome.report.results.map(\.name),
+            [
+                EmergencyWipe.stageKek, EmergencyWipe.stageStoreKeys,
+                EmergencyWipe.stageLocalRecords
+            ])
         XCTAssertEqual(outcome.report.results.map(\.phase), [.keyMaterial, .keyMaterial, .content])
         for kind in RecordKind.allCases {
-            XCTAssertEqual(try store.count(kind: kind), 0,
-                           "\(kind.table) survived the wipe")
+            XCTAssertEqual(
+                try store.count(kind: kind), 0,
+                "\(kind.table) survived the wipe")
         }
     }
 
@@ -313,7 +342,8 @@ final class OnboardingTests: XCTestCase {
         let kek = stack.kek
         let database = stack.database
         defer { database.close() }
-        let forReset = try DeliberateConfirmation
+        let forReset =
+            try DeliberateConfirmation
             .issue(action: .identityReset, requiredPhrase: "new identity", nowUtcMillis: 0)
             .confirm(typed: "new identity", nowUtcMillis: 1)
         XCTAssertThrowsError(
@@ -325,16 +355,20 @@ final class OnboardingTests: XCTestCase {
         let coverage = WipeCoverage.current.withProfilePhotos
         let everything = (coverage.covered + coverage.notYetBuilt + coverage.beyondReach)
             .map { "\($0.what) \($0.status)" }.joined(separator: " ").lowercased()
-        for item in ["profile", "conversations", "cached objects", "queued packets",
-                     "venue tokens", "cryptographic state"] {
-            XCTAssertTrue(everything.contains(item),
-                          "SRS-SAF-010 names \(item) and the coverage statement omits it")
+        for item in [
+            "profile", "conversations", "cached objects", "queued packets",
+            "venue tokens", "cryptographic state"
+        ] {
+            XCTAssertTrue(
+                everything.contains(item),
+                "SRS-SAF-010 names \(item) and the coverage statement omits it")
         }
         XCTAssertFalse(coverage.notYetBuilt.isEmpty)
         XCTAssertFalse(coverage.beyondReach.isEmpty)
         for item in coverage.notYetBuilt {
-            XCTAssertTrue(item.status.contains("WP-"),
-                          "a pending item must name the work package that closes it")
+            XCTAssertTrue(
+                item.status.contains("WP-"),
+                "a pending item must name the work package that closes it")
         }
     }
 
@@ -351,7 +385,8 @@ final class OnboardingTests: XCTestCase {
         let before = try XCTUnwrap(try identities.load())
         try store.put(kind: .localProfile, id: "self", plaintext: Data("my profile".utf8))
 
-        let confirmation = try DeliberateConfirmation
+        let confirmation =
+            try DeliberateConfirmation
             .issue(action: .identityReset, requiredPhrase: "new identity", nowUtcMillis: 0)
             .confirm(typed: "new identity", nowUtcMillis: 1)
         let result = try IdentityReset(identities: identities, kek: kek)
@@ -360,13 +395,17 @@ final class OnboardingTests: XCTestCase {
         XCTAssertTrue(result.identityIsNew)
         XCTAssertEqual(result.previousEd25519Public, before.ed25519Public)
         let now = try XCTUnwrap(try identities.load())
-        XCTAssertNotEqual(now.x25519Public, before.x25519Public,
-                          "both halves of the ADR-008 identity are new")
-        XCTAssertTrue(IdentityKeyGenerator.verifyBinding(ed25519Public: now.ed25519Public,
-                                                         x25519Public: now.x25519Public,
-                                                         signature: now.bindingSignature))
-        XCTAssertNotNil(try store.get(kind: .localProfile, id: "self"),
-                        "a reset is not a wipe: the profile stays")
+        XCTAssertNotEqual(
+            now.x25519Public, before.x25519Public,
+            "both halves of the ADR-008 identity are new")
+        XCTAssertTrue(
+            IdentityKeyGenerator.verifyBinding(
+                ed25519Public: now.ed25519Public,
+                x25519Public: now.x25519Public,
+                signature: now.bindingSignature))
+        XCTAssertNotNil(
+            try store.get(kind: .localProfile, id: "self"),
+            "a reset is not a wipe: the profile stays")
         XCTAssertFalse(kek.isDestroyed)
     }
 
@@ -391,22 +430,29 @@ final class OnboardingTests: XCTestCase {
     // MARK: - Recovery bundle (SRS-ONB-007, SRS-DAT-004)
 
     func testTheBundleFormatIsTheOneAndroidWrites() {
-        let bundle = RecoveryBundle(exportedAtUtcMillis: affirmedAt, sections: [
-            .profile: [RecoveryBundle.Item(id: "self", content: Data("hi".utf8))]
-        ])
+        let bundle = RecoveryBundle(
+            exportedAtUtcMillis: affirmedAt,
+            sections: [
+                .profile: [RecoveryBundle.Item(id: "self", content: Data("hi".utf8))]
+            ])
         let text = String(bytes: RecoveryBundleCodec.encode(bundle), encoding: .utf8) ?? ""
-        XCTAssertEqual(text, "lumos-recovery-bundle/1\nexported_at\t\(affirmedAt)\n"
-                       + "unavailable\tmatch_roster\nunavailable\tconversation_history\n"
-                       + "row\tprofile\tself\t\(Data("hi".utf8).base64EncodedString())\n")
+        XCTAssertEqual(
+            text,
+            "lumos-recovery-bundle/1\nexported_at\t\(affirmedAt)\n"
+                + "unavailable\tmatch_roster\nunavailable\tconversation_history\n"
+                + "row\tprofile\tself\t\(Data("hi".utf8).base64EncodedString())\n")
     }
 
     func testABundleFromANewerBuildIsRefusedRatherThanPartlyRestored() {
-        for bad in ["lumos-recovery-bundle/2\n",
-                    "lumos-recovery-bundle/1\nrow\tsomething_new\tid\tAAAA\n",
-                    "lumos-recovery-bundle/1\nattachment\tx\n"] {
-            XCTAssertThrowsError(try RecoveryBundleCodec.decode(Data(bad.utf8)),
-                                 "restoring part of a file and reporting success is worse "
-                                    + "than refusing")
+        for bad in [
+            "lumos-recovery-bundle/2\n",
+            "lumos-recovery-bundle/1\nrow\tsomething_new\tid\tAAAA\n",
+            "lumos-recovery-bundle/1\nattachment\tx\n"
+        ] {
+            XCTAssertThrowsError(
+                try RecoveryBundleCodec.decode(Data(bad.utf8)),
+                "restoring part of a file and reporting success is worse "
+                    + "than refusing")
         }
     }
 
@@ -427,8 +473,9 @@ final class OnboardingTests: XCTestCase {
         XCTAssertEqual(bundle.unavailableSections, [.matchRoster, .conversationHistory])
         XCTAssertEqual(bundle.rowCount, 2)
         for section in RecoverySection.allCases {
-            XCTAssertNotEqual(section.kind, .identityKeyRecord,
-                              "ADR-003 forbids exporting the identity table")
+            XCTAssertNotEqual(
+                section.kind, .identityKeyRecord,
+                "ADR-003 forbids exporting the identity table")
         }
     }
 
@@ -446,8 +493,10 @@ final class OnboardingTests: XCTestCase {
 
         let plaintext = try RecoveryRecord.open(
             passphrase: Data("correct horse battery staple".utf8), record: sealed)
-        for secret in [identity.wrappedPrivateKeys, identity.ed25519Public,
-                       identity.x25519Public, identity.bindingSignature] {
+        for secret in [
+            identity.wrappedPrivateKeys, identity.ed25519Public,
+            identity.x25519Public, identity.bindingSignature
+        ] {
             XCTAssertNil(sealed.range(of: secret), "ADR-003: no identity material in the record")
             XCTAssertNil(plaintext.range(of: secret), "ADR-003: nor in its content")
         }
@@ -467,8 +516,9 @@ final class OnboardingTests: XCTestCase {
         XCTAssertTrue(result.identityIsNew, "SRS-ONB-007: restore creates a new identity")
         XCTAssertEqual(result.previousEd25519Public, before)
         XCTAssertNotEqual(result.newEd25519Public, before)
-        XCTAssertNotEqual(result.newEd25519Public, identity.ed25519Public,
-                          "and not the exporting device's identity either")
+        XCTAssertNotEqual(
+            result.newEd25519Public, identity.ed25519Public,
+            "and not the exporting device's identity either")
         XCTAssertEqual(result.restoredRows, 1)
         XCTAssertEqual(result.sectionsNotInTheFile, [.matchRoster, .conversationHistory])
         XCTAssertEqual(try target.get(kind: .localProfile, id: "self"), Data("my profile".utf8))
@@ -498,8 +548,9 @@ final class OnboardingTests: XCTestCase {
         XCTAssertThrowsError(
             try RecoveryRestore(store: target, identities: identities, kek: targetKek)
                 .restore(passphrase: Data("wrong".utf8), sealed: sealed))
-        XCTAssertEqual(try XCTUnwrap(try identities.load()).ed25519Public, before,
-                       "a failed restore must not have replaced the identity on the way")
+        XCTAssertEqual(
+            try XCTUnwrap(try identities.load()).ed25519Public, before,
+            "a failed restore must not have replaced the identity on the way")
         XCTAssertEqual(try target.count(kind: .localProfile), 0)
     }
 }

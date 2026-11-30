@@ -18,14 +18,20 @@ final class PrekeyPublisherTests: XCTestCase {
     private let clock = TestClock(1_700_000_000_000)
     private lazy var relay = FakeRelay(clock: clock)
 
-    private func assertEveryPublicHasItsPrivateHalf(_ d: RelayDevice, _ ids: [Int64],
-                                                    file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertEveryPublicHasItsPrivateHalf(
+        _ d: RelayDevice, _ ids: [Int64],
+        file: StaticString = #filePath, line: UInt = #line
+    ) throws {
         for id in ids {
-            XCTAssertFalse(try d.store.findByNaturalKey(kind: .prekeySecret,
-                                                        naturalKey: PrekeySecret.naturalKey(oneTime: true,
-                                                                                            id: UInt32(id))).isEmpty,
-                           "one-time prekey \(id) is at the registry but its private half is not on the device",
-                           file: file, line: line)
+            XCTAssertFalse(
+                try d.store.findByNaturalKey(
+                    kind: .prekeySecret,
+                    naturalKey: PrekeySecret.naturalKey(
+                        oneTime: true,
+                        id: UInt32(id))
+                ).isEmpty,
+                "one-time prekey \(id) is at the registry but its private half is not on the device",
+                file: file, line: line)
         }
     }
 
@@ -37,8 +43,9 @@ final class PrekeyPublisherTests: XCTestCase {
         try assertEveryPublicHasItsPrivateHalf(d, ids)
         let peer = try RelayDevice(clock: clock, transport: relay)
         _ = try peer.sync.run()
-        let b = try XCTUnwrap(try RelayClient.anonymous(relay).as(credential: try peer.credential())
-            .claim(routingID: try d.routingID()))
+        let b = try XCTUnwrap(
+            try RelayClient.anonymous(relay).as(credential: try peer.credential())
+                .claim(routingID: try d.routingID()))
         XCTAssertNoThrow(try X3DH.verifyBundle(b))
         XCTAssertEqual(b.identityEd, d.edPub, "the bundle is signed by the device's identity")
     }
@@ -63,9 +70,11 @@ final class PrekeyPublisherTests: XCTestCase {
             XCTAssertFalse(first.contains(id), "id \(id) was minted before (TRS-CRY-005)")
         }
         try assertEveryPublicHasItsPrivateHalf(d, after)
-        XCTAssertEqual(try d.prekeys.ensure(client: claimer.as(credential: try d.credential()),
-                                            registration: try XCTUnwrap(try d.account.current())), 0,
-                       "a full stock needs nothing")
+        XCTAssertEqual(
+            try d.prekeys.ensure(
+                client: claimer.as(credential: try d.credential()),
+                registration: try XCTUnwrap(try d.account.current())), 0,
+            "a full stock needs nothing")
     }
 
     func testKilledWithTheUploadAnswerOnItsWayNoIDIsEverMintedTwice() throws {
@@ -75,8 +84,9 @@ final class PrekeyPublisherTests: XCTestCase {
         try d.kill()
         XCTAssertNil(try d.sync.run().stoppedBy, "no duplicate-id refusal: the retry minted fresh ids")
         let ids = relay.oneTimeIDs(try d.routingID())
-        XCTAssertEqual(ids.count, 2 * LumosConstants.oneTimePrekeysUploadedDefault,
-                       "both batches are at the registry, the lost-answer one included")
+        XCTAssertEqual(
+            ids.count, 2 * LumosConstants.oneTimePrekeysUploadedDefault,
+            "both batches are at the registry, the lost-answer one included")
         XCTAssertEqual(Set(ids).count, ids.count, "every id is distinct")
         try assertEveryPublicHasItsPrivateHalf(d, ids)
     }
@@ -105,10 +115,12 @@ final class RelayReceiptsTests: XCTestCase {
         let m = randomBytes(16)
         try a.chat.acceptConversation(matchID: m, peerIdentityEd: b.edPub)
         try b.chat.acceptConversation(matchID: m, peerIdentityEd: a.edPub)
-        _ = try b.exchange.take(matchID: m, state: .matched,
-                                payload: try XCTUnwrap(try a.exchange.offer(matchID: m, state: .matched)))
-        _ = try a.exchange.take(matchID: m, state: .matched,
-                                payload: try XCTUnwrap(try b.exchange.offer(matchID: m, state: .matched)))
+        _ = try b.exchange.take(
+            matchID: m, state: .matched,
+            payload: try XCTUnwrap(try a.exchange.offer(matchID: m, state: .matched)))
+        _ = try a.exchange.take(
+            matchID: m, state: .matched,
+            payload: try XCTUnwrap(try b.exchange.offer(matchID: m, state: .matched)))
         _ = try a.sync.run()
         _ = try b.sync.run()
         XCTAssertTrue(try a.sessions.start(matchID: m, peerIdentityEd: b.edPub))
@@ -134,8 +146,9 @@ final class RelayReceiptsTests: XCTestCase {
         _ = try alice.sync.run()
         XCTAssertEqual(try firstState(alice, m), .sent)
         _ = try bob.sync.run()
-        XCTAssertEqual(try receiptsQueued(bob, .deliveryReceipt), 1,
-                       "showing the message queued its delivered receipt in the same transaction")
+        XCTAssertEqual(
+            try receiptsQueued(bob, .deliveryReceipt), 1,
+            "showing the message queued its delivered receipt in the same transaction")
         _ = try alice.sync.run()
         XCTAssertEqual(try firstState(alice, m), .sent, "no receipt has travelled yet")
         _ = try bob.sync.run()
@@ -184,20 +197,24 @@ final class RelayReceiptsTests: XCTestCase {
         let m = randomBytes(16)
         let good = try XCTUnwrap(try alice.exchange.offer(matchID: m, state: .matched))
         // Every state but MATCHED (the Swift enum is not CaseIterable, so they are listed).
-        let states: [MatchMachine.State] = [.none, .requestedOut, .requestedIn, .bothRequested, .declinedIn,
-                                            .ignoredIn, .unmatched, .blocked]
+        let states: [MatchMachine.State] = [
+            .none, .requestedOut, .requestedIn, .bothRequested, .declinedIn,
+            .ignoredIn, .unmatched, .blocked
+        ]
         for s in states {
             XCTAssertNil(try alice.exchange.offer(matchID: m, state: s), "no route before a match: \(s)")
-            XCTAssertEqual(try alice.exchange.take(matchID: m, state: s, payload: good), .notMatched,
-                           "none taken before a match: \(s)")
+            XCTAssertEqual(
+                try alice.exchange.take(matchID: m, state: s, payload: good), .notMatched,
+                "none taken before a match: \(s)")
         }
         XCTAssertNil(try unregistered.exchange.offer(matchID: m, state: .matched), "nothing to offer without a routing id")
         // Random bytes, version byte forced wrong: fully random 49 bytes is a
         // valid route about one time in 256 (first byte 0x01).
         var junk = randomBytes(49)
         junk[0] = 0xFF
-        XCTAssertEqual(try alice.exchange.take(matchID: m, state: .matched, payload: junk), .malformed,
-                       "random bytes are not a route")
+        XCTAssertEqual(
+            try alice.exchange.take(matchID: m, state: .matched, payload: junk), .malformed,
+            "random bytes are not a route")
         XCTAssertEqual(try alice.exchange.take(matchID: m, state: .matched, payload: Data()), .malformed)
     }
 

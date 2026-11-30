@@ -36,10 +36,11 @@ final class ProfilePhotosTests: XCTestCase {
     }
 
     private func vault() throws -> MediaObjectStore {
-        try MediaObjectStore(directory: directory,
-                             mediaDomainKey: try DataKeyHierarchy.create(kek: SoftwareKekStore())
-                                .deriveKey(for: .mediaStore),
-                             excludeFromBackup: { _ in })
+        try MediaObjectStore(
+            directory: directory,
+            mediaDomainKey: try DataKeyHierarchy.create(kek: SoftwareKekStore())
+                .deriveKey(for: .mediaStore),
+            excludeFromBackup: { _ in })
     }
 
     private static let named = LocalProfile.empty
@@ -76,16 +77,18 @@ final class ProfilePhotosTests: XCTestCase {
         XCTAssertThrowsError(try store.get("../escape")) { error in
             XCTAssertEqual(error as? MediaObjectStore.Failure, .notAnIdentifier)
         }
-        let other = try MediaObjectStore(directory: directory, mediaDomainKey: Data(count: 32),
-                                         excludeFromBackup: { _ in })
+        let other = try MediaObjectStore(
+            directory: directory, mediaDomainKey: Data(count: 32),
+            excludeFromBackup: { _ in })
         let foreign = try other.put(Data("three".utf8))
         XCTAssertThrowsError(try vault().get(foreign), "another key does not open it")
     }
 
     func testTheDirectoryIsExcludedFromBackups() throws {
         var excluded: [URL] = []
-        _ = try MediaObjectStore(directory: directory, mediaDomainKey: Data(count: 32),
-                                 excludeFromBackup: { excluded.append($0) })
+        _ = try MediaObjectStore(
+            directory: directory, mediaDomainKey: Data(count: 32),
+            excludeFromBackup: { excluded.append($0) })
         XCTAssertEqual(excluded, [directory])
     }
 
@@ -111,18 +114,24 @@ final class ProfilePhotosTests: XCTestCase {
         let repository = ProfileRepository(store: try TestStores.openInMemory())
         let photos = ProfilePhotos(reencoder: Passthrough(), vault: try vault(), repository: repository)
         XCTAssertEqual(photos.add(DirtyImages.jpegWithEverything(width: 10, height: 10), to: Self.named), .done)
-        XCTAssertEqual(photos.add(DirtyImages.pngWithEverything(width: 20, height: 20),
-                                  to: try XCTUnwrap(try repository.load())), .done)
-        XCTAssertEqual(photos.add(DirtyImages.jpegWithEverything(width: 30, height: 30),
-                                  to: try XCTUnwrap(try repository.load())), .done)
+        XCTAssertEqual(
+            photos.add(
+                DirtyImages.pngWithEverything(width: 20, height: 20),
+                to: try XCTUnwrap(try repository.load())), .done)
+        XCTAssertEqual(
+            photos.add(
+                DirtyImages.jpegWithEverything(width: 30, height: 30),
+                to: try XCTUnwrap(try repository.load())), .done)
         let added = try stored(repository)
 
         XCTAssertEqual(photos.makePrimary(added[2], in: try XCTUnwrap(try repository.load())), .done)
         XCTAssertEqual(try stored(repository), [added[2], added[0], added[1]])
         XCTAssertEqual(photos.move(added[2], to: 99, in: try XCTUnwrap(try repository.load())), .done)
         XCTAssertEqual(try stored(repository), added, "clamped to the end")
-        XCTAssertEqual(photos.makePrimary(String(repeating: "0", count: 32),
-                                          in: try XCTUnwrap(try repository.load())), .unknown)
+        XCTAssertEqual(
+            photos.makePrimary(
+                String(repeating: "0", count: 32),
+                in: try XCTUnwrap(try repository.load())), .unknown)
         XCTAssertEqual(try stored(repository), added)
     }
 
@@ -152,8 +161,9 @@ final class ProfilePhotosTests: XCTestCase {
         XCTAssertEqual(try store.list().count, ProfilePhotos.maxPhotos)
 
         XCTAssertEqual(photos.add(Data("<svg onload=alert(1)>".utf8), to: Self.named), .rejected)
-        XCTAssertEqual(ProfilePhotos(reencoder: Passthrough(refuse: true), vault: store, repository: repository)
-            .add(DirtyImages.jpegWithEverything(width: 8, height: 8), to: Self.named), .rejected)
+        XCTAssertEqual(
+            ProfilePhotos(reencoder: Passthrough(refuse: true), vault: store, repository: repository)
+                .add(DirtyImages.jpegWithEverything(width: 8, height: 8), to: Self.named), .rejected)
         XCTAssertEqual(try store.list().count, ProfilePhotos.maxPhotos, "nothing unsafe was written")
     }
 
@@ -178,7 +188,8 @@ final class ProfilePhotosTests: XCTestCase {
         _ = try store.put(Data("a photo".utf8))
         let wipe = EmergencyWipe(kek: SoftwareKekStore(), store: try TestStores.openInMemory(), media: store)
         XCTAssertTrue(wipe.coverage.covered.contains { $0.what.contains("profile photos") })
-        let confirmation = try DeliberateConfirmation
+        let confirmation =
+            try DeliberateConfirmation
             .issue(action: .emergencyWipe, requiredPhrase: "erase everything", nowUtcMillis: 0)
             .confirm(typed: "erase everything", nowUtcMillis: 1)
 
@@ -186,17 +197,23 @@ final class ProfilePhotosTests: XCTestCase {
 
         XCTAssertTrue(outcome.cryptoErasureHolds)
         XCTAssertEqual(try store.list(), [])
-        XCTAssertEqual(outcome.report.results.map(\.name), [EmergencyWipe.stageKek, EmergencyWipe.stageStoreKeys,
-                                                           EmergencyWipe.stageLocalRecords,
-                                                           EmergencyWipe.stageMediaObjects])
+        XCTAssertEqual(
+            outcome.report.results.map(\.name),
+            [
+                EmergencyWipe.stageKek, EmergencyWipe.stageStoreKeys,
+                EmergencyWipe.stageLocalRecords,
+                EmergencyWipe.stageMediaObjects
+            ])
     }
 
     func testTheEditorAddsPhotosKeepsThemPrivateAndSaysWhatWentWrong() throws {
         let repository = ProfileRepository(store: try TestStores.openInMemory())
         try repository.save(Self.named)
-        let editor = ProfileEditor(repository: repository,
-                                   photos: ProfilePhotos(reencoder: Passthrough(), vault: try vault(),
-                                                         repository: repository))
+        let editor = ProfileEditor(
+            repository: repository,
+            photos: ProfilePhotos(
+                reencoder: Passthrough(), vault: try vault(),
+                repository: repository))
         XCTAssertTrue(editor.photosAvailable)
 
         editor.addPhoto(DirtyImages.jpegWithEverything(width: 8, height: 8))

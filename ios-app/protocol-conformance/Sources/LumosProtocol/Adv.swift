@@ -68,8 +68,9 @@ public enum Adv {
     /// - Parameter advSecret: the device's long-term advertisement secret
     /// - Returns: the 32-byte K_adv
     public static func deriveKAdv(advSecret: Data) -> Data {
-        LumosCrypto.hkdf(ikm: advSecret, salt: Data(count: 32),
-                         info: Data(LumosConstants.advKeyKdfInfoValue.utf8), length: 32)
+        LumosCrypto.hkdf(
+            ikm: advSecret, salt: Data(count: 32),
+            info: Data(LumosConstants.advKeyKdfInfoValue.utf8), length: 32)
     }
 
     /// Derives the rotating ephemeral identifier for an epoch (SRS-IDN-004).
@@ -78,7 +79,8 @@ public enum Adv {
     ///   - epoch: the rotation epoch
     /// - Returns: the 12-byte EID
     public static func deriveEid(kAdv: Data, epoch: Int64) -> Data {
-        let info = Data(LumosConstants.advEIDKdfInfoValue.utf8)
+        let info =
+            Data(LumosConstants.advEIDKdfInfoValue.utf8)
             + LumosCrypto.be64(UInt64(bitPattern: epoch))
         return LumosCrypto.hkdf(ikm: kAdv, salt: Data(count: 32), info: info, length: eidLen)
     }
@@ -92,8 +94,10 @@ public enum Adv {
     ///   - eid: the rotating EID
     ///   - epoch: the rotation epoch
     /// - Returns: the 4-byte tag
-    public static func authTag(kAdv: Data, version: Int, modeFlags: Int,
-                               eid: Data, epoch: Int64) -> Data {
+    public static func authTag(
+        kAdv: Data, version: Int, modeFlags: Int,
+        eid: Data, epoch: Int64
+    ) -> Data {
         var message = Data(LumosConstants.advAuthTagInfoValue.utf8)
         message.append(UInt8(version & 0xFF))
         message.append(UInt8(modeFlags & 0xFF))
@@ -119,8 +123,10 @@ public enum Adv {
         out.append(UInt8(version))
         out.append(UInt8(modeFlags & 0xFF))
         out.append(eid)
-        out.append(authTag(kAdv: kAdv, version: version, modeFlags: modeFlags,
-                           eid: eid, epoch: epoch))
+        out.append(
+            authTag(
+                kAdv: kAdv, version: version, modeFlags: modeFlags,
+                eid: eid, epoch: epoch))
         return out
     }
 
@@ -143,9 +149,10 @@ public enum Adv {
         guard modeFlags & modeFlagReservedMask == 0 else {
             throw LumosCrypto.WireError(LumosErrors.errAdvAuthTagMismatch, "reserved mode flag")
         }
-        return Payload(version: version, modeFlags: modeFlags,
-                       eid: Data(bytes[2..<(2 + eidLen)]),
-                       authTag: Data(bytes[(2 + eidLen)..<totalLen]))
+        return Payload(
+            version: version, modeFlags: modeFlags,
+            eid: Data(bytes[2..<(2 + eidLen)]),
+            authTag: Data(bytes[(2 + eidLen)..<totalLen]))
     }
 
     /// Recomputes the tag for an epoch and compares in constant time. A
@@ -159,8 +166,9 @@ public enum Adv {
     /// - Throws: ``LumosCrypto/WireError`` when the structure or tag is wrong
     public static func verify(kAdv: Data, _ data: Data, epoch: Int64) throws -> Payload {
         let payload = try parse(data)
-        let want = authTag(kAdv: kAdv, version: payload.version,
-                           modeFlags: payload.modeFlags, eid: payload.eid, epoch: epoch)
+        let want = authTag(
+            kAdv: kAdv, version: payload.version,
+            modeFlags: payload.modeFlags, eid: payload.eid, epoch: epoch)
         guard constantTimeEqual(want, payload.authTag) else {
             throw LumosCrypto.WireError(LumosErrors.errAdvAuthTagMismatch, "advertisement discarded")
         }

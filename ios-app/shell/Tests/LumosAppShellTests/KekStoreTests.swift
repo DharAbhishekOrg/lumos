@@ -28,8 +28,9 @@ final class KekStoreTests: XCTestCase {
 
     func testProtectionTierIsHonest() {
         let kek = SoftwareKekStore()
-        XCTAssertEqual(kek.protection, .softwareFallback,
-                       "the software tier must never report itself as hardware (threat model LT-05)")
+        XCTAssertEqual(
+            kek.protection, .softwareFallback,
+            "the software tier must never report itself as hardware (threat model LT-05)")
         XCTAssertFalse(kek.protection.isHardwareBacked)
     }
 
@@ -37,15 +38,17 @@ final class KekStoreTests: XCTestCase {
         let kek = SoftwareKekStore()
         let first = try kek.wrap(dataKey, aad: aad)
         let second = try kek.wrap(dataKey, aad: aad)
-        XCTAssertNotEqual(first, second,
-                          "a repeated nonce under one key is the GCM failure mode TRS-CRY-011 forbids")
+        XCTAssertNotEqual(
+            first, second,
+            "a repeated nonce under one key is the GCM failure mode TRS-CRY-011 forbids")
     }
 
     func testWrappedBlobDoesNotContainThePlaintext() throws {
         let kek = SoftwareKekStore()
         let wrapped = try kek.wrap(dataKey, aad: aad)
-        XCTAssertNil(wrapped.range(of: dataKey),
-                     "plaintext key bytes must not appear anywhere in the wrapped blob")
+        XCTAssertNil(
+            wrapped.range(of: dataKey),
+            "plaintext key bytes must not appear anywhere in the wrapped blob")
     }
 
     func testTamperingAnywhereIsRejected() throws {
@@ -54,8 +57,9 @@ final class KekStoreTests: XCTestCase {
         for offset in [0, 5, wrapped.count / 2, wrapped.count - 1] {
             var bent = wrapped
             bent[bent.startIndex + offset] ^= 0x01
-            XCTAssertThrowsError(try kek.unwrap(bent, aad: aad),
-                                 "tampered byte at offset \(offset) must be rejected")
+            XCTAssertThrowsError(
+                try kek.unwrap(bent, aad: aad),
+                "tampered byte at offset \(offset) must be rejected")
         }
     }
 
@@ -73,8 +77,9 @@ final class KekStoreTests: XCTestCase {
         let wrapped = try kek.wrap(dataKey, aad: aad)
         kek.destroy()
         XCTAssertTrue(kek.isDestroyed)
-        XCTAssertThrowsError(try kek.unwrap(wrapped, aad: aad),
-                             "crypto-erasure: a destroyed KEK must make every blob it wrapped unopenable")
+        XCTAssertThrowsError(
+            try kek.unwrap(wrapped, aad: aad),
+            "crypto-erasure: a destroyed KEK must make every blob it wrapped unopenable")
         XCTAssertThrowsError(try kek.wrap(dataKey, aad: aad))
     }
 
@@ -82,8 +87,9 @@ final class KekStoreTests: XCTestCase {
         let kek = SoftwareKekStore()
         var wrapped = try kek.wrap(dataKey, aad: aad)
         wrapped[wrapped.startIndex] = 2
-        XCTAssertThrowsError(try kek.unwrap(wrapped, aad: aad),
-                             "an unknown wrap-format version is refused, never guessed at")
+        XCTAssertThrowsError(
+            try kek.unwrap(wrapped, aad: aad),
+            "an unknown wrap-format version is refused, never guessed at")
     }
 
     /// Not an XCTSkip, deliberately. SwiftPM's xUnit reporter writes a skipped
@@ -102,8 +108,9 @@ final class KekStoreTests: XCTestCase {
             kek.destroy()
             XCTAssertThrowsError(try kek.unwrap(wrapped, aad: aad))
         } else {
-            XCTAssertThrowsError(try SecureEnclaveKekStore(),
-                                 "off-hardware the enclave store must fail loudly, never degrade to software")
+            XCTAssertThrowsError(
+                try SecureEnclaveKekStore(),
+                "off-hardware the enclave store must fail loudly, never degrade to software")
         }
     }
 }

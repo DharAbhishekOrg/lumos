@@ -117,8 +117,10 @@ public struct ProfileMedia: Equatable, Sendable {
     ///   - widthPixels: decoded width
     ///   - heightPixels: decoded height
     ///   - byteCount: sanitised size
-    public init(objectId: String, contentType: String, widthPixels: Int,
-                heightPixels: Int, byteCount: Int) {
+    public init(
+        objectId: String, contentType: String, widthPixels: Int,
+        heightPixels: Int, byteCount: Int
+    ) {
         self.objectId = objectId
         self.contentType = contentType
         self.widthPixels = widthPixels
@@ -317,8 +319,10 @@ public struct ProfilePreview: Equatable, Sendable {
     ///   - policy: the visibility policy
     ///   - audience: who is looking
     /// - Returns: the derived preview
-    public static func derive(profile: LocalProfile, policy: ProfileFieldPolicy,
-                              audience: ProfileFieldPolicy.Audience) -> ProfilePreview {
+    public static func derive(
+        profile: LocalProfile, policy: ProfileFieldPolicy,
+        audience: ProfileFieldPolicy.Audience
+    ) -> ProfilePreview {
         var visible: [ProfileField: FieldValue] = [:]
         for field in policy.visibleFields(to: audience) where field != .media {
             let value = profile.value(field)
@@ -327,7 +331,8 @@ public struct ProfilePreview: Equatable, Sendable {
             }
         }
         let mediaId = policy.isVisible(.media, to: audience) ? profile.primaryMedia?.objectId : nil
-        return ProfilePreview(audience: audience, visibleValues: visible,
-                              primaryMediaObjectId: mediaId)
+        return ProfilePreview(
+            audience: audience, visibleValues: visible,
+            primaryMediaObjectId: mediaId)
     }
 }

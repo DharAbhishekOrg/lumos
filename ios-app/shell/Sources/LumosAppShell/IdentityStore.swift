@@ -69,15 +69,17 @@ public enum IdentityCodec {
             throw StoreError.unreadable
         }
         guard let ed = Data(base64Encoded: String(lines[1])),
-              let dh = Data(base64Encoded: String(lines[2])),
-              let signature = Data(base64Encoded: String(lines[3])),
-              let wrapped = Data(base64Encoded: String(lines[4])),
-              let protection = KeyProtection(rawValue: String(lines[5])) else {
+            let dh = Data(base64Encoded: String(lines[2])),
+            let signature = Data(base64Encoded: String(lines[3])),
+            let wrapped = Data(base64Encoded: String(lines[4])),
+            let protection = KeyProtection(rawValue: String(lines[5]))
+        else {
             throw StoreError.unreadable
         }
-        return IdentityKeyRecord(ed25519Public: ed, x25519Public: dh,
-                                 bindingSignature: signature, wrappedPrivateKeys: wrapped,
-                                 protection: protection)
+        return IdentityKeyRecord(
+            ed25519Public: ed, x25519Public: dh,
+            bindingSignature: signature, wrappedPrivateKeys: wrapped,
+            protection: protection)
     }
 }
 
@@ -121,8 +123,9 @@ public struct IdentityRepository {
     /// - Parameter record: the identity to store
     /// - Throws: ``StoreError`` on low storage or engine failure
     public func replace(_ record: IdentityKeyRecord) throws {
-        try store.put(kind: .identityKeyRecord, id: Self.identityId,
-                      plaintext: IdentityCodec.encode(record))
+        try store.put(
+            kind: .identityKeyRecord, id: Self.identityId,
+            plaintext: IdentityCodec.encode(record))
     }
 }
 
@@ -171,16 +174,21 @@ public struct IdentityReset {
     /// - Returns: what will be lost, kept, and not promised
     /// - Throws: ``StoreError`` on engine failure
     public func consequences() throws -> Consequences {
-        var lost = ["Your Lumos identity. The keys on this phone are destroyed and new ones "
-                    + "are made, so you become a different person to everyone you have met here."]
+        var lost = [
+            "Your Lumos identity. The keys on this phone are destroyed and new ones "
+                + "are made, so you become a different person to everyone you have met here."
+        ]
         if try identities.exists() {
-            lost.append("Any match you already have. Matches are tied to the old keys and "
-                        + "cannot be moved to the new ones.")
-            lost.append("The ability to carry on an existing encrypted conversation. Anyone "
-                        + "you were talking to will need to verify you again from scratch.")
+            lost.append(
+                "Any match you already have. Matches are tied to the old keys and "
+                    + "cannot be moved to the new ones.")
+            lost.append(
+                "The ability to carry on an existing encrypted conversation. Anyone "
+                    + "you were talking to will need to verify you again from scratch.")
         }
-        lost.append("Nothing else - this build has no matches or conversations stored yet, "
-                    + "so there is nothing further to lose today.")
+        lost.append(
+            "Nothing else - this build has no matches or conversations stored yet, "
+                + "so there is nothing further to lose today.")
 
         let kept = [
             "Your profile, your photos and your settings.",
@@ -211,7 +219,8 @@ public struct IdentityReset {
         let before = try identities.load()
         let fresh = try IdentityKeyGenerator.generate(kek: kek)
         try identities.replace(fresh)
-        return ResetResult(previousEd25519Public: before?.ed25519Public,
-                           newEd25519Public: fresh.ed25519Public)
+        return ResetResult(
+            previousEd25519Public: before?.ed25519Public,
+            newEd25519Public: fresh.ed25519Public)
     }
 }

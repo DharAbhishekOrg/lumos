@@ -42,7 +42,8 @@ final class LinkConformanceTests: XCTestCase {
                 eid: try Vectors.hex(p, "eid_hex"), ed25519Public: try Vectors.hex(p, "ed_public_hex"),
                 x25519Public: try Vectors.hex(p, "x_public_hex"),
                 bindingSignature: try Vectors.hex(p, "binding_sig_hex"),
-                nonce: Data(count: Hello.nonceLen)).asV2(ephemeral: ephPublic)
+                nonce: Data(count: Hello.nonceLen)
+            ).asV2(ephemeral: ephPublic)
             exchange = HelloExchange(signer: { message in try signing.signature(for: message) }, own: fields)
         }
 
@@ -92,8 +93,9 @@ final class LinkConformanceTests: XCTestCase {
         XCTAssertEqual(rPeer.id, ini.peerId)
         // CryptoKit's own ACKs differ in their signatures but must verify the other way.
         _ = try Hello.verifyAck(ownHelloBytes: rHello, ackBytes: try ini.exchange.onHello(rHello))
-        return Link(ini: ini, res: res, iSide: LinkKeys.Side(hello: iHello, ack: iAck, peerId: ini.peerId),
-                    rSide: LinkKeys.Side(hello: rHello, ack: rAck, peerId: res.peerId), iHello: iHello, rHello: rHello)
+        return Link(
+            ini: ini, res: res, iSide: LinkKeys.Side(hello: iHello, ack: iAck, peerId: ini.peerId),
+            rSide: LinkKeys.Side(hello: rHello, ack: rAck, peerId: res.peerId), iHello: iHello, rHello: rHello)
     }
 
     func testTheKeysAndFramesReplayByteForByte() throws {
@@ -109,9 +111,12 @@ final class LinkConformanceTests: XCTestCase {
         XCTAssertEqual(Hex.encode(iKeys.recv), initiatorLower ? highToLow : lowToHigh)
         XCTAssertEqual(iKeys.send, rKeys.recv)
         XCTAssertEqual(iKeys.recv, rKeys.send)
-        XCTAssertEqual(try Vectors.string(keys, "transcript_hex"), Hex.encode(initiatorLower
-            ? LinkKeys.transcript(lower: link.iSide, higher: link.rSide)
-            : LinkKeys.transcript(lower: link.rSide, higher: link.iSide)))
+        XCTAssertEqual(
+            try Vectors.string(keys, "transcript_hex"),
+            Hex.encode(
+                initiatorLower
+                    ? LinkKeys.transcript(lower: link.iSide, higher: link.rSide)
+                    : LinkKeys.transcript(lower: link.rSide, higher: link.iSide)))
 
         let iSeal = LinkCipher.Sealer(key: iKeys.send)
         let rSeal = LinkCipher.Sealer(key: rKeys.send)
@@ -140,7 +145,8 @@ final class LinkConformanceTests: XCTestCase {
             do {
                 switch try Vectors.string(n, "mode") {
                 case "derive":
-                    let answered = n["peer_hello_answered_hex"] != nil
+                    let answered =
+                        n["peer_hello_answered_hex"] != nil
                         ? try Vectors.hex(n, "peer_hello_answered_hex") : link.rHello
                     let own = LinkKeys.Side(
                         hello: n["own_hello_hex"] != nil ? try Vectors.hex(n, "own_hello_hex") : link.iSide.hello,
@@ -150,8 +156,9 @@ final class LinkConformanceTests: XCTestCase {
                         hello: answered,
                         ack: n["peer_ack_hex"] != nil ? try Vectors.hex(n, "peer_ack_hex") : link.rSide.ack,
                         peerId: link.rSide.peerId)
-                    _ = try LinkKeys.derive(own: own, peer: peer, peerHelloAnswered: answered,
-                                            secrets: link.ini.secrets)
+                    _ = try LinkKeys.derive(
+                        own: own, peer: peer, peerHelloAnswered: answered,
+                        secrets: link.ini.secrets)
                 case "open":
                     _ = try LinkCipher.Opener(key: rKeys.recv).open(try Vectors.hex(n, "frame_hex"))
                 case "open_after":
@@ -161,8 +168,9 @@ final class LinkConformanceTests: XCTestCase {
                     }
                     _ = try opener.open(try Vectors.hex(n, "frame_hex"))
                 case "verify_ack":
-                    _ = try Hello.verifyAck(ownHelloBytes: try Vectors.hex(n, "own_hello_hex"),
-                                            ackBytes: try Vectors.hex(n, "payload_hex"))
+                    _ = try Hello.verifyAck(
+                        ownHelloBytes: try Vectors.hex(n, "own_hello_hex"),
+                        ackBytes: try Vectors.hex(n, "payload_hex"))
                 default:
                     XCTFail("\(name): unknown mode")
                 }
@@ -184,8 +192,9 @@ final class LinkConformanceTests: XCTestCase {
         _ = try Hello.verifyAck(ownHelloBytes: v1Hello, ackBytes: ack)
         XCTAssertTrue(ini.exchange.restart())
         XCTAssertFalse(ini.exchange.restart(), "reported once")
-        XCTAssertEqual(Hex.encode(ini.exchange.start(nonce: try Vectors.hex(sd, "restart_nonce_hex"))),
-                       try Vectors.string(sd, "restart_hello_hex"))
+        XCTAssertEqual(
+            Hex.encode(ini.exchange.start(nonce: try Vectors.hex(sd, "restart_nonce_hex"))),
+            try Vectors.string(sd, "restart_hello_hex"))
         XCTAssertEqual(ini.exchange.version, Hello.v1)
     }
 }

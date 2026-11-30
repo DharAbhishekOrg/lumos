@@ -31,7 +31,8 @@ public enum MatchID {
     /// Derives the identifier; argument order does not matter.
     public static func derive(_ a: Data, _ b: Data) throws -> Data {
         guard a.count == LumosConstants.peerIDLenDefault,
-              b.count == LumosConstants.peerIDLenDefault else {
+            b.count == LumosConstants.peerIDLenDefault
+        else {
             throw DerivationError.badLength
         }
         guard a != b else { throw DerivationError.samePeer }
@@ -70,8 +71,10 @@ public struct MatchToken: Sendable, Equatable {
 
     /// The pair's glyphs from the frozen alphabet.
     public var emoji: (String, String) {
-        (LumosConstants.safetyNumberEmojiAlphabetGlyphs[emojiIndices.0],
-         LumosConstants.safetyNumberEmojiAlphabetGlyphs[emojiIndices.1])
+        (
+            LumosConstants.safetyNumberEmojiAlphabetGlyphs[emojiIndices.0],
+            LumosConstants.safetyNumberEmojiAlphabetGlyphs[emojiIndices.1]
+        )
     }
 
     /// The pulse colour's accessible name.
@@ -90,8 +93,9 @@ public struct MatchToken: Sendable, Equatable {
         hasher.update(data: matchID)
         let sum = Array(hasher.finalize())
         let bits = Int(sum[0]) << 8 | Int(sum[1])
-        return MatchToken(emojiIndices: ((bits >> 10) & 0x3F, (bits >> 4) & 0x3F),
-                          colorIndex: (bits >> 1) & 0x07)
+        return MatchToken(
+            emojiIndices: ((bits >> 10) & 0x3F, (bits >> 4) & 0x3F),
+            colorIndex: (bits >> 1) & 0x07)
     }
 
     public static func == (lhs: MatchToken, rhs: MatchToken) -> Bool {
@@ -128,12 +132,15 @@ public enum InterestWire {
     /// Builds a class-3 payload around the preview blob.
     public static func encodeRequest(preview: Data) throws -> Data {
         guard preview.count <= 0xFFFF else {
-            throw WireError(code: badPayload,
-                            why: "preview longer than the length prefix can carry")
+            throw WireError(
+                code: badPayload,
+                why: "preview longer than the length prefix can carry")
         }
-        var out = Data([requestVersion,
-                        UInt8((preview.count >> 8) & 0xFF),
-                        UInt8(preview.count & 0xFF)])
+        var out = Data([
+            requestVersion,
+            UInt8((preview.count >> 8) & 0xFF),
+            UInt8(preview.count & 0xFF)
+        ])
         out.append(preview)
         return out
     }
@@ -169,8 +176,9 @@ public enum InterestWire {
             throw WireError(code: badPayload, why: "unknown response version \(bytes[0])")
         }
         guard let verdict = Verdict(rawValue: bytes[1]) else {
-            throw WireError(code: badVerdict,
-                            why: "verdict \(bytes[1]) is outside the alphabet")
+            throw WireError(
+                code: badVerdict,
+                why: "verdict \(bytes[1]) is outside the alphabet")
         }
         return verdict
     }
@@ -201,8 +209,10 @@ public enum ConsentGate {
     ]
 
     /// Whether a class may flow with a peer in a state; unknown fails closed.
-    public static func permits(_ messageClass: MessageClass,
-                               _ state: MatchMachine.State) -> Bool {
+    public static func permits(
+        _ messageClass: MessageClass,
+        _ state: MatchMachine.State
+    ) -> Bool {
         if matchOnly.contains(messageClass) { return state == .matched }
         if consentStage.contains(messageClass) { return state != .blocked }
         return notThisGate.contains(messageClass)

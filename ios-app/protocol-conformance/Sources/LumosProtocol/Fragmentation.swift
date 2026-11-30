@@ -32,7 +32,8 @@ public enum Fragmentation {
     /// - Parameter negotiatedMTU: the ATT MTU this link negotiated
     /// - Returns: the content budget per fragment, excluding the 4-byte header
     public static func payloadCap(negotiatedMTU: Int) -> Int {
-        max(negotiatedMTU - LumosConstants.bleChunkPayloadSubtract,
+        max(
+            negotiatedMTU - LumosConstants.bleChunkPayloadSubtract,
             LumosConstants.bleChunkPayloadFloor)
     }
 
@@ -45,15 +46,17 @@ public enum Fragmentation {
     /// - Throws: ``LumosCrypto/WireError`` with the exact stable code
     public static func split(_ blob: Data, assemblyID: UInt8, chunkPayload: Int) throws -> [Data] {
         guard chunkPayload >= LumosConstants.bleChunkPayloadFloor else {
-            throw LumosCrypto.WireError(LumosErrors.errFragHeaderMalformed,
-                                        "chunk payload below the register floor")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragHeaderMalformed,
+                "chunk payload below the register floor")
         }
         guard !blob.isEmpty else {
             throw LumosCrypto.WireError(LumosErrors.errFragHeaderMalformed, "nothing to fragment")
         }
         guard blob.count <= LumosConstants.fragReassemblyMaxBytesDefault else {
-            throw LumosCrypto.WireError(LumosErrors.errFragTotalTooLarge,
-                                        "blob exceeds FRAG_REASSEMBLY_MAX_BYTES")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragTotalTooLarge,
+                "blob exceeds FRAG_REASSEMBLY_MAX_BYTES")
         }
 
         var content = Data(capacity: totalPrefixLen + blob.count)
@@ -66,8 +69,9 @@ public enum Fragmentation {
 
         let count = (content.count + chunkPayload - 1) / chunkPayload
         guard count <= LumosConstants.fragMaxFragmentsDefault else {
-            throw LumosCrypto.WireError(LumosErrors.errFragTotalTooLarge,
-                                        "the transfer does not fit this link's FRAG_MAX_FRAGMENTS")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragTotalTooLarge,
+                "the transfer does not fit this link's FRAG_MAX_FRAGMENTS")
         }
 
         var fragments: [Data] = []
@@ -149,8 +153,9 @@ public final class FragmentReassembler {
     /// - Throws: ``LumosCrypto/WireError`` with the exact stable code
     public func offer(_ fragment: Data, nowMillis: Int64) throws -> Offer {
         guard fragment.count >= Fragmentation.headerLen + 1 else {
-            throw LumosCrypto.WireError(LumosErrors.errFragHeaderMalformed,
-                                        "fragment shorter than header plus one content byte")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragHeaderMalformed,
+                "fragment shorter than header plus one content byte")
         }
         let bytes = [UInt8](fragment)
         let flags = Int(bytes[0])
@@ -163,11 +168,13 @@ public final class FragmentReassembler {
         let expiredNow = expireIfIdle(nowMillis: nowMillis)
 
         if flags & LumosConstants.fragFlagFirstDefault != 0 {
-            return try offerFirst(header: header, content: content,
-                                  nowMillis: nowMillis, expiredNow: expiredNow)
+            return try offerFirst(
+                header: header, content: content,
+                nowMillis: nowMillis, expiredNow: expiredNow)
         }
-        return try offerContinuation(header: header, content: content,
-                                     nowMillis: nowMillis, expiredNow: expiredNow)
+        return try offerContinuation(
+            header: header, content: content,
+            nowMillis: nowMillis, expiredNow: expiredNow)
     }
 
     /// Lazily applies the reassembly timeout.
@@ -178,15 +185,19 @@ public final class FragmentReassembler {
         return true
     }
 
-    private func offerFirst(header: Header, content: Data,
-                            nowMillis: Int64, expiredNow: Bool) throws -> Offer {
+    private func offerFirst(
+        header: Header, content: Data,
+        nowMillis: Int64, expiredNow: Bool
+    ) throws -> Offer {
         guard header.index == 0 else {
-            throw LumosCrypto.WireError(LumosErrors.errFragHeaderMalformed,
-                                        "FIRST fragment with a non-zero index")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragHeaderMalformed,
+                "FIRST fragment with a non-zero index")
         }
         guard content.count >= Fragmentation.totalPrefixLen + 1 else {
-            throw LumosCrypto.WireError(LumosErrors.errFragHeaderMalformed,
-                                        "FIRST fragment without a total prefix and a content byte")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragHeaderMalformed,
+                "FIRST fragment without a total prefix and a content byte")
         }
         let prefix = [UInt8](content.prefix(Fragmentation.totalPrefixLen))
         let total = Int(prefix[0]) << 24 | Int(prefix[1]) << 16 | Int(prefix[2]) << 8 | Int(prefix[3])
@@ -195,13 +206,15 @@ public final class FragmentReassembler {
         }
         guard total <= LumosConstants.fragReassemblyMaxBytesDefault else {
             // Checked before any reassembly allocation (TRS Sec. 9.4).
-            throw LumosCrypto.WireError(LumosErrors.errFragTotalTooLarge,
-                                        "declared total exceeds FRAG_REASSEMBLY_MAX_BYTES")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragTotalTooLarge,
+                "declared total exceeds FRAG_REASSEMBLY_MAX_BYTES")
         }
         let data = content.dropFirst(Fragmentation.totalPrefixLen)
         guard data.count <= total else {
-            throw LumosCrypto.WireError(LumosErrors.errFragLengthMismatch,
-                                        "FIRST carries more bytes than the declared total")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragLengthMismatch,
+                "FIRST carries more bytes than the declared total")
         }
 
         let restarted = open != nil
@@ -215,38 +228,46 @@ public final class FragmentReassembler {
         return Offer(outcome: .accepted, payload: nil, restarted: restarted, expiredPrevious: expiredNow)
     }
 
-    private func offerContinuation(header: Header, content: Data,
-                                   nowMillis: Int64, expiredNow: Bool) throws -> Offer {
+    private func offerContinuation(
+        header: Header, content: Data,
+        nowMillis: Int64, expiredNow: Bool
+    ) throws -> Offer {
         guard var live = open, header.id == live.id else {
             if let done = completedID, header.id == done {
                 // A straggler of the completed assembly: a reconnect epoch
                 // re-sent it. Suppressed, never an error (TRS-PROTO-010).
-                return Offer(outcome: .duplicate, payload: nil,
-                             restarted: false, expiredPrevious: expiredNow)
+                return Offer(
+                    outcome: .duplicate, payload: nil,
+                    restarted: false, expiredPrevious: expiredNow)
             }
             if let aged = expiredID, header.id == aged {
-                throw LumosCrypto.WireError(LumosErrors.errFragReassemblyTimeout,
-                                            "continuation of an assembly that aged out")
+                throw LumosCrypto.WireError(
+                    LumosErrors.errFragReassemblyTimeout,
+                    "continuation of an assembly that aged out")
             }
-            throw LumosCrypto.WireError(LumosErrors.errFragSequenceGap,
-                                        "continuation of an assembly this receiver does not have")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragSequenceGap,
+                "continuation of an assembly this receiver does not have")
         }
 
         if header.index < live.next {
             // Already consumed: a link-level retransmit. Suppressed without
             // refreshing the idle clock - a duplicate is not progress.
-            return Offer(outcome: .duplicate, payload: nil,
-                         restarted: false, expiredPrevious: expiredNow)
+            return Offer(
+                outcome: .duplicate, payload: nil,
+                restarted: false, expiredPrevious: expiredNow)
         }
         if header.index > live.next {
             open = nil
-            throw LumosCrypto.WireError(LumosErrors.errFragSequenceGap,
-                                        "a fragment index was skipped")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragSequenceGap,
+                "a fragment index was skipped")
         }
         guard live.buf.count + content.count <= live.total else {
             open = nil
-            throw LumosCrypto.WireError(LumosErrors.errFragLengthMismatch,
-                                        "content overruns the declared total")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragLengthMismatch,
+                "content overruns the declared total")
         }
         live.buf.append(content)
         live.next = header.index + 1
@@ -265,12 +286,14 @@ public final class FragmentReassembler {
         }
         guard live.buf.count == live.total else {
             open = nil
-            throw LumosCrypto.WireError(LumosErrors.errFragLengthMismatch,
-                                        "LAST completed short of the declared total")
+            throw LumosCrypto.WireError(
+                LumosErrors.errFragLengthMismatch,
+                "LAST completed short of the declared total")
         }
         completedID = live.id
         open = nil
-        return Offer(outcome: .complete, payload: live.buf,
-                     restarted: restarted, expiredPrevious: expiredNow)
+        return Offer(
+            outcome: .complete, payload: live.buf,
+            restarted: restarted, expiredPrevious: expiredNow)
     }
 }

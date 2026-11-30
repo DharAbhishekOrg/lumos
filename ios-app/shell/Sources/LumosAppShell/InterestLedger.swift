@@ -31,12 +31,10 @@ public final class PersistedBudget {
     /// Binds the budget, refusing register values outside their bounds.
     public init(store: LocalStore) {
         precondition(
-            (LumosConstants.interestRateLimitPerHourMin
-                ... LumosConstants.interestRateLimitPerHourMax)
+            (LumosConstants.interestRateLimitPerHourMin...LumosConstants.interestRateLimitPerHourMax)
                 .contains(LumosConstants.interestRateLimitPerHourDefault)
-                && (LumosConstants.interestCooldownSecMin
-                    ... LumosConstants.interestCooldownSecMax)
-                .contains(LumosConstants.interestCooldownSecDefault),
+                && (LumosConstants.interestCooldownSecMin...LumosConstants.interestCooldownSecMax)
+                    .contains(LumosConstants.interestCooldownSecDefault),
             "interest budget outside the register bounds")
         self.store = store
     }
@@ -51,10 +49,12 @@ public final class PersistedBudget {
     public func record(nowMillis: Int64) throws {
         var sent = try load(nowMillis: nowMillis)
         sent.append(nowMillis)
-        let payload = Self.versionLine + "\n"
+        let payload =
+            Self.versionLine + "\n"
             + sent.map(String.init).joined(separator: "\n") + "\n"
-        try store.put(kind: .interestBudget, id: Self.budgetID,
-                      plaintext: Data(payload.utf8))
+        try store.put(
+            kind: .interestBudget, id: Self.budgetID,
+            plaintext: Data(payload.utf8))
     }
 
     /// How long the respectful cooldown message should still hold: zero when
@@ -63,7 +63,8 @@ public final class PersistedBudget {
     public func cooldownRemainingMillis(nowMillis: Int64) throws -> Int64 {
         let sent = try load(nowMillis: nowMillis)
         guard sent.count >= LumosConstants.interestRateLimitPerHourDefault,
-              let last = sent.last, let first = sent.first else { return 0 }
+            let last = sent.last, let first = sent.first
+        else { return 0 }
         let floor = last + Int64(LumosConstants.interestCooldownSecDefault) * 1000 - nowMillis
         let slot = first + Self.windowMillis - nowMillis
         return max(max(floor, slot), 0)
@@ -71,7 +72,8 @@ public final class PersistedBudget {
 
     private func load(nowMillis: Int64) throws -> [Int64] {
         guard let raw = try store.get(kind: .interestBudget, id: Self.budgetID),
-              let text = String(bytes: raw, encoding: .utf8) else { return [] }
+            let text = String(bytes: raw, encoding: .utf8)
+        else { return [] }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: true)
         guard lines.first.map(String.init) == Self.versionLine else { return [] }
         return lines.dropFirst().compactMap { Int64($0) }
@@ -113,29 +115,36 @@ public final class InterestLedger {
 
     /// The peer's current state; absence is none.
     public func stateOf(peerKey: String) throws -> MatchMachine.State {
-        let rows = try store.findByNaturalKey(kind: .interestRecord,
-                                              naturalKey: Self.naturalKey(peerKey))
+        let rows = try store.findByNaturalKey(
+            kind: .interestRecord,
+            naturalKey: Self.naturalKey(peerKey))
         guard let raw = rows.first,
-              let text = String(bytes: raw, encoding: .utf8) else { return .none }
+            let text = String(bytes: raw, encoding: .utf8)
+        else { return .none }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
         guard lines.count >= 2, String(lines[0]) == Self.interestVersion,
-              let state = MatchMachine.State(rawValue: String(lines[1])) else { return .none }
+            let state = MatchMachine.State(rawValue: String(lines[1]))
+        else { return .none }
         return state
     }
 
     /// Applies one event to one peer, persisting whatever changed.
-    public func apply(peerKey: String, event: MatchMachine.Event,
-                      nowMillis: Int64) throws -> Outcome {
+    public func apply(
+        peerKey: String, event: MatchMachine.Event,
+        nowMillis: Int64
+    ) throws -> Outcome {
         let before = try stateOf(peerKey: peerKey)
 
         // The budget gates the EVENT, not the transition: a rate-limited
         // request never reaches the machine.
         if event == .localRequest,
-           MatchMachine.step(before, event).effect == .sendRequest,
-           try !budget.allowed(nowMillis: nowMillis) {
-            return Outcome(state: before, effect: .none, matchIDHex: nil,
-                           cooldownRemainingMillis:
-                            try budget.cooldownRemainingMillis(nowMillis: nowMillis))
+            MatchMachine.step(before, event).effect == .sendRequest,
+            try !budget.allowed(nowMillis: nowMillis)
+        {
+            return Outcome(
+                state: before, effect: .none, matchIDHex: nil,
+                cooldownRemainingMillis:
+                    try budget.cooldownRemainingMillis(nowMillis: nowMillis))
         }
 
         let result = MatchMachine.step(before, event)
@@ -149,23 +158,27 @@ public final class InterestLedger {
         var matchIDHex: String?
         if result.effect.establishes {
             matchIDHex = Hex.encode(try MatchID.derive(ownPeerID, Self.naturalKey(peerKey)))
-            try persistMatch(peerKey: peerKey, matchIDHex: matchIDHex ?? "",
-                             state: "matched", nowMillis: nowMillis)
+            try persistMatch(
+                peerKey: peerKey, matchIDHex: matchIDHex ?? "",
+                state: "matched", nowMillis: nowMillis)
         }
         if result.state == .unmatched, before == .matched {
             // The row survives with its state flipped (SRS-MAT-010).
             matchIDHex = Hex.encode(try MatchID.derive(ownPeerID, Self.naturalKey(peerKey)))
-            try persistMatch(peerKey: peerKey, matchIDHex: matchIDHex ?? "",
-                             state: "unmatched", nowMillis: nowMillis)
+            try persistMatch(
+                peerKey: peerKey, matchIDHex: matchIDHex ?? "",
+                state: "unmatched", nowMillis: nowMillis)
         }
-        return Outcome(state: result.state, effect: result.effect,
-                       matchIDHex: matchIDHex, cooldownRemainingMillis: 0)
+        return Outcome(
+            state: result.state, effect: result.effect,
+            matchIDHex: matchIDHex, cooldownRemainingMillis: 0)
     }
 
     /// The stored match record for a peer, if any.
     public func matchRecordOf(peerKey: String) throws -> String? {
-        let rows = try store.findByNaturalKey(kind: .matchRecord,
-                                              naturalKey: Self.naturalKey(peerKey))
+        let rows = try store.findByNaturalKey(
+            kind: .matchRecord,
+            naturalKey: Self.naturalKey(peerKey))
         guard let raw = rows.first else { return nil }
         return String(bytes: raw, encoding: .utf8)
     }
@@ -175,17 +188,23 @@ public final class InterestLedger {
         HiddenPeers.naturalKey(peerKeyHex)
     }
 
-    private func persistState(peerKey: String, state: MatchMachine.State,
-                              nowMillis: Int64) throws {
+    private func persistState(
+        peerKey: String, state: MatchMachine.State,
+        nowMillis: Int64
+    ) throws {
         let payload = Self.interestVersion + "\n" + state.rawValue + "\n\(nowMillis)\n"
-        try store.putByNaturalKey(kind: .interestRecord, plaintext: Data(payload.utf8),
-                                  naturalKey: Self.naturalKey(peerKey))
+        try store.putByNaturalKey(
+            kind: .interestRecord, plaintext: Data(payload.utf8),
+            naturalKey: Self.naturalKey(peerKey))
     }
 
-    private func persistMatch(peerKey: String, matchIDHex: String, state: String,
-                              nowMillis: Int64) throws {
+    private func persistMatch(
+        peerKey: String, matchIDHex: String, state: String,
+        nowMillis: Int64
+    ) throws {
         let payload = Self.matchVersion + "\n" + matchIDHex + "\n" + state + "\n\(nowMillis)\n"
-        try store.putByNaturalKey(kind: .matchRecord, plaintext: Data(payload.utf8),
-                                  naturalKey: Self.naturalKey(peerKey))
+        try store.putByNaturalKey(
+            kind: .matchRecord, plaintext: Data(payload.utf8),
+            naturalKey: Self.naturalKey(peerKey))
     }
 }

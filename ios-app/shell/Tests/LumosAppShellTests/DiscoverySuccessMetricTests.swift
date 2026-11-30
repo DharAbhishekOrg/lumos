@@ -14,32 +14,36 @@ import XCTest
 final class DiscoverySuccessMetricTests: XCTestCase {
 
     private func grammar() throws -> NSRegularExpression {
-        try NSRegularExpression(pattern:
-            "^lumos-discovery-metric/1\\n"
-            + "cycles=\\d+\\n"
-            + "max_step=\\d+\\n"
-            + "peers=(none|one|few|some|many)\\n"
-            + "success=(true|false)\\n$")
+        try NSRegularExpression(
+            pattern:
+                "^lumos-discovery-metric/1\\n"
+                + "cycles=\\d+\\n"
+                + "max_step=\\d+\\n"
+                + "peers=(none|one|few|some|many)\\n"
+                + "success=(true|false)\\n$")
     }
 
     private func openInMemory() throws -> LocalStore {
         let database = try Sqlite3Database(path: ":memory:")
         let key = try DataKeyHierarchy.create(kek: SoftwareKekStore()).deriveKey(for: .database)
-        return try LocalStore.open(database: database, databaseDomainKey: key,
-                                   capacity: UnboundedCapacity(), now: { 0 })
+        return try LocalStore.open(
+            database: database, databaseDomainKey: key,
+            capacity: UnboundedCapacity(), now: { 0 })
     }
 
     func testTheWholePayloadMatchesTheClosedGrammar() throws {
         let store = try openInMemory()
         let metric = DiscoverySuccessMetric(store: store)
         for session in [(0, 0, 0), (5, 1, 1), (12, 3, 4), (40, 2, 17), (3, 0, 150)] {
-            let id = try metric.record(cyclesRun: session.0, maxStepReached: session.1,
-                                       peersPresent: session.2)
+            let id = try metric.record(
+                cyclesRun: session.0, maxStepReached: session.1,
+                peersPresent: session.2)
             let data = try XCTUnwrap(store.get(kind: .diagnosticEvent, id: id))
             let payload = try XCTUnwrap(String(bytes: data, encoding: .utf8))
             let range = NSRange(payload.startIndex..., in: payload)
-            XCTAssertNotNil(try grammar().firstMatch(in: payload, range: range),
-                            "every byte of the record comes from the closed grammar: \(payload)")
+            XCTAssertNotNil(
+                try grammar().firstMatch(in: payload, range: range),
+                "every byte of the record comes from the closed grammar: \(payload)")
         }
     }
 
@@ -51,8 +55,9 @@ final class DiscoverySuccessMetricTests: XCTestCase {
         XCTAssertEqual(DiscoverySuccessMetric.bucket(peersPresent: 6), "some")
         XCTAssertEqual(DiscoverySuccessMetric.bucket(peersPresent: 20), "some")
         XCTAssertEqual(DiscoverySuccessMetric.bucket(peersPresent: 21), "many")
-        XCTAssertEqual(DiscoverySuccessMetric.bucket(peersPresent: 500), "many",
-                       "a packed venue and a festival look the same on disk")
+        XCTAssertEqual(
+            DiscoverySuccessMetric.bucket(peersPresent: 500), "many",
+            "a packed venue and a festival look the same on disk")
     }
 
     func testSuccessIsPresenceNotEffort() throws {
@@ -60,14 +65,18 @@ final class DiscoverySuccessMetricTests: XCTestCase {
         let metric = DiscoverySuccessMetric(store: store)
         let empty = try metric.record(cyclesRun: 30, maxStepReached: 3, peersPresent: 0)
         let found = try metric.record(cyclesRun: 1, maxStepReached: 0, peersPresent: 1)
-        let emptyPayload = try XCTUnwrap(String(
-            bytes: XCTUnwrap(store.get(kind: .diagnosticEvent, id: empty)), encoding: .utf8))
-        let foundPayload = try XCTUnwrap(String(
-            bytes: XCTUnwrap(store.get(kind: .diagnosticEvent, id: found)), encoding: .utf8))
-        XCTAssertTrue(emptyPayload.contains("success=false"),
-                      "thirty cycles of trying is still a false negative to measure")
-        XCTAssertTrue(foundPayload.contains("success=true"),
-                      "one peer on the first cycle is the success the field rate counts")
+        let emptyPayload = try XCTUnwrap(
+            String(
+                bytes: XCTUnwrap(store.get(kind: .diagnosticEvent, id: empty)), encoding: .utf8))
+        let foundPayload = try XCTUnwrap(
+            String(
+                bytes: XCTUnwrap(store.get(kind: .diagnosticEvent, id: found)), encoding: .utf8))
+        XCTAssertTrue(
+            emptyPayload.contains("success=false"),
+            "thirty cycles of trying is still a false negative to measure")
+        XCTAssertTrue(
+            foundPayload.contains("success=true"),
+            "one peer on the first cycle is the success the field rate counts")
     }
 }
 

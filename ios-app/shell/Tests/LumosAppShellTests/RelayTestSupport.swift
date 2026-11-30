@@ -92,10 +92,12 @@ final class FakeRelay: HttpTransport {
     }
 
     func inject(recipient: Data, messageID: Data, senderProof: Data, cls: UInt8, payload: Data) {
-        store(RelayHex.encode(recipient), [
-            "message_id": RelayHex.encode(messageID), "class": Int(cls), "sender_proof": RelayHex.encode(senderProof),
-            "created_at": now, "expires_at": now + FakeRelay.ttlSeconds, "payload": payload.base64EncodedString()
-        ])
+        store(
+            RelayHex.encode(recipient),
+            [
+                "message_id": RelayHex.encode(messageID), "class": Int(cls), "sender_proof": RelayHex.encode(senderProof),
+                "created_at": now, "expires_at": now + FakeRelay.ttlSeconds, "payload": payload.base64EncodedString()
+            ])
     }
 
     private var now: Int64 { clock.now() / 1000 }
@@ -139,8 +141,10 @@ final class FakeRelay: HttpTransport {
         json(status, ["code": c])
     }
 
-    private func handle(_ method: String, _ route: String, _ path: String, _ bearer: String?,
-                        _ body: String?) -> HttpResponse {
+    private func handle(
+        _ method: String, _ route: String, _ path: String, _ bearer: String?,
+        _ body: String?
+    ) -> HttpResponse {
         let input = body.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
         if route == "POST /v1/auth/challenge" {
             let c = randomBytes(32)
@@ -151,7 +155,8 @@ final class FakeRelay: HttpTransport {
         guard let bearer, let device = deviceByCredential[bearer], !revoked.contains(device) else {
             return FakeRelay.code(401, "ERR_AUTH_REJECTED")
         }
-        return route.contains("/prekeys") ? prekeyRoutes(device, route, input)
+        return route.contains("/prekeys")
+            ? prekeyRoutes(device, route, input)
             : mailboxRoutes(device, route, path, input)
     }
 
@@ -159,8 +164,12 @@ final class FakeRelay: HttpTransport {
         if route == "PUT /v1/prekeys" { return publish(device, input ?? [:]) }
         if route == "GET /v1/prekeys/status" {
             let n = oneTime[device]?.count ?? 0
-            return FakeRelay.json(200, ["one_time_remaining": n,
-                                        "needs_replenish": n < LumosConstants.prekeyReplenishThresholdDefault])
+            return FakeRelay.json(
+                200,
+                [
+                    "one_time_remaining": n,
+                    "needs_replenish": n < LumosConstants.prekeyReplenishThresholdDefault
+                ])
         }
         if route.hasPrefix("POST /v1/prekeys/"), route.hasSuffix("/claim") {
             return claim(String(route.dropFirst("POST /v1/prekeys/".count).dropLast("/claim".count)))
@@ -168,8 +177,10 @@ final class FakeRelay: HttpTransport {
         return FakeRelay.code(404, "NOT_FOUND")
     }
 
-    private func mailboxRoutes(_ device: String, _ route: String, _ path: String,
-                               _ input: [String: Any]?) -> HttpResponse {
+    private func mailboxRoutes(
+        _ device: String, _ route: String, _ path: String,
+        _ input: [String: Any]?
+    ) -> HttpResponse {
         switch route {
         case "PUT /v1/mailbox/capabilities":
             proofs[device, default: []].insert(input?["proof"] as? String ?? "")
@@ -200,7 +211,8 @@ final class FakeRelay: HttpTransport {
         let sig = Hex.decode(input["signature"] as? String ?? "") ?? Data()
         let msg = Data(LumosConstants.deviceAuthSigningInfoValue.utf8) + (Hex.decode(ch) ?? Data()) + key
         guard challenges.remove(ch) != nil,
-              LumosCrypto.ed25519Verify(publicKeyRaw: key, message: msg, signature: sig) else {
+            LumosCrypto.ed25519Verify(publicKeyRaw: key, message: msg, signature: sig)
+        else {
             return FakeRelay.code(401, "ERR_AUTH_REJECTED")
         }
         let rid = RelayHex.encode(randomBytes(16))
@@ -244,8 +256,9 @@ final class FakeRelay: HttpTransport {
     private func submit(_ input: [String: Any]) -> HttpResponse {
         if rateLimitRetryAfter >= 0 {
             defer { rateLimitRetryAfter = -1 }
-            return HttpResponse(status: 429, body: "{\"code\":\"ERR_RELAY_RATE_LIMITED\"}",
-                                retryAfterSeconds: rateLimitRetryAfter)
+            return HttpResponse(
+                status: 429, body: "{\"code\":\"ERR_RELAY_RATE_LIMITED\"}",
+                retryAfterSeconds: rateLimitRetryAfter)
         }
         let recipient = input["recipient"] as? String ?? ""
         let proof = RelayHex.encode(LumosCrypto.sha256(Hex.decode(input["capability"] as? String ?? "") ?? Data()))
@@ -253,15 +266,20 @@ final class FakeRelay: HttpTransport {
         let id = input["message_id"] as? String ?? ""
         let payload = input["payload"] as? String ?? ""
         if let existing = mailboxes[recipient]?.envelopes[id] {
-            return existing["payload"] as? String == payload ? FakeRelay.empty(202)
+            return existing["payload"] as? String == payload
+                ? FakeRelay.empty(202)
                 : FakeRelay.code(400, "ERR_CRYPTO_REPLAY")
         }
         if (mailboxes[recipient]?.order.count ?? 0) >= (quotas[recipient] ?? Int.max) {
             return FakeRelay.code(400, "ERR_RELAY_MAILBOX_FULL")
         }
-        store(recipient, ["message_id": id, "class": (input["class"] as? NSNumber)?.intValue ?? -1,
-                          "sender_proof": proof, "created_at": now, "expires_at": now + FakeRelay.ttlSeconds,
-                          "payload": payload])
+        store(
+            recipient,
+            [
+                "message_id": id, "class": (input["class"] as? NSNumber)?.intValue ?? -1,
+                "sender_proof": proof, "created_at": now, "expires_at": now + FakeRelay.ttlSeconds,
+                "payload": payload
+            ])
         storedEver += 1
         return FakeRelay.empty(202)
     }
@@ -321,17 +339,20 @@ final class RelayDevice {
 
     func boot() throws {
         let clock = self.clock
-        store = try LocalStore.open(database: try Sqlite3Database(path: file.path), databaseDomainKey: databaseKey,
-                                    capacity: NoCapacityLimit(), now: { clock.now() })
+        store = try LocalStore.open(
+            database: try Sqlite3Database(path: file.path), databaseDomainKey: databaseKey,
+            capacity: NoCapacityLimit(), now: { clock.now() })
         chat = ChatStore(store: store, own: try identity(), clock: { clock.now() }, ratchetKeys: { randomBytes(32) })
         routes = RelayRoutes(store: store)
         account = RelayAccount(store: store)
         let ed = self.ed
-        prekeys = PrekeyPublisher(store: store, chat: chat, own: try identity(),
-                                  signer: { try ed.signature(for: $0) })
+        prekeys = PrekeyPublisher(
+            store: store, chat: chat, own: try identity(),
+            signer: { try ed.signature(for: $0) })
         let anonymous = RelayClient.anonymous(transport)
-        sync = RelaySync(chat: chat, routes: routes, account: account, prekeys: prekeys, anonymous: anonymous,
-                         clock: { clock.now() })
+        sync = RelaySync(
+            chat: chat, routes: routes, account: account, prekeys: prekeys, anonymous: anonymous,
+            clock: { clock.now() })
         sessions = RelaySessions(chat: chat, routes: routes, account: account, anonymous: anonymous)
         exchange = RouteExchange(routes: routes, account: account)
         safety = ConversationSafety(store: store, chat: chat, routes: routes, clock: { clock.now() })

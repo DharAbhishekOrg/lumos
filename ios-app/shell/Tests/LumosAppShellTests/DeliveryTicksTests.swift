@@ -29,9 +29,10 @@ final class DeliveryTicksTests: XCTestCase {
     func testEveryStateHasItsOwnSpokenLabel() {
         let labels = DeliveryMachine.State.allCases.map { DeliveryTickStyle.of($0).accessibilityLabel }
         XCTAssertEqual(Set(labels).count, labels.count, "each state says something different")
-        XCTAssertNotEqual(DeliveryTickStyle.of(.delivered).accessibilityLabel,
-                          DeliveryTickStyle.of(.read).accessibilityLabel,
-                          "delivered and read must differ in words, not only in colour")
+        XCTAssertNotEqual(
+            DeliveryTickStyle.of(.delivered).accessibilityLabel,
+            DeliveryTickStyle.of(.read).accessibilityLabel,
+            "delivered and read must differ in words, not only in colour")
     }
 
     func testNoLabelTellsTheUserHowTheMessageTravelled() throws {
@@ -42,8 +43,9 @@ final class DeliveryTicksTests: XCTestCase {
             for word in banned {
                 let pattern = try NSRegularExpression(pattern: "\\b\(word)\\b")
                 let range = NSRange(label.startIndex..., in: label)
-                XCTAssertNil(pattern.firstMatch(in: label, range: range),
-                             "\(state) says '\(word)': labels say where a message stands")
+                XCTAssertNil(
+                    pattern.firstMatch(in: label, range: range),
+                    "\(state) says '\(word)': labels say where a message stands")
             }
         }
     }

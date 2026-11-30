@@ -39,8 +39,10 @@ public final class LinkKeyring {
     ///   - identityDH: the identity DH agreement
     ///   - ownPeerId: this side's peer identifier
     ///   - ephemeral: a fresh key (tests pass one; devices let it default to random)
-    public init(identityDH: @escaping LinkKeys.Agreement, ownPeerId: Data,
-                ephemeral: Curve25519.KeyAgreement.PrivateKey = Curve25519.KeyAgreement.PrivateKey()) {
+    public init(
+        identityDH: @escaping LinkKeys.Agreement, ownPeerId: Data,
+        ephemeral: Curve25519.KeyAgreement.PrivateKey = Curve25519.KeyAgreement.PrivateKey()
+    ) {
         self.identityDH = identityDH
         self.ownPeerId = ownPeerId
         self.ephemeral = ephemeral
@@ -61,10 +63,12 @@ public final class LinkKeyring {
             own: LinkKeys.Side(hello: peer.helloBytes, ack: sentAck, peerId: ownPeerId),
             peer: LinkKeys.Side(hello: answered, ack: peer.ackBytes, peerId: peer.id),
             peerHelloAnswered: answered,
-            secrets: LinkKeys.Secrets(identityDH: identityDH, ephemeral: { theirs in
-                let pub = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: theirs)
-                return try ephemeral.sharedSecretFromKeyAgreement(with: pub).withUnsafeBytes { Data($0) }
-            }, ephemeralPublic: ephemeralPublic))
+            secrets: LinkKeys.Secrets(
+                identityDH: identityDH,
+                ephemeral: { theirs in
+                    let pub = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: theirs)
+                    return try ephemeral.sharedSecretFromKeyAgreement(with: pub).withUnsafeBytes { Data($0) }
+                }, ephemeralPublic: ephemeralPublic))
         return Ciphers(sealer: LinkCipher.Sealer(key: keys.send), opener: LinkCipher.Opener(key: keys.recv))
     }
 

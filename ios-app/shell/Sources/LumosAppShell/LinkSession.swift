@@ -81,9 +81,11 @@ public final class LinkSession {
     ///   - timeoutMillis: how long the handshake may take once opened
     ///   - refuses: identities (card keys) never answered or recorded - the block list
     ///   - keyring: this link's fresh secrets (HELLO v2, CR-011), or nil for a v1-only link
-    public init(role: Role, exchange: HelloExchange, outbox: @escaping (Data) -> Void,
-                nonces: @escaping () -> Data, timeoutMillis: Int64,
-                refuses: @escaping (String) -> Bool = { _ in false }, keyring: LinkKeyring? = nil) {
+    public init(
+        role: Role, exchange: HelloExchange, outbox: @escaping (Data) -> Void,
+        nonces: @escaping () -> Data, timeoutMillis: Int64,
+        refuses: @escaping (String) -> Bool = { _ in false }, keyring: LinkKeyring? = nil
+    ) {
         self.role = role
         self.exchange = exchange
         self.keyring = keyring
@@ -113,8 +115,10 @@ public final class LinkSession {
     /// AEAD failure is refused and the caller closes the link.
     public func receiveSealed(_ blob: Data) throws -> Frame {
         let frame = try open(blob)
-        guard frame.header.type == MessageClass.interestRequest.rawValue
-                || frame.header.type == MessageClass.interestResponse.rawValue else {
+        guard
+            frame.header.type == MessageClass.interestRequest.rawValue
+                || frame.header.type == MessageClass.interestResponse.rawValue
+        else {
             throw LumosCrypto.WireError(LumosErrors.errFrameUnknownType, "not a consent class")
         }
         return frame
@@ -278,8 +282,9 @@ public final class LinkSession {
         var messageID = Data(count: 16)
         messageID[0] = UInt8((sequence >> 8) & 0xFF)
         messageID[1] = UInt8(sequence & 0xFF)
-        let header = FrameHeader(type: kind.rawValue, sessionID: Data(count: 16), messageID: messageID,
-                                 sequence: sequence)
+        let header = FrameHeader(
+            type: kind.rawValue, sessionID: Data(count: 16), messageID: messageID,
+            sequence: sequence)
         do {
             outbox(try FrameCodec.encode(header: header, payload: payload))
         } catch let error as LumosCrypto.WireError {

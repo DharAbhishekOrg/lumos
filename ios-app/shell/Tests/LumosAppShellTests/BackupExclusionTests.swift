@@ -36,8 +36,9 @@ final class BackupExclusionTests: XCTestCase {
     func testAFileIsNotExcludedUntilItIsMarked() throws {
         let file = directory.appendingPathComponent("plain.db")
         try Data("x".utf8).write(to: file)
-        XCTAssertFalse(BackupExclusion.isExcluded(url: file),
-                       "the default is INCLUDED; this test is what makes the next one meaningful")
+        XCTAssertFalse(
+            BackupExclusion.isExcluded(url: file),
+            "the default is INCLUDED; this test is what makes the next one meaningful")
     }
 
     func testMarkingAFileExcludesItFromBackup() throws {
@@ -76,14 +77,16 @@ final class BackupExclusionTests: XCTestCase {
         let file = directory.appendingPathComponent("lumos-local.db")
         let database = try Sqlite3Database(path: file.path)
         let key = try DataKeyHierarchy.create(kek: SoftwareKekStore()).deriveKey(for: .database)
-        let store = try LocalStore.open(database: database, databaseDomainKey: key,
-                                        capacity: UnlimitedCapacity(), now: { 0 })
+        let store = try LocalStore.open(
+            database: database, databaseDomainKey: key,
+            capacity: UnlimitedCapacity(), now: { 0 })
         try store.put(kind: .localProfile, plaintext: Data("content".utf8))
         database.close()
 
         try BackupExclusion.excludeDatabaseFamily(databaseURL: file)
-        XCTAssertTrue(BackupExclusion.isExcluded(url: file),
-                      "the exclusion must apply to the file the store actually created")
+        XCTAssertTrue(
+            BackupExclusion.isExcluded(url: file),
+            "the exclusion must apply to the file the store actually created")
     }
 }
 

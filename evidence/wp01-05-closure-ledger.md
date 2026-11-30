@@ -23,7 +23,7 @@ Where a requirement's stated verification is a review or an inspection, it is gr
 | Group | Count | Open now | What closes the rest |
 | --- | --- | --- | --- |
 | A. Agent | 23 | **0** | Done: every row closed in code and CI, or moved with its reason |
-| B. Owner | 31 | 29 | Hardware, radio, cloud or a reviewer: steps in `docs/handover/tuesday-device-checks.md`. TRS-REP-005 and TRS-REP-006 closed on the owner's laptop run |
+| B. Owner | 31 | 28 | Hardware, radio, cloud or a reviewer: steps in `docs/handover/tuesday-device-checks.md`. TRS-REP-005, TRS-REP-006 and TRS-CICD-001 closed on the owner's laptop run and review |
 | C. Later WP | 25 | 25 | The package named in each row (WP-06..WP-11, or the CR-006 slice) |
 
 Rows moved between groups as batches went on; each move is recorded in the
@@ -71,7 +71,7 @@ Progress table at the end, with its reason.
 
 | Req | WP | What the owner runs (the agent prepares the steps) |
 | --- | --- | --- |
-| TRS-CICD-001 | 01 | Pipeline inspection (a reviewer's act). **Owner, 2026-11-30:** not accepted yet. gofmt is the only formatter check; he asked for real formatter checks for Java, Swift and TypeScript. Open until they land |
+| TRS-CICD-001 | 01 | **tested, 2026-11-30.** The owner inspected the pipeline and accepted it on one condition: real formatter checks for Java, Swift and TypeScript, not only gofmt. They landed in #135, #136 and #137 (`evidence/wp01/owner-laptop-run-2026-11-30.md`) |
 | SRS-ONB-004 | 02 | Permissions only at first use. Built that way: Bluetooth is asked when Visible Nearby is first turned on (iPhone creates its Bluetooth managers only then), the photo picker needs no permission, and camera, microphone and notifications have no feature yet. The requirement's own check is a permission-flow run on both phones: install fresh, confirm nothing is asked at launch, turn Visible Nearby on, see the Bluetooth question |
 | SRS-ONB-005 | 02 | Reduced features on denial, with the exact loss named. Built: deny Bluetooth and Nearby says why and how to allow it; the rest of the app keeps working. The check is the deny matrix on both phones |
 | TRS-PROTO-016 | 01 | Release process audit. The agent half is done (batch 2): CI now fails a register change whose CR has no versioning and compatibility section; CR-011 has one. The audit at release is the owner's |
@@ -142,3 +142,4 @@ Progress table at the end, with its reason.
 | 6 | 2026-11-29 | 4 rows to `tested`: SRS-MAT-001, SRS-NBY-009, SRS-IDN-006, TRS-CRY-004 (key-change notice). Built on both phones: Interested on a card, the request list with the asker's preview, Interested / Not now, the match moment with the shared token | 57 (4 / 30 / 23) |
 | 7 | 2026-11-29 | SRS-NFR-SEC-013 to `tested` (no logs, no crash SDK, enforced in CI). SRS-ONB-004/005 to B (their check is a permission run on phones). TRS-LOC-006 to `implemented` and C (media cache with WP-07). Also the agent halves of two B rows: build provenance on both apps (TRS-REP-007), and the threat model and data map brought current (TRS-REP-008, its audit to WP-11). **Group A is now empty.** | 56 (0 / 31 / 25) |
 | Laptop | 2026-11-30 | Owner's fresh-laptop run. TRS-REP-006 and TRS-REP-005 to `tested`. Found and fixed: no root README (#131); Node exact-pin and unpinned Go install (#132); a Windows-only rename bug in `KeyRootFile` that failed two unit tests (#133). TRS-CICD-001 stays open: the owner wants real formatter checks for Java, Swift and TypeScript | 54 (0 / 29 / 25) |
+| Format gates | 2026-11-30 | TRS-CICD-001 to `tested`: Prettier (#135), palantir-java-format through Spotless (#136) and swift-format from a pinned toolchain (#137) now check format on every pull request beside gofmt. The Java reformat pushed four classes past TRS-CODE-004, and they were split by moving code (owner's ruling) | 53 (0 / 28 / 25) |

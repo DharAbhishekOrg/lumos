@@ -78,7 +78,8 @@ public enum MediaSanitizer {
         let stripped = type == .jpeg ? try stripJpeg(raw) : try stripPng(raw)
         let size = type == .jpeg ? try jpegDimensions(stripped) : try pngDimensions(stripped)
         guard size.width > 0, size.height > 0,
-              size.width <= maxDimensionPixels, size.height <= maxDimensionPixels else {
+            size.width <= maxDimensionPixels, size.height <= maxDimensionPixels
+        else {
             throw Rejection.badDimensions(width: size.width, height: size.height)
         }
         return SanitizedImage(bytes: stripped, type: type, width: size.width, height: size.height)
@@ -178,7 +179,8 @@ public enum MediaSanitizer {
             guard bytes[at] == 0xFF else { throw Rejection.malformed("expected a marker") }
             let marker = bytes[at + 1]
             let length = Int(bytes[at + 2]) << 8 | Int(bytes[at + 3])
-            let startOfFrame = marker >= 0xC0 && marker <= 0xCF
+            let startOfFrame =
+                marker >= 0xC0 && marker <= 0xCF
                 // lumoslint:allow-literal - 0xC4 is the JPEG DHT marker (ITU T.81), not a register length.
                 && marker != 0xC4 && marker != 0xC8 && marker != 0xCC
             if startOfFrame {
@@ -199,7 +201,8 @@ public enum MediaSanitizer {
     public static func pngDimensions(_ png: Data) throws -> (width: Int, height: Int) {
         let bytes = [UInt8](png)
         guard bytes.count >= 24,
-              String(bytes: bytes[12..<16], encoding: .ascii) == "IHDR" else {
+            String(bytes: bytes[12..<16], encoding: .ascii) == "IHDR"
+        else {
             throw Rejection.malformed("no IHDR chunk")
         }
         return (readInt(bytes, 16), readInt(bytes, 20))

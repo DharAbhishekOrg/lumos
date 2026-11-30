@@ -62,8 +62,9 @@ extension BootConfig {
         let folder = support.appendingPathComponent("Lumos", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let relay = Bundle.main.object(forInfoDictionaryKey: "LumosRelayBaseURL") as? String ?? ""
-        return BootConfig(relayBaseURL: relay,
-                          databaseURL: folder.appendingPathComponent("lumos.sqlite"),
-                          vault: KeychainKeyRootVault())
+        return BootConfig(
+            relayBaseURL: relay,
+            databaseURL: folder.appendingPathComponent("lumos.sqlite"),
+            vault: KeychainKeyRootVault())
     }
 }

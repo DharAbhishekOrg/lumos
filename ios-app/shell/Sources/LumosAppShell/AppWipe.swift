@@ -29,10 +29,13 @@ public enum AppWipe {
     ///   - vault: where the key root record lives
     ///   - cancelWork: cancels the scheduled work
     /// - Returns: the wipe, ready to execute
-    public static func plan(kek: KekStore, store: LocalStore, media: MediaObjectStore?, vault: KeyRootVault,
-                            cancelWork: @escaping () throws -> Void) -> EmergencyWipe {
-        EmergencyWipe(kek: kek, store: store, media: media, keyRoot: { try vault.delete() },
-                      scheduledWork: cancelWork)
+    public static func plan(
+        kek: KekStore, store: LocalStore, media: MediaObjectStore?, vault: KeyRootVault,
+        cancelWork: @escaping () throws -> Void
+    ) -> EmergencyWipe {
+        EmergencyWipe(
+            kek: kek, store: store, media: media, keyRoot: { try vault.delete() },
+            scheduledWork: cancelWork)
     }
 
     /// Runs the emergency wipe of this install.
@@ -42,11 +45,14 @@ public enum AppWipe {
     ///   - cancelWork: cancels the scheduled work
     /// - Returns: true when every key-material stage completed, so what is left is unreadable
     /// - Throws: ``NotConfirmed/malformedChallenge`` if the confirmation is for another action
-    public static func execute(_ config: BootConfig, confirmation: DeliberateConfirmation.Confirmation,
-                               cancelWork: @escaping () throws -> Void) throws -> Bool {
+    public static func execute(
+        _ config: BootConfig, confirmation: DeliberateConfirmation.Confirmation,
+        cancelWork: @escaping () throws -> Void
+    ) throws -> Bool {
         guard confirmation.action == .emergencyWipe else { throw NotConfirmed.malformedChallenge }
         if let root = try? KeyRoot.open(from: config.vault),
-           let store = try? AppBoot.openStore(root, config) {
+            let store = try? AppBoot.openStore(root, config)
+        {
             let media = try? AppBoot.openMediaStore(root, config)
             return try plan(kek: root.kek, store: store, media: media, vault: config.vault, cancelWork: cancelWork)
                 .execute(confirmation: confirmation).cryptoErasureHolds

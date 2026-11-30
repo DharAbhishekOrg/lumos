@@ -171,8 +171,10 @@ public enum ConversationRows {
     ///   - zone: the person's time zone
     ///   - locale: the person's locale
     /// - Returns: the rows, top to bottom
-    public static func build(_ messages: [ChatRecords.Message], nowMillis: Int64, zone: TimeZone,
-                             locale: Locale) -> [Row] {
+    public static func build(
+        _ messages: [ChatRecords.Message], nowMillis: Int64, zone: TimeZone,
+        locale: Locale
+    ) -> [Row] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let time = DateFormatter()
@@ -196,13 +198,16 @@ public enum ConversationRows {
                 shownDay = day
                 rows.append(.divider(divider(day, today: today, calendar: calendar, date: date)))
             }
-            rows.append(.bubble(Bubble(key: ChatRecords.rowID(m.messageID), messageID: m.messageID,
-                                       outgoing: m.outgoing, text: m.deleted ? "" : utf8(m.body),
-                                       deleted: m.deleted, edited: m.edited, timeLabel: time.string(from: sent),
-                                       state: m.state, myReaction: utf8(m.myReaction),
-                                       peerReaction: utf8(m.peerReaction),
-                                       position: position(messages, i, calendar: calendar),
-                                       quote: quote(of: m, byID: byID))))
+            rows.append(
+                .bubble(
+                    Bubble(
+                        key: ChatRecords.rowID(m.messageID), messageID: m.messageID,
+                        outgoing: m.outgoing, text: m.deleted ? "" : utf8(m.body),
+                        deleted: m.deleted, edited: m.edited, timeLabel: time.string(from: sent),
+                        state: m.state, myReaction: utf8(m.myReaction),
+                        peerReaction: utf8(m.peerReaction),
+                        position: position(messages, i, calendar: calendar),
+                        quote: quote(of: m, byID: byID))))
         }
         return rows
     }

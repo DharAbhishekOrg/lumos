@@ -34,6 +34,7 @@ var formatGates = []formatGate{
 	{"go", "conformance.yml", `gofmt -l .`},
 	{"typescript", "pipeline.yml", `npm run format:check`},
 	{"java", "pipeline.yml", `:protocol-java:spotlessCheck :protocol-conformance:spotlessCheck :app:spotlessCheck`},
+	{"swift", "pipeline.yml", `xargs -0 swift-format lint --strict --configuration .swift-format`},
 }
 
 func TestEveryLanguageHasAFormatGate(t *testing.T) {
@@ -101,5 +102,53 @@ func TestEveryJavaModuleIsFormattedByPalantir(t *testing.T) {
 			strings.Contains(body[strings.Index(body, "spotless {"):], "protocol/gen") {
 			t.Errorf("%s: the Spotless target reaches generated code under protocol/gen", module)
 		}
+	}
+}
+
+// TestSwiftFormatChecksLayoutOnlyFromAPinnedToolchain pins the two things that
+// make the Swift gate mean what it says. Every rewriting rule stays off, so
+// the gate checks layout and never asks for a code change SwiftLint has not
+// asked for; and the toolchain it comes from is checksum-verified, so the
+// formatter cannot drift under the code.
+func TestSwiftFormatChecksLayoutOnlyFromAPinnedToolchain(t *testing.T) {
+	root := repoRoot(t)
+	raw, err := os.ReadFile(filepath.Join(root, ".swift-format"))
+	if err != nil {
+		t.Fatalf("read .swift-format: %v", err)
+	}
+	var cfg struct {
+		Indentation struct {
+			Spaces int `json:"spaces"`
+		} `json:"indentation"`
+		LineLength int             `json:"lineLength"`
+		Rules      map[string]bool `json:"rules"`
+	}
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatalf("parse .swift-format: %v", err)
+	}
+	if cfg.Indentation.Spaces != 4 {
+		t.Errorf("indentation = %d spaces, want 4", cfg.Indentation.Spaces)
+	}
+	if cfg.LineLength != 130 {
+		t.Errorf("lineLength = %d, want 130 (SwiftLint's line_length)", cfg.LineLength)
+	}
+	if len(cfg.Rules) == 0 {
+		t.Error(".swift-format lists no rules; swift-format would apply its defaults")
+	}
+	for rule, on := range cfg.Rules {
+		if on {
+			t.Errorf("swift-format rule %s is on; the format gate checks layout only", rule)
+		}
+	}
+
+	wf, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "pipeline.yml"))
+	if err != nil {
+		t.Fatalf("read pipeline.yml: %v", err)
+	}
+	if !regexp.MustCompile(`SWIFT_TARBALL_SHA256: [0-9a-f]{64}\n`).Match(wf) {
+		t.Error("pipeline.yml does not pin the Swift toolchain tarball by SHA-256")
+	}
+	if !strings.Contains(string(wf), `| sha256sum -c -`) {
+		t.Error("pipeline.yml does not verify the Swift toolchain tarball before using it")
 	}
 }

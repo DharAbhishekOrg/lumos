@@ -11,22 +11,24 @@
 /// (RR-4, TRS-IOS-007). Apple platforms only: Security does not exist on Linux.
 
 #if canImport(Security)
-import Foundation
-import Security
-import XCTest
-@testable import LumosAppShell
+    import Foundation
+    import Security
+    import XCTest
+    @testable import LumosAppShell
 
-final class KeychainAttributesTests: XCTestCase {
+    final class KeychainAttributesTests: XCTestCase {
 
-    func testItemsAreAddedThisDeviceOnlyAndNeverSynchronised() {
-        let attributes = KeychainBlobStore.itemAttributes(Data([1, 2, 3]), account: "test")
-        XCTAssertEqual(attributes[kSecAttrAccessible as String] as? String,
-                       kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String,
-                       "ThisDeviceOnly: never migrated to a new phone, never in a backup")
-        XCTAssertNil(attributes[kSecAttrSynchronizable as String], "never iCloud Keychain")
-        XCTAssertEqual(attributes[kSecUseDataProtectionKeychain as String] as? Bool, true,
-                       "the data-protection keychain, where the class governs")
-        XCTAssertEqual(attributes[kSecAttrService as String] as? String, KeychainBlobStore.service)
+        func testItemsAreAddedThisDeviceOnlyAndNeverSynchronised() {
+            let attributes = KeychainBlobStore.itemAttributes(Data([1, 2, 3]), account: "test")
+            XCTAssertEqual(
+                attributes[kSecAttrAccessible as String] as? String,
+                kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String,
+                "ThisDeviceOnly: never migrated to a new phone, never in a backup")
+            XCTAssertNil(attributes[kSecAttrSynchronizable as String], "never iCloud Keychain")
+            XCTAssertEqual(
+                attributes[kSecUseDataProtectionKeychain as String] as? Bool, true,
+                "the data-protection keychain, where the class governs")
+            XCTAssertEqual(attributes[kSecAttrService as String] as? String, KeychainBlobStore.service)
+        }
     }
-}
 #endif

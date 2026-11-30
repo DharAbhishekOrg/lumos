@@ -190,8 +190,9 @@ public final class Sqlite3Database: SqlDatabase {
                 sqlite3_bind_int64(statement, index, number)
             case .blob(let data):
                 _ = data.withUnsafeBytes { buffer in
-                    sqlite3_bind_blob(statement, index, buffer.baseAddress,
-                                      Int32(buffer.count), sqliteTransient)
+                    sqlite3_bind_blob(
+                        statement, index, buffer.baseAddress,
+                        Int32(buffer.count), sqliteTransient)
                 }
             case .null:
                 sqlite3_bind_null(statement, index)

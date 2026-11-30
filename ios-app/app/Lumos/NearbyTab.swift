@@ -59,8 +59,10 @@ final class VisibilityModel: ObservableObject {
     ///   - advertiser: the radio
     ///   - discovery: live discovery, or nil when the identity could not be unlocked
     ///   - profiles: the profile store; a missing or unreadable profile keeps Visible Nearby off
-    init(visibility: DiscoveryVisibility?, advertiser: BleAdvertising, discovery: NearbyDiscovery?,
-         profiles: ProfileRepository?) {
+    init(
+        visibility: DiscoveryVisibility?, advertiser: BleAdvertising, discovery: NearbyDiscovery?,
+        profiles: ProfileRepository?
+    ) {
         self.discovery = discovery
         self.profiles = profiles
         guard let visibility else { return }
@@ -131,7 +133,8 @@ struct NearbyTab: View {
             } header: {
                 Text("Visible Nearby")
             } footer: {
-                Text("""
+                Text(
+                    """
                     Lumos never turns this on by itself — not when you install it, not when it updates, not \
                     when you restart your phone, and not when you allow Bluetooth. Only you turn it on.
                     """)
@@ -149,17 +152,22 @@ struct NearbyTab: View {
                 }
             }
             Section {
-                PeopleNearby(feed: model.feed, sent: model.consent.sent,
-                             hide: { model.hide($0) }, interested: { model.interested($0) })
+                PeopleNearby(
+                    feed: model.feed, sent: model.consent.sent,
+                    hide: { model.hide($0) }, interested: { model.interested($0) })
             } header: {
                 Text("People nearby")
             }
         }
         .navigationTitle("Nearby")
-        .alert(item: Binding(get: { model.consent.moment.map(MomentItem.init) },
-                             set: { if $0 == nil { model.momentShown() } })) { item in
-            Alert(title: Text("It's a match"), message: Text(MatchMomentText.body(item.moment)),
-                  dismissButton: .default(Text("OK")) { model.momentShown() })
+        .alert(
+            item: Binding(
+                get: { model.consent.moment.map(MomentItem.init) },
+                set: { if $0 == nil { model.momentShown() } })
+        ) { item in
+            Alert(
+                title: Text("It's a match"), message: Text(MatchMomentText.body(item.moment)),
+                dismissButton: .default(Text("OK")) { model.momentShown() })
         }
         .sheet(isPresented: $choosingTime) { ChooseTimeSheet(model: model) }
         .onAppear { model.refresh() }
@@ -175,7 +183,9 @@ struct NearbyTab: View {
         Text("You can turn this off at any time and it stops immediately.")
             .font(.callout)
             .foregroundColor(.secondary)
-        Button(role: .destructive) { model.turnOff() } label: {
+        Button(role: .destructive) {
+            model.turnOff()
+        } label: {
             Text("Turn off").frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
@@ -195,13 +205,17 @@ struct NearbyTab: View {
                 .font(.callout)
                 .foregroundColor(.secondary)
         }
-        Button { model.turnOn(.defaultSession) } label: {
+        Button {
+            model.turnOn(.defaultSession)
+        } label: {
             Text("For an hour").frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
         .disabled(!model.available)
-        Button { choosingTime = true } label: {
+        Button {
+            choosingTime = true
+        } label: {
             Text("For a time you choose").frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)

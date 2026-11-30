@@ -83,8 +83,9 @@ public final class DiscoveryTriage {
             hinted = true
         }
         let rssi = max(table[key]?.rssiDbm ?? Int.min, sighting.rssiDbm)
-        let merged = Candidate(key: key, linkToken: sighting.linkToken, hinted: hinted,
-                               rssiDbm: rssi, lastSeenMillis: sighting.atMillis)
+        let merged = Candidate(
+            key: key, linkToken: sighting.linkToken, hinted: hinted,
+            rssiDbm: rssi, lastSeenMillis: sighting.atMillis)
         table[key] = merged
         return merged
     }

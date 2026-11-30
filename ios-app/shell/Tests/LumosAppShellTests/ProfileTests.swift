@@ -22,8 +22,11 @@ final class ProfileTests: XCTestCase {
         for field in ProfileField.allCases {
             profile = profile.with(field, .statement("value of \(field.rawValue)"))
         }
-        return profile.withMedia([ProfileMedia(objectId: "object-1", contentType: "image/jpeg",
-                                               widthPixels: 640, heightPixels: 480, byteCount: 1024)])
+        return profile.withMedia([
+            ProfileMedia(
+                objectId: "object-1", contentType: "image/jpeg",
+                widthPixels: 640, heightPixels: 480, byteCount: 1024)
+        ])
     }
 
     // MARK: preview equivalence
@@ -40,11 +43,13 @@ final class ProfileTests: XCTestCase {
         for audience in ProfileFieldPolicy.Audience.allCases {
             let preview = ProfilePreview.derive(profile: profile, policy: policy, audience: audience)
             let admitted = Set(policy.visibleFields(to: audience)).subtracting([.media])
-            XCTAssertEqual(Set(preview.visibleValues.keys), admitted,
-                           "\(audience): the preview's fields must equal the policy's visible set")
-            XCTAssertEqual(policy.isVisible(.media, to: audience),
-                           preview.primaryMediaObjectId != nil,
-                           "\(audience): media presence must follow the policy")
+            XCTAssertEqual(
+                Set(preview.visibleValues.keys), admitted,
+                "\(audience): the preview's fields must equal the policy's visible set")
+            XCTAssertEqual(
+                policy.isVisible(.media, to: audience),
+                preview.primaryMediaObjectId != nil,
+                "\(audience): media presence must follow the policy")
         }
     }
 
@@ -54,28 +59,33 @@ final class ProfileTests: XCTestCase {
         for audience in ProfileFieldPolicy.Audience.allCases {
             let preview = ProfilePreview.derive(profile: profile, policy: policy, audience: audience)
             for exposed in preview.visibleValues.keys {
-                XCTAssertTrue(policy.isVisible(exposed, to: audience),
-                              "\(audience) was shown \(exposed), which the policy hides")
+                XCTAssertTrue(
+                    policy.isVisible(exposed, to: audience),
+                    "\(audience) was shown \(exposed), which the policy hides")
             }
         }
     }
 
     func testTheDefaultPolicyShowsANearbyStrangerNothing() {
-        let preview = ProfilePreview.derive(profile: fullyStatedProfile(),
-                                            policy: .privateByDefault, audience: .nearby)
-        XCTAssertTrue(preview.isEmpty,
-                      "a field with no explicit policy must default to the most private audience")
+        let preview = ProfilePreview.derive(
+            profile: fullyStatedProfile(),
+            policy: .privateByDefault, audience: .nearby)
+        XCTAssertTrue(
+            preview.isEmpty,
+            "a field with no explicit policy must default to the most private audience")
     }
 
     func testTighteningThePolicyChangesTheNextPreviewImmediately() {
         let profile = fullyStatedProfile()
         let open = ProfileFieldPolicy.privateByDefault.with(.bio, .nearby)
-        XCTAssertNotNil(ProfilePreview.derive(profile: profile, policy: open, audience: .nearby)
-            .visibleValues[.bio])
+        XCTAssertNotNil(
+            ProfilePreview.derive(profile: profile, policy: open, audience: .nearby)
+                .visibleValues[.bio])
 
         let tightened = open.with(.bio, .match)
-        XCTAssertNil(ProfilePreview.derive(profile: profile, policy: tightened, audience: .nearby)
-            .visibleValues[.bio],
+        XCTAssertNil(
+            ProfilePreview.derive(profile: profile, policy: tightened, audience: .nearby)
+                .visibleValues[.bio],
             "a derived preview cannot lag the policy; a stored one would")
     }
 
@@ -96,19 +106,23 @@ final class ProfileTests: XCTestCase {
         let profile = LocalProfile.empty.with(.orientation, .preferNotToSay)
 
         let preview = ProfilePreview.derive(profile: profile, policy: policy, audience: .nearby)
-        XCTAssertEqual(preview.visibleValues[.orientation], .preferNotToSay,
-                       "an explicit decline is an answer (SRS-PRO-002) and must be shown as one")
-        XCTAssertNil(preview.visibleValues[.genderIdentity],
-                     "an unanswered field must not advertise its own absence")
+        XCTAssertEqual(
+            preview.visibleValues[.orientation], .preferNotToSay,
+            "an explicit decline is an answer (SRS-PRO-002) and must be shown as one")
+        XCTAssertNil(
+            preview.visibleValues[.genderIdentity],
+            "an unanswered field must not advertise its own absence")
     }
 
     func testThePreviewCarriesAnObjectIdentifierAndNeverImageBytes() {
         let policy = ProfileFieldPolicy.privateByDefault.with(.media, .nearby)
-        let preview = ProfilePreview.derive(profile: fullyStatedProfile(),
-                                            policy: policy, audience: .nearby)
+        let preview = ProfilePreview.derive(
+            profile: fullyStatedProfile(),
+            policy: policy, audience: .nearby)
         XCTAssertEqual(preview.primaryMediaObjectId, "object-1")
-        XCTAssertNil(preview.visibleValues[.media],
-                     "media must never be a preview VALUE; only an identifier (SRS-PRO-007)")
+        XCTAssertNil(
+            preview.visibleValues[.media],
+            "media must never be a preview VALUE; only an identifier (SRS-PRO-007)")
     }
 
     func testEveryFieldIsExpressibleInThePolicy() {
@@ -125,8 +139,9 @@ final class ProfileTests: XCTestCase {
 
     func testTheThreeAnswerStatesAreDistinct() {
         XCTAssertFalse(FieldValue.unset.isAnswered)
-        XCTAssertTrue(FieldValue.preferNotToSay.isAnswered,
-                      "a decline is a deliberate answer, not an absence")
+        XCTAssertTrue(
+            FieldValue.preferNotToSay.isAnswered,
+            "a decline is a deliberate answer, not an absence")
         XCTAssertTrue(FieldValue.statement("agender").isAnswered)
         XCTAssertNotEqual(FieldValue.unset, FieldValue.preferNotToSay)
     }
@@ -166,8 +181,9 @@ final class ProfileTests: XCTestCase {
         for field in ProfileField.allCases where field.isSpecialCategory {
             profile = profile.with(field, .preferNotToSay)
         }
-        XCTAssertTrue(profile.isShowable,
-                      "requiring Article 9 data to use the product is what prefer-not-to-say prevents")
+        XCTAssertTrue(
+            profile.isShowable,
+            "requiring Article 9 data to use the product is what prefer-not-to-say prevents")
     }
 
     func testPausingAndHidingSuppressVisibilityWithoutLosingData() {
@@ -179,16 +195,19 @@ final class ProfileTests: XCTestCase {
         for state in [LocalProfile.Lifecycle.paused, .hidden] {
             let suppressed = complete.withLifecycle(state)
             XCTAssertFalse(suppressed.isShowable, "\(state) must suppress visibility")
-            XCTAssertEqual(suppressed.value(.alias).text, "Sam",
-                           "\(state) must retain the profile intact (SRS-PRO-011)")
+            XCTAssertEqual(
+                suppressed.value(.alias).text, "Sam",
+                "\(state) must retain the profile intact (SRS-PRO-011)")
         }
     }
 
     func testMediaOrderIsPreservedAndTheFirstEntryIsPrimary() {
-        let first = ProfileMedia(objectId: "obj-1", contentType: "image/jpeg",
-                                 widthPixels: 640, heightPixels: 480, byteCount: 2048)
-        let second = ProfileMedia(objectId: "obj-2", contentType: "image/png",
-                                  widthPixels: 320, heightPixels: 240, byteCount: 1024)
+        let first = ProfileMedia(
+            objectId: "obj-1", contentType: "image/jpeg",
+            widthPixels: 640, heightPixels: 480, byteCount: 2048)
+        let second = ProfileMedia(
+            objectId: "obj-2", contentType: "image/png",
+            widthPixels: 320, heightPixels: 240, byteCount: 1024)
         XCTAssertEqual(LocalProfile.empty.withMedia([first, second]).primaryMedia, first)
         // SRS-PRO-009: choosing a primary photo IS reordering.
         XCTAssertEqual(LocalProfile.empty.withMedia([second, first]).primaryMedia, second)

@@ -187,8 +187,9 @@ public enum RecoveryBundleCodec {
                 }
             case "row":
                 guard parts.count == 4,
-                      let section = section(labelled: String(parts[1])),
-                      let content = Data(base64Encoded: String(parts[3])) else {
+                    let section = section(labelled: String(parts[1])),
+                    let content = Data(base64Encoded: String(parts[3]))
+                else {
                     throw StoreError.unreadable
                 }
                 sections[section, default: []]
@@ -253,8 +254,9 @@ public struct RecoverySetup {
     /// - Returns: the sealed record, for the user to store where they choose
     /// - Throws: ``StoreError`` or ``RecoveryError``
     public func export(passphrase: Data) throws -> Data {
-        try RecoveryRecord.export(passphrase: passphrase,
-                                  content: RecoveryBundleCodec.encode(try assemble()))
+        try RecoveryRecord.export(
+            passphrase: passphrase,
+            content: RecoveryBundleCodec.encode(try assemble()))
     }
 }
 
@@ -321,14 +323,16 @@ public struct RecoveryRestore {
                 // would let anyone holding two exports tell whether the same
                 // person appears on both block lists.
                 let naturalKey = kind.isLookedUpByTag ? item.content : nil
-                try store.put(kind: kind, id: item.id, plaintext: item.content,
-                              naturalKey: naturalKey)
+                try store.put(
+                    kind: kind, id: item.id, plaintext: item.content,
+                    naturalKey: naturalKey)
                 rows += 1
             }
         }
-        return RestoreResult(previousEd25519Public: before?.ed25519Public,
-                             newEd25519Public: fresh.ed25519Public,
-                             restoredRows: rows,
-                             sectionsNotInTheFile: bundle.unavailableSections)
+        return RestoreResult(
+            previousEd25519Public: before?.ed25519Public,
+            newEd25519Public: fresh.ed25519Public,
+            restoredRows: rows,
+            sectionsNotInTheFile: bundle.unavailableSections)
     }
 }

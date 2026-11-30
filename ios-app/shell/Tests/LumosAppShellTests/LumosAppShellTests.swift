@@ -14,8 +14,9 @@ final class LumosAppShellTests: XCTestCase {
 
     func testFourEnvironmentsAreSeparated() {
         let all = LumosEnvironment.allCases.map(\.rawValue)
-        XCTAssertEqual(all, ["development", "test", "staging", "production"],
-                       "TRS-REP-004 separates exactly these four environments")
+        XCTAssertEqual(
+            all, ["development", "test", "staging", "production"],
+            "TRS-REP-004 separates exactly these four environments")
     }
 
     func testBuildProvenanceIsReported() {

@@ -39,8 +39,10 @@ final class ChatSettingsTests: XCTestCase {
 
     func testAnUnreadableRowIsOffNeverBackOn() throws {
         let store = try openInMemory()
-        for payload in ["lumos-chat-settings/2\nread_receipts=on\n", "garbage", "lumos-chat-settings/1\n",
-                        "lumos-chat-settings/1\nread_receipts=yes\n"] {
+        for payload in [
+            "lumos-chat-settings/2\nread_receipts=on\n", "garbage", "lumos-chat-settings/1\n",
+            "lumos-chat-settings/1\nread_receipts=yes\n"
+        ] {
             try store.put(kind: .chatSettings, id: ChatSettings.settingsID, plaintext: Data(payload.utf8))
             XCTAssertFalse(try ChatSettings(store: store).readReceipts(), payload)
         }

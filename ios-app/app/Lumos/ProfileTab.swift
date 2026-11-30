@@ -54,7 +54,8 @@ final class ProfileModel: ObservableObject {
         var next: [String: UIImage] = [:]
         for media in editor.profile.media {
             if let image = thumbnails[media.objectId]
-                ?? editor.photoBytes(media.objectId).flatMap({ UIImage(data: $0) }) {
+                ?? editor.photoBytes(media.objectId).flatMap({ UIImage(data: $0) })
+            {
                 next[media.objectId] = image
             }
         }
@@ -150,10 +151,13 @@ struct ProfileTab: View {
         }
         .alert(item: $previewing) { item in
             let lines = model.editor.previewLines(for: item.audience)
-            return Alert(title: Text(previewTitle(item.audience)),
-                         message: Text(lines.isEmpty ? "They see nothing from your profile yet."
-                                                     : lines.joined(separator: "\n")),
-                         dismissButton: .default(Text("Close")))
+            return Alert(
+                title: Text(previewTitle(item.audience)),
+                message: Text(
+                    lines.isEmpty
+                        ? "They see nothing from your profile yet."
+                        : lines.joined(separator: "\n")),
+                dismissButton: .default(Text("Close")))
         }
     }
 
@@ -169,9 +173,12 @@ struct ProfileTab: View {
                     }
                 }
             }
-            Text(media.isEmpty ? "No photos yet. Your first photo is your main one."
-                               : "Your first photo is your main one. Tap a photo to change the order or remove it.")
-                .font(.footnote).foregroundColor(.secondary)
+            Text(
+                media.isEmpty
+                    ? "No photos yet. Your first photo is your main one."
+                    : "Your first photo is your main one. Tap a photo to change the order or remove it."
+            )
+            .font(.footnote).foregroundColor(.secondary)
             if let notice = model.editor.photoNotice {
                 Text(notice.text)
             }
@@ -193,9 +200,11 @@ struct ProfileTab: View {
         } header: {
             Text("Photos")
         }
-        .confirmationDialog(choosing.map { ProfileEditor.photoDescription(place: $0.place, count: $0.count) } ?? "",
-                            isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
-                            titleVisibility: .visible, presenting: choosing) { choice in
+        .confirmationDialog(
+            choosing.map { ProfileEditor.photoDescription(place: $0.place, count: $0.count) } ?? "",
+            isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
+            titleVisibility: .visible, presenting: choosing
+        ) { choice in
             if choice.place > 0 {
                 Button("Make this my main photo") { model.makePrimaryPhoto(choice.id) }
                 Button("Move earlier") { model.movePhoto(choice.id, to: choice.place - 1) }
@@ -206,14 +215,17 @@ struct ProfileTab: View {
             Button("Remove photo", role: .destructive) { removing = choice }
         }
         .alert(item: $removing) { choice in
-            Alert(title: Text("Remove this photo?"), message: Text("It is deleted from this phone."),
-                  primaryButton: .destructive(Text("Remove photo")) { model.removePhoto(choice.id) },
-                  secondaryButton: .cancel())
+            Alert(
+                title: Text("Remove this photo?"), message: Text("It is deleted from this phone."),
+                primaryButton: .destructive(Text("Remove photo")) { model.removePhoto(choice.id) },
+                secondaryButton: .cancel())
         }
     }
 
     private func thumbnail(_ id: String, place: Int, count: Int) -> some View {
-        Button { choosing = PhotoChoice(id: id, place: place, count: count) } label: {
+        Button {
+            choosing = PhotoChoice(id: id, place: place, count: count)
+        } label: {
             Group {
                 if let image = model.thumbnails[id] {
                     Image(uiImage: image).resizable().scaledToFill()
@@ -231,7 +243,9 @@ struct ProfileTab: View {
 
     private func row(_ field: ProfileField) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Button { editing = Editing(field: field) } label: {
+            Button {
+                editing = Editing(field: field)
+            } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ProfileEditor.label(field)).font(.subheadline.weight(.semibold))
                     Text(ProfileEditor.shown(model.editor.profile.value(field))).font(.body)
@@ -298,7 +312,9 @@ private struct FieldEditor: View {
             Form {
                 if field == .ageBand {
                     ForEach(ProfileEditor.ageBands, id: \.self) { band in
-                        Button { save(.statement(band)); dismiss() } label: {
+                        Button {
+                            save(.statement(band)); dismiss()
+                        } label: {
                             HStack {
                                 Text(band)
                                 Spacer()
@@ -311,13 +327,16 @@ private struct FieldEditor: View {
                     Section {
                         TextField(ProfileEditor.hint(field), text: $text)
                             .onChange(of: text) { next in
-                                let limit = field == .bio || field == .interests
+                                let limit =
+                                    field == .bio || field == .interests
                                     ? ProfileEditor.longMaxCharacters : ProfileEditor.shortMaxCharacters
                                 if next.count > limit { text = String(next.prefix(limit)) }
                             }
                     }
                     if !field.isRequiredForCompleteness {
-                        Button("Prefer not to say") { save(.preferNotToSay); dismiss() }
+                        Button("Prefer not to say") {
+                            save(.preferNotToSay); dismiss()
+                        }
                     }
                 }
             }
@@ -328,7 +347,9 @@ private struct FieldEditor: View {
                 // item itself needs iOS 16, and the floor is iOS 15.
                 ToolbarItem(placement: .confirmationAction) {
                     if field != .ageBand {
-                        Button("Save") { save(.statement(text)); dismiss() }
+                        Button("Save") {
+                            save(.statement(text)); dismiss()
+                        }
                     }
                 }
             }

@@ -41,12 +41,14 @@ final class ConsentDeskTests: XCTestCase {
                 .with(.ageBand, .requester)
                 .with(.bio, bio)
             let preview = PreviewBlob.encode(profile, policy: policy).blob
-            let ledger = InterestLedger(store: store, budget: PersistedBudget(store: store),
-                                        ownPeerID: Data(repeating: seed, count: 16))
-            desk = ConsentDesk(ledger: ledger, ownPreview: { preview },
-                               courier: { [unowned self] to, messageClass, payload in
-                                   self.carry(to, messageClass, payload)
-                               }, changed: {})
+            let ledger = InterestLedger(
+                store: store, budget: PersistedBudget(store: store),
+                ownPeerID: Data(repeating: seed, count: 16))
+            desk = ConsentDesk(
+                ledger: ledger, ownPreview: { preview },
+                courier: { [unowned self] to, messageClass, payload in
+                    self.carry(to, messageClass, payload)
+                }, changed: {})
         }
 
         private func carry(_ to: String, _ messageClass: UInt8, _ payload: Data) -> Bool {
@@ -140,8 +142,9 @@ final class ConsentDeskTests: XCTestCase {
 
     func testAGarbledPreviewNeverReachesTheScreen() throws {
         let (_, ravi) = try pair()
-        ravi.desk.received(peerKey: Self.key(0x33), messageClass: MessageClass.interestRequest.rawValue,
-                           payload: Data([9, 9, 9]), nowMillis: Self.now)
+        ravi.desk.received(
+            peerKey: Self.key(0x33), messageClass: MessageClass.interestRequest.rawValue,
+            payload: Data([9, 9, 9]), nowMillis: Self.now)
         XCTAssertTrue(ravi.desk.snapshot.incoming.isEmpty)
     }
 

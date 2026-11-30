@@ -30,8 +30,10 @@ public final class FrameChannel {
     ///   - queue: the paced write queue (TRS-TRN-004)
     ///   - reassembler: the inbound reassembler, timeout per carrying link
     ///   - onBlob: where completed inbound blobs go
-    public init(queue: PacedWriteQueue, reassembler: FragmentReassembler,
-                onBlob: @escaping (Data) -> Void) {
+    public init(
+        queue: PacedWriteQueue, reassembler: FragmentReassembler,
+        onBlob: @escaping (Data) -> Void
+    ) {
         self.queue = queue
         self.reassembler = reassembler
         self.onBlob = onBlob

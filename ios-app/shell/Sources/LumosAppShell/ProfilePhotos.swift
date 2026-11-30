@@ -94,8 +94,9 @@ public final class ProfilePhotos {
         } catch {
             return .notSaved
         }
-        let media = ProfileMedia(objectId: id, contentType: image.type.rawValue, widthPixels: image.width,
-                                 heightPixels: image.height, byteCount: image.bytes.count)
+        let media = ProfileMedia(
+            objectId: id, contentType: image.type.rawValue, widthPixels: image.width,
+            heightPixels: image.height, byteCount: image.bytes.count)
         do {
             try repository.save(profile.withMedia(profile.media + [media]))
             return .done

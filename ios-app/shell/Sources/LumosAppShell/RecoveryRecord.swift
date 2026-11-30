@@ -189,17 +189,20 @@ public enum RecoveryRecord {
     ///   - params: the work factors to write into the header
     /// - Returns: the complete record
     /// - Throws: ``RecoveryError`` if the inputs are malformed or the seal fails
-    public static func exportWith(passphrase: Data, content: Data, salt: Data,
-                                  nonce: Data, params: RecoveryParams) throws -> Data {
+    public static func exportWith(
+        passphrase: Data, content: Data, salt: Data,
+        nonce: Data, params: RecoveryParams
+    ) throws -> Data {
         guard salt.count == LumosConstants.recoveryArgon2idSaltBytes, nonce.count == nonceBytes else {
             throw RecoveryError.openFailed
         }
         let header = authenticatedHeader(params: params, salt: salt)
         let key = try deriveKey(passphrase: passphrase, salt: salt, params: params)
         do {
-            let sealed = try ChaChaPoly.seal(content, using: SymmetricKey(data: key),
-                                             nonce: try ChaChaPoly.Nonce(data: nonce),
-                                             authenticating: header)
+            let sealed = try ChaChaPoly.seal(
+                content, using: SymmetricKey(data: key),
+                nonce: try ChaChaPoly.Nonce(data: nonce),
+                authenticating: header)
             return header + nonce + sealed.ciphertext + sealed.tag
         } catch {
             throw RecoveryError.openFailed
@@ -305,11 +308,12 @@ public enum RecoveryRecord {
                 // parameter as non-optional, so the guard is what satisfies the
                 // type rather than what handles a real case.
                 guard let passwordStart = chars.baseAddress else { return Int32(-1) }
-                return crypto_pwhash(&key, UInt64(key.count),
-                                     passwordStart, UInt64(passwordLength),
-                                     saltBytes,
-                                     UInt64(params.iterations), memoryBytes,
-                                     crypto_pwhash_alg_argon2id13())
+                return crypto_pwhash(
+                    &key, UInt64(key.count),
+                    passwordStart, UInt64(passwordLength),
+                    saltBytes,
+                    UInt64(params.iterations), memoryBytes,
+                    crypto_pwhash_alg_argon2id13())
             }
         }
         guard status == 0 else { throw RecoveryError.openFailed }
@@ -367,7 +371,9 @@ public enum RecoveryRecord {
     /// - Parameter value: the value to encode
     /// - Returns: its four big-endian bytes
     private static func bigEndianBytes(_ value: UInt32) -> [UInt8] {
-        [UInt8(truncatingIfNeeded: value >> 24), UInt8(truncatingIfNeeded: value >> 16),
-         UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value)]
+        [
+            UInt8(truncatingIfNeeded: value >> 24), UInt8(truncatingIfNeeded: value >> 16),
+            UInt8(truncatingIfNeeded: value >> 8), UInt8(truncatingIfNeeded: value)
+        ]
     }
 }

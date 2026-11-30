@@ -54,8 +54,9 @@ public struct DeliveryTickStyle: Equatable, Sendable {
     /// The presentation of a state.
     public static func of(_ state: DeliveryMachine.State) -> DeliveryTickStyle {
         let tick = DeliveryMachine.tick(of: state)
-        return DeliveryTickStyle(symbols: symbols(for: tick), tint: tint(for: tick),
-                                 accessibilityLabel: label(for: state))
+        return DeliveryTickStyle(
+            symbols: symbols(for: tick), tint: tint(for: tick),
+            accessibilityLabel: label(for: state))
     }
 
     static func symbols(for tick: DeliveryMachine.Tick) -> [String] {

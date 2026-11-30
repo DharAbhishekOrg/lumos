@@ -42,8 +42,9 @@ final class ConversationModel: ObservableObject {
             closed = true
             return
         }
-        rows = presenter.rows(nowMillis: Int64(Date().timeIntervalSince1970 * 1000), zone: .current,
-                              locale: .current)
+        rows = presenter.rows(
+            nowMillis: Int64(Date().timeIntervalSince1970 * 1000), zone: .current,
+            locale: .current)
         presenter.markRead()
     }
 
@@ -129,8 +130,14 @@ struct ConversationScreen: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
-                    Button { confirmEnding = .unmatch } label: { Label("Unmatch", systemImage: "heart.slash") }
-                    Button(role: .destructive) { confirmEnding = .block } label: {
+                    Button {
+                        confirmEnding = .unmatch
+                    } label: {
+                        Label("Unmatch", systemImage: "heart.slash")
+                    }
+                    Button(role: .destructive) {
+                        confirmEnding = .block
+                    } label: {
                         Label("Block", systemImage: "hand.raised")
                     }
                 } label: {
@@ -196,23 +203,39 @@ struct ConversationScreen: View {
     private func actions(for b: ConversationRows.Bubble) -> some View {
         let allowed = ConversationPresenter.actions(for: b)
         if allowed.contains(.reply) {
-            Button { model.replyingTo = b } label: { Label("Reply", systemImage: "arrowshape.turn.up.left") }
+            Button {
+                model.replyingTo = b
+            } label: {
+                Label("Reply", systemImage: "arrowshape.turn.up.left")
+            }
         }
         if allowed.contains(.react) {
             Menu {
                 ForEach(ConversationPresenter.reactions, id: \.self) { r in
                     Button(r) { model.react(b, r) }
                 }
-            } label: { Label("React", systemImage: "face.smiling") }
+            } label: {
+                Label("React", systemImage: "face.smiling")
+            }
         }
         if allowed.contains(.copy) {
-            Button { UIPasteboard.general.string = b.text } label: { Label("Copy text", systemImage: "doc.on.doc") }
+            Button {
+                UIPasteboard.general.string = b.text
+            } label: {
+                Label("Copy text", systemImage: "doc.on.doc")
+            }
         }
         if allowed.contains(.deleteForMe) {
-            Button { model.deleteForMe(b) } label: { Label("Delete for me", systemImage: "trash") }
+            Button {
+                model.deleteForMe(b)
+            } label: {
+                Label("Delete for me", systemImage: "trash")
+            }
         }
         if allowed.contains(.deleteForEveryone) {
-            Button(role: .destructive) { confirmDelete = b } label: {
+            Button(role: .destructive) {
+                confirmDelete = b
+            } label: {
                 Label("Delete for everyone", systemImage: "trash.slash")
             }
         }
@@ -374,7 +397,9 @@ struct Composer: View {
                         Text(verbatim: answering.text).font(.caption).lineLimit(1).foregroundColor(.secondary)
                     }
                     Spacer()
-                    Button { model.replyingTo = nil } label: {
+                    Button {
+                        model.replyingTo = nil
+                    } label: {
                         Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
                     }
                     .accessibilityLabel(Text("Cancel"))
@@ -385,7 +410,9 @@ struct Composer: View {
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.send)
                     .onSubmit { if model.canSend { model.send() } }
-                Button { model.send() } label: {
+                Button {
+                    model.send()
+                } label: {
                     Image(systemName: "arrow.up.circle.fill").font(.title2)
                 }
                 .disabled(!model.canSend)

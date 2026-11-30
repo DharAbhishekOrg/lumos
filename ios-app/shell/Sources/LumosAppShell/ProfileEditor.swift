@@ -19,8 +19,10 @@ import Foundation
 public final class ProfileEditor {
 
     /// The fields the tab edits as words, in SRS-PRO-001 order (photos have their own row).
-    public static let edited: [ProfileField] = [.alias, .ageBand, .pronouns, .genderIdentity, .orientation,
-                                                .relationshipIntent, .interests, .bio]
+    public static let edited: [ProfileField] = [
+        .alias, .ageBand, .pronouns, .genderIdentity, .orientation,
+        .relationshipIntent, .interests, .bio
+    ]
     /// The audiences a person can choose today, least to most private.
     public static let choosable: [ProfileFieldPolicy.Audience] = [.nearby, .requester, .match]
     /// The age bands, as Android offers them.

@@ -19,12 +19,15 @@ private let minute: Int64 = 60_000
 private let kolkata = TimeZone(identifier: "Asia/Kolkata")!
 private let britain = Locale(identifier: "en_GB")
 
-private func message(_ n: UInt8, outgoing: Bool = false, _ body: String = "x", at: Int64 = now,
-                     state: DeliveryMachine.State = .delivered, deleted: Bool = false,
-                     replyTo: Data = Data()) -> ChatRecords.Message {
-    ChatRecords.Message(messageID: Data(repeating: n, count: 16), matchID: Data(repeating: 0xAA, count: 16),
-                        outgoing: outgoing, body: deleted ? Data() : Data(body.utf8), createdAtMillis: at,
-                        sequence: Int64(n), state: state, deleted: deleted, replyTo: replyTo)
+private func message(
+    _ n: UInt8, outgoing: Bool = false, _ body: String = "x", at: Int64 = now,
+    state: DeliveryMachine.State = .delivered, deleted: Bool = false,
+    replyTo: Data = Data()
+) -> ChatRecords.Message {
+    ChatRecords.Message(
+        messageID: Data(repeating: n, count: 16), matchID: Data(repeating: 0xAA, count: 16),
+        outgoing: outgoing, body: deleted ? Data() : Data(body.utf8), createdAtMillis: at,
+        sequence: Int64(n), state: state, deleted: deleted, replyTo: replyTo)
 }
 
 private func bubbles(_ rows: [ConversationRows.Row]) -> [ConversationRows.Bubble] {
@@ -53,9 +56,12 @@ final class ConversationRowsTests: XCTestCase {
     }
 
     func testRunsFromOneSenderCarryTheTimeOnlyOnTheirLastBubble() {
-        let b = bubbles(build([message(1, at: now), message(2, at: now + minute), message(3, at: now + 2 * minute),
-                               message(4, outgoing: true, at: now + 3 * minute),
-                               message(5, at: now + 20 * minute)]))
+        let b = bubbles(
+            build([
+                message(1, at: now), message(2, at: now + minute), message(3, at: now + 2 * minute),
+                message(4, outgoing: true, at: now + 3 * minute),
+                message(5, at: now + 20 * minute)
+            ]))
         XCTAssertEqual(b.map(\.position), [.first, .middle, .last, .single, .single])
         XCTAssertEqual(b.map(\.showsMeta), [false, false, true, true, true])
         XCTAssertTrue(b[0].timeLabel.contains("14:00"), b[0].timeLabel)
@@ -63,8 +69,14 @@ final class ConversationRowsTests: XCTestCase {
 
     func testTheTickNeverClaimsMoreThanTheStateSays() {
         let states: [DeliveryMachine.State] = [.queued, .sending, .localOnlyWaiting, .sent, .delivered, .read, .failed]
-        let ticks = bubbles(build(states.enumerated().map { message(UInt8($0.offset + 1), outgoing: true,
-                                                                    state: $0.element) })).map(\.tick)
+        let ticks = bubbles(
+            build(
+                states.enumerated().map {
+                    message(
+                        UInt8($0.offset + 1), outgoing: true,
+                        state: $0.element)
+                })
+        ).map(\.tick)
         XCTAssertEqual(ticks, [.waiting, .waiting, .waiting, .sent, .delivered, .read, .failed])
     }
 
@@ -78,14 +90,19 @@ final class ConversationRowsTests: XCTestCase {
     func testAQuoteIsDrawnFromThisPhonesOwnCopy() {
         let answered = message(1, outgoing: true, "Coffee?")
         let gone = message(2, "never mind", deleted: true)
-        let rows = build([answered, gone,
-                          message(3, "Yes!", replyTo: answered.messageID),
-                          message(4, "what?", replyTo: gone.messageID),
-                          message(5, "hm", replyTo: Data(repeating: 9, count: 16)),
-                          message(6, "x", deleted: true, replyTo: answered.messageID)])
+        let rows = build([
+            answered, gone,
+            message(3, "Yes!", replyTo: answered.messageID),
+            message(4, "what?", replyTo: gone.messageID),
+            message(5, "hm", replyTo: Data(repeating: 9, count: 16)),
+            message(6, "x", deleted: true, replyTo: answered.messageID)
+        ])
         let b = bubbles(rows)
-        XCTAssertEqual(b[2].quote, ConversationRows.Quote(kind: .text, messageID: answered.messageID, fromMe: true,
-                                                          text: "Coffee?"))
+        XCTAssertEqual(
+            b[2].quote,
+            ConversationRows.Quote(
+                kind: .text, messageID: answered.messageID, fromMe: true,
+                text: "Coffee?"))
         XCTAssertEqual(b[3].quote?.kind, .deleted)
         XCTAssertEqual(b[3].quote?.text, "", "a deleted message's words never come back in a quote")
         XCTAssertEqual(b[4].quote?.kind, .unavailable, "a message this phone never had")
@@ -131,8 +148,9 @@ final class ConversationPresenterTests: XCTestCase {
 
     func testOnlyRealTextThatFitsOneEnvelopeIsSent() {
         XCTAssertEqual(presenter.sendText("   \n "), .empty)
-        XCTAssertEqual(presenter.sendText(String(repeating: "é", count: ConversationPresenter.maxTextBytes / 2 + 1)),
-                       .tooLong, "bytes are counted, not characters")
+        XCTAssertEqual(
+            presenter.sendText(String(repeating: "é", count: ConversationPresenter.maxTextBytes / 2 + 1)),
+            .tooLong, "bytes are counted, not characters")
         XCTAssertTrue(source.sent.isEmpty, "nothing was queued for either")
         XCTAssertEqual(presenter.sendText("  hi there \n"), .sent)
         XCTAssertEqual(source.sent.first?.body, Data("hi there".utf8), "the edges are trimmed")
@@ -142,13 +160,16 @@ final class ConversationPresenterTests: XCTestCase {
     }
 
     func testWhatABubbleOffers() {
-        XCTAssertEqual(ConversationPresenter.actions(for: bubble(message(1, "theirs"))),
-                       [.reply, .react, .copy, .deleteForMe])
-        XCTAssertEqual(ConversationPresenter.actions(for: bubble(message(2, outgoing: true, "mine", state: .read))),
-                       [.reply, .react, .copy, .deleteForMe, .deleteForEveryone])
-        XCTAssertEqual(ConversationPresenter.actions(for: bubble(message(3, outgoing: true, "waiting", state: .queued))),
-                       [.reply, .react, .copy, .deleteForEveryone],
-                       "a queued message cannot be deleted for me: its sealed envelope would still go")
+        XCTAssertEqual(
+            ConversationPresenter.actions(for: bubble(message(1, "theirs"))),
+            [.reply, .react, .copy, .deleteForMe])
+        XCTAssertEqual(
+            ConversationPresenter.actions(for: bubble(message(2, outgoing: true, "mine", state: .read))),
+            [.reply, .react, .copy, .deleteForMe, .deleteForEveryone])
+        XCTAssertEqual(
+            ConversationPresenter.actions(for: bubble(message(3, outgoing: true, "waiting", state: .queued))),
+            [.reply, .react, .copy, .deleteForEveryone],
+            "a queued message cannot be deleted for me: its sealed envelope would still go")
         XCTAssertEqual(ConversationPresenter.actions(for: bubble(message(4, deleted: true))), [])
     }
 
@@ -197,13 +218,15 @@ final class RuntimeConversationSourceTests: XCTestCase {
     private func runtime() throws -> ChatRuntime {
         let root = try KeyRoot.create(in: MemoryVault(), preferHardware: false)
         let clock = self.clock
-        let store = try LocalStore.open(database: try Sqlite3Database(path: file.path),
-                                        databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
-                                        capacity: NoCapacityLimit(), now: { clock.now() })
+        let store = try LocalStore.open(
+            database: try Sqlite3Database(path: file.path),
+            databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
+            capacity: NoCapacityLimit(), now: { clock.now() })
         let record = try IdentityKeyGenerator.generate(kek: root.kek)
         try IdentityRepository(store: store).replace(record)
-        return ChatRuntime.assemble(store: store, identity: try ChatIdentity.unlock(record: record, kek: root.kek),
-                                    transport: FakeRelay(clock: clock), clock: { clock.now() })
+        return ChatRuntime.assemble(
+            store: store, identity: try ChatIdentity.unlock(record: record, kek: root.kek),
+            transport: FakeRelay(clock: clock), clock: { clock.now() })
     }
 
     func testTheRealSourceOpensOnlyRealConversationsAndEndsThemForGood() throws {

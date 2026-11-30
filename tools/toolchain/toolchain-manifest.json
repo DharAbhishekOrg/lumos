@@ -262,6 +262,15 @@
     "execution_surface": "github-actions:macos-latest"
    },
    {
+    "path": "swiftlang/swift-format",
+    "version": "6.1.2",
+    "license": "Apache-2.0",
+    "why": "Format gate for Swift (TRS-CICD-001), added on the owner's 2026-11-30 review of the CI gates, which did not accept SwiftLint rules as a format check. A formatter, not a TRS-CODE-006 analyser: `lint --strict` with every rewriting rule off in .swift-format, so it checks layout only. Taken from the official Swift 6.1.2 Linux toolchain, whose tarball is pinned by SHA-256 in the workflow, rather than from the macOS image's Xcode, whose swift-format changes whenever the image is rebuilt.",
+    "pinned_in": ".github/workflows/pipeline.yml",
+    "config": ".swift-format",
+    "execution_surface": "github-actions:ubuntu-24.04"
+   },
+   {
     "path": "golangci/golangci-lint",
     "version": "2.12.2",
     "license": "GPL-3.0-only",

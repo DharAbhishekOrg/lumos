@@ -67,10 +67,11 @@ private struct Identity {
         let binding = try signing.signature(for: Data(LumosConstants.x3dhIdentityBindingInfoValue.utf8) + xPublic)
         var eid = Data(count: Hello.eidLen)
         eid[0] = UInt8(index & 0xFF)
-        fields = Hello.Fields(protocolVersion: LumosConstants.protocolVersionEncoded, capabilityBits: 1,
-                              venueHint: 0, eid: eid, ed25519Public: signing.publicKey.rawRepresentation,
-                              x25519Public: xPublic, bindingSignature: binding,
-                              nonce: Data(count: Hello.nonceLen))
+        fields = Hello.Fields(
+            protocolVersion: LumosConstants.protocolVersionEncoded, capabilityBits: 1,
+            venueHint: 0, eid: eid, ed25519Public: signing.publicKey.rawRepresentation,
+            x25519Public: xPublic, bindingSignature: binding,
+            nonce: Data(count: Hello.nonceLen))
     }
 
     func freshExchange() -> HelloExchange {
@@ -101,10 +102,12 @@ final class DiscoveryFeedTests: XCTestCase {
         them.other = me
         let myIdentity = try Identity(index: 1)
         let theirIdentity = try Identity(index: 2)
-        me.engine = DiscoveryEngine(radio: me, freshExchange: myIdentity.freshExchange, nonces: nonce,
-                                    handshakeTimeoutMillis: 10_000, presence: mine, refuses: refuses)
-        them.engine = DiscoveryEngine(radio: them, freshExchange: theirIdentity.freshExchange, nonces: nonce,
-                                      handshakeTimeoutMillis: 10_000)
+        me.engine = DiscoveryEngine(
+            radio: me, freshExchange: myIdentity.freshExchange, nonces: nonce,
+            handshakeTimeoutMillis: 10_000, presence: mine, refuses: refuses)
+        them.engine = DiscoveryEngine(
+            radio: them, freshExchange: theirIdentity.freshExchange, nonces: nonce,
+            handshakeTimeoutMillis: 10_000)
         me.engine.start()
         them.engine.start()
         ends = [me, them]
@@ -128,9 +131,10 @@ final class DiscoveryFeedTests: XCTestCase {
     }
 
     private func feed(_ store: LocalStore, _ presence: PresenceTable) -> NearbyFeedController {
-        NearbyFeedController(presence: presence, hidden: HiddenPeers(store: store),
-                             blocked: BlockedPeers(store: store), ladder: RescanLadder(),
-                             metric: DiscoverySuccessMetric(store: store))
+        NearbyFeedController(
+            presence: presence, hidden: HiddenPeers(store: store),
+            blocked: BlockedPeers(store: store), ladder: RescanLadder(),
+            metric: DiscoverySuccessMetric(store: store))
     }
 
     private func isEmptyScan(_ state: FeedState) -> Bool {
@@ -192,14 +196,16 @@ final class DiscoveryFeedTests: XCTestCase {
         _ = try screen.state(nowMillis: later)
         find(me, later)
         XCTAssertEqual(me.engine.cards.map(\.peerKey), [key], "found again, same identity under fresh nonces")
-        XCTAssertTrue(isEmptyScan(try feed(store, presence).state(nowMillis: later)),
-                      "a hidden identity stays hidden when rediscovered (SRS-NBY-012)")
+        XCTAssertTrue(
+            isEmptyScan(try feed(store, presence).state(nowMillis: later)),
+            "a hidden identity stays hidden when rediscovered (SRS-NBY-012)")
 
         try BlockedPeers(store: store).block(peerKey: key, atUtcMillis: later)
         let again = later + Self.ageOut + 1
         _ = try screen.state(nowMillis: again)
         find(me, again)
-        XCTAssertTrue(isEmptyScan(try feed(store, presence).state(nowMillis: again)),
-                      "a blocked identity never comes back through discovery (SRS-NBY-013)")
+        XCTAssertTrue(
+            isEmptyScan(try feed(store, presence).state(nowMillis: again)),
+            "a blocked identity never comes back through discovery (SRS-NBY-013)")
     }
 }

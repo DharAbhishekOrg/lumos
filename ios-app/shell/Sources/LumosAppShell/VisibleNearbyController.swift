@@ -58,8 +58,10 @@ public final class VisibleNearbyController {
     ///   - failureHop: carries an advertiser failure, which arrives on the
     ///     radio's own queue, back to this controller's executor (the app
     ///     hops to the main actor) and calls ``radioFailed(_:)`` there
-    public init(visibility: DiscoveryVisibility, advertiser: BleAdvertising, clock: @escaping () -> Int64,
-                failureHop: @escaping @Sendable (BleAdvertiseFailure) -> Void) {
+    public init(
+        visibility: DiscoveryVisibility, advertiser: BleAdvertising, clock: @escaping () -> Int64,
+        failureHop: @escaping @Sendable (BleAdvertiseFailure) -> Void
+    ) {
         self.visibility = visibility
         self.advertiser = advertiser
         self.clock = clock

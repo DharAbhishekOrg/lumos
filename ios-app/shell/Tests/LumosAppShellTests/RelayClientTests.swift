@@ -17,8 +17,9 @@ import XCTest
 final class RelayJsonTests: XCTestCase {
 
     func testTheContractShapesRead() throws {
-        let o = try RelayJson.parseObject(#" {"a":"x\"y\u0041\n", "n": -12, "t": true, "f": false,"#
-            + #" "z": null, "o": {"k": 0}, "l": [{"m": 1}, {"m": 2}], "unknown": [1, "s"]} "#)
+        let o = try RelayJson.parseObject(
+            #" {"a":"x\"y\u0041\n", "n": -12, "t": true, "f": false,"#
+                + #" "z": null, "o": {"k": 0}, "l": [{"m": 1}, {"m": 2}], "unknown": [1, "s"]} "#)
         XCTAssertEqual(try o.string("a"), "x\"yA\n")
         XCTAssertEqual(try o.integer("n"), -12)
         XCTAssertTrue(try o.bool("t"))
@@ -32,7 +33,8 @@ final class RelayJsonTests: XCTestCase {
     }
 
     func testEverythingElseIsRefused() {
-        let deep = String(repeating: "{\"a\":", count: RelayJson.maxDepth + 2) + "1"
+        let deep =
+            String(repeating: "{\"a\":", count: RelayJson.maxDepth + 2) + "1"
             + String(repeating: "}", count: RelayJson.maxDepth + 2)
         let refused = [
             "", "[]", "\"top\"", "{", "{\"a\":1,}", "{\"a\" 1}", "{a:1}", "{\"a\":1} x", "{\"a\":1}{}",
@@ -119,9 +121,10 @@ final class RelayClientTests: XCTestCase {
     }
 
     private func aSend() -> RelayTypes.Send {
-        RelayTypes.Send(recipient: randomBytes(16), messageID: randomBytes(16),
-                        messageClass: MessageClass.textMessage.rawValue, capability: randomBytes(32),
-                        payload: randomBytes(100))
+        RelayTypes.Send(
+            recipient: randomBytes(16), messageID: randomBytes(16),
+            messageClass: MessageClass.textMessage.rawValue, capability: randomBytes(32),
+            payload: randomBytes(100))
     }
 
     private func submitAgainst(_ t: Scripted, file: StaticString = #filePath, line: UInt = #line) -> RelayError? {
@@ -158,8 +161,9 @@ final class RelayClientTests: XCTestCase {
             Row(200, "", .refused)
         ]
         for row in table {
-            XCTAssertEqual(submitAgainst(Scripted().answer(row.status, row.body))?.kind, row.kind,
-                           "status \(row.status) \(row.body)")
+            XCTAssertEqual(
+                submitAgainst(Scripted().answer(row.status, row.body))?.kind, row.kind,
+                "status \(row.status) \(row.body)")
         }
         let off = Scripted()
         off.offline = true
@@ -177,15 +181,19 @@ final class RelayClientTests: XCTestCase {
     }
 
     func testAnErrorCodeIsKeptOnlyWhenItLooksLikeOne() {
-        XCTAssertEqual(submitAgainst(Scripted().answer(400, #"{"code":"ERR_CRYPTO_REPLAY"}"#))?.code,
-                       LumosErrors.errCryptoReplay)
-        XCTAssertEqual(submitAgainst(Scripted().answer(400, #"{"code":"<b>hi</b>"}"#))?.code, "",
-                       "server text never reaches diagnostics verbatim")
+        XCTAssertEqual(
+            submitAgainst(Scripted().answer(400, #"{"code":"ERR_CRYPTO_REPLAY"}"#))?.code,
+            LumosErrors.errCryptoReplay)
+        XCTAssertEqual(
+            submitAgainst(Scripted().answer(400, #"{"code":"<b>hi</b>"}"#))?.code, "",
+            "server text never reaches diagnostics verbatim")
         XCTAssertEqual(submitAgainst(Scripted().answer(400, "not json"))?.code, "")
     }
 
-    private func envelope(_ id: String, _ cls: Int, _ payload: String, created: String = "1",
-                          expires: String = "2") -> String {
+    private func envelope(
+        _ id: String, _ cls: Int, _ payload: String, created: String = "1",
+        expires: String = "2"
+    ) -> String {
         "{\"message_id\":\"\(id)\",\"class\":\(cls),\"sender_proof\":\"\(RelayHex.encode(randomBytes(32)))\","
             + "\"created_at\":\(created),\"expires_at\":\(expires),\"payload\":\"\(payload)\"}"
     }
@@ -199,14 +207,18 @@ final class RelayClientTests: XCTestCase {
             "{\"envelopes\":[\(eleven.joined(separator: ","))]}"
         ]
         for body in badFetches {
-            XCTAssertThrowsError(try RelayClient.anonymous(Scripted().answer(200, body))
-                .as(credential: randomBytes(32)).fetch(), body) {
+            XCTAssertThrowsError(
+                try RelayClient.anonymous(Scripted().answer(200, body))
+                    .as(credential: randomBytes(32)).fetch(), body
+            ) {
                 XCTAssertEqual($0 as? RelayError, RelayError.malformedResponse)
             }
         }
         let rid = RelayHex.encode(randomBytes(16))
-        XCTAssertThrowsError(try RelayClient.anonymous(
-            Scripted().answer(201, "{\"routing_id\":\"\(rid)\",\"credential\":\"00\"}"))
+        XCTAssertThrowsError(
+            try RelayClient.anonymous(
+                Scripted().answer(201, "{\"routing_id\":\"\(rid)\",\"credential\":\"00\"}")
+            )
             .register(challenge: randomBytes(32), devicePub: randomBytes(32), signature: randomBytes(64)))
     }
 
@@ -258,8 +270,9 @@ final class RelayClientTests: XCTestCase {
         XCTAssertEqual(t.last.method, "DELETE")
         XCTAssertEqual(t.last.path, "/v1/mailbox/capabilities/\(RelayHex.encode(proof))")
 
-        let b = X3DH.Bundle(identityEd: randomBytes(32), identityDH: randomBytes(32), identityDHSig: randomBytes(64),
-                            spkID: 7, spk: randomBytes(32), spkSig: randomBytes(64), opkID: 0, opk: nil)
+        let b = X3DH.Bundle(
+            identityEd: randomBytes(32), identityDH: randomBytes(32), identityDHSig: randomBytes(64),
+            spkID: 7, spk: randomBytes(32), spkSig: randomBytes(64), opkID: 0, opk: nil)
         try me.publishPrekeys(bundle: b, oneTime: [RelayTypes.OneTimeKey(id: 9, publicKey: randomBytes(32))])
         let pub = try t.lastJSON()
         let bundle = try XCTUnwrap(pub["bundle"] as? [String: Any])
@@ -273,13 +286,15 @@ final class RelayClientTests: XCTestCase {
     func testTheLargestPossibleFetchFitsTheTransportCap() {
         let max = LumosConstants.relayTextEnvelopeMaxBytesMax
         let e = (0..<RelayClient.fetchBatch).map { _ in
-            envelope(RelayHex.encode(randomBytes(16)), 255, Data(count: max).base64EncodedString(),
-                     created: String(Int64.max), expires: String(Int64.max))
+            envelope(
+                RelayHex.encode(randomBytes(16)), 255, Data(count: max).base64EncodedString(),
+                created: String(Int64.max), expires: String(Int64.max))
         }
         let real = Int64("{\"envelopes\":[\(e.joined(separator: ","))]}\n".utf8.count)
         XCTAssertLessThanOrEqual(real, RelayClient.largestFetchBody())
-        XCTAssertLessThanOrEqual(RelayClient.largestFetchBody(), RelayClient.maxResponseBytes,
-                                 "a full batch of the largest envelopes the register allows must fit the response cap")
+        XCTAssertLessThanOrEqual(
+            RelayClient.largestFetchBody(), RelayClient.maxResponseBytes,
+            "a full batch of the largest envelopes the register allows must fit the response cap")
     }
 }
 

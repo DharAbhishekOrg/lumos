@@ -87,6 +87,7 @@ gate`. Requiring them individually as well is harmless and redundant.
 | `shell build - Go backend` | pipeline | `shell-backend` | no | the backend shell compiles |
 | `shell build - TypeScript admin console` | pipeline | `shell-admin` | no | the admin shell compiles |
 | `shell build - Android` | pipeline | `shell-android` | no | the Android shell assembles and Android Lint passes |
+| `format - Swift` | pipeline | `swift-format` | no | TRS-CICD-001, Swift layout: swift-format from the pinned Swift 6.1.2 toolchain, `lint --strict` |
 
 ### Manual only
 

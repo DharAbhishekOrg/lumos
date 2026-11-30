@@ -122,8 +122,9 @@ final class AppModel: ObservableObject {
             let links = DispatchQueue(label: "lumos.ble.link")
             discovery = NearbyDiscovery(
                 link: CoreBluetoothGattLink(queue: links, clock: { Int64(Date().timeIntervalSince1970 * 1000) }),
-                scanner: CoreBluetoothScanner(queue: links, millisClock: { Int64(Date().timeIntervalSince1970 * 1000) },
-                                              onRestore: { _ in }),
+                scanner: CoreBluetoothScanner(
+                    queue: links, millisClock: { Int64(Date().timeIntervalSince1970 * 1000) },
+                    onRestore: { _ in }),
                 identity: identity, store: store, linkQueue: links, storage: .main,
                 clock: { Int64(Date().timeIntervalSince1970 * 1000) },
                 changed: { Task { @MainActor in relay.model?.feedChanged() } })
@@ -156,14 +157,18 @@ final class AppModel: ObservableObject {
 
     /// The consent desk over this install's interest ledger (ADR-016), on the
     /// main queue where discovery's store side lives.
-    private static func consentDesk(store: LocalStore?, profiles: ProfileRepository?,
-                                    discovery: NearbyDiscovery, relay: FeedRelay) -> ConsentDesk? {
-        guard let store, let desk = ConsentDesk.forInstall(
-            store: store, profiles: profiles,
-            courier: { key, messageClass, payload in
-                discovery.sendConsent(peerKey: key, messageClass: messageClass, payload: payload)
-            },
-            changed: { Task { @MainActor in relay.model?.consentChanged() } }) else { return nil }
+    private static func consentDesk(
+        store: LocalStore?, profiles: ProfileRepository?,
+        discovery: NearbyDiscovery, relay: FeedRelay
+    ) -> ConsentDesk? {
+        guard let store,
+            let desk = ConsentDesk.forInstall(
+                store: store, profiles: profiles,
+                courier: { key, messageClass, payload in
+                    discovery.sendConsent(peerKey: key, messageClass: messageClass, payload: payload)
+                },
+                changed: { Task { @MainActor in relay.model?.consentChanged() } })
+        else { return nil }
         discovery.attachConsent(desk)
         return desk
     }
@@ -176,8 +181,10 @@ final class AppModel: ObservableObject {
     /// - Returns: true when every key-material stage completed
     func emergencyWipe(_ confirmation: DeliberateConfirmation.Confirmation) -> Bool {
         nearby?.turnOff()
-        let erased = (try? AppWipe.execute(config, confirmation: confirmation,
-                                           cancelWork: { BGTaskScheduler.shared.cancelAllTaskRequests() })) ?? false
+        let erased =
+            (try? AppWipe.execute(
+                config, confirmation: confirmation,
+                cancelWork: { BGTaskScheduler.shared.cancelAllTaskRequests() })) ?? false
         guard erased else { return false }
         home = nil
         nearby = nil

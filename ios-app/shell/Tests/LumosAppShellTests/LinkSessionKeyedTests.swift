@@ -28,11 +28,12 @@ private struct KeyedParty {
         let binding = try signing.signature(for: Data(LumosConstants.x3dhIdentityBindingInfoValue.utf8) + xPublic)
         self.signing = signing
         self.agreement = agreement
-        self.fields = Hello.Fields(protocolVersion: LumosConstants.protocolVersionEncoded, capabilityBits: index,
-                                   venueHint: 0, eid: Data(count: Hello.eidLen),
-                                   ed25519Public: signing.publicKey.rawRepresentation,
-                                   x25519Public: xPublic, bindingSignature: binding,
-                                   nonce: Data(count: Hello.nonceLen))
+        self.fields = Hello.Fields(
+            protocolVersion: LumosConstants.protocolVersionEncoded, capabilityBits: index,
+            venueHint: 0, eid: Data(count: Hello.eidLen),
+            ed25519Public: signing.publicKey.rawRepresentation,
+            x25519Public: xPublic, bindingSignature: binding,
+            nonce: Data(count: Hello.nonceLen))
     }
 
     func v1Exchange() -> HelloExchange {
@@ -43,13 +44,16 @@ private struct KeyedParty {
     func freshHandshake() -> LinkHandshake {
         let key = signing
         let dh = agreement
-        let keyring = LinkKeyring(identityDH: { peer in
-            try dh.sharedSecretFromKeyAgreement(with: try Curve25519.KeyAgreement.PublicKey(rawRepresentation: peer))
-                .withUnsafeBytes { Data($0) }
-        }, ownPeerId: Hello.peerId(fields.ed25519Public))
-        return LinkHandshake(exchange: HelloExchange(signer: { try key.signature(for: $0) },
-                                                     own: fields.asV2(ephemeral: keyring.ephemeralPublic)),
-                             keyring: keyring)
+        let keyring = LinkKeyring(
+            identityDH: { peer in
+                try dh.sharedSecretFromKeyAgreement(with: try Curve25519.KeyAgreement.PublicKey(rawRepresentation: peer))
+                    .withUnsafeBytes { Data($0) }
+            }, ownPeerId: Hello.peerId(fields.ed25519Public))
+        return LinkHandshake(
+            exchange: HelloExchange(
+                signer: { try key.signature(for: $0) },
+                own: fields.asV2(ephemeral: keyring.ephemeralPublic)),
+            keyring: keyring)
     }
 }
 
@@ -65,11 +69,12 @@ final class LinkSessionKeyedTests: XCTestCase {
     }
 
     private func keyed(_ role: LinkSession.Role, _ handshake: LinkHandshake) -> LinkSession {
-        LinkSession(role: role, exchange: handshake.exchange,
-                    outbox: { [unowned self] frame in
-                        if role == .central { toPeripheral.append(frame) } else { toCentral.append(frame) }
-                    },
-                    nonces: Self.nonce, timeoutMillis: timeout, keyring: handshake.keyring)
+        LinkSession(
+            role: role, exchange: handshake.exchange,
+            outbox: { [unowned self] frame in
+                if role == .central { toPeripheral.append(frame) } else { toCentral.append(frame) }
+            },
+            nonces: Self.nonce, timeoutMillis: timeout, keyring: handshake.keyring)
     }
 
     private func pump(_ c: LinkSession, _ p: LinkSession) {
@@ -80,9 +85,10 @@ final class LinkSessionKeyedTests: XCTestCase {
     }
 
     private static func header() -> FrameHeader {
-        FrameHeader(type: MessageClass.interestRequest.rawValue,
-                    flags: UInt16(LumosConstants.frameFlagLocalOnlyDefault), sessionID: Data(count: 16),
-                    messageID: Data(count: 16), expirySeconds: UInt32(LumosConstants.meshFrameTTLSecDefault))
+        FrameHeader(
+            type: MessageClass.interestRequest.rawValue,
+            flags: UInt16(LumosConstants.frameFlagLocalOnlyDefault), sessionID: Data(count: 16),
+            messageID: Data(count: 16), expirySeconds: UInt32(LumosConstants.meshFrameTTLSecDefault))
     }
 
     private func code(_ body: () throws -> Any) -> String? {
@@ -120,23 +126,30 @@ final class LinkSessionKeyedTests: XCTestCase {
         let c = keyed(.central, try KeyedParty(index: 1).freshHandshake())
         let old = try KeyedParty(index: 2).v1Exchange()
         c.open(nowMillis: t0)
-        toPeripheral.removeAll() // the old phone cannot read our v2 HELLO; it says its own v1 HELLO
-        c.onFrame(try FrameCodec.encode(header: FrameHeader(type: MessageClass.hello.rawValue,
-                                                            sessionID: Data(count: 16), messageID: Data(count: 16)),
-                                        payload: old.start(nonce: Self.nonce())), nowMillis: t0)
+        toPeripheral.removeAll()  // the old phone cannot read our v2 HELLO; it says its own v1 HELLO
+        c.onFrame(
+            try FrameCodec.encode(
+                header: FrameHeader(
+                    type: MessageClass.hello.rawValue,
+                    sessionID: Data(count: 16), messageID: Data(count: 16)),
+                payload: old.start(nonce: Self.nonce())), nowMillis: t0)
 
         let ack = try FrameCodec.decode(toPeripheral.removeFirst()).payload
         XCTAssertEqual(ack.count, Hello.ackLen, "answered in v1")
         let ourV1Hello = try FrameCodec.decode(toPeripheral.removeFirst()).payload
         XCTAssertEqual(ourV1Hello.count, Hello.helloLen, "and our HELLO said again in v1")
-        c.onFrame(try FrameCodec.encode(header: FrameHeader(type: MessageClass.helloAck.rawValue,
-                                                            sessionID: Data(count: 16), messageID: Data(count: 16)),
-                                        payload: try old.onHello(ourV1Hello)), nowMillis: t0)
+        c.onFrame(
+            try FrameCodec.encode(
+                header: FrameHeader(
+                    type: MessageClass.helloAck.rawValue,
+                    sessionID: Data(count: 16), messageID: Data(count: 16)),
+                payload: try old.onHello(ourV1Hello)), nowMillis: t0)
 
         XCTAssertEqual(c.state, .done, "a card")
         XCTAssertFalse(c.encrypted)
-        XCTAssertEqual(code { try c.seal(header: Self.header(), plaintext: Data([1])) },
-                       LumosErrors.errCryptoAeadAuthFailed)
+        XCTAssertEqual(
+            code { try c.seal(header: Self.header(), plaintext: Data([1])) },
+            LumosErrors.errCryptoAeadAuthFailed)
     }
 
     func testTheEphemeralKeyIsGoneOnceKeyedAndWhenALinkFails() throws {
@@ -150,8 +163,9 @@ final class LinkSessionKeyedTests: XCTestCase {
         XCTAssertTrue(a.keyring?.spent == true)
 
         let lonely = try KeyedParty(index: 5).freshHandshake()
-        let timedOut = LinkSession(role: .central, exchange: lonely.exchange, outbox: { _ in },
-                                   nonces: Self.nonce, timeoutMillis: timeout, keyring: lonely.keyring)
+        let timedOut = LinkSession(
+            role: .central, exchange: lonely.exchange, outbox: { _ in },
+            nonces: Self.nonce, timeoutMillis: timeout, keyring: lonely.keyring)
         timedOut.open(nowMillis: t0)
         timedOut.tick(nowMillis: t0 + timeout)
         XCTAssertEqual(timedOut.state, .failed)

@@ -37,10 +37,12 @@ public struct BootConfig {
     /// The UTC-millisecond clock.
     public let clock: @Sendable () -> Int64
 
-    public init(relayBaseURL: String, databaseURL: URL, vault: KeyRootVault,
-                transport: @escaping (URL) throws -> HttpTransport = { try URLSessionTransport(base: $0) },
-                excludeFromBackup: @escaping (URL) throws -> Void = BackupExclusion.excludeDatabaseFamily,
-                clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) {
+    public init(
+        relayBaseURL: String, databaseURL: URL, vault: KeyRootVault,
+        transport: @escaping (URL) throws -> HttpTransport = { try URLSessionTransport(base: $0) },
+        excludeFromBackup: @escaping (URL) throws -> Void = BackupExclusion.excludeDatabaseFamily,
+        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+    ) {
         self.relayBaseURL = relayBaseURL
         self.databaseURL = databaseURL
         self.vault = vault
@@ -68,8 +70,9 @@ public enum AppBoot {
         let store = try openStore(root, config)
         guard let record = try IdentityRepository(store: store).load() else { return nil }
         let identity = try ChatIdentity.unlock(record: record, kek: root.kek)
-        return ChatRuntime.assemble(store: store, identity: identity, transport: try config.transport(base),
-                                    clock: config.clock)
+        return ChatRuntime.assemble(
+            store: store, identity: identity, transport: try config.transport(base),
+            clock: config.clock)
     }
 
     /// Unlocks this install's identity for nearby discovery, whatever the
@@ -86,10 +89,11 @@ public enum AppBoot {
         // HELLO v2 (CR-011): every link is keyed; the identity DH private key
         // stays inside the unlocked identity and is used through this closure only.
         let identityDH = identity.identity.identityDHPriv
-        return NearbyIdentity(record: record, signer: { try identity.sign($0) },
-                              identityDH: { peer in
-                                  try LumosCrypto.x25519(privateKeyRaw: identityDH, publicKeyRaw: peer)
-                              })
+        return NearbyIdentity(
+            record: record, signer: { try identity.sign($0) },
+            identityDH: { peer in
+                try LumosCrypto.x25519(privateKeyRaw: identityDH, publicKeyRaw: peer)
+            })
     }
 
     /// Opens the store under a key root, and excludes the database family
@@ -102,11 +106,12 @@ public enum AppBoot {
     /// - Throws: ``StoreError``, a KEK error, or the exclusion's error
     public static func openStore(_ root: KeyRoot, _ config: BootConfig) throws -> LocalStore {
         let clock = config.clock
-        let store = try LocalStore.open(database: try Sqlite3Database(path: config.databaseURL.path),
-                                        databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
-                                        capacity: FileSystemCapacity(
-                                            path: config.databaseURL.deletingLastPathComponent().path),
-                                        now: { clock() })
+        let store = try LocalStore.open(
+            database: try Sqlite3Database(path: config.databaseURL.path),
+            databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
+            capacity: FileSystemCapacity(
+                path: config.databaseURL.deletingLastPathComponent().path),
+            now: { clock() })
         try config.excludeFromBackup(config.databaseURL)
         return store
     }
@@ -120,8 +125,9 @@ public enum AppBoot {
     /// - Returns: the opened store
     /// - Throws: a KEK error or ``MediaObjectStore/Failure``
     public static func openMediaStore(_ root: KeyRoot, _ config: BootConfig) throws -> MediaObjectStore {
-        try MediaObjectStore(directory: mediaDirectory(config),
-                             mediaDomainKey: try root.hierarchy.deriveKey(for: .mediaStore))
+        try MediaObjectStore(
+            directory: mediaDirectory(config),
+            mediaDomainKey: try root.hierarchy.deriveKey(for: .mediaStore))
     }
 
     /// The media directory: "media" beside the database file.
@@ -167,8 +173,10 @@ public enum RelayRunner {
     ///   - expired: true once the OS wants the job to end; checked between passes
     /// - Returns: what to schedule next and how many passes ran
     /// - Throws: a local failure (``StoreError``); the caller reschedules with back-off
-    public static func run(pass: () throws -> RelaySync.Report,
-                           expired: () -> Bool = { false }) throws -> (after: After, passes: Int) {
+    public static func run(
+        pass: () throws -> RelaySync.Report,
+        expired: () -> Bool = { false }
+    ) throws -> (after: After, passes: Int) {
         var passes = 0
         while true {
             let report = try pass()
@@ -187,98 +195,98 @@ public enum RelayRunner {
 }
 
 #if os(iOS) && canImport(BackgroundTasks)
-import BackgroundTasks
-import Network
+    import BackgroundTasks
+    import Network
 
-/// The iOS side of the relay job: a BGAppRefreshTask for when the app is
-/// suspended, and a path monitor that kicks a pass when the network returns
-/// while it runs. The app target must list ``taskIdentifier`` under
-/// BGTaskSchedulerPermittedIdentifiers in Info.plist and call ``register()``
-/// before the app finishes launching (Apple's rule).
-public final class RelayBackground: @unchecked Sendable {
+    /// The iOS side of the relay job: a BGAppRefreshTask for when the app is
+    /// suspended, and a path monitor that kicks a pass when the network returns
+    /// while it runs. The app target must list ``taskIdentifier`` under
+    /// BGTaskSchedulerPermittedIdentifiers in Info.plist and call ``register()``
+    /// before the app finishes launching (Apple's rule).
+    public final class RelayBackground: @unchecked Sendable {
 
-    /// The refresh task identifier.
-    public static let taskIdentifier = "in.dharabhishek.lumos.relay-sync"
+        /// The refresh task identifier.
+        public static let taskIdentifier = "in.dharabhishek.lumos.relay-sync"
 
-    private let queue = DispatchQueue(label: "com.lumos.relay")
-    private let runtime: () -> ChatRuntime?
-    private let monitor = NWPathMonitor()
+        private let queue = DispatchQueue(label: "com.lumos.relay")
+        private let runtime: () -> ChatRuntime?
+        private let monitor = NWPathMonitor()
 
-    /// - Parameter runtime: the booted runtime, or nil when there is none
-    public init(runtime: @escaping () -> ChatRuntime?) {
-        self.runtime = runtime
-    }
-
-    /// Registers the refresh handler and starts watching the network.
-    public func register() {
-        BGTaskScheduler.shared.register(forTaskWithIdentifier: RelayBackground.taskIdentifier, using: nil) { task in
-            self.handle(task)
-        }
-        monitor.pathUpdateHandler = { path in
-            if path.status == .satisfied { self.kick() }
-        }
-        monitor.start(queue: queue)
-    }
-
-    /// Runs passes now, on the relay queue.
-    public func kick() {
-        queue.async { _ = self.runPasses(expired: { false }) }
-    }
-
-    /// Set by the OS's expiration handler, read between passes.
-    private final class Flag: @unchecked Sendable {
-        private let lock = NSLock()
-        private var raised = false
-
-        func raise() {
-            lock.lock()
-            raised = true
-            lock.unlock()
+        /// - Parameter runtime: the booted runtime, or nil when there is none
+        public init(runtime: @escaping () -> ChatRuntime?) {
+            self.runtime = runtime
         }
 
-        var isRaised: Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            return raised
+        /// Registers the refresh handler and starts watching the network.
+        public func register() {
+            BGTaskScheduler.shared.register(forTaskWithIdentifier: RelayBackground.taskIdentifier, using: nil) { task in
+                self.handle(task)
+            }
+            monitor.pathUpdateHandler = { path in
+                if path.status == .satisfied { self.kick() }
+            }
+            monitor.start(queue: queue)
+        }
+
+        /// Runs passes now, on the relay queue.
+        public func kick() {
+            queue.async { _ = self.runPasses(expired: { false }) }
+        }
+
+        /// Set by the OS's expiration handler, read between passes.
+        private final class Flag: @unchecked Sendable {
+            private let lock = NSLock()
+            private var raised = false
+
+            func raise() {
+                lock.lock()
+                raised = true
+                lock.unlock()
+            }
+
+            var isRaised: Bool {
+                lock.lock()
+                defer { lock.unlock() }
+                return raised
+            }
+        }
+
+        /// Carries the task to the relay queue; the OS allows completing it from any thread.
+        private struct TaskBox: @unchecked Sendable {
+            let task: BGTask
+        }
+
+        private func handle(_ task: BGTask) {
+            let expired = Flag()
+            task.expirationHandler = { expired.raise() }
+            let box = TaskBox(task: task)
+            queue.async {
+                let after = self.runPasses(expired: { expired.isRaised })
+                box.task.setTaskCompleted(success: after != nil)
+            }
+        }
+
+        @discardableResult
+        private func runPasses(expired: @escaping () -> Bool) -> RelayRunner.After? {
+            guard let rt = runtime() else { return nil }
+            let after: RelayRunner.After
+            do {
+                after = try RelayRunner.run(pass: { try rt.sync.run() }, expired: expired).after
+            } catch {
+                after = .backoff
+            }
+            schedule(after)
+            return after
+        }
+
+        private func schedule(_ after: RelayRunner.After) {
+            let request = BGAppRefreshTaskRequest(identifier: RelayBackground.taskIdentifier)
+            switch after {
+            case .notBefore(let millis): request.earliestBeginDate = Date(timeIntervalSinceNow: Double(millis) / 1000)
+            case .backoff: request.earliestBeginDate = Date(timeIntervalSinceNow: Double(RelayRunner.backoffMillis) / 1000)
+            case .idle, .whenOnline: request.earliestBeginDate = nil
+            }
+            try? BGTaskScheduler.shared.submit(request)
         }
     }
-
-    /// Carries the task to the relay queue; the OS allows completing it from any thread.
-    private struct TaskBox: @unchecked Sendable {
-        let task: BGTask
-    }
-
-    private func handle(_ task: BGTask) {
-        let expired = Flag()
-        task.expirationHandler = { expired.raise() }
-        let box = TaskBox(task: task)
-        queue.async {
-            let after = self.runPasses(expired: { expired.isRaised })
-            box.task.setTaskCompleted(success: after != nil)
-        }
-    }
-
-    @discardableResult
-    private func runPasses(expired: @escaping () -> Bool) -> RelayRunner.After? {
-        guard let rt = runtime() else { return nil }
-        let after: RelayRunner.After
-        do {
-            after = try RelayRunner.run(pass: { try rt.sync.run() }, expired: expired).after
-        } catch {
-            after = .backoff
-        }
-        schedule(after)
-        return after
-    }
-
-    private func schedule(_ after: RelayRunner.After) {
-        let request = BGAppRefreshTaskRequest(identifier: RelayBackground.taskIdentifier)
-        switch after {
-        case .notBefore(let millis): request.earliestBeginDate = Date(timeIntervalSinceNow: Double(millis) / 1000)
-        case .backoff: request.earliestBeginDate = Date(timeIntervalSinceNow: Double(RelayRunner.backoffMillis) / 1000)
-        case .idle, .whenOnline: request.earliestBeginDate = nil
-        }
-        try? BGTaskScheduler.shared.submit(request)
-    }
-}
 #endif

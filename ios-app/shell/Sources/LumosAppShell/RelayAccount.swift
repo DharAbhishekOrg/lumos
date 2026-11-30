@@ -65,8 +65,9 @@ public final class RelayAccount {
             throw StoreError.engine("relay account row is unreadable")
         }
         let body = b.dropFirst()
-        return RelayTypes.Registration(routingID: Data(body.prefix(RelayClient.routingIDSize)),
-                                       credential: Data(body.suffix(RelayClient.keySize)))
+        return RelayTypes.Registration(
+            routingID: Data(body.prefix(RelayClient.routingIDSize)),
+            credential: Data(body.suffix(RelayClient.keySize)))
     }
 
     /// The registration, registering first when there is none.
@@ -78,8 +79,9 @@ public final class RelayAccount {
         let devicePub = key.publicKey.rawRepresentation
         let signature = try key.signature(for: RelayAccount.authMessage(challenge: challenge, devicePub: devicePub))
         let reg = try anonymous.register(challenge: challenge, devicePub: devicePub, signature: signature)
-        try store.put(kind: .relayAccount, id: RelayAccount.row,
-                      plaintext: Data([RelayAccount.format]) + reg.routingID + reg.credential)
+        try store.put(
+            kind: .relayAccount, id: RelayAccount.row,
+            plaintext: Data([RelayAccount.format]) + reg.routingID + reg.credential)
         return reg
     }
 
@@ -150,8 +152,9 @@ public final class RelayRoutes {
                 at += 1
             }
             guard at == bytes.count else { throw RelayRoutes.unreadable }
-            return Route(matchID: fields[0], receiveCapability: fields[1], peerRoutingID: fields[2],
-                         sendCapability: fields[3], allowedFor: fields[4], ending: ending)
+            return Route(
+                matchID: fields[0], receiveCapability: fields[1], peerRoutingID: fields[2],
+                sendCapability: fields[3], allowedFor: fields[4], ending: ending)
         }
     }
 
@@ -169,8 +172,9 @@ public final class RelayRoutes {
     @discardableResult
     public func issue(matchID: Data) throws -> Route {
         if let have = try forMatch(matchID) { return have }
-        let r = Route(matchID: matchID, receiveCapability: random(RelayClient.keySize), peerRoutingID: Data(),
-                      sendCapability: Data(), allowedFor: Data())
+        let r = Route(
+            matchID: matchID, receiveCapability: random(RelayClient.keySize), peerRoutingID: Data(),
+            sendCapability: Data(), allowedFor: Data())
         try save(r)
         return r
     }
@@ -183,15 +187,19 @@ public final class RelayRoutes {
         }
         guard let r = try forMatch(matchID) else { throw StoreError.engine("no route issued for this match") }
         guard !r.ending else { return }
-        try save(Route(matchID: matchID, receiveCapability: r.receiveCapability, peerRoutingID: peerRoutingID,
-                       sendCapability: sendCapability, allowedFor: r.allowedFor))
+        try save(
+            Route(
+                matchID: matchID, receiveCapability: r.receiveCapability, peerRoutingID: peerRoutingID,
+                sendCapability: sendCapability, allowedFor: r.allowedFor))
     }
 
     /// Records that the proof is allowed under a registration.
     public func markAllowed(matchID: Data, routingID: Data) throws {
         guard let x = try forMatch(matchID), !x.ending else { return }
-        try save(Route(matchID: matchID, receiveCapability: x.receiveCapability, peerRoutingID: x.peerRoutingID,
-                       sendCapability: x.sendCapability, allowedFor: routingID))
+        try save(
+            Route(
+                matchID: matchID, receiveCapability: x.receiveCapability, peerRoutingID: x.peerRoutingID,
+                sendCapability: x.sendCapability, allowedFor: routingID))
     }
 
     /// Marks a match's route ending: nothing arrives under it any more, and the
@@ -216,8 +224,9 @@ public final class RelayRoutes {
     /// Proof (hex) to match id for every open route, naming fetched envelopes'
     /// conversations; ending routes are left out, so their envelopes are dropped.
     public func byProof() throws -> [String: Data] {
-        Dictionary(try all().filter { !$0.ending }.map { (RelayHex.encode($0.proof), $0.matchID) },
-                   uniquingKeysWith: { first, _ in first })
+        Dictionary(
+            try all().filter { !$0.ending }.map { (RelayHex.encode($0.proof), $0.matchID) },
+            uniquingKeysWith: { first, _ in first })
     }
 
     /// Forgets a match's route.

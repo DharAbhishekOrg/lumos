@@ -11,9 +11,9 @@
 
 import Foundation
 #if canImport(Glibc)
-import Glibc
+    import Glibc
 #elseif canImport(Darwin)
-import Darwin
+    import Darwin
 #endif
 
 final class LoopbackHTTPServer: @unchecked Sendable {
@@ -47,9 +47,9 @@ final class LoopbackHTTPServer: @unchecked Sendable {
     init(_ handler: @escaping @Sendable (Request) -> Response) throws {
         self.handler = handler
         #if canImport(Glibc)
-        let stream = Int32(SOCK_STREAM.rawValue)
+            let stream = Int32(SOCK_STREAM.rawValue)
         #else
-        let stream = SOCK_STREAM
+            let stream = SOCK_STREAM
         #endif
         let sock = socket(AF_INET, stream, 0)
         guard sock >= 0 else { throw POSIXError(.EIO) }
@@ -96,9 +96,9 @@ final class LoopbackHTTPServer: @unchecked Sendable {
     }
 
     #if canImport(Glibc)
-    static let noSignal = Int32(MSG_NOSIGNAL)
+        static let noSignal = Int32(MSG_NOSIGNAL)
     #else
-    static let noSignal: Int32 = 0
+        static let noSignal: Int32 = 0
     #endif
 
     private func serve() {
@@ -106,8 +106,8 @@ final class LoopbackHTTPServer: @unchecked Sendable {
             let client = accept(fd, nil, nil)
             if client < 0 { return }
             #if canImport(Darwin)
-            var one: Int32 = 1
-            setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
+                var one: Int32 = 1
+                setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
             #endif
             handle(client)
             close(client)
@@ -145,8 +145,9 @@ final class LoopbackHTTPServer: @unchecked Sendable {
             raw += readAll(client) { $0.count >= missing }
         }
         let body = Data(raw[bodyStart..<min(raw.count, bodyStart + length)])
-        let request = Request(method: start.count > 0 ? String(start[0]) : "",
-                              path: start.count > 1 ? String(start[1]) : "", headers: headers, body: body)
+        let request = Request(
+            method: start.count > 0 ? String(start[0]) : "",
+            path: start.count > 1 ? String(start[1]) : "", headers: headers, body: body)
         lock.lock()
         seen.append(request)
         let h = handler

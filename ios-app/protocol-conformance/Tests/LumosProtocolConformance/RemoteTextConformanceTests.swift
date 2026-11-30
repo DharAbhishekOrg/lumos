@@ -83,25 +83,28 @@ final class RemoteTextConformanceTests: XCTestCase {
     }
 
     private func bundle(_ b: [String: Any]) throws -> X3DH.Bundle {
-        X3DH.Bundle(identityEd: try Vectors.hex(b, "identity_ed_pub_hex"),
-                    identityDH: try Vectors.hex(b, "identity_dh_pub_hex"),
-                    identityDHSig: try Vectors.hex(b, "identity_dh_sig_hex"),
-                    spkID: UInt32(try Vectors.int(b, "spk_id")),
-                    spk: try Vectors.hex(b, "spk_pub_hex"), spkSig: try Vectors.hex(b, "spk_sig_hex"),
-                    opkID: UInt32(try Vectors.int(b, "opk_id")), opk: try Vectors.hex(b, "opk_pub_hex"))
+        X3DH.Bundle(
+            identityEd: try Vectors.hex(b, "identity_ed_pub_hex"),
+            identityDH: try Vectors.hex(b, "identity_dh_pub_hex"),
+            identityDHSig: try Vectors.hex(b, "identity_dh_sig_hex"),
+            spkID: UInt32(try Vectors.int(b, "spk_id")),
+            spk: try Vectors.hex(b, "spk_pub_hex"), spkSig: try Vectors.hex(b, "spk_sig_hex"),
+            opkID: UInt32(try Vectors.int(b, "opk_id")), opk: try Vectors.hex(b, "opk_pub_hex"))
     }
 
     private func identity(_ p: [String: Any]) throws -> RemoteSession.Identity {
-        RemoteSession.Identity(identityEd: try Vectors.hex(p, "identity_ed_pub_hex"),
-                               identityDHPriv: try Vectors.hex(p, "testonly_identity_dh_priv_hex"),
-                               identityDHSig: try Vectors.hex(p, "identity_dh_sig_hex"))
+        RemoteSession.Identity(
+            identityEd: try Vectors.hex(p, "identity_ed_pub_hex"),
+            identityDHPriv: try Vectors.hex(p, "testonly_identity_dh_priv_hex"),
+            identityDHSig: try Vectors.hex(p, "identity_dh_sig_hex"))
     }
 
     private func responderKeys(_ b: [String: Any]) throws -> RemoteSession.ResponderKeys {
-        RemoteSession.ResponderKeys(spkPriv: try Vectors.hex(b, "testonly_spk_priv_hex"),
-                                    spkID: UInt32(try Vectors.int(b, "spk_id")),
-                                    opkPriv: try Vectors.hex(b, "testonly_opk_priv_hex"),
-                                    opkID: UInt32(try Vectors.int(b, "opk_id")))
+        RemoteSession.ResponderKeys(
+            spkPriv: try Vectors.hex(b, "testonly_spk_priv_hex"),
+            spkID: UInt32(try Vectors.int(b, "spk_id")),
+            opkPriv: try Vectors.hex(b, "testonly_opk_priv_hex"),
+            opkID: UInt32(try Vectors.int(b, "opk_id")))
     }
 
     func testTheScriptedSessionReplaysByteForByte() throws {
@@ -150,9 +153,10 @@ final class RemoteTextConformanceTests: XCTestCase {
                     state = existing
                 } else {
                     let fields = try XCTUnwrap(e.prekey, "first contact is a PREKEY envelope")
-                    state = try RemoteSession.respond(own: try identity(b), keys: try responderKeys(b),
-                                                      initiatorEd: try Vectors.hex(a, "identity_ed_pub_hex"),
-                                                      prekey: fields, matchID: matchID)
+                    state = try RemoteSession.respond(
+                        own: try identity(b), keys: try responderKeys(b),
+                        initiatorEd: try Vectors.hex(a, "identity_ed_pub_hex"),
+                        prekey: fields, matchID: matchID)
                 }
                 got = try RemoteSession.open(&state, e, outerID: outerID, now: now, nextKey: bobKeys.next)
                 bobState = state
@@ -162,8 +166,9 @@ final class RemoteTextConformanceTests: XCTestCase {
             }
             XCTAssertEqual(got.encoded, plaintext, "open must yield the Go plaintext")
         }
-        XCTAssertEqual(kinds.count, TextEventKind.allCases.count,
-                       "the session exercises every event kind (REPLY since CR-009)")
+        XCTAssertEqual(
+            kinds.count, TextEventKind.allCases.count,
+            "the session exercises every event kind (REPLY since CR-009)")
     }
 
     func testStoredPrekeyFieldsAreTheEnvelopesOwnBytes() throws {
@@ -172,8 +177,9 @@ final class RemoteTextConformanceTests: XCTestCase {
         for m in try Vectors.array(s, "messages") {
             let envelope = try Vectors.hex(m, "envelope_hex")
             guard let fields = try RemoteText.decodeEnvelope(envelope).prekey else { continue }
-            XCTAssertEqual(fields.encoded, envelope.dropFirst().prefix(fields.encoded.count),
-                           "the stored fields are the PREKEY envelope's bytes after its format byte")
+            XCTAssertEqual(
+                fields.encoded, envelope.dropFirst().prefix(fields.encoded.count),
+                "the stored fields are the PREKEY envelope's bytes after its format byte")
             XCTAssertEqual(try RemoteText.decodePrekeyFields(fields.encoded), fields)
             XCTAssertThrowsError(try RemoteText.decodePrekeyFields(fields.encoded.dropLast())) {
                 XCTAssertEqual(($0 as? LumosCrypto.WireError)?.code, LumosErrors.errPayloadMalformed)
@@ -192,18 +198,22 @@ final class RemoteTextConformanceTests: XCTestCase {
         let e = try RemoteText.decodeEnvelope(try Vectors.hex(messages[0], "envelope_hex"))
         let fields = try XCTUnwrap(e.prekey)
         // Bob's own identity stands in for a stranger who is not the matched peer.
-        XCTAssertEqual(code {
-            _ = try RemoteSession.respond(own: try identity(b), keys: try responderKeys(b),
-                                          initiatorEd: try Vectors.hex(b, "identity_ed_pub_hex"),
-                                          prekey: fields, matchID: matchID)
-        }, LumosErrors.errCryptoPrekeySignatureInvalid)
-        var state = try RemoteSession.respond(own: try identity(b), keys: try responderKeys(b),
-                                              initiatorEd: try Vectors.hex(a, "identity_ed_pub_hex"),
-                                              prekey: fields, matchID: matchID)
+        XCTAssertEqual(
+            code {
+                _ = try RemoteSession.respond(
+                    own: try identity(b), keys: try responderKeys(b),
+                    initiatorEd: try Vectors.hex(b, "identity_ed_pub_hex"),
+                    prekey: fields, matchID: matchID)
+            }, LumosErrors.errCryptoPrekeySignatureInvalid)
+        var state = try RemoteSession.respond(
+            own: try identity(b), keys: try responderKeys(b),
+            initiatorEd: try Vectors.hex(a, "identity_ed_pub_hex"),
+            prekey: fields, matchID: matchID)
         let wrongID = try Vectors.hex(messages[1], "message_id_hex")
         let keys = try recorded(b)
-        XCTAssertEqual(code {
-            _ = try RemoteSession.open(&state, e, outerID: wrongID, now: Int64(try Vectors.int(s, "now")), nextKey: keys.next)
-        }, LumosErrors.errPayloadMalformed)
+        XCTAssertEqual(
+            code {
+                _ = try RemoteSession.open(&state, e, outerID: wrongID, now: Int64(try Vectors.int(s, "now")), nextKey: keys.next)
+            }, LumosErrors.errPayloadMalformed)
     }
 }

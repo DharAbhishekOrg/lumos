@@ -98,8 +98,10 @@ public enum HomeLists {
     ///   - zone: the person's zone
     ///   - locale: the person's locale
     /// - Returns: the rows
-    public static func build(_ summaries: [ConversationList.Summary], nowMillis: Int64,
-                             zone: TimeZone, locale: Locale) -> Lists {
+    public static func build(
+        _ summaries: [ConversationList.Summary], nowMillis: Int64,
+        zone: TimeZone, locale: Locale
+    ) -> Lists {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         calendar.locale = locale
@@ -116,9 +118,11 @@ public enum HomeLists {
             let text = message.deleted ? "" : String(bytes: message.body, encoding: .utf8) ?? ""
             let sent = date(message.createdAtMillis)
             let when = when(day: calendar.startOfDay(for: sent), today: today, calendar: calendar)
-            chats.append(ChatRow(id: key, matchID: summary.matchID, name: "", preview: preview, text: text,
-                                 when: when, timeLabel: label(when, sent, zone: zone, locale: locale),
-                                 unread: summary.unread))
+            chats.append(
+                ChatRow(
+                    id: key, matchID: summary.matchID, name: "", preview: preview, text: text,
+                    when: when, timeLabel: label(when, sent, zone: zone, locale: locale),
+                    unread: summary.unread))
         }
         return Lists(matches: matches, chats: chats)
     }

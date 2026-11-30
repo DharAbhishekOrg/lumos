@@ -47,10 +47,11 @@ public final class PresenceTable {
     @discardableResult
     public func record(_ peer: HelloExchange.Peer, nowMillis: Int64) -> Card {
         let key = Self.keyFor(peerId: peer.id)
-        let card = Card(peerKey: key,
-                        capabilityBits: peer.fields.capabilityBits,
-                        venueHint: peer.fields.venueHint,
-                        confirmedAtMillis: nowMillis)
+        let card = Card(
+            peerKey: key,
+            capabilityBits: peer.fields.capabilityBits,
+            venueHint: peer.fields.venueHint,
+            confirmedAtMillis: nowMillis)
         cards[key] = card
         return card
     }

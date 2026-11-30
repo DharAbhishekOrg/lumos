@@ -29,9 +29,11 @@ final class UntrustedCertificateTests: XCTestCase {
     /// Linux), the system LibreSSL last. A host with none fails the test:
     /// a skipped security test would read as a passed one.
     private func openssl() throws -> URL {
-        for path in ["/opt/homebrew/opt/openssl@3/bin/openssl", "/usr/local/opt/openssl@3/bin/openssl",
-                     "/usr/bin/openssl"]
-            where FileManager.default.isExecutableFile(atPath: path) {
+        for path in [
+            "/opt/homebrew/opt/openssl@3/bin/openssl", "/usr/local/opt/openssl@3/bin/openssl",
+            "/usr/bin/openssl"
+        ]
+        where FileManager.default.isExecutableFile(atPath: path) {
             return URL(fileURLWithPath: path)
         }
         XCTFail("no openssl binary on this host")
@@ -74,10 +76,12 @@ final class UntrustedCertificateTests: XCTestCase {
             extendedKeyUsage = serverAuth
             """
         try config.write(to: dir.appendingPathComponent("req.cnf"), atomically: true, encoding: .utf8)
-        let made = try run(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
-                            "-config", dir.appendingPathComponent("req.cnf").path,
-                            "-keyout", dir.appendingPathComponent("key.pem").path,
-                            "-out", dir.appendingPathComponent("cert.pem").path])
+        let made = try run([
+            "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
+            "-config", dir.appendingPathComponent("req.cnf").path,
+            "-keyout", dir.appendingPathComponent("key.pem").path,
+            "-out", dir.appendingPathComponent("cert.pem").path
+        ])
         XCTAssertEqual(made.status, 0, "openssl made the test certificate: \(made.output)")
     }
 
@@ -98,9 +102,11 @@ final class UntrustedCertificateTests: XCTestCase {
         FileManager.default.createFile(atPath: serverLog.path, contents: nil)
         let process = Process()
         process.executableURL = try openssl()
-        process.arguments = ["s_server", "-accept", String(port), "-quiet",
-                             "-cert", dir.appendingPathComponent("cert.pem").path,
-                             "-key", dir.appendingPathComponent("key.pem").path]
+        process.arguments = [
+            "s_server", "-accept", String(port), "-quiet",
+            "-cert", dir.appendingPathComponent("cert.pem").path,
+            "-key", dir.appendingPathComponent("key.pem").path
+        ]
         process.standardInput = Pipe()
         process.standardOutput = try FileHandle(forWritingTo: serverLog)
         process.standardError = try FileHandle(forWritingTo: serverLog)
@@ -109,10 +115,14 @@ final class UntrustedCertificateTests: XCTestCase {
         var trusted: (status: Int32, output: String) = (-1, "")
         for _ in 0..<50 where trusted.status != 0 {
             Thread.sleep(forTimeInterval: 0.2)
-            trusted = try run(["s_client", "-connect", "127.0.0.1:\(port)", "-verify_return_error",
-                               "-CAfile", dir.appendingPathComponent("cert.pem").path])
+            trusted = try run([
+                "s_client", "-connect", "127.0.0.1:\(port)", "-verify_return_error",
+                "-CAfile", dir.appendingPathComponent("cert.pem").path
+            ])
         }
-        XCTAssertEqual(trusted.status, 0, """
+        XCTAssertEqual(
+            trusted.status, 0,
+            """
             control: a client that trusts exactly this certificate completes the handshake
             client: \(trusted.output.suffix(800))
             server: \(((try? String(contentsOf: serverLog, encoding: .utf8)) ?? "").suffix(400))
@@ -123,9 +133,11 @@ final class UntrustedCertificateTests: XCTestCase {
     func testAnUntrustedCertificateFailsBeforeAnyRequestOrCredentialIsSent() throws {
         let port = try startServer()
         let transport = try URLSessionTransport(base: try XCTUnwrap(URL(string: "https://127.0.0.1:\(port)")))
-        XCTAssertThrowsError(try transport.exchange(method: "POST", path: "/v1/envelopes", bearer: "c0ffee",
-                                                    jsonBody: "{}"),
-                             "platform trust refuses a self-signed server")
+        XCTAssertThrowsError(
+            try transport.exchange(
+                method: "POST", path: "/v1/envelopes", bearer: "c0ffee",
+                jsonBody: "{}"),
+            "platform trust refuses a self-signed server")
         server?.terminate()
         server?.waitUntilExit()
         let received = (try? String(contentsOf: serverLog, encoding: .utf8)) ?? ""

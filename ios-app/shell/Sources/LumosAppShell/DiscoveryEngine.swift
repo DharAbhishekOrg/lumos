@@ -72,11 +72,13 @@ public final class DiscoveryEngine {
     ///     (SRS-SAF-002); a refused sighting is not dialled again until the
     ///     presence age-out bound passes
     ///   - freshHandshake: a keyed (HELLO v2, CR-011) handshake per link; nil keeps v1
-    public init(radio: DiscoveryRadio, freshExchange: @escaping () -> HelloExchange,
-                nonces: @escaping () -> Data, handshakeTimeoutMillis: Int64,
-                presence: PresenceTable = PresenceTable(),
-                refuses: @escaping (String) -> Bool = { _ in false },
-                freshHandshake: (() -> LinkHandshake)? = nil) {
+    public init(
+        radio: DiscoveryRadio, freshExchange: @escaping () -> HelloExchange,
+        nonces: @escaping () -> Data, handshakeTimeoutMillis: Int64,
+        presence: PresenceTable = PresenceTable(),
+        refuses: @escaping (String) -> Bool = { _ in false },
+        freshHandshake: (() -> LinkHandshake)? = nil
+    ) {
         self.refuses = refuses
         self.freshHandshake = freshHandshake
         self.radio = radio
@@ -106,12 +108,15 @@ public final class DiscoveryEngine {
     /// - Returns: false when discovery is off, this phone never reached them, or one is already waiting
     public func sendConsent(peerKey: String, messageClass: UInt8, plaintext: Data, nowMillis: Int64) -> Bool {
         // SRS-MAT-001: only a currently or recently discovered peer (on a card now).
-        guard running, messageClass == MessageClass.interestRequest.rawValue
+        guard running,
+            messageClass == MessageClass.interestRequest.rawValue
                 || messageClass == MessageClass.interestResponse.rawValue,
-              presence.all().contains(where: { $0.peerKey == peerKey }) else { return false }
-        return consent.offer(ConsentQueue.Item(
-            peerKey: peerKey, messageClass: messageClass, plaintext: plaintext,
-            deadlineMillis: nowMillis + Int64(LumosConstants.presenceAgeoutSecDefault) * 1000))
+            presence.all().contains(where: { $0.peerKey == peerKey })
+        else { return false }
+        return consent.offer(
+            ConsentQueue.Item(
+                peerKey: peerKey, messageClass: messageClass, plaintext: plaintext,
+                deadlineMillis: nowMillis + Int64(LumosConstants.presenceAgeoutSecDefault) * 1000))
     }
 
     /// The one-action stop (SRS-NBY-017).
@@ -193,10 +198,11 @@ public final class DiscoveryEngine {
 
     private func session(_ role: LinkSession.Role, _ handle: String) -> LinkSession {
         let handshake = freshHandshake?() ?? LinkHandshake(exchange: freshExchange(), keyring: nil)
-        return LinkSession(role: role, exchange: handshake.exchange,
-                           outbox: { [weak radio] frame in radio?.send(handle: handle, frame: frame) },
-                           nonces: nonces, timeoutMillis: handshakeTimeoutMillis, refuses: refuses,
-                           keyring: handshake.keyring)
+        return LinkSession(
+            role: role, exchange: handshake.exchange,
+            outbox: { [weak radio] frame in radio?.send(handle: handle, frame: frame) },
+            nonces: nonces, timeoutMillis: handshakeTimeoutMillis, refuses: refuses,
+            keyring: handshake.keyring)
     }
 
     private func add(_ handle: String, _ link: LinkSession) {
@@ -214,7 +220,8 @@ public final class DiscoveryEngine {
     /// A central subscribed to our LINK_OUT: a peripheral link opens.
     public func onCentralSubscribed(handle: String, nowMillis: Int64) {
         guard running, links[handle] == nil,
-              links.count < LumosConstants.maxConcurrentGATTLinksDefault else {
+            links.count < LumosConstants.maxConcurrentGATTLinksDefault
+        else {
             radio.disconnect(handle: handle)
             return
         }
@@ -297,9 +304,10 @@ public final class DiscoveryEngine {
             onConsent?.unreachable(peerKey: item.peerKey, messageClass: item.messageClass)
             return
         }
-        let header = FrameHeader(type: item.messageClass, flags: UInt16(LumosConstants.frameFlagLocalOnlyDefault),
-                                 sessionID: Data(count: 16), messageID: Data(count: 16),
-                                 expirySeconds: UInt32(LumosConstants.meshFrameTTLSecDefault))
+        let header = FrameHeader(
+            type: item.messageClass, flags: UInt16(LumosConstants.frameFlagLocalOnlyDefault),
+            sessionID: Data(count: 16), messageID: Data(count: 16),
+            expirySeconds: UInt32(LumosConstants.meshFrameTTLSecDefault))
         do {
             radio.send(handle: handle, frame: try link.seal(header: header, plaintext: item.plaintext))
             onConsent?.delivered(peerKey: item.peerKey, messageClass: item.messageClass)

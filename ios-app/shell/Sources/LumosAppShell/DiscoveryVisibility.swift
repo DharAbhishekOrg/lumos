@@ -50,8 +50,9 @@ public struct DiscoveryVisibility {
         public let durationSeconds: Int
 
         /// The register's default session.
-        public static let defaultSession = Selection(mode: .defaultSession,
-                                                     durationSeconds: LumosConstants.visibleNearbyDurationSecDefault)
+        public static let defaultSession = Selection(
+            mode: .defaultSession,
+            durationSeconds: LumosConstants.visibleNearbyDurationSecDefault)
 
         /// Until the person leaves the venue.
         public static let untilVenueExit = Selection(mode: .untilVenueExit, durationSeconds: 0)
@@ -110,7 +111,8 @@ public struct DiscoveryVisibility {
         let lines = (String(bytes: payload, encoding: .utf8) ?? "")
             .split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         guard lines.count >= 4, lines[0] == Self.versionLine,
-              let mode = Mode(rawValue: lines[1]), lines[2] == "on" else { return .off }
+            let mode = Mode(rawValue: lines[1]), lines[2] == "on"
+        else { return .off }
         if mode == .untilVenueExit {
             return Indicator(visible: true, mode: mode, expiresAtMillis: 0)
         }

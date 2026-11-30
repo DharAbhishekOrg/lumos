@@ -36,7 +36,8 @@ extension MediaSanitizer {
     /// - Throws: ``Rejection/malformed(_:)`` when the platform cannot decode it
     public static func reencode(_ image: SanitizedImage, quality: Double = 0.9) throws -> Data {
         guard let source = CGImageSourceCreateWithData(image.bytes as CFData, nil),
-              let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else {
             throw Rejection.malformed("the platform decoder rejected the image")
         }
         let type = image.type == .jpeg ? UTType.jpeg.identifier : UTType.png.identifier
@@ -46,8 +47,10 @@ extension MediaSanitizer {
     /// Encodes one image with no metadata dictionary.
     static func encode(_ image: CGImage, type: String, quality: Double) throws -> Data {
         let output = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(
-            output as CFMutableData, type as CFString, 1, nil) else {
+        guard
+            let destination = CGImageDestinationCreateWithData(
+                output as CFMutableData, type as CFString, 1, nil)
+        else {
             throw Rejection.malformed("no encoder for this type")
         }
         // Only the compression setting; no metadata dictionary is supplied, so
@@ -80,10 +83,11 @@ public struct ImageIOPhotoReencoder: PhotoReencoder {
             throw MediaSanitizer.Rejection.tooLarge(picked.count)
         }
         guard let source = CGImageSourceCreateWithData(picked as CFData, nil),
-              let header = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let width = header[kCGImagePropertyPixelWidth] as? Int,
-              let height = header[kCGImagePropertyPixelHeight] as? Int,
-              width > 0, height > 0, width * height <= Self.maxSourcePixels else {
+            let header = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = header[kCGImagePropertyPixelWidth] as? Int,
+            let height = header[kCGImagePropertyPixelHeight] as? Int,
+            width > 0, height > 0, width * height <= Self.maxSourcePixels
+        else {
             throw MediaSanitizer.Rejection.badDimensions(width: 0, height: 0)
         }
         let options: [CFString: Any] = [

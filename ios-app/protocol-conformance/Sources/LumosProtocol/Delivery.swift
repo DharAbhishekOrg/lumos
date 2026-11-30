@@ -56,8 +56,10 @@ public enum DeliveryMachine {
 
     private static let table: [State: [Event: State]] = [
         .queued: [.sendStarted: .sending, .localPathUnavailable: .localOnlyWaiting],
-        .sending: [.transportAccepted: .sent, .transportRetryable: .queued,
-                   .attemptsExhausted: .failed],
+        .sending: [
+            .transportAccepted: .sent, .transportRetryable: .queued,
+            .attemptsExhausted: .failed
+        ],
         .failed: [.userRetry: .queued],
         .localOnlyWaiting: [.localPathAvailable: .queued]
     ]
@@ -88,8 +90,10 @@ public enum DeliveryMachine {
 
     /// SRS-RMT-014: a delivery receipt always goes back; a read receipt only
     /// when the user allows them and has opened the message.
-    public static func receiptsToSend(readReceiptsEnabled: Bool,
-                                      opened: Bool) -> (delivery: Bool, read: Bool) {
+    public static func receiptsToSend(
+        readReceiptsEnabled: Bool,
+        opened: Bool
+    ) -> (delivery: Bool, read: Bool) {
         (true, readReceiptsEnabled && opened)
     }
 

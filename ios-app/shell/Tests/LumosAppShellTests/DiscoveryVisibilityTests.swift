@@ -24,9 +24,10 @@ final class DiscoveryVisibilityTests: XCTestCase {
     override func setUpWithError() throws {
         file = FileManager.default.temporaryDirectory.appendingPathComponent("lumos-vis-\(UUID().uuidString).db")
         let clock = self.clock
-        store = try LocalStore.open(database: try Sqlite3Database(path: file.path),
-                                    databaseDomainKey: randomBytes(32), capacity: NoCapacityLimit(),
-                                    now: { clock.now() })
+        store = try LocalStore.open(
+            database: try Sqlite3Database(path: file.path),
+            databaseDomainKey: randomBytes(32), capacity: NoCapacityLimit(),
+            now: { clock.now() })
     }
 
     override func tearDown() {
@@ -39,8 +40,9 @@ final class DiscoveryVisibilityTests: XCTestCase {
         XCTAssertFalse(try visibility.isVisibleNearby(nowMillis: now), "off until chosen")
         try visibility.enableAfterExplicitUserRequest(.defaultSession, nowMillis: now)
         XCTAssertTrue(try visibility.isVisibleNearby(nowMillis: now + defaultMillis - 1))
-        XCTAssertFalse(try visibility.isVisibleNearby(nowMillis: now + defaultMillis),
-                       "off the millisecond the window ends")
+        XCTAssertFalse(
+            try visibility.isVisibleNearby(nowMillis: now + defaultMillis),
+            "off the millisecond the window ends")
         XCTAssertFalse(try visibility.isVisibleNearby(nowMillis: now + 2 * defaultMillis), "and never renews")
         XCTAssertEqual(LumosConstants.visibleNearbyDurationSecDefault, 3600, "one hour, from the register")
     }
@@ -75,20 +77,26 @@ final class DiscoveryVisibilityTests: XCTestCase {
         XCTAssertEqual(try visibility.indicator(nowMillis: now), .off)
         try visibility.enableAfterExplicitUserRequest(.defaultSession, nowMillis: now)
         let on = try visibility.indicator(nowMillis: now)
-        XCTAssertEqual(on, DiscoveryVisibility.Indicator(visible: true, mode: .defaultSession,
-                                                         expiresAtMillis: now + defaultMillis))
-        XCTAssertEqual(try visibility.indicator(nowMillis: now + defaultMillis), .off,
-                       "the indicator and the radio share one evaluation")
+        XCTAssertEqual(
+            on,
+            DiscoveryVisibility.Indicator(
+                visible: true, mode: .defaultSession,
+                expiresAtMillis: now + defaultMillis))
+        XCTAssertEqual(
+            try visibility.indicator(nowMillis: now + defaultMillis), .off,
+            "the indicator and the radio share one evaluation")
         try visibility.enableAfterExplicitUserRequest(.defaultSession, nowMillis: now)
         try visibility.disable(nowMillis: now + 1)
         XCTAssertEqual(try visibility.indicator(nowMillis: now + 2), .off, "off is one tap and takes effect at once")
     }
 
     func testAnOnRecordFromTheEarlierFormatReadsAsOff() throws {
-        try store.put(kind: .discoveryVisibility, id: DiscoveryVisibility.visibilityId,
-                      plaintext: Data("lumos-visibility/1\non\n\(now)\n".utf8))
-        XCTAssertFalse(try DiscoveryVisibility(store: store).isVisibleNearby(nowMillis: now),
-                       "an update never leaves anyone visible without choosing again")
+        try store.put(
+            kind: .discoveryVisibility, id: DiscoveryVisibility.visibilityId,
+            plaintext: Data("lumos-visibility/1\non\n\(now)\n".utf8))
+        XCTAssertFalse(
+            try DiscoveryVisibility(store: store).isVisibleNearby(nowMillis: now),
+            "an update never leaves anyone visible without choosing again")
     }
 }
 
@@ -118,11 +126,13 @@ final class VisibleNearbyControllerTests: XCTestCase {
     override func setUpWithError() throws {
         file = FileManager.default.temporaryDirectory.appendingPathComponent("lumos-vnc-\(UUID().uuidString).db")
         let clock = self.clock
-        let store = try LocalStore.open(database: try Sqlite3Database(path: file.path),
-                                        databaseDomainKey: randomBytes(32), capacity: NoCapacityLimit(),
-                                        now: { clock.now() })
-        controller = VisibleNearbyController(visibility: DiscoveryVisibility(store: store), advertiser: radio,
-                                             clock: { clock.now() }, failureHop: { _ in })
+        let store = try LocalStore.open(
+            database: try Sqlite3Database(path: file.path),
+            databaseDomainKey: randomBytes(32), capacity: NoCapacityLimit(),
+            now: { clock.now() })
+        controller = VisibleNearbyController(
+            visibility: DiscoveryVisibility(store: store), advertiser: radio,
+            clock: { clock.now() }, failureHop: { _ in })
     }
 
     override func tearDown() {

@@ -202,8 +202,9 @@ public final class SecureEnclaveKekStore: KekStore {
         guard let key = enclaveKey else { throw KekError.destroyed }
         do {
             let ephemeral = P256.KeyAgreement.PrivateKey()
-            let symmetric = try Self.wrappingKey(shared: ephemeral.sharedSecretFromKeyAgreement(
-                with: key.publicKey))
+            let symmetric = try Self.wrappingKey(
+                shared: ephemeral.sharedSecretFromKeyAgreement(
+                    with: key.publicKey))
             let sealed = try AES.GCM.seal(plaintext, using: symmetric, authenticating: aad)
             guard let combined = sealed.combined else { throw KekError.wrapFailed }
             var out = Data([KekWrapFormat.version])
@@ -222,15 +223,17 @@ public final class SecureEnclaveKekStore: KekStore {
         // version(1) + x963 P-256 public(65) + nonce(12) + tag(16) minimum.
         let ephemeralLength = 65
         guard wrapped.count >= 1 + ephemeralLength + 12 + 16,
-            wrapped.first == KekWrapFormat.version else {
+            wrapped.first == KekWrapFormat.version
+        else {
             throw KekError.unwrapFailed
         }
         do {
             let body = wrapped.dropFirst()
             let ephemeralPublic = try P256.KeyAgreement.PublicKey(
                 x963Representation: body.prefix(ephemeralLength))
-            let symmetric = try Self.wrappingKey(shared: key.sharedSecretFromKeyAgreement(
-                with: ephemeralPublic))
+            let symmetric = try Self.wrappingKey(
+                shared: key.sharedSecretFromKeyAgreement(
+                    with: ephemeralPublic))
             let box = try AES.GCM.SealedBox(combined: body.dropFirst(ephemeralLength))
             return try AES.GCM.open(box, using: symmetric, authenticating: aad)
         } catch {

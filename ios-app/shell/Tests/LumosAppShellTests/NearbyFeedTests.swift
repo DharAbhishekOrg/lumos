@@ -62,20 +62,25 @@ final class NearbyFeedTests: XCTestCase {
     private func openInMemory() throws -> LocalStore {
         let database = try Sqlite3Database(path: ":memory:")
         let key = try DataKeyHierarchy.create(kek: SoftwareKekStore()).deriveKey(for: .database)
-        return try LocalStore.open(database: database, databaseDomainKey: key,
-                                   capacity: Roomy(), now: { 0 })
+        return try LocalStore.open(
+            database: database, databaseDomainKey: key,
+            capacity: Roomy(), now: { 0 })
     }
 
     private func controller(_ store: LocalStore, _ presence: PresenceTable)
-        -> NearbyFeedController {
-        NearbyFeedController(presence: presence, hidden: HiddenPeers(store: store),
-                             blocked: BlockedPeers(store: store), ladder: RescanLadder(),
-                             metric: DiscoverySuccessMetric(store: store))
+        -> NearbyFeedController
+    {
+        NearbyFeedController(
+            presence: presence, hidden: HiddenPeers(store: store),
+            blocked: BlockedPeers(store: store), ladder: RescanLadder(),
+            metric: DiscoverySuccessMetric(store: store))
     }
 
     @discardableResult
-    private func authenticate(_ table: PresenceTable, me: Party, peer: Party,
-                              nowMillis: Int64) throws -> String {
+    private func authenticate(
+        _ table: PresenceTable, me: Party, peer: Party,
+        nowMillis: Int64
+    ) throws -> String {
         nonceCounter += 1
         var nonce = Data(count: Hello.nonceLen)
         nonce[0] = UInt8(nonceCounter & 0xFF)
@@ -101,14 +106,15 @@ final class NearbyFeedTests: XCTestCase {
             let got = try feed.state(nowMillis: Self.now)
             switch (got, expected) {
             case (.radioOff, .radioOff), (.permissionNeeded, .permissionNeeded),
-                 (.radioBusy, .radioBusy), (.radioUnavailable, .radioUnavailable):
+                (.radioBusy, .radioBusy), (.radioUnavailable, .radioUnavailable):
                 break
             default:
                 XCTFail("\(failure) folded to \(got), expected \(expected)")
             }
         }
         feed.scanRecovered()
-        if case .scanningEmpty = try feed.state(nowMillis: Self.now) {} else {
+        if case .scanningEmpty = try feed.state(nowMillis: Self.now) {
+        } else {
             XCTFail("recovery returns the feed to the skeleton, not a stale error")
         }
     }
@@ -126,12 +132,14 @@ final class NearbyFeedTests: XCTestCase {
         XCTAssertEqual(try feed.state(nowMillis: Self.now).cardList.count, 2)
 
         try feed.hideCard(peerKey: shyKey, atUtcMillis: Self.now)
-        try store.put(kind: .blockEntry, plaintext: Data("blocked".utf8),
-                      naturalKey: HiddenPeers.naturalKey(rudeKey))
+        try store.put(
+            kind: .blockEntry, plaintext: Data("blocked".utf8),
+            naturalKey: HiddenPeers.naturalKey(rudeKey))
 
         // A fresh controller over the same store: both choices persisted.
         let fresh = controller(store, presence)
-        if case .scanningEmpty = try fresh.state(nowMillis: Self.now) {} else {
+        if case .scanningEmpty = try fresh.state(nowMillis: Self.now) {
+        } else {
             XCTFail("hidden and blocked are stored choices, not controller memory")
         }
 
@@ -140,16 +148,20 @@ final class NearbyFeedTests: XCTestCase {
         let again = try authenticate(presence, me: me, peer: rude, nowMillis: Self.now + 1_000)
         XCTAssertEqual(rudeKey, again, "rotation does not change the identity key")
         let after = controller(store, presence)
-        if case .scanningEmpty = try after.state(nowMillis: Self.now + 1_000) {} else {
+        if case .scanningEmpty = try after.state(nowMillis: Self.now + 1_000) {
+        } else {
             XCTFail("blocked identities never reappear under EID rotation")
         }
 
         // The hidden record carries no readable identifier.
-        for payload in try store.findByNaturalKey(kind: .hiddenPeer,
-                                                  naturalKey: HiddenPeers.naturalKey(shyKey)) {
+        for payload in try store.findByNaturalKey(
+            kind: .hiddenPeer,
+            naturalKey: HiddenPeers.naturalKey(shyKey))
+        {
             let text = try XCTUnwrap(String(bytes: payload, encoding: .utf8))
-            XCTAssertFalse(text.contains(shyKey),
-                           "the payload must not spell the identity the blind index hides")
+            XCTAssertFalse(
+                text.contains(shyKey),
+                "the payload must not spell the identity the blind index hides")
         }
     }
 
@@ -159,14 +171,17 @@ final class NearbyFeedTests: XCTestCase {
         let me = try Party(index: 9999, capabilityBits: 1)
         let feed = controller(store, presence)
 
-        try authenticate(presence, me: me,
-                         peer: Party(index: 3, capabilityBits: 0), nowMillis: Self.now)
-        let social = try authenticate(presence, me: me,
-                                      peer: Party(index: 4, capabilityBits: 0b01),
-                                      nowMillis: Self.now + 1_000)
-        let dating = try authenticate(presence, me: me,
-                                      peer: Party(index: 5, capabilityBits: 0b10),
-                                      nowMillis: Self.now + 2_000)
+        try authenticate(
+            presence, me: me,
+            peer: Party(index: 3, capabilityBits: 0), nowMillis: Self.now)
+        let social = try authenticate(
+            presence, me: me,
+            peer: Party(index: 4, capabilityBits: 0b01),
+            nowMillis: Self.now + 1_000)
+        let dating = try authenticate(
+            presence, me: me,
+            peer: Party(index: 5, capabilityBits: 0b10),
+            nowMillis: Self.now + 2_000)
 
         let all = try feed.state(nowMillis: Self.now + 2_000).cardList
         XCTAssertEqual(all.count, 3, "unfiltered means everyone, even zero-bit peers")
@@ -175,8 +190,9 @@ final class NearbyFeedTests: XCTestCase {
 
         feed.setInterestMask(0b10)
         let filtered = try feed.state(nowMillis: Self.now + 2_000).cardList
-        XCTAssertEqual(filtered.map(\.peerKey), [dating],
-                       "the mask keeps only compatible AUTHENTICATED bits")
+        XCTAssertEqual(
+            filtered.map(\.peerKey), [dating],
+            "the mask keeps only compatible AUTHENTICATED bits")
 
         feed.setInterestMask(NearbyFeedController.acceptAll)
         XCTAssertEqual(try feed.state(nowMillis: Self.now + 2_000).cardList.count, 3)
@@ -191,15 +207,17 @@ final class NearbyFeedTests: XCTestCase {
         feed.viewStarted()
         feed.visibilityChanged(visibleNearby: true)
         feed.scanCycleCompleted(sightingsInCycle: 0)
-        try authenticate(presence, me: me,
-                         peer: Party(index: 6, capabilityBits: 1), nowMillis: Self.now)
+        try authenticate(
+            presence, me: me,
+            peer: Party(index: 6, capabilityBits: 1), nowMillis: Self.now)
         feed.scanCycleCompleted(sightingsInCycle: 1)
         try feed.viewEnded(nowMillis: Self.now)
 
         XCTAssertEqual(try store.count(kind: .diagnosticEvent), 1, "one session, one record")
         try feed.viewEnded(nowMillis: Self.now)
-        XCTAssertEqual(try store.count(kind: .diagnosticEvent), 1,
-                       "a second close without a second open writes nothing")
+        XCTAssertEqual(
+            try store.count(kind: .diagnosticEvent), 1,
+            "a second close without a second open writes nothing")
     }
 
     func testAHundredRefreshesOverAHundredPlusPeersFitTheStallBudget() throws {
@@ -210,9 +228,10 @@ final class NearbyFeedTests: XCTestCase {
         let peers = LumosConstants.nearbySyntheticLoadTargetDefault + 10
 
         for index in 0..<peers {
-            try authenticate(presence, me: me,
-                             peer: Party(index: index, capabilityBits: 1 + (index % 3)),
-                             nowMillis: Self.now)
+            try authenticate(
+                presence, me: me,
+                peer: Party(index: index, capabilityBits: 1 + (index % 3)),
+                nowMillis: Self.now)
         }
         XCTAssertEqual(try feed.state(nowMillis: Self.now).cardList.count, peers)
 
@@ -220,10 +239,12 @@ final class NearbyFeedTests: XCTestCase {
         for _ in 0..<100 {
             XCTAssertEqual(try feed.state(nowMillis: Self.now).cardList.count, peers)
         }
-        let elapsedMillis = (DispatchTime.now().uptimeNanoseconds
-            - start.uptimeNanoseconds) / 1_000_000
-        XCTAssertLessThan(elapsedMillis, 1_000,
-                          "100 refreshes over \(peers) peers took \(elapsedMillis) ms; at "
-                          + "that rate a refresh breaches the 100 ms stall rule")
+        let elapsedMillis =
+            (DispatchTime.now().uptimeNanoseconds
+                - start.uptimeNanoseconds) / 1_000_000
+        XCTAssertLessThan(
+            elapsedMillis, 1_000,
+            "100 refreshes over \(peers) peers took \(elapsedMillis) ms; at "
+                + "that rate a refresh breaches the 100 ms stall rule")
     }
 }

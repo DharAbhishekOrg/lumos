@@ -28,8 +28,9 @@ final class MatchIsolationTests: XCTestCase {
     }
 
     private func storedState(_ d: ChatDevice, _ match: Data) throws -> Data {
-        let sessions = ChatSessions(store: d.store, own: try d.keys.identity(), clock: { 0 },
-                                    ratchetKeys: { randomBytes(32) })
+        let sessions = ChatSessions(
+            store: d.store, own: try d.keys.identity(), clock: { 0 },
+            ratchetKeys: { randomBytes(32) })
         return try XCTUnwrap(try sessions.session(match)).ratchetState
     }
 
@@ -62,10 +63,12 @@ final class MatchIsolationTests: XCTestCase {
         try carol.publishPrekeys()
         try alice.chat.acceptConversation(matchID: matchAlice, peerIdentityEd: bob.keys.edPub)
         try carol.chat.acceptConversation(matchID: matchCarol, peerIdentityEd: bob.keys.edPub)
-        try bob.chat.startSession(matchID: matchAlice, peerIdentityEd: alice.keys.edPub, bundle: try alice.keys.bundle(),
-                                  ephemeralPriv: randomBytes(32), ratchetPriv: randomBytes(32))
-        try bob.chat.startSession(matchID: matchCarol, peerIdentityEd: carol.keys.edPub, bundle: try carol.keys.bundle(),
-                                  ephemeralPriv: randomBytes(32), ratchetPriv: randomBytes(32))
+        try bob.chat.startSession(
+            matchID: matchAlice, peerIdentityEd: alice.keys.edPub, bundle: try alice.keys.bundle(),
+            ephemeralPriv: randomBytes(32), ratchetPriv: randomBytes(32))
+        try bob.chat.startSession(
+            matchID: matchCarol, peerIdentityEd: carol.keys.edPub, bundle: try carol.keys.bundle(),
+            ephemeralPriv: randomBytes(32), ratchetPriv: randomBytes(32))
         return People(bob: bob, alice: alice, carol: carol)
     }
 
@@ -79,33 +82,44 @@ final class MatchIsolationTests: XCTestCase {
 
         // Alice's envelope handed to Carol, under Carol's conversation with Bob.
         let carolPrekeys = try carol.store.count(kind: .prekeySecret)
-        XCTAssertTrue(isRejected(try carol.chat.receive(matchID: matchCarol, outerID: toAlice.messageID,
-                                                        envelope: toAlice.envelope)))
-        XCTAssertTrue(try carol.chat.messages(matchID: matchCarol).isEmpty,
-                      "nothing of Alice's conversation shows to Carol")
-        XCTAssertEqual(try carol.store.count(kind: .prekeySecret), carolPrekeys,
-                       "Carol's one-time prekey is not spent on it")
-        XCTAssertEqual(try carol.chat.receive(matchID: matchCarol, outerID: toCarol.messageID, envelope: toCarol.envelope),
-                       .displayed, "and Carol's own conversation still opens")
-        XCTAssertEqual(try alice.chat.receive(matchID: matchAlice, outerID: toAlice.messageID, envelope: toAlice.envelope),
-                       .displayed)
+        XCTAssertTrue(
+            isRejected(
+                try carol.chat.receive(
+                    matchID: matchCarol, outerID: toAlice.messageID,
+                    envelope: toAlice.envelope)))
+        XCTAssertTrue(
+            try carol.chat.messages(matchID: matchCarol).isEmpty,
+            "nothing of Alice's conversation shows to Carol")
+        XCTAssertEqual(
+            try carol.store.count(kind: .prekeySecret), carolPrekeys,
+            "Carol's one-time prekey is not spent on it")
+        XCTAssertEqual(
+            try carol.chat.receive(matchID: matchCarol, outerID: toCarol.messageID, envelope: toCarol.envelope),
+            .displayed, "and Carol's own conversation still opens")
+        XCTAssertEqual(
+            try alice.chat.receive(matchID: matchAlice, outerID: toAlice.messageID, envelope: toAlice.envelope),
+            .displayed)
 
         // Alice's reply delivered to Bob under his conversation with Carol.
         try alice.chat.send(matchID: matchAlice, event: try text("hi Bob"))
         let reply = try XCTUnwrap(try alice.chat.pendingOutbox().first { $0.messageClass == .textMessage })
         let carolStateBefore = try storedState(bob, matchCarol)
-        XCTAssertTrue(isRejected(try bob.chat.receive(matchID: matchCarol, outerID: reply.messageID,
-                                                      envelope: reply.envelope)))
+        XCTAssertTrue(
+            isRejected(
+                try bob.chat.receive(
+                    matchID: matchCarol, outerID: reply.messageID,
+                    envelope: reply.envelope)))
         XCTAssertEqual(try storedState(bob, matchCarol), carolStateBefore, "Bob's session with Carol is untouched")
         XCTAssertFalse(try bob.chat.messages(matchID: matchCarol).contains { $0.body == Data("hi Bob".utf8) })
-        XCTAssertEqual(try bob.chat.receive(matchID: matchAlice, outerID: reply.messageID, envelope: reply.envelope),
-                       .displayed, "under its own conversation it opens")
+        XCTAssertEqual(
+            try bob.chat.receive(matchID: matchAlice, outerID: reply.messageID, envelope: reply.envelope),
+            .displayed, "under its own conversation it opens")
     }
 
     /// The secret keys a stored ratchet state holds: own ratchet private key, root key, chain keys.
     private func secrets(of state: Data) throws -> [Data] {
         let bytes = [UInt8](state)
-        var at = 1 // format
+        var at = 1  // format
         func key() throws -> Data {
             guard at + MatchIsolationTests.keyLen <= bytes.count else { throw StoreError.engine("short state") }
             defer { at += MatchIsolationTests.keyLen }
@@ -116,9 +130,9 @@ final class MatchIsolationTests: XCTestCase {
             at += 1
             return present ? try key() : nil
         }
-        var out = [try key()] // own ratchet private key
-        _ = try optional() // the peer's ratchet public key: public
-        out.append(try key()) // root key
+        var out = [try key()]  // own ratchet private key
+        _ = try optional()  // the peer's ratchet public key: public
+        out.append(try key())  // root key
         if let cks = try optional() { out.append(cks) }
         if let ckr = try optional() { out.append(ckr) }
         return out

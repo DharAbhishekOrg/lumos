@@ -71,8 +71,10 @@ public final class PrekeyPublisher {
     private let signer: Signer
     private let random: RandomBytes
 
-    public init(store: LocalStore, chat: ChatStore, own: RemoteSession.Identity, signer: @escaping Signer,
-                random: @escaping RandomBytes = secureRandomBytes) {
+    public init(
+        store: LocalStore, chat: ChatStore, own: RemoteSession.Identity, signer: @escaping Signer,
+        random: @escaping RandomBytes = secureRandomBytes
+    ) {
         self.store = store
         self.chat = chat
         self.own = own
@@ -94,9 +96,12 @@ public final class PrekeyPublisher {
             let (bundle, oneTime) = try mint(s, withBundle: true, count: LumosConstants.oneTimePrekeysUploadedDefault)
             try client.publishPrekeys(bundle: bundle, oneTime: oneTime)
             let after = try state()
-            try store.put(kind: .relayAccount, id: PrekeyPublisher.row,
-                          plaintext: State(signedID: after.signedID, nextOneTime: after.nextOneTime,
-                                           publishedFor: registration.routingID).encoded)
+            try store.put(
+                kind: .relayAccount, id: PrekeyPublisher.row,
+                plaintext: State(
+                    signedID: after.signedID, nextOneTime: after.nextOneTime,
+                    publishedFor: registration.routingID
+                ).encoded)
             return oneTime.count
         }
         let status = try client.prekeyStatus()
@@ -122,9 +127,10 @@ public final class PrekeyPublisher {
             secrets.append(try PrekeySecret(oneTime: false, id: signedID, privateKey: spkPriv))
             let spkPub = try X3DH.publicKey(of: spkPriv)
             let signed = Data(LumosConstants.x3dhPrekeySigningInfoValue.utf8) + LumosCrypto.be32(signedID) + spkPub
-            bundle = X3DH.Bundle(identityEd: own.identityEd, identityDH: try X3DH.publicKey(of: own.identityDHPriv),
-                                 identityDHSig: own.identityDHSig, spkID: signedID, spk: spkPub,
-                                 spkSig: try signer(signed), opkID: 0, opk: nil)
+            bundle = X3DH.Bundle(
+                identityEd: own.identityEd, identityDH: try X3DH.publicKey(of: own.identityDHPriv),
+                identityDHSig: own.identityDHSig, spkID: signedID, spk: spkPub,
+                spkSig: try signer(signed), opkID: 0, opk: nil)
         }
         for k in 0..<count {
             let id = s.nextOneTime + UInt32(k)
@@ -153,8 +159,10 @@ public final class RelaySessions {
     private let lock = NSLock()
     private var identityChangedMatches: Set<Data> = []
 
-    public init(chat: ChatStore, routes: RelayRoutes, account: RelayAccount, anonymous: RelayClient,
-                random: @escaping RandomBytes = secureRandomBytes) {
+    public init(
+        chat: ChatStore, routes: RelayRoutes, account: RelayAccount, anonymous: RelayClient,
+        random: @escaping RandomBytes = secureRandomBytes
+    ) {
         self.chat = chat
         self.routes = routes
         self.account = account
@@ -191,8 +199,9 @@ public final class RelaySessions {
         lock.lock()
         identityChangedMatches.remove(matchID)
         lock.unlock()
-        try chat.startSession(matchID: matchID, peerIdentityEd: peerIdentityEd, bundle: bundle,
-                              ephemeralPriv: random(32), ratchetPriv: random(32))
+        try chat.startSession(
+            matchID: matchID, peerIdentityEd: peerIdentityEd, bundle: bundle,
+            ephemeralPriv: random(32), ratchetPriv: random(32))
         return true
     }
 }

@@ -56,20 +56,23 @@ final class FramingConformanceTests: XCTestCase {
             let decoded = try FrameCodec.decode(try Vectors.hex(c, "frame_hex"))
             XCTAssertEqual(decoded.header, header, "decoded header differs for \(name)")
             XCTAssertEqual(Hex.encode(decoded.payload), Hex.encode(payload), "payload for \(name)")
-            XCTAssertEqual(decoded.payload.count, try Vectors.int(fields, "payload_length"),
-                           "payload length for \(name)")
+            XCTAssertEqual(
+                decoded.payload.count, try Vectors.int(fields, "payload_length"),
+                "payload length for \(name)")
 
             if let expect = c["expect"] as? [String: Any] {
-                XCTAssertEqual(decoded.header.messageClass != nil,
-                               Vectors.bool(expect, "message_type_known"),
-                               "message_type_known for \(name)")
+                XCTAssertEqual(
+                    decoded.header.messageClass != nil,
+                    Vectors.bool(expect, "message_type_known"),
+                    "message_type_known for \(name)")
             }
         }
 
         XCTAssertGreaterThan(positives, 0, "no positive framing cases")
         for mc in MessageClass.allCases {
-            XCTAssertTrue(covered.contains(mc.rawValue),
-                          "message class \(mc.canonicalName) has no positive roundtrip vector (TRS-PROTO-014)")
+            XCTAssertTrue(
+                covered.contains(mc.rawValue),
+                "message class \(mc.canonicalName) has no positive roundtrip vector (TRS-PROTO-014)")
         }
     }
 
@@ -99,11 +102,13 @@ final class FramingConformanceTests: XCTestCase {
         for c in codes {
             let code = try Vectors.string(c, "code")
             XCTAssertTrue(LumosErrors.known(code), "\(code) missing from the generated Swift registry")
-            XCTAssertEqual(LumosErrors.numeric[code], try Vectors.int(c, "numeric"),
-                           "numeric drift for \(code)")
+            XCTAssertEqual(
+                LumosErrors.numeric[code], try Vectors.int(c, "numeric"),
+                "numeric drift for \(code)")
         }
-        XCTAssertEqual(LumosErrors.numeric.count, codes.count,
-                       "the generated registry and the committed snapshot differ in size")
+        XCTAssertEqual(
+            LumosErrors.numeric.count, codes.count,
+            "the generated registry and the committed snapshot differ in size")
     }
 
     func testAuthenticatedHeaderIsTheLeadingBytes() throws {

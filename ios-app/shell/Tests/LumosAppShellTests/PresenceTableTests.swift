@@ -56,8 +56,9 @@ final class PresenceTableTests: XCTestCase {
         table.record(try alice.exchange.onAck(ack), nowMillis: 1000)
 
         XCTAssertEqual(1, table.count)
-        XCTAssertEqual(1, table.all()[0].capabilityBits,
-                       "the card carries the AUTHENTICATED capabilities")
+        XCTAssertEqual(
+            1, table.all()[0].capabilityBits,
+            "the card carries the AUTHENTICATED capabilities")
     }
 
     func testAReplayedAckThrowsBeforeAnyCardCanExist() throws {
@@ -68,8 +69,9 @@ final class PresenceTableTests: XCTestCase {
         table.record(try alice.exchange.onAck(ack), nowMillis: 1000)
 
         XCTAssertThrowsError(try alice.exchange.onAck(ack)) { error in
-            XCTAssertEqual(LumosErrors.errHelloNonceMismatch,
-                           (error as? LumosCrypto.WireError)?.code)
+            XCTAssertEqual(
+                LumosErrors.errHelloNonceMismatch,
+                (error as? LumosCrypto.WireError)?.code)
         }
         XCTAssertEqual(1, table.count)
     }
@@ -94,8 +96,9 @@ final class PresenceTableTests: XCTestCase {
             nonce: rotatedFields.nonce)
         let h2 = alice.exchange.start(nonce: nonce(4))
         let signing = bob.signing
-        let ack2 = try Hello.buildAck(responder: rotated, helloBytes: h2,
-                                      signer: { try signing.signature(for: $0) })
+        let ack2 = try Hello.buildAck(
+            responder: rotated, helloBytes: h2,
+            signer: { try signing.signature(for: $0) })
         table.record(try alice.exchange.onAck(ack2), nowMillis: 2000)
 
         XCTAssertEqual(1, table.count, "the rotating EID must not mint a second card")
