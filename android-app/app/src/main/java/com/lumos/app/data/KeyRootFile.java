@@ -11,8 +11,12 @@
  * under the hardware KEK, and without the KEK it is noise - but it is also
  * worthless on another device, so it goes in the no-backup directory
  * (TRS-AND-007) and a restore from backup is a fresh install, as ADR-003
- * intends. Writes are atomic (temp file, then rename), so a crash leaves the
- * old file or the new one, never half of either. The format is versioned so
+ * intends. Writes are atomic (temp file, then an atomic move over the old
+ * file), so a crash leaves the old file or the new one, never half of either.
+ * The move is Files.move with ATOMIC_MOVE rather than File.renameTo: on
+ * Android both are rename(2), but renameTo refuses to replace an existing
+ * file on Windows, which failed the unit tests on the owner's fresh-laptop
+ * run (TRS-REP-006, 2026-11-30). The format is versioned so
  * a future key-rotation can change it without guessing.
  *
  * Layout: version u8 = 1 | protection u8 (KeyProtection ordinal) |
@@ -30,6 +34,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Optional;
 
 /** The persisted key root. */
@@ -89,8 +96,11 @@ public final class KeyRootFile {
             out.write(bytes);
             out.getFD().sync();
         }
-        if (!tmp.renameTo(file)) {
-            throw new IOException("could not move the key root into place");
+        try {
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE);
+        } catch (final AtomicMoveNotSupportedException e) {
+            Files.deleteIfExists(tmp.toPath());
+            throw new IOException("could not move the key root into place", e);
         }
     }
 
