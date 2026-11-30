@@ -134,7 +134,10 @@ fi
 JDK_PIN="$(read_manifest toolchains.jdk.version)"
 JDK_PIN_NUM="${JDK_PIN%%+*}"
 if command -v javac >/dev/null 2>&1; then
-  check_version jdk "$(javac -version 2>&1 | sed -E 's/javac ([0-9.]+).*/\1/')" "$JDK_PIN_NUM"
+  # Only the "javac N" line: a JVM started with JAVA_TOOL_OPTIONS or
+  # _JAVA_OPTIONS set (common behind a corporate proxy) prints "Picked up ..."
+  # lines first, which were once parsed as the version.
+  check_version jdk "$(javac -version 2>&1 | grep -E '^javac [0-9]' | head -n 1 | sed -E 's/javac ([0-9.]+).*/\1/')" "$JDK_PIN_NUM"
 else
   bad jdk "required $JDK_PIN (Eclipse Temurin) - drives :protocol-conformance"
   install_hint jdk "--cask temurin@21" "openjdk-21-jdk"

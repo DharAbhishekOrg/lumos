@@ -96,7 +96,10 @@ else {
 # --- JDK --------------------------------------------------------------------
 $jdkPin = ($manifest.toolchains.jdk.version -split '\+')[0]
 if (Get-ToolPath 'javac') {
-    $observed = (& javac -version 2>&1) -replace 'javac ([0-9.]+).*', '$1'
+    # Only the "javac N" line: with JAVA_TOOL_OPTIONS or _JAVA_OPTIONS set
+    # (common behind a corporate proxy) the JVM prints "Picked up ..." first.
+    $javacLine = & javac -version 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match '^javac [0-9]' } | Select-Object -First 1
+    $observed = "$javacLine" -replace 'javac ([0-9.]+).*', '$1'
     Test-Version 'jdk' $observed $jdkPin
 }
 else {

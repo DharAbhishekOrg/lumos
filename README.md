@@ -6,6 +6,30 @@ app (Swift), a small Go backend (registry, relay, push) and an admin console.
 Before changing anything, read [`AGENTS.md`](AGENTS.md). It is the binding
 implementation contract. The baselined SRS, TRS and EDP are in [`docs/`](docs/README.md).
 
+## Check a machine with one command
+
+After the tools are installed (steps 2 and 3 below), one command runs every
+check this machine can run and ends with a PASS/FAIL table. It is also
+written to `build/check-all/summary.txt`, with one log per step beside it.
+
+```powershell
+# Windows, from the repository folder
+powershell -ExecutionPolicy Bypass -File tools\bootstrap\check-all.ps1
+```
+
+```bash
+# Linux, macOS
+./tools/bootstrap/check-all.sh
+```
+
+It updates the checkout from GitHub (`git pull --ff-only`), checks the
+tools, then runs the Go, Java and Android tests, Android lint and static
+analysis, the Java and TypeScript format checks and the admin console
+tests (and the Swift tests on a Mac). It keeps going when a step fails, so
+one run shows every problem. Add `-Install` (Windows) or `--install` to let
+the tool check install anything missing first. The steps live in
+`tools/bootstrap/check-all.steps`, which both scripts read.
+
 ## Set up a fresh machine (TRS-REP-006)
 
 Follow these steps in order. If a step needs something this file does not

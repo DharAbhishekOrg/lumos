@@ -9,7 +9,7 @@ enough. The agent turns them into trace evidence afterwards.
 
 ## 0. Before you start
 
-1. Laptop: `git pull` on `main`.
+1. Laptop: `powershell -ExecutionPolicy Bypass -File tools\bootstrap\check-all.ps1` in the repository folder. It pulls `main` and runs every laptop check; the last line must read `ALL ... STEPS PASSED`.
 2. Android: install the newest `android-shell-apks` artifact from the latest
    green `pipeline` run on `main`.
 3. iPhone: install the newest TestFlight build.
