@@ -67,10 +67,11 @@ public final class WipeInstrumentedTest {
     }
 
     private void onboard() throws Exception {
-        final OnboardingService service = new OnboardingService(new OnboardingMachine(),
-                LibsodiumIdentityCrypto.load(), System::currentTimeMillis);
+        final OnboardingService service = new OnboardingService(
+                new OnboardingMachine(), LibsodiumIdentityCrypto.load(), System::currentTimeMillis);
         service.declareAge(TODAY.minusYears(30), TODAY);
-        service.acceptDocuments(LegalDocuments.load(document -> context.getAssets().open(document.assetName())));
+        service.acceptDocuments(
+                LegalDocuments.load(document -> context.getAssets().open(document.assetName())));
         service.createIdentity(new DeviceInstallation(context));
     }
 
@@ -105,14 +106,22 @@ public final class WipeInstrumentedTest {
         final AtomicReference<String> status = new AtomicReference<>();
         try (ActivityScenario<WipeActivity> screen = ActivityScenario.launch(WipeActivity.class)) {
             screen.onActivity(activity -> {
-                assertEquals(activity.getString(R.string.wipe_body),
-                        ((TextView) activity.findViewById(R.id.wipe_body)).getText().toString());
-                assertEquals(activity.getString(R.string.wipe_confirm_prompt),
-                        ((TextView) activity.findViewById(R.id.wipe_prompt)).getText().toString());
+                assertEquals(
+                        activity.getString(R.string.wipe_body),
+                        ((TextView) activity.findViewById(R.id.wipe_body))
+                                .getText()
+                                .toString());
+                assertEquals(
+                        activity.getString(R.string.wipe_confirm_prompt),
+                        ((TextView) activity.findViewById(R.id.wipe_prompt))
+                                .getText()
+                                .toString());
                 // Any words but the right ones: the screen's own title will do.
                 ((EditText) activity.findViewById(R.id.wipe_phrase)).setText(R.string.wipe_title);
                 activity.findViewById(R.id.wipe_button).performClick();
-                status.set(((TextView) activity.findViewById(R.id.wipe_status)).getText().toString());
+                status.set(((TextView) activity.findViewById(R.id.wipe_status))
+                        .getText()
+                        .toString());
             });
         }
         assertEquals(context.getString(R.string.wipe_not_confirmed), status.get());
@@ -129,14 +138,18 @@ public final class WipeInstrumentedTest {
         RelayJobs.ensurePeriodic(context);
         assertTrue(relayWorkPending());
 
-        final DeliberateConfirmation.Confirmation confirmation = DeliberateConfirmation
-                .issue(DeliberateConfirmation.Action.EMERGENCY_WIPE, PHRASE, System.currentTimeMillis())
+        final DeliberateConfirmation.Confirmation confirmation = DeliberateConfirmation.issue(
+                        DeliberateConfirmation.Action.EMERGENCY_WIPE, PHRASE, System.currentTimeMillis())
                 .confirm(PHRASE, System.currentTimeMillis());
         assertTrue("every key went", AppWipe.execute(context, confirmation));
 
-        assertFalse("the wrapped data key's file is gone", AppBoot.keyRootFile(context).exists());
+        assertFalse(
+                "the wrapped data key's file is gone",
+                AppBoot.keyRootFile(context).exists());
         assertFalse("the KEK's keystore alias is gone", aliasExists());
-        assertFalse("the next launch is not onboarded", AppBoot.openOnboarded(context).isPresent());
+        assertFalse(
+                "the next launch is not onboarded",
+                AppBoot.openOnboarded(context).isPresent());
         final File[] photos = new File(context.getNoBackupFilesDir(), "media").listFiles();
         assertTrue("no photo file is left", photos == null || photos.length == 0);
         assertFalse("the scheduled relay work is cancelled", relayWorkPending());

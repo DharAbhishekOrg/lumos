@@ -182,15 +182,15 @@ public final class MediaSanitizer {
      */
     public static SanitizedImage sanitize(final byte[] raw) throws RejectedException {
         if (raw.length > MAX_IMAGE_BYTES) {
-            throw new RejectedException(Rejection.TOO_LARGE,
-                    raw.length + " bytes exceeds the register bound " + MAX_IMAGE_BYTES);
+            throw new RejectedException(
+                    Rejection.TOO_LARGE, raw.length + " bytes exceeds the register bound " + MAX_IMAGE_BYTES);
         }
         final ImageType type = detectType(raw);
         final byte[] stripped = type == ImageType.JPEG ? stripJpeg(raw) : stripPng(raw);
         final int[] size = type == ImageType.JPEG ? jpegDimensions(stripped) : pngDimensions(stripped);
-        if (size[0] <= 0 || size[1] <= 0
-                || size[0] > MAX_DIMENSION_PIXELS || size[1] > MAX_DIMENSION_PIXELS) {
-            throw new RejectedException(Rejection.BAD_DIMENSIONS,
+        if (size[0] <= 0 || size[1] <= 0 || size[0] > MAX_DIMENSION_PIXELS || size[1] > MAX_DIMENSION_PIXELS) {
+            throw new RejectedException(
+                    Rejection.BAD_DIMENSIONS,
                     "dimensions " + size[0] + "x" + size[1] + " are outside the accepted range");
         }
         return new SanitizedImage(stripped, type, size[0], size[1]);
@@ -208,17 +208,14 @@ public final class MediaSanitizer {
      * @throws RejectedException when the bytes are neither JPEG nor PNG
      */
     public static ImageType detectType(final byte[] raw) throws RejectedException {
-        if (raw.length >= 3 && (raw[0] & 0xFF) == 0xFF && (raw[1] & 0xFF) == 0xD8
-                && (raw[2] & 0xFF) == 0xFF) {
+        if (raw.length >= 3 && (raw[0] & 0xFF) == 0xFF && (raw[1] & 0xFF) == 0xD8 && (raw[2] & 0xFF) == 0xFF) {
             return ImageType.JPEG;
         }
         final byte[] pngMagic = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-        if (raw.length >= pngMagic.length
-                && Arrays.equals(Arrays.copyOfRange(raw, 0, pngMagic.length), pngMagic)) {
+        if (raw.length >= pngMagic.length && Arrays.equals(Arrays.copyOfRange(raw, 0, pngMagic.length), pngMagic)) {
             return ImageType.PNG;
         }
-        throw new RejectedException(Rejection.UNSUPPORTED_TYPE,
-                "not a JPEG or PNG by magic bytes");
+        throw new RejectedException(Rejection.UNSUPPORTED_TYPE, "not a JPEG or PNG by magic bytes");
     }
 
     /**
@@ -345,9 +342,12 @@ public final class MediaSanitizer {
             final int marker = jpeg[at + 1] & 0xFF;
             final int length = ((jpeg[at + 2] & 0xFF) << 8) | (jpeg[at + 3] & 0xFF);
             // SOF0..SOF15 carry the frame header; DHT, DAC and RST do not.
-            final boolean startOfFrame = marker >= 0xC0 && marker <= 0xCF
+            final boolean startOfFrame = marker >= 0xC0
+                    && marker <= 0xCF
                     // lumoslint:allow-literal - 0xC4 is the JPEG DHT marker (ITU T.81), not a register length.
-                    && marker != 0xC4 && marker != 0xC8 && marker != 0xCC;
+                    && marker != 0xC4
+                    && marker != 0xC8
+                    && marker != 0xCC;
             if (startOfFrame) {
                 final int height = ((jpeg[at + 5] & 0xFF) << 8) | (jpeg[at + 6] & 0xFF);
                 final int width = ((jpeg[at + 7] & 0xFF) << 8) | (jpeg[at + 8] & 0xFF);
@@ -369,8 +369,7 @@ public final class MediaSanitizer {
      * @throws RejectedException when IHDR is absent
      */
     public static int[] pngDimensions(final byte[] png) throws RejectedException {
-        if (png.length < 24
-                || !"IHDR".equals(new String(png, 12, 4, java.nio.charset.StandardCharsets.US_ASCII))) {
+        if (png.length < 24 || !"IHDR".equals(new String(png, 12, 4, java.nio.charset.StandardCharsets.US_ASCII))) {
             throw new RejectedException(Rejection.MALFORMED, "no IHDR chunk");
         }
         return new int[] {readInt(png, 16), readInt(png, 20)};
@@ -384,7 +383,6 @@ public final class MediaSanitizer {
      * @return the value
      */
     private static int readInt(final byte[] b, final int at) {
-        return ((b[at] & 0xFF) << 24) | ((b[at + 1] & 0xFF) << 16)
-                | ((b[at + 2] & 0xFF) << 8) | (b[at + 3] & 0xFF);
+        return ((b[at] & 0xFF) << 24) | ((b[at + 1] & 0xFF) << 16) | ((b[at + 2] & 0xFF) << 8) | (b[at + 3] & 0xFF);
     }
 }

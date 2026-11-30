@@ -121,13 +121,15 @@ public final class VisibleNearbyInstrumentedTest {
     public void open() throws Exception {
         context.deleteDatabase(LumosRoomDatabase.DATABASE_FILE);
         room = LumosRoomDatabase.open(context);
-        final LocalStore store = LocalStore.open(RoomSqlDatabase.wrapping(room),
+        final LocalStore store = LocalStore.open(
+                RoomSqlDatabase.wrapping(room),
                 DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                () -> Long.MAX_VALUE, System::currentTimeMillis);
+                () -> Long.MAX_VALUE,
+                System::currentTimeMillis);
         // The store is touched only on this single-thread executor, as in the
         // app: Room refuses the main thread, which is where the taps land.
-        controller = new VisibleNearbyController(new DiscoveryVisibility(store), radio,
-                System::currentTimeMillis, failure -> { }, storage);
+        controller = new VisibleNearbyController(
+                new DiscoveryVisibility(store), radio, System::currentTimeMillis, failure -> {}, storage);
         controller.load();
         NearbyActivity.setHost(new Host(controller, true));
     }
@@ -143,7 +145,8 @@ public final class VisibleNearbyInstrumentedTest {
 
     private static String text(final ActivityScenario<NearbyActivity> scenario, final int id) {
         final AtomicReference<String> out = new AtomicReference<>();
-        scenario.onActivity(a -> out.set(((TextView) a.findViewById(id)).getText().toString()));
+        scenario.onActivity(
+                a -> out.set(((TextView) a.findViewById(id)).getText().toString()));
         return out.get();
     }
 
@@ -189,8 +192,7 @@ public final class VisibleNearbyInstrumentedTest {
             assertFalse("no radio for a profile nobody could be shown (SRS-PRO-010)", radio.running);
             assertFalse(shown(scenario, R.id.visibility_indicator));
             assertTrue("and the screen says what to do", shown(scenario, R.id.vn_problem));
-            assertEquals(context.getString(R.string.visible_nearby_profile_needed),
-                    text(scenario, R.id.vn_problem));
+            assertEquals(context.getString(R.string.visible_nearby_profile_needed), text(scenario, R.id.vn_problem));
         }
     }
 }

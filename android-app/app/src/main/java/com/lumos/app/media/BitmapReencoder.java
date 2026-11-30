@@ -57,24 +57,25 @@ public final class BitmapReencoder implements ProfilePhotos.Reencoder {
     @Override
     public byte[] reencode(final byte[] picked) throws MediaSanitizer.RejectedException {
         if (picked.length > MAX_SOURCE_BYTES) {
-            throw new MediaSanitizer.RejectedException(MediaSanitizer.Rejection.TOO_LARGE,
-                    "picked file over the source limit");
+            throw new MediaSanitizer.RejectedException(
+                    MediaSanitizer.Rejection.TOO_LARGE, "picked file over the source limit");
         }
         final BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(picked, 0, picked.length, bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0
+        if (bounds.outWidth <= 0
+                || bounds.outHeight <= 0
                 || (long) bounds.outWidth * bounds.outHeight > MAX_SOURCE_PIXELS) {
-            throw new MediaSanitizer.RejectedException(MediaSanitizer.Rejection.BAD_DIMENSIONS,
-                    "not a decodable picture of a sane size");
+            throw new MediaSanitizer.RejectedException(
+                    MediaSanitizer.Rejection.BAD_DIMENSIONS, "not a decodable picture of a sane size");
         }
         final BitmapFactory.Options decode = new BitmapFactory.Options();
         decode.inSampleSize = sampleSize(Math.max(bounds.outWidth, bounds.outHeight));
         decode.inPreferredConfig = Bitmap.Config.ARGB_8888;
         final Bitmap decoded = BitmapFactory.decodeByteArray(picked, 0, picked.length, decode);
         if (decoded == null) {
-            throw new MediaSanitizer.RejectedException(MediaSanitizer.Rejection.BAD_DIMENSIONS,
-                    "the picture did not decode");
+            throw new MediaSanitizer.RejectedException(
+                    MediaSanitizer.Rejection.BAD_DIMENSIONS, "the picture did not decode");
         }
         final Bitmap upright = scaledAndUpright(decoded, ExifOrientation.of(picked));
         try {
@@ -160,7 +161,7 @@ public final class BitmapReencoder implements ProfilePhotos.Reencoder {
                 return out.toByteArray();
             }
         }
-        throw new MediaSanitizer.RejectedException(MediaSanitizer.Rejection.TOO_LARGE,
-                "could not encode within the register bound");
+        throw new MediaSanitizer.RejectedException(
+                MediaSanitizer.Rejection.TOO_LARGE, "could not encode within the register bound");
     }
 }

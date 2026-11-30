@@ -73,8 +73,7 @@ public final class InterestWire {
      */
     public static byte[] encodeRequest(final byte[] preview) throws WireException {
         if (preview.length > 0xFFFF) {
-            throw new WireException(BAD_PAYLOAD,
-                    "preview longer than the length prefix can carry");
+            throw new WireException(BAD_PAYLOAD, "preview longer than the length prefix can carry");
         }
         final byte[] out = new byte[3 + preview.length];
         out[0] = REQUEST_VERSION;
@@ -134,7 +133,6 @@ public final class InterestWire {
                 return v;
             }
         }
-        throw new WireException(BAD_VERDICT,
-                "verdict " + payload[1] + " is outside the alphabet");
+        throw new WireException(BAD_VERDICT, "verdict " + payload[1] + " is outside the alphabet");
     }
 }

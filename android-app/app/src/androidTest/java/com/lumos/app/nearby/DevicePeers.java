@@ -48,8 +48,15 @@ final class DevicePeers {
             final byte[] eid = new byte[Hello.EID_LEN];
             eid[0] = (byte) index;
             eid[1] = (byte) (index >> 8);
-            fields = new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED, 1, 0L, eid, ed.rawPublic(), xPublic,
-                    binding, new byte[Hello.NONCE_LEN]);
+            fields = new Hello.Fields(
+                    LumosConstants.PROTOCOL_VERSION_ENCODED,
+                    1,
+                    0L,
+                    eid,
+                    ed.rawPublic(),
+                    xPublic,
+                    binding,
+                    new byte[Hello.NONCE_LEN]);
         }
 
         HelloExchange freshExchange() {

@@ -112,14 +112,11 @@ public final class NearbyStatesInstrumentedTest {
     public void everyRadioSituationShowsItsOwnSentenceAndEmptyIsASentenceNotASpinner() {
         final ScriptedHost script = new ScriptedHost();
         NearbyActivity.setHost(script);
-        try (ActivityScenario<NearbyActivity> scenario =
-                ActivityScenario.launch(NearbyActivity.class)) {
+        try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
             final int[][] expectations = {
                 {FeedState.Kind.RADIO_OFF.ordinal(), R.string.nearby_state_radio_off},
-                {FeedState.Kind.PERMISSION_NEEDED.ordinal(),
-                    R.string.nearby_state_permission_needed},
-                {FeedState.Kind.RADIO_UNAVAILABLE.ordinal(),
-                    R.string.nearby_state_radio_unavailable},
+                {FeedState.Kind.PERMISSION_NEEDED.ordinal(), R.string.nearby_state_permission_needed},
+                {FeedState.Kind.RADIO_UNAVAILABLE.ordinal(), R.string.nearby_state_radio_unavailable},
                 {FeedState.Kind.RADIO_BUSY.ordinal(), R.string.nearby_state_radio_busy},
                 {FeedState.Kind.SCANNING_EMPTY.ordinal(), R.string.nearby_state_empty},
             };
@@ -129,9 +126,11 @@ public final class NearbyStatesInstrumentedTest {
                     activity.render();
                     final TextView message = activity.findViewById(R.id.state_message);
                     assertEquals(View.VISIBLE, message.getVisibility());
-                    assertEquals(activity.getString(expectation[1]),
+                    assertEquals(
+                            activity.getString(expectation[1]),
                             message.getText().toString());
-                    assertEquals("the list never shows beside a state message",
+                    assertEquals(
+                            "the list never shows beside a state message",
                             View.GONE,
                             activity.findViewById(R.id.nearby_list).getVisibility());
                 });
@@ -144,15 +143,16 @@ public final class NearbyStatesInstrumentedTest {
         final ScriptedHost script = new ScriptedHost();
         script.advertising = true;
         NearbyActivity.setHost(script);
-        try (ActivityScenario<NearbyActivity> scenario =
-                ActivityScenario.launch(NearbyActivity.class)) {
+        try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
             scenario.onActivity(activity -> {
-                assertEquals("advertising on means the indicator is shown (SRS-NBY-003)",
+                assertEquals(
+                        "advertising on means the indicator is shown (SRS-NBY-003)",
                         View.VISIBLE,
                         activity.findViewById(R.id.visibility_indicator).getVisibility());
                 activity.findViewById(R.id.stop_nearby).performClick();
                 assertEquals("one tap, one stop (SRS-NBY-017)", 1, script.stops);
-                assertEquals("stopped means the indicator is gone",
+                assertEquals(
+                        "stopped means the indicator is gone",
                         View.GONE,
                         activity.findViewById(R.id.visibility_indicator).getVisibility());
             });
@@ -173,9 +173,13 @@ public final class NearbyStatesInstrumentedTest {
 
     /** Lays the list out now, on the main thread, as the next frame would. */
     private static void layOut(final RecyclerView list) {
-        list.measure(View.MeasureSpec.makeMeasureSpec(Math.max(list.getWidth(), 1080), View.MeasureSpec.EXACTLY),
+        list.measure(
+                View.MeasureSpec.makeMeasureSpec(Math.max(list.getWidth(), 1080), View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(Math.max(list.getHeight(), 1600), View.MeasureSpec.EXACTLY));
-        list.layout(list.getLeft(), list.getTop(), list.getLeft() + list.getMeasuredWidth(),
+        list.layout(
+                list.getLeft(),
+                list.getTop(),
+                list.getLeft() + list.getMeasuredWidth(),
                 list.getTop() + list.getMeasuredHeight());
     }
 
@@ -220,7 +224,8 @@ public final class NearbyStatesInstrumentedTest {
                 final RecyclerView list = activity.findViewById(R.id.nearby_list);
                 layOut(list);
                 final View first = list.getChildAt(0);
-                assertEquals(View.VISIBLE, first.findViewById(R.id.card_interested).getVisibility());
+                assertEquals(
+                        View.VISIBLE, first.findViewById(R.id.card_interested).getVisibility());
                 assertEquals(View.GONE, first.findViewById(R.id.card_status).getVisibility());
                 first.findViewById(R.id.card_interested).performClick();
                 assertEquals(java.util.List.of(two.get(0).peerKey()), script.interested);
@@ -230,23 +235,33 @@ public final class NearbyStatesInstrumentedTest {
                 activity.render();
                 layOut(list);
                 final View sent = list.getChildAt(0);
-                assertEquals(activity.getString(R.string.nearby_sent_delivered),
-                        ((TextView) sent.findViewById(R.id.card_status)).getText().toString());
-                assertEquals("one request per person", View.GONE,
+                assertEquals(
+                        activity.getString(R.string.nearby_sent_delivered),
+                        ((TextView) sent.findViewById(R.id.card_status))
+                                .getText()
+                                .toString());
+                assertEquals(
+                        "one request per person",
+                        View.GONE,
                         sent.findViewById(R.id.card_interested).getVisibility());
 
                 final java.util.Map<ProfileField, String> preview = new java.util.LinkedHashMap<>();
                 preview.put(ProfileField.ALIAS, "Asha");
                 preview.put(ProfileField.AGE_BAND, "25–34");
                 preview.put(ProfileField.PRONOUNS, "she/her");
-                script.consent = new ConsentDesk.Snapshot(java.util.Map.of(),
-                        java.util.List.of(new ConsentDesk.Incoming(two.get(1).peerKey(), preview, NOW)), null);
+                script.consent = new ConsentDesk.Snapshot(
+                        java.util.Map.of(),
+                        java.util.List.of(new ConsentDesk.Incoming(two.get(1).peerKey(), preview, NOW)),
+                        null);
                 activity.render();
                 final android.widget.LinearLayout requests = activity.findViewById(R.id.nearby_requests);
                 assertEquals(View.VISIBLE, requests.getVisibility());
                 assertEquals(1, requests.getChildCount());
-                assertEquals("Asha, 25–34\n" + activity.getString(R.string.profile_field_pronouns) + ": she/her",
-                        ((TextView) requests.getChildAt(0).findViewById(R.id.request_lines)).getText().toString());
+                assertEquals(
+                        "Asha, 25–34\n" + activity.getString(R.string.profile_field_pronouns) + ": she/her",
+                        ((TextView) requests.getChildAt(0).findViewById(R.id.request_lines))
+                                .getText()
+                                .toString());
                 requests.getChildAt(0).findViewById(R.id.request_no).performClick();
                 assertEquals(java.util.List.of(two.get(1).peerKey()), script.declined);
                 requests.getChildAt(0).findViewById(R.id.request_yes).performClick();
@@ -274,8 +289,11 @@ public final class NearbyStatesInstrumentedTest {
                     activity.render();
                     layOut(activity.findViewById(R.id.nearby_list));
                     worst[0] = Math.max(worst[0], android.os.SystemClock.uptimeMillis() - start);
-                    assertEquals(all.size(),
-                            ((RecyclerView) activity.findViewById(R.id.nearby_list)).getAdapter().getItemCount());
+                    assertEquals(
+                            all.size(),
+                            ((RecyclerView) activity.findViewById(R.id.nearby_list))
+                                    .getAdapter()
+                                    .getItemCount());
                 });
             }
         }
@@ -287,18 +305,16 @@ public final class NearbyStatesInstrumentedTest {
         final ScriptedHost script = new ScriptedHost();
         script.allowed = false;
         NearbyActivity.setHost(script);
-        try (ActivityScenario<NearbyActivity> scenario =
-                ActivityScenario.launch(NearbyActivity.class)) {
-            assertEquals("SRS-ONB-001: no product surface before consent",
-                    Lifecycle.State.DESTROYED, scenario.getState());
+        try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
+            assertEquals(
+                    "SRS-ONB-001: no product surface before consent", Lifecycle.State.DESTROYED, scenario.getState());
         }
     }
 
     @Test
     public void noHostAtAllIsTheFreshInstallShapeAndAlsoRefuses() {
         NearbyActivity.setHost(null);
-        try (ActivityScenario<NearbyActivity> scenario =
-                ActivityScenario.launch(NearbyActivity.class)) {
+        try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
             assertEquals(Lifecycle.State.DESTROYED, scenario.getState());
         }
     }

@@ -190,13 +190,10 @@ public final class EmergencyWipe {
      * @throws IllegalArgumentException if the confirmation is for another action
      */
     public Outcome execute(final DeliberateConfirmation.Confirmation confirmation) {
-        if (confirmation == null
-                || confirmation.action() != DeliberateConfirmation.Action.EMERGENCY_WIPE) {
-            throw new IllegalArgumentException(
-                    "emergency wipe requires a confirmation issued for emergency wipe");
+        if (confirmation == null || confirmation.action() != DeliberateConfirmation.Action.EMERGENCY_WIPE) {
+            throw new IllegalArgumentException("emergency wipe requires a confirmation issued for emergency wipe");
         }
-        final KeysFirstWipe wipe = new KeysFirstWipe()
-                .registerKeyMaterial(STAGE_KEK, kek::destroy);
+        final KeysFirstWipe wipe = new KeysFirstWipe().registerKeyMaterial(STAGE_KEK, kek::destroy);
         if (keyRoot != null) {
             wipe.registerKeyMaterial(STAGE_KEY_ROOT, keyRoot);
         }
@@ -207,8 +204,7 @@ public final class EmergencyWipe {
                 try {
                     media.wipeAll();
                 } catch (final IOException notDeleted) {
-                    throw new StoreException(StoreException.Reason.ENGINE,
-                            "media files not all deleted", notDeleted);
+                    throw new StoreException(StoreException.Reason.ENGINE, "media files not all deleted", notDeleted);
                 }
             });
         }

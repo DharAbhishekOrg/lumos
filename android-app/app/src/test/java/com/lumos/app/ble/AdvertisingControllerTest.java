@@ -37,8 +37,7 @@ final class AdvertisingControllerTest {
         private Listener lastHintListener;
 
         @Override
-        public void startHint(final byte[] serviceData, final byte[] scanResponse,
-                final Listener listener) {
+        public void startHint(final byte[] serviceData, final byte[] scanResponse, final Listener listener) {
             hints.add(serviceData.clone());
             scanResponses.add(scanResponse.clone());
             lastHintListener = listener;
@@ -84,7 +83,9 @@ final class AdvertisingControllerTest {
         controller.startHint(kAdv, 0, 5, 9L, new FailureSink());
         final long epoch = Adv.epoch(scheduler.nowSeconds(), LumosConstants.EID_ROTATION_SEC_DEFAULT);
         assertEquals(1, advertiser.hints.size());
-        assertArrayEquals(Adv.build(kAdv, 0, epoch), advertiser.hints.get(0),
+        assertArrayEquals(
+                Adv.build(kAdv, 0, epoch),
+                advertiser.hints.get(0),
                 "the radio must carry exactly what the conformance suite pins");
         assertArrayEquals(Adv.buildScanResponse(5, 9L), advertiser.scanResponses.get(0));
     }
@@ -98,10 +99,10 @@ final class AdvertisingControllerTest {
         assertEquals(2, advertiser.hints.size(), "the boundary must re-advertise");
         final byte[] before = advertiser.hints.get(0);
         final byte[] after = advertiser.hints.get(1);
-        assertFalse(java.util.Arrays.equals(before, after),
+        assertFalse(
+                java.util.Arrays.equals(before, after),
                 "a static payload would link the device across epochs (SRS-IDN-004)");
-        final long epochAfter =
-                Adv.epoch(scheduler.nowSeconds(), LumosConstants.EID_ROTATION_SEC_DEFAULT);
+        final long epochAfter = Adv.epoch(scheduler.nowSeconds(), LumosConstants.EID_ROTATION_SEC_DEFAULT);
         assertArrayEquals(Adv.build(kAdv, 0, epochAfter), after);
     }
 
@@ -109,8 +110,7 @@ final class AdvertisingControllerTest {
     void anUnsupportedStackDowngradesToDegradedInsteadOfDying() throws Exception {
         final FailureSink sink = new FailureSink();
         controller.startHint(kAdv, 0, 0, 0L, sink);
-        advertiser.lastHintListener.onAdvertiseFailed(
-                BlePermissions.AdvertiseFailure.FEATURE_UNSUPPORTED);
+        advertiser.lastHintListener.onAdvertiseFailed(BlePermissions.AdvertiseFailure.FEATURE_UNSUPPORTED);
 
         assertTrue(controller.degraded(), "the downgrade is automatic (ADR-002)");
         assertEquals(1, advertiser.degradedStarts);
@@ -118,16 +118,15 @@ final class AdvertisingControllerTest {
 
         final int hintsBefore = advertiser.hints.size();
         scheduler.advanceBy((long) LumosConstants.EID_ROTATION_SEC_DEFAULT * 2000);
-        assertEquals(hintsBefore, advertiser.hints.size(),
-                "rotation must stop once degraded - there is no hint to rotate");
+        assertEquals(
+                hintsBefore, advertiser.hints.size(), "rotation must stop once degraded - there is no hint to rotate");
     }
 
     @Test
     void otherFailuresReachTheListenerTyped() throws Exception {
         final FailureSink sink = new FailureSink();
         controller.startHint(kAdv, 0, 0, 0L, sink);
-        advertiser.lastHintListener.onAdvertiseFailed(
-                BlePermissions.AdvertiseFailure.TOO_MANY_ADVERTISERS);
+        advertiser.lastHintListener.onAdvertiseFailed(BlePermissions.AdvertiseFailure.TOO_MANY_ADVERTISERS);
         assertEquals(BlePermissions.AdvertiseFailure.TOO_MANY_ADVERTISERS, sink.failure);
         assertFalse(controller.degraded());
     }

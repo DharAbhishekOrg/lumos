@@ -81,8 +81,7 @@ public final class OnboardingActivity extends AppCompatActivity {
             LocalStore onboarded;
             try {
                 onboarded = AppBoot.openOnboarded(this).orElse(null);
-            } catch (IOException | GeneralSecurityException
-                     | StoreException unreadable) {
+            } catch (IOException | GeneralSecurityException | StoreException unreadable) {
                 // An install that cannot be read is not an onboarded one: the
                 // steps run again and make a fresh root (ADR-012).
                 onboarded = null;
@@ -104,19 +103,20 @@ public final class OnboardingActivity extends AppCompatActivity {
 
     private void applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.onboarding_root), (v, insets) -> {
-            final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                    | WindowInsetsCompat.Type.displayCutout());
+            final Insets bars =
+                    insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
     }
 
     private void bindDocument(final int id, final LegalDocument document, final int title) {
-        findViewById(id).setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
-                .setTitle(title)
-                .setMessage(read(document))
-                .setPositiveButton(android.R.string.ok, null)
-                .show());
+        findViewById(id)
+                .setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
+                        .setTitle(title)
+                        .setMessage(read(document))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show());
     }
 
     private String read(final LegalDocument document) {
@@ -138,13 +138,14 @@ public final class OnboardingActivity extends AppCompatActivity {
         switch (service.machine().state()) {
             case AGE_GATE:
                 final DatePicker picker = findViewById(R.id.age_picker);
-                service.declareAge(LocalDate.of(picker.getYear(), picker.getMonth() + 1, picker.getDayOfMonth()),
-                        LocalDate.now());
+                service.declareAge(
+                        LocalDate.of(picker.getYear(), picker.getMonth() + 1, picker.getDayOfMonth()), LocalDate.now());
                 render();
                 break;
             case LEGAL_CONSENT:
                 try {
-                    service.acceptDocuments(LegalDocuments.load(doc -> getAssets().open(doc.assetName())));
+                    service.acceptDocuments(
+                            LegalDocuments.load(doc -> getAssets().open(doc.assetName())));
                 } catch (IOException missing) {
                     // A build without its documents cannot take consent; stay here.
                     return;
@@ -166,8 +167,7 @@ public final class OnboardingActivity extends AppCompatActivity {
             LocalStore made;
             try {
                 made = service.createIdentity(new DeviceInstallation(this));
-            } catch (IOException | GeneralSecurityException
-                     | StoreException | IllegalStateException notDone) {
+            } catch (IOException | GeneralSecurityException | StoreException | IllegalStateException notDone) {
                 made = null;
             }
             final LocalStore done = made;

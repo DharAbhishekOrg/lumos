@@ -70,8 +70,7 @@ public final class FeaturePermissions {
      * @param sdkInt the device's Build.VERSION.SDK_INT
      * @return the permissions to hold, possibly empty
      */
-    public static List<String> requiredRuntimePermissions(final Feature feature,
-            final int sdkInt) {
+    public static List<String> requiredRuntimePermissions(final Feature feature, final int sdkInt) {
         switch (feature) {
             case NEARBY_DISCOVERY:
                 return BlePermissions.requiredRuntimePermissions(sdkInt);

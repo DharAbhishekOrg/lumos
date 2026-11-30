@@ -69,8 +69,8 @@ public final class ChatSettings {
      * @throws StoreException on low storage or engine failure
      */
     public void setReadReceipts(final boolean enabled, final long atUtcMillis) throws StoreException {
-        final String payload = VERSION_LINE + "\n" + (enabled ? READ_RECEIPTS_ON : READ_RECEIPTS_OFF) + "\n"
-                + atUtcMillis + "\n";
+        final String payload =
+                VERSION_LINE + "\n" + (enabled ? READ_RECEIPTS_ON : READ_RECEIPTS_OFF) + "\n" + atUtcMillis + "\n";
         store.put(RecordKind.CHAT_SETTINGS, SETTINGS_ID, payload.getBytes(StandardCharsets.UTF_8), null);
     }
 }

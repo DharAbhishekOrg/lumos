@@ -33,7 +33,7 @@ public final class Json {
     private static final char FIRST_PRINTABLE = 0x20;
     private static final String HEX_DIGITS = "0123456789abcdef";
 
-    private Json() { }
+    private Json() {}
 
     /** The input is not JSON this contract accepts. */
     public static final class MalformedException extends Exception {

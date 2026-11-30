@@ -111,7 +111,10 @@ public final class LinkKeys {
     public static byte[] transcript(final Side lower, final Side higher) {
         return LumosCrypto.sha256(LumosCrypto.concat(
                 LumosConstants.LINK_TRANSCRIPT_INFO_VALUE.getBytes(StandardCharsets.UTF_8),
-                lower.hello(), lower.ack(), higher.hello(), higher.ack()));
+                lower.hello(),
+                lower.ack(),
+                higher.hello(),
+                higher.ack()));
     }
 
     /**
@@ -126,8 +129,13 @@ public final class LinkKeys {
      * @return the keys
      * @throws Frame.WireException with the exact stable code
      */
-    public static LinkKeys derive(final Side own, final Side peer, final byte[] peerHelloAnswered,
-            final Agreement ownIdentityDh, final Agreement ownEphemeral, final byte[] ownEphemeralPublic)
+    public static LinkKeys derive(
+            final Side own,
+            final Side peer,
+            final byte[] peerHelloAnswered,
+            final Agreement ownIdentityDh,
+            final Agreement ownEphemeral,
+            final byte[] ownEphemeralPublic)
             throws Frame.WireException {
         checkPayloads(own, peer, peerHelloAnswered, ownEphemeralPublic);
         final byte[] peerEph = eph(peer.ack());
@@ -147,8 +155,8 @@ public final class LinkKeys {
         Arrays.fill(dh2, (byte) 0);
         Arrays.fill(dh3, (byte) 0);
         final byte[] salt = ownIsLower ? transcript(own, peer) : transcript(peer, own);
-        final byte[] okm = LumosCrypto.hkdf(ikm, salt,
-                LumosConstants.LINK_KEY_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8), 2 * KEY_LEN);
+        final byte[] okm = LumosCrypto.hkdf(
+                ikm, salt, LumosConstants.LINK_KEY_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8), 2 * KEY_LEN);
         Arrays.fill(ikm, (byte) 0);
         final byte[] lowToHigh = Arrays.copyOfRange(okm, 0, KEY_LEN);
         final byte[] highToLow = Arrays.copyOfRange(okm, KEY_LEN, 2 * KEY_LEN);
@@ -157,25 +165,29 @@ public final class LinkKeys {
     }
 
     /** Demands a v2 link whose ephemeral keys are consistent. */
-    private static void checkPayloads(final Side own, final Side peer, final byte[] peerHelloAnswered,
-            final byte[] ownEphemeralPublic) throws Frame.WireException {
-        for (final byte[] payload : new byte[][] {own.hello(), own.ack(), peer.hello(), peer.ack(), peerHelloAnswered}) {
+    private static void checkPayloads(
+            final Side own, final Side peer, final byte[] peerHelloAnswered, final byte[] ownEphemeralPublic)
+            throws Frame.WireException {
+        for (final byte[] payload :
+                new byte[][] {own.hello(), own.ack(), peer.hello(), peer.ack(), peerHelloAnswered}) {
             if (payload.length < 2 || (payload[1] & 0xFF) != Hello.V2) {
                 throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "not a hello v2 link");
             }
         }
-        if (own.hello().length != Hello.HELLO_V2_LEN || peer.hello().length != Hello.HELLO_V2_LEN
+        if (own.hello().length != Hello.HELLO_V2_LEN
+                || peer.hello().length != Hello.HELLO_V2_LEN
                 || peerHelloAnswered.length != Hello.HELLO_V2_LEN
-                || own.ack().length != Hello.ACK_V2_LEN || peer.ack().length != Hello.ACK_V2_LEN) {
+                || own.ack().length != Hello.ACK_V2_LEN
+                || peer.ack().length != Hello.ACK_V2_LEN) {
             throw new Frame.WireException(LumosErrors.ERR_HELLO_MALFORMED, "hello v2 lengths");
         }
         if (!MessageDigest.isEqual(eph(peer.ack()), eph(peerHelloAnswered))) {
-            throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
-                    "ephemeral differs between hello and ack");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_HELLO_SIGNATURE_INVALID, "ephemeral differs between hello and ack");
         }
         if (!MessageDigest.isEqual(peer.hello(), peerHelloAnswered)) {
-            throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
-                    "transcript hello differs from the answered one");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_HELLO_SIGNATURE_INVALID, "transcript hello differs from the answered one");
         }
         if (!MessageDigest.isEqual(eph(own.ack()), ownEphemeralPublic)
                 || !MessageDigest.isEqual(eph(own.hello()), ownEphemeralPublic)) {

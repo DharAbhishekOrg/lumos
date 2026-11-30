@@ -43,11 +43,13 @@ public class KeyRootFileTest {
     @Test
     void anythingThatIsNotAKeyRootIsAnError() throws Exception {
         final File f = new File(dir, KeyRootFile.NAME);
-        for (final byte[] bad : new byte[][] {{}, {1}, {2, 0, 0, 1, 7}, {1, 9, 0, 1, 7}, {1, 0, 0, 2, 7},
-            {1, 0, 0, 0}, {1, 0, 0, 1, 7, 7}}) {
+        for (final byte[] bad : new byte[][] {
+            {}, {1}, {2, 0, 0, 1, 7}, {1, 9, 0, 1, 7}, {1, 0, 0, 2, 7}, {1, 0, 0, 0}, {1, 0, 0, 1, 7, 7}
+        }) {
             Files.write(f.toPath(), bad);
             assertThrows(IOException.class, () -> KeyRootFile.read(f));
         }
-        assertThrows(IOException.class, () -> KeyRootFile.write(f, new KeyRootFile.Root(KeyProtection.TEE, new byte[0])));
+        assertThrows(
+                IOException.class, () -> KeyRootFile.write(f, new KeyRootFile.Root(KeyProtection.TEE, new byte[0])));
     }
 }

@@ -83,7 +83,9 @@ public class RelayReceiptsTest {
     }
 
     private static long receiptsQueued(final RelayDevice d, final MessageClass kind) throws Exception {
-        return d.chat.pendingOutbox().stream().filter(i -> i.messageClass() == kind).count();
+        return d.chat.pendingOutbox().stream()
+                .filter(i -> i.messageClass() == kind)
+                .count();
     }
 
     @Test
@@ -96,7 +98,9 @@ public class RelayReceiptsTest {
         assertEquals(DeliveryMachine.State.SENT, firstState(alice, m));
 
         bob.sync.run();
-        assertEquals(1, receiptsQueued(bob, MessageClass.DELIVERY_RECEIPT),
+        assertEquals(
+                1,
+                receiptsQueued(bob, MessageClass.DELIVERY_RECEIPT),
                 "showing the message queued its delivered receipt in the same transaction");
         alice.sync.run();
         assertEquals(DeliveryMachine.State.SENT, firstState(alice, m), "no receipt has travelled yet");
@@ -139,7 +143,10 @@ public class RelayReceiptsTest {
         relay.fault("POST /v1/envelopes/ack", FakeRelay.Fault.DIE_BEFORE);
         assertThrows(FakeRelay.ProcessDeath.class, bob.sync::run);
         bob.kill();
-        assertEquals(1, receiptsQueued(bob, MessageClass.DELIVERY_RECEIPT), "the receipt survived the kill with the message");
+        assertEquals(
+                1,
+                receiptsQueued(bob, MessageClass.DELIVERY_RECEIPT),
+                "the receipt survived the kill with the message");
         bob.sync.run();
         assertEquals(0, receiptsQueued(bob, MessageClass.DELIVERY_RECEIPT), "sent, and the refetched copy queued none");
         alice.sync.run();
@@ -154,8 +161,11 @@ public class RelayReceiptsTest {
         for (final MatchMachine.State s : MatchMachine.State.values()) {
             if (s != MATCHED) {
                 assertFalse(alice.exchange.offer(m, s).isPresent(), "no route before a match: " + s);
-                assertEquals(RouteExchange.Taken.NOT_MATCHED, alice.exchange.take(m, s,
-                        alice.exchange.offer(m, MATCHED).orElseThrow()), "none taken before a match: " + s);
+                assertEquals(
+                        RouteExchange.Taken.NOT_MATCHED,
+                        alice.exchange.take(
+                                m, s, alice.exchange.offer(m, MATCHED).orElseThrow()),
+                        "none taken before a match: " + s);
             }
         }
         assertFalse(unregistered.exchange.offer(m, MATCHED).isPresent(), "nothing to offer without a routing id");
@@ -163,8 +173,8 @@ public class RelayReceiptsTest {
         // 49 bytes is a valid route about one time in 256 (first byte 0x01).
         final byte[] junk = random(49);
         junk[0] = (byte) 0xFF;
-        assertEquals(RouteExchange.Taken.MALFORMED, alice.exchange.take(m, MATCHED, junk),
-                "random bytes are not a route");
+        assertEquals(
+                RouteExchange.Taken.MALFORMED, alice.exchange.take(m, MATCHED, junk), "random bytes are not a route");
         assertEquals(RouteExchange.Taken.MALFORMED, alice.exchange.take(m, MATCHED, new byte[0]));
     }
 

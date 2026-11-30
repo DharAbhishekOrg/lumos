@@ -131,8 +131,8 @@ public final class LinkCipher {
             }
             final byte[] plaintext;
             try {
-                plaintext = LumosCrypto.aeadOpen(key, nonce(sequence), frame.payload(),
-                        Arrays.copyOfRange(encoded, 0, Frame.HEADER_LEN));
+                plaintext = LumosCrypto.aeadOpen(
+                        key, nonce(sequence), frame.payload(), Arrays.copyOfRange(encoded, 0, Frame.HEADER_LEN));
             } catch (final GeneralSecurityException rejected) {
                 closed = true;
                 throw new Frame.WireException(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, "aead rejected");

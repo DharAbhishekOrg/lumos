@@ -33,6 +33,7 @@ type formatGate struct {
 var formatGates = []formatGate{
 	{"go", "conformance.yml", `gofmt -l .`},
 	{"typescript", "pipeline.yml", `npm run format:check`},
+	{"java", "pipeline.yml", `:protocol-java:spotlessCheck :protocol-conformance:spotlessCheck :app:spotlessCheck`},
 }
 
 func TestEveryLanguageHasAFormatGate(t *testing.T) {
@@ -73,5 +74,32 @@ func TestThePrettierScriptChecksAndNeverWrites(t *testing.T) {
 	}
 	if got := pkg.Scripts["format:check"]; got != "prettier --check ." {
 		t.Errorf(`format:check = %q, want "prettier --check ."`, got)
+	}
+}
+
+// TestEveryJavaModuleIsFormattedByPalantir pins the Java formatter to every
+// Java module and keeps generated code out of it. A module that dropped the
+// Spotless block would pass spotlessCheck by having nothing to check.
+func TestEveryJavaModuleIsFormattedByPalantir(t *testing.T) {
+	root := repoRoot(t)
+	for _, module := range []string{"protocol-java", "protocol-conformance", "app"} {
+		raw, err := os.ReadFile(filepath.Join(root, "android-app", module, "build.gradle.kts"))
+		if err != nil {
+			t.Fatalf("read %s build file: %v", module, err)
+		}
+		body := string(raw)
+		for _, want := range []string{
+			`alias(libs.plugins.spotless)`,
+			`target("src/**/*.java")`,
+			`palantirJavaFormat(libs.versions.palantirJavaFormat.get())`,
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: build file does not contain %s", module, want)
+			}
+		}
+		if strings.Contains(body, "protocol/gen") && strings.Contains(body, "spotless {") &&
+			strings.Contains(body[strings.Index(body, "spotless {"):], "protocol/gen") {
+			t.Errorf("%s: the Spotless target reaches generated code under protocol/gen", module)
+		}
 	}
 }

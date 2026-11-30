@@ -44,8 +44,8 @@ import android.bluetooth.BluetoothStatusCodes;
 import android.content.Context;
 import android.os.Build;
 import com.lumos.protocol.LumosConstants;
-import com.lumos.protocol.wire.Frame;
 import com.lumos.protocol.wire.FragmentReassembler;
+import com.lumos.protocol.wire.Frame;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -83,7 +83,9 @@ public final class AndroidGattLink implements LinkRadio {
 
         Link(final String handle, final FrameLink.FragmentWriter writer) {
             this.queue = new GattOperationQueue(scheduler, bound -> 0L);
-            this.frames = new FrameLink(queue, writer,
+            this.frames = new FrameLink(
+                    queue,
+                    writer,
                     new FragmentReassembler((long) LumosConstants.REASSEMBLY_TIMEOUT_SEC_BLE * 1000),
                     blob -> {
                         if (engine != null && links.get(handle) == this) {
@@ -100,8 +102,12 @@ public final class AndroidGattLink implements LinkRadio {
      * @param scheduler delays for the operation queues' retries, on that executor
      * @param clock the engine's millisecond clock
      */
-    public AndroidGattLink(final Context context, final BluetoothManager manager, final Executor executor,
-            final TaskScheduler scheduler, final LongSupplier clock) {
+    public AndroidGattLink(
+            final Context context,
+            final BluetoothManager manager,
+            final Executor executor,
+            final TaskScheduler scheduler,
+            final LongSupplier clock) {
         this.context = context.getApplicationContext();
         this.manager = manager;
         this.adapter = manager == null ? null : manager.getAdapter();
@@ -246,14 +252,14 @@ public final class AndroidGattLink implements LinkRadio {
             }
 
             @Override
-            public void onDescriptorWrite(final BluetoothGatt gatt, final BluetoothGattDescriptor descriptor,
-                    final int status) {
+            public void onDescriptorWrite(
+                    final BluetoothGatt gatt, final BluetoothGattDescriptor descriptor, final int status) {
                 executor.execute(() -> centralSubscribed(handle, status));
             }
 
             @Override
-            public void onCharacteristicWrite(final BluetoothGatt gatt,
-                    final BluetoothGattCharacteristic characteristic, final int status) {
+            public void onCharacteristicWrite(
+                    final BluetoothGatt gatt, final BluetoothGattCharacteristic characteristic, final int status) {
                 executor.execute(() -> {
                     final Link link = links.get(handle);
                     if (link != null) {
@@ -263,16 +269,16 @@ public final class AndroidGattLink implements LinkRadio {
             }
 
             @Override
-            public void onCharacteristicChanged(final BluetoothGatt gatt,
-                    final BluetoothGattCharacteristic characteristic, final byte[] value) {
+            public void onCharacteristicChanged(
+                    final BluetoothGatt gatt, final BluetoothGattCharacteristic characteristic, final byte[] value) {
                 // API 33+: the value is handed over, never shared.
                 received(handle, characteristic.getUuid(), value);
             }
 
             @Override
             @SuppressWarnings("deprecation")
-            public void onCharacteristicChanged(final BluetoothGatt gatt,
-                    final BluetoothGattCharacteristic characteristic) {
+            public void onCharacteristicChanged(
+                    final BluetoothGatt gatt, final BluetoothGattCharacteristic characteristic) {
                 // Below API 33 the value lives on the shared object: copy it now.
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                     final byte[] value = characteristic.getValue();
@@ -341,10 +347,8 @@ public final class AndroidGattLink implements LinkRadio {
         }
         final BluetoothGattService service =
                 status == BluetoothGatt.GATT_SUCCESS ? gatt.getService(GattLayout.SERVICE) : null;
-        final BluetoothGattCharacteristic in =
-                service == null ? null : service.getCharacteristic(GattLayout.LINK_IN);
-        final BluetoothGattCharacteristic out =
-                service == null ? null : service.getCharacteristic(GattLayout.LINK_OUT);
+        final BluetoothGattCharacteristic in = service == null ? null : service.getCharacteristic(GattLayout.LINK_IN);
+        final BluetoothGattCharacteristic out = service == null ? null : service.getCharacteristic(GattLayout.LINK_OUT);
         final BluetoothGattDescriptor cccd = out == null ? null : out.getDescriptor(GattLayout.CCCD);
         if (in == null || cccd == null) {
             // Not a Lumos link layout: nothing to say to it.
@@ -387,8 +391,9 @@ public final class AndroidGattLink implements LinkRadio {
         boolean issued;
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                issued = link.gatt.writeCharacteristic(link.remoteIn, fragment,
-                        BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS;
+                issued = link.gatt.writeCharacteristic(
+                                link.remoteIn, fragment, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                        == BluetoothStatusCodes.SUCCESS;
             } else {
                 link.remoteIn.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
                 link.remoteIn.setValue(fragment);
@@ -431,9 +436,14 @@ public final class AndroidGattLink implements LinkRadio {
         }
 
         @Override
-        public void onDescriptorWriteRequest(final BluetoothDevice device, final int requestId,
-                final BluetoothGattDescriptor descriptor, final boolean preparedWrite, final boolean responseNeeded,
-                final int offset, final byte[] value) {
+        public void onDescriptorWriteRequest(
+                final BluetoothDevice device,
+                final int requestId,
+                final BluetoothGattDescriptor descriptor,
+                final boolean preparedWrite,
+                final boolean responseNeeded,
+                final int offset,
+                final byte[] value) {
             respond(device, requestId, responseNeeded);
             final boolean subscribe = GattLayout.CCCD.equals(descriptor.getUuid())
                     && GattLayout.LINK_OUT.equals(descriptor.getCharacteristic().getUuid())
@@ -444,9 +454,14 @@ public final class AndroidGattLink implements LinkRadio {
         }
 
         @Override
-        public void onCharacteristicWriteRequest(final BluetoothDevice device, final int requestId,
-                final BluetoothGattCharacteristic characteristic, final boolean preparedWrite,
-                final boolean responseNeeded, final int offset, final byte[] value) {
+        public void onCharacteristicWriteRequest(
+                final BluetoothDevice device,
+                final int requestId,
+                final BluetoothGattCharacteristic characteristic,
+                final boolean preparedWrite,
+                final boolean responseNeeded,
+                final int offset,
+                final byte[] value) {
             respond(device, requestId, responseNeeded);
             if (!GattLayout.LINK_IN.equals(characteristic.getUuid()) || value == null) {
                 return;

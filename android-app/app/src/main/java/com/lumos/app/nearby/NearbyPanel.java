@@ -75,8 +75,8 @@ public final class NearbyPanel {
             host.stopNearby();
             render();
         });
-        root.findViewById(R.id.vn_hour).setOnClickListener(view ->
-                turnOn(DiscoveryVisibility.Selection.defaultSession()));
+        root.findViewById(R.id.vn_hour)
+                .setOnClickListener(view -> turnOn(DiscoveryVisibility.Selection.defaultSession()));
         root.findViewById(R.id.vn_custom).setOnClickListener(view -> chooseTime());
         root.findViewById(R.id.vn_off).setOnClickListener(view -> {
             final VisibleNearbyController vn = host.visibleNearby();
@@ -177,15 +177,17 @@ public final class NearbyPanel {
         new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.visible_nearby_duration_custom)
                 .setView(box)
-                .setPositiveButton(R.string.visibility_turn_on, (dialog, which) ->
-                        turnOn(DiscoveryVisibility.Selection.customDuration((int) slider.getValue() * SECONDS_PER_MINUTE)))
+                .setPositiveButton(
+                        R.string.visibility_turn_on,
+                        (dialog, which) -> turnOn(DiscoveryVisibility.Selection.customDuration(
+                                (int) slider.getValue() * SECONDS_PER_MINUTE)))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
     private static String label(final Context context, final int minutes) {
-        return context.getString(R.string.visible_nearby_custom_value, minutes / MINUTES_PER_HOUR,
-                minutes % MINUTES_PER_HOUR);
+        return context.getString(
+                R.string.visible_nearby_custom_value, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR);
     }
 
     private void renderVisibleNearby() {
@@ -246,8 +248,7 @@ public final class NearbyPanel {
         final FeedState state = host.currentState();
         final TextView message = root.findViewById(R.id.state_message);
         final RecyclerView list = root.findViewById(R.id.nearby_list);
-        root.findViewById(R.id.visibility_indicator)
-                .setVisibility(host.advertisingActive() ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.visibility_indicator).setVisibility(host.advertisingActive() ? View.VISIBLE : View.GONE);
         if (state.kind() == FeedState.Kind.CARDS) {
             message.setVisibility(View.GONE);
             list.setVisibility(View.VISIBLE);

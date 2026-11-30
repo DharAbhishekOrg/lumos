@@ -94,7 +94,7 @@ public final class ConsentDesk {
      * @param token what both screens show (SRS-MAT-008)
      * @param name their name from the request, or empty
      */
-    public record Moment(String peerKey, String matchIdHex, MatchToken token, String name) { }
+    public record Moment(String peerKey, String matchIdHex, MatchToken token, String name) {}
 
     /**
      * What the screen draws.
@@ -140,7 +140,10 @@ public final class ConsentDesk {
      * @param courier the consent link
      * @param changed called after the snapshot changes, on this desk's executor
      */
-    public ConsentDesk(final InterestLedger ledger, final Supplier<byte[]> ownPreview, final Courier courier,
+    public ConsentDesk(
+            final InterestLedger ledger,
+            final Supplier<byte[]> ownPreview,
+            final Courier courier,
             final Runnable changed) {
         this.ledger = ledger;
         this.ownPreview = ownPreview;
@@ -154,8 +157,8 @@ public final class ConsentDesk {
     }
 
     private InterestSession session(final String peerKey) {
-        return sessions.computeIfAbsent(peerKey, key -> new InterestSession(ledger, key, ownPreview.get(),
-                frame -> forward(key, frame)));
+        return sessions.computeIfAbsent(
+                peerKey, key -> new InterestSession(ledger, key, ownPreview.get(), frame -> forward(key, frame)));
     }
 
     private void forward(final String peerKey, final byte[] encoded) {
@@ -184,8 +187,8 @@ public final class ConsentDesk {
         final boolean answering = incoming.remove(peerKey) != null;
         try {
             final MatchMachine.State before = ledger.stateOf(peerKey);
-            final MatchMachine.Event event = asked(before)
-                    ? MatchMachine.Event.LOCAL_ACCEPT : MatchMachine.Event.LOCAL_REQUEST;
+            final MatchMachine.Event event =
+                    asked(before) ? MatchMachine.Event.LOCAL_ACCEPT : MatchMachine.Event.LOCAL_REQUEST;
             final InterestLedger.Outcome outcome = session(peerKey).local(event, nowMillis);
             if (outcome.rateLimited()) {
                 sent.put(peerKey, Sent.LIMITED);
@@ -293,8 +296,8 @@ public final class ConsentDesk {
         if (matchIdHex.isEmpty()) {
             return;
         }
-        moment = new Moment(peerKey, matchIdHex, MatchToken.derive(fromHex(matchIdHex)),
-                names.getOrDefault(peerKey, ""));
+        moment = new Moment(
+                peerKey, matchIdHex, MatchToken.derive(fromHex(matchIdHex)), names.getOrDefault(peerKey, ""));
     }
 
     /** The screen showed the match moment. */

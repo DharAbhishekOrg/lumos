@@ -38,7 +38,9 @@ final class KeysFirstWipeTest {
                 .registerKeyMaterial("envelopes", () -> order.add("envelopes"))
                 .execute();
 
-        assertEquals(List.of("kek", "envelopes", "profile", "media"), order,
+        assertEquals(
+                List.of("kek", "envelopes", "profile", "media"),
+                order,
                 "every key-material stage must run before any content stage");
         assertTrue(report.fullyClean());
         assertTrue(report.allKeyMaterialDestroyed());
@@ -57,10 +59,12 @@ final class KeysFirstWipeTest {
                 .execute();
 
         assertFalse(report.fullyClean(), "the content failure must be reported, not swallowed");
-        assertTrue(report.allKeyMaterialDestroyed(),
+        assertTrue(
+                report.allKeyMaterialDestroyed(),
                 "the guarantee: key material was destroyed before content was attempted");
         assertTrue(kek.isDestroyed());
-        assertThrows(GeneralSecurityException.class,
+        assertThrows(
+                GeneralSecurityException.class,
                 () -> hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
                 "whatever the interrupted content phase left behind is ciphertext without a key");
     }
@@ -76,9 +80,12 @@ final class KeysFirstWipeTest {
                 .registerContent("content", () -> order.add("content"))
                 .execute();
 
-        assertEquals(List.of("second", "content"), order,
+        assertEquals(
+                List.of("second", "content"),
+                order,
                 "as much key material as possible is destroyed even when one stage fails");
-        assertFalse(report.allKeyMaterialDestroyed(),
+        assertFalse(
+                report.allKeyMaterialDestroyed(),
                 "a failed key stage must be visible: the crypto-erasure guarantee does NOT hold");
         assertEquals("refused", report.results().get(0).failure());
     }
@@ -86,10 +93,8 @@ final class KeysFirstWipeTest {
     @Test
     void reportRecordsPhaseNameAndOutcomePerStage() {
         final KeysFirstWipe.WipeReport report = new KeysFirstWipe()
-                .registerKeyMaterial("kek", () -> {
-                })
-                .registerContent("cache", () -> {
-                })
+                .registerKeyMaterial("kek", () -> {})
+                .registerContent("cache", () -> {})
                 .execute();
         assertEquals(2, report.results().size());
         assertEquals(KeysFirstWipe.Phase.KEY_MATERIAL, report.results().get(0).phase());
@@ -101,14 +106,15 @@ final class KeysFirstWipeTest {
     @Test
     void aWipeExecutesExactlyOnce() {
         final KeysFirstWipe wipe = new KeysFirstWipe();
-        wipe.registerKeyMaterial("kek", () -> {
-        });
+        wipe.registerKeyMaterial("kek", () -> {});
         wipe.execute();
-        assertThrows(IllegalStateException.class, wipe::execute,
+        assertThrows(
+                IllegalStateException.class,
+                wipe::execute,
                 "re-running a wipe would report destruction that already happened as new");
-        assertThrows(IllegalStateException.class,
-                () -> wipe.registerContent("late", () -> {
-                }),
+        assertThrows(
+                IllegalStateException.class,
+                () -> wipe.registerContent("late", () -> {}),
                 "a stage registered after execution would silently never run");
     }
 }

@@ -93,7 +93,8 @@ class MatchIsolationTest {
         }
 
         private byte[] bindingSig() throws Exception {
-            return sign(LumosCrypto.concat(utf8(LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE),
+            return sign(LumosCrypto.concat(
+                    utf8(LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE),
                     LumosCrypto.x25519PublicFromPrivate(dhPriv)));
         }
 
@@ -103,15 +104,26 @@ class MatchIsolationTest {
 
         X3dh.Bundle bundle() throws Exception {
             final byte[] spkPub = LumosCrypto.x25519PublicFromPrivate(spkPriv);
-            final byte[] spkSig = sign(LumosCrypto.concat(utf8(LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE),
-                    ByteBuffer.allocate(4).putInt((int) SPK_ID).array(), spkPub));
-            return new X3dh.Bundle(edPub, LumosCrypto.x25519PublicFromPrivate(dhPriv), bindingSig(), SPK_ID, spkPub,
-                    spkSig, OPK_ID, LumosCrypto.x25519PublicFromPrivate(opkPriv));
+            final byte[] spkSig = sign(LumosCrypto.concat(
+                    utf8(LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE),
+                    ByteBuffer.allocate(4).putInt((int) SPK_ID).array(),
+                    spkPub));
+            return new X3dh.Bundle(
+                    edPub,
+                    LumosCrypto.x25519PublicFromPrivate(dhPriv),
+                    bindingSig(),
+                    SPK_ID,
+                    spkPub,
+                    spkSig,
+                    OPK_ID,
+                    LumosCrypto.x25519PublicFromPrivate(opkPriv));
         }
 
         byte[] storedState(final byte[] match) throws Exception {
-            return ChatSessions.over(stack.store(), identity(), clock, () -> random(KEY_LEN)).session(match)
-                    .orElseThrow().ratchetState();
+            return ChatSessions.over(stack.store(), identity(), clock, () -> random(KEY_LEN))
+                    .session(match)
+                    .orElseThrow()
+                    .ratchetState();
         }
 
         long prekeysLeft() throws Exception {
@@ -162,27 +174,44 @@ class MatchIsolationTest {
 
         // Alice's envelope handed to Carol, under Carol's conversation with Bob.
         final long carolPrekeys = carol.prekeysLeft();
-        assertEquals(ChatStore.Outcome.REJECTED,
-                carol.chat.receive(MATCH_CAROL, toAlice.messageId(), toAlice.envelope()).outcome());
+        assertEquals(
+                ChatStore.Outcome.REJECTED,
+                carol.chat
+                        .receive(MATCH_CAROL, toAlice.messageId(), toAlice.envelope())
+                        .outcome());
         assertTrue(carol.chat.messages(MATCH_CAROL).isEmpty(), "nothing of Alice's conversation shows to Carol");
         assertEquals(carolPrekeys, carol.prekeysLeft(), "Carol's one-time prekey is not spent on it");
-        assertEquals(ChatStore.Outcome.DISPLAYED,
-                carol.chat.receive(MATCH_CAROL, toCarol.messageId(), toCarol.envelope()).outcome(),
+        assertEquals(
+                ChatStore.Outcome.DISPLAYED,
+                carol.chat
+                        .receive(MATCH_CAROL, toCarol.messageId(), toCarol.envelope())
+                        .outcome(),
                 "and Carol's own conversation still opens");
-        assertEquals(ChatStore.Outcome.DISPLAYED,
-                alice.chat.receive(MATCH_ALICE, toAlice.messageId(), toAlice.envelope()).outcome());
+        assertEquals(
+                ChatStore.Outcome.DISPLAYED,
+                alice.chat
+                        .receive(MATCH_ALICE, toAlice.messageId(), toAlice.envelope())
+                        .outcome());
 
         // Alice's reply delivered to Bob under his conversation with Carol.
         alice.chat.send(MATCH_ALICE, text("hi Bob"));
         final ChatRecords.OutboxItem reply = alice.chat.pendingOutbox().stream()
-                .filter(i -> i.messageClass() == com.lumos.protocol.MessageClass.TEXT_MESSAGE).findFirst().orElseThrow();
+                .filter(i -> i.messageClass() == com.lumos.protocol.MessageClass.TEXT_MESSAGE)
+                .findFirst()
+                .orElseThrow();
         final byte[] carolStateBefore = bob.storedState(MATCH_CAROL);
-        assertEquals(ChatStore.Outcome.REJECTED,
-                bob.chat.receive(MATCH_CAROL, reply.messageId(), reply.envelope()).outcome());
+        assertEquals(
+                ChatStore.Outcome.REJECTED,
+                bob.chat
+                        .receive(MATCH_CAROL, reply.messageId(), reply.envelope())
+                        .outcome());
         assertArrayEquals(carolStateBefore, bob.storedState(MATCH_CAROL), "Bob's session with Carol is untouched");
         assertTrue(bob.chat.messages(MATCH_CAROL).stream().noneMatch(m -> Arrays.equals(m.body(), utf8("hi Bob"))));
-        assertEquals(ChatStore.Outcome.DISPLAYED,
-                bob.chat.receive(MATCH_ALICE, reply.messageId(), reply.envelope()).outcome(),
+        assertEquals(
+                ChatStore.Outcome.DISPLAYED,
+                bob.chat
+                        .receive(MATCH_ALICE, reply.messageId(), reply.envelope())
+                        .outcome(),
                 "under its own conversation it opens");
     }
 

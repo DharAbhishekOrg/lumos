@@ -43,19 +43,23 @@ final class ProfilePhotosTest {
     private static final ProfilePhotos.Reencoder AS_IS = picked -> picked;
 
     private static MediaObjectStore vaultIn(final Path dir) throws Exception {
-        return new MediaObjectStore(dir, DataKeyHierarchy.create(SoftwareKekStore.create())
-                .deriveKey(DataKeyHierarchy.DataDomain.MEDIA_STORE));
+        return new MediaObjectStore(
+                dir,
+                DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.MEDIA_STORE));
     }
 
     private static ProfileSource.Editing named() {
-        return new ProfileSource.Editing(LocalProfile.empty()
-                .with(ProfileField.ALIAS, FieldValue.stated("Asha"))
-                .with(ProfileField.AGE_BAND, FieldValue.stated("25–34")),
+        return new ProfileSource.Editing(
+                LocalProfile.empty()
+                        .with(ProfileField.ALIAS, FieldValue.stated("Asha"))
+                        .with(ProfileField.AGE_BAND, FieldValue.stated("25–34")),
                 ProfileFieldPolicy.privateByDefault());
     }
 
     private static List<String> ids(final ProfilePhotos.Change change) {
-        return change.editing().orElseThrow().profile().media().stream().map(ProfileMedia::objectId).toList();
+        return change.editing().orElseThrow().profile().media().stream()
+                .map(ProfileMedia::objectId)
+                .toList();
     }
 
     @Test
@@ -78,8 +82,8 @@ final class ProfilePhotosTest {
             for (final String secret : DirtyImages.plantedSecrets()) {
                 assertFalse(plain.contains(secret), "stored photo still carries: " + secret);
             }
-            final String disk = new String(Files.readAllBytes(dir.resolve(media.objectId())),
-                    StandardCharsets.ISO_8859_1);
+            final String disk =
+                    new String(Files.readAllBytes(dir.resolve(media.objectId())), StandardCharsets.ISO_8859_1);
             assertFalse(disk.contains("JFIF"), "the file on disk is ciphertext (SRS-PRO-004)");
         }
     }
@@ -100,8 +104,8 @@ final class ProfilePhotosTest {
             last = photos.move(last.editing().orElseThrow(), added.get(2), 99);
             assertEquals(List.of(added.get(0), added.get(1), added.get(2)), ids(last), "clamped to the end");
 
-            final ProfilePhotos.Change unknown = photos.makePrimary(last.editing().orElseThrow(),
-                    "00000000000000000000000000000000");
+            final ProfilePhotos.Change unknown =
+                    photos.makePrimary(last.editing().orElseThrow(), "00000000000000000000000000000000");
             assertEquals(ProfilePhotos.Outcome.UNKNOWN, unknown.outcome());
             assertEquals(added, ids(unknown), "an unknown photo changes nothing");
         }
@@ -132,7 +136,9 @@ final class ProfilePhotosTest {
             final ProfilePhotos photos = new ProfilePhotos(AS_IS, ProfilePhotos.vaultOf(store), source);
             ProfileSource.Editing editing = named();
             for (int i = 0; i < ProfilePhotos.MAX_PHOTOS; i++) {
-                editing = photos.add(editing, DirtyImages.jpegWithEverything(8, 8)).editing().orElseThrow();
+                editing = photos.add(editing, DirtyImages.jpegWithEverything(8, 8))
+                        .editing()
+                        .orElseThrow();
             }
 
             final ProfilePhotos.Change extra = photos.add(editing, DirtyImages.jpegWithEverything(8, 8));
@@ -149,11 +155,16 @@ final class ProfilePhotosTest {
             final ProfileSource source = new ProfileSource.Stored(new ProfileRepository(stack.store()));
             final ProfilePhotos photos = new ProfilePhotos(AS_IS, ProfilePhotos.vaultOf(store), source);
 
-            final ProfilePhotos.Change notAnImage = photos.add(named(),
-                    "<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8));
-            final ProfilePhotos.Change refused = new ProfilePhotos(picked -> {
-                throw new MediaSanitizer.RejectedException(MediaSanitizer.Rejection.BAD_DIMENSIONS, "bomb");
-            }, ProfilePhotos.vaultOf(store), source).add(named(), DirtyImages.jpegWithEverything(8, 8));
+            final ProfilePhotos.Change notAnImage =
+                    photos.add(named(), "<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8));
+            final ProfilePhotos.Change refused = new ProfilePhotos(
+                            picked -> {
+                                throw new MediaSanitizer.RejectedException(
+                                        MediaSanitizer.Rejection.BAD_DIMENSIONS, "bomb");
+                            },
+                            ProfilePhotos.vaultOf(store),
+                            source)
+                    .add(named(), DirtyImages.jpegWithEverything(8, 8));
 
             assertEquals(ProfilePhotos.Outcome.REJECTED, notAnImage.outcome());
             assertEquals(ProfilePhotos.Outcome.REJECTED, refused.outcome());
@@ -177,7 +188,8 @@ final class ProfilePhotosTest {
         };
         final ProfilePhotos photos = new ProfilePhotos(AS_IS, ProfilePhotos.vaultOf(store), refusing);
 
-        assertEquals(ProfilePhotos.Outcome.NOT_SAVED,
+        assertEquals(
+                ProfilePhotos.Outcome.NOT_SAVED,
                 photos.add(named(), DirtyImages.jpegWithEverything(8, 8)).outcome());
         assertTrue(store.list().isEmpty(), "the new object was deleted again");
 
@@ -197,7 +209,9 @@ final class ProfilePhotosTest {
             }
         };
         final String kept = store.put(new byte[] {4, 5, 6});
-        assertEquals(0, new ProfilePhotos(AS_IS, ProfilePhotos.vaultOf(store), unreadable).sweep(),
+        assertEquals(
+                0,
+                new ProfilePhotos(AS_IS, ProfilePhotos.vaultOf(store), unreadable).sweep(),
                 "an unreadable profile could reference anything, so nothing is deleted");
         assertArrayEquals(new byte[] {4, 5, 6}, store.get(kept));
     }

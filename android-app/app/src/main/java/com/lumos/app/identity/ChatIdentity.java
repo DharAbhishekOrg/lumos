@@ -28,7 +28,8 @@ public final class ChatIdentity implements AutoCloseable {
     private final byte[] ed25519Pkcs8;
     private final IdentityCrypto crypto;
 
-    private ChatIdentity(final RemoteSession.Identity identity, final byte[] ed25519Pkcs8, final IdentityCrypto crypto) {
+    private ChatIdentity(
+            final RemoteSession.Identity identity, final byte[] ed25519Pkcs8, final IdentityCrypto crypto) {
         this.identity = identity;
         this.ed25519Pkcs8 = ed25519Pkcs8;
         this.crypto = crypto;
@@ -45,15 +46,15 @@ public final class ChatIdentity implements AutoCloseable {
      */
     public static ChatIdentity unlock(final IdentityKeyRecord record, final KekStore kek, final IdentityCrypto crypto)
             throws GeneralSecurityException {
-        final byte[] envelope = kek.unwrap(record.wrappedPrivateKeys(),
-                IdentityKeyGenerator.ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8));
+        final byte[] envelope = kek.unwrap(
+                record.wrappedPrivateKeys(), IdentityKeyGenerator.ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8));
         try {
             final PrivateKeyEnvelope.Keys keys = PrivateKeyEnvelope.decode(envelope);
             final byte[] xPkcs8 = keys.x25519Pkcs8();
             final byte[] scalar = RawKeys.rawPrivateFromPkcs8(xPkcs8, RawKeys.X25519_PKCS8_PREFIX);
             Arrays.fill(xPkcs8, (byte) 0);
-            final RemoteSession.Identity id = new RemoteSession.Identity(record.ed25519Public(), scalar,
-                    record.bindingSignature());
+            final RemoteSession.Identity id =
+                    new RemoteSession.Identity(record.ed25519Public(), scalar, record.bindingSignature());
             Arrays.fill(scalar, (byte) 0);
             return new ChatIdentity(id, keys.ed25519Pkcs8(), crypto);
         } finally {

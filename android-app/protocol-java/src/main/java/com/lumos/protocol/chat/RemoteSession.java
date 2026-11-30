@@ -40,7 +40,7 @@ public final class RemoteSession {
      * @param ratchet the initiator's ratchet
      * @param prekey the fields for first-contact envelopes
      */
-    public record Started(DoubleRatchet ratchet, RemoteText.PrekeyFields prekey) { }
+    public record Started(DoubleRatchet ratchet, RemoteText.PrekeyFields prekey) {}
 
     /**
      * The device's own identity, as the protocol needs it.
@@ -106,14 +106,25 @@ public final class RemoteSession {
      * @return the ratchet and the PREKEY fields
      * @throws Frame.WireException a bundle or agreement failure
      */
-    public static Started initiate(final Identity own, final X3dh.Bundle bundle, final byte[] matchId,
-            final byte[] ephemeralPriv, final byte[] ratchetPriv) throws Frame.WireException {
+    public static Started initiate(
+            final Identity own,
+            final X3dh.Bundle bundle,
+            final byte[] matchId,
+            final byte[] ephemeralPriv,
+            final byte[] ratchetPriv)
+            throws Frame.WireException {
         final X3dh.Result res = X3dh.initiate(own.identityEd, own.identityDhPriv, ephemeralPriv, bundle, matchId);
-        final DoubleRatchet ratchet = DoubleRatchet.initiator(res.sk(), res.ad(), bundle.spk(), ratchetPriv,
-                DoubleRatchet.Bounds.defaults());
+        final DoubleRatchet ratchet =
+                DoubleRatchet.initiator(res.sk(), res.ad(), bundle.spk(), ratchetPriv, DoubleRatchet.Bounds.defaults());
         final long opkId = bundle.opk() == null ? LumosConstants.X3DH_OPK_ID_NONE_DEFAULT : bundle.opkId();
-        return new Started(ratchet, new RemoteText.PrekeyFields(publicOf(own.identityDhPriv), own.identityDhSig,
-                publicOf(ephemeralPriv), bundle.spkId(), opkId));
+        return new Started(
+                ratchet,
+                new RemoteText.PrekeyFields(
+                        publicOf(own.identityDhPriv),
+                        own.identityDhSig,
+                        publicOf(ephemeralPriv),
+                        bundle.spkId(),
+                        opkId));
     }
 
     /**
@@ -164,8 +175,13 @@ public final class RemoteSession {
      * @return the responder's ratchet
      * @throws Frame.WireException ERR_CRYPTO_PREKEY_SIGNATURE_INVALID when anything does not check out
      */
-    public static DoubleRatchet respond(final Identity own, final ResponderKeys keys, final byte[] initiatorEd,
-            final RemoteText.PrekeyFields p, final byte[] matchId) throws Frame.WireException {
+    public static DoubleRatchet respond(
+            final Identity own,
+            final ResponderKeys keys,
+            final byte[] initiatorEd,
+            final RemoteText.PrekeyFields p,
+            final byte[] matchId)
+            throws Frame.WireException {
         if (!X3dh.verifyIdentityBinding(initiatorEd, p.initiatorIdentityDh(), p.initiatorIdentityDhSig())) {
             throw rejected("initiator identity binding rejected");
         }
@@ -176,8 +192,17 @@ public final class RemoteSession {
         if (namesNone != (keys.opkPriv() == null) || keys.opkPriv() != null && p.opkId() != keys.opkId()) {
             throw rejected("one-time prekey id mismatch");
         }
-        final X3dh.Result res = X3dh.respond(own.identityEd, own.identityDhPriv, keys.spkPriv(), keys.spkId(),
-                keys.opkPriv(), keys.opkId(), initiatorEd, p.initiatorIdentityDh(), p.ephemeral(), matchId);
+        final X3dh.Result res = X3dh.respond(
+                own.identityEd,
+                own.identityDhPriv,
+                keys.spkPriv(),
+                keys.spkId(),
+                keys.opkPriv(),
+                keys.opkId(),
+                initiatorEd,
+                p.initiatorIdentityDh(),
+                p.ephemeral(),
+                matchId);
         return DoubleRatchet.responder(res.sk(), res.ad(), keys.spkPriv(), DoubleRatchet.Bounds.defaults());
     }
 
@@ -191,8 +216,12 @@ public final class RemoteSession {
      * @return the envelope bytes
      * @throws Frame.WireException on an encryption failure
      */
-    public static byte[] seal(final DoubleRatchet ratchet, final RemoteText.Plaintext plaintext,
-            final RemoteText.PrekeyFields prekey, final long now) throws Frame.WireException {
+    public static byte[] seal(
+            final DoubleRatchet ratchet,
+            final RemoteText.Plaintext plaintext,
+            final RemoteText.PrekeyFields prekey,
+            final long now)
+            throws Frame.WireException {
         final DoubleRatchet.Sealed s = ratchet.encrypt(plaintext.encode(), now);
         return new RemoteText.Envelope(prekey, s.header(), s.ciphertext()).encode();
     }
@@ -208,11 +237,17 @@ public final class RemoteSession {
      * @return the plaintext
      * @throws Frame.WireException an authentication, replay or format failure
      */
-    public static RemoteText.Plaintext open(final DoubleRatchet ratchet, final RemoteText.Envelope e,
-            final byte[] outerId, final long now, final DoubleRatchet.KeyProvider kp) throws Frame.WireException {
+    public static RemoteText.Plaintext open(
+            final DoubleRatchet ratchet,
+            final RemoteText.Envelope e,
+            final byte[] outerId,
+            final long now,
+            final DoubleRatchet.KeyProvider kp)
+            throws Frame.WireException {
         final RemoteText.Plaintext p = RemoteText.decodePlaintext(ratchet.decrypt(e.header(), e.ciphertext(), now, kp));
         if (!Arrays.equals(p.messageId(), outerId)) {
-            throw new Frame.WireException(LumosErrors.ERR_PAYLOAD_MALFORMED, "authenticated id differs from delivered id");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_PAYLOAD_MALFORMED, "authenticated id differs from delivered id");
         }
         return p;
     }

@@ -73,6 +73,7 @@ public final class ConsentRepository {
      */
     public boolean needsConsent(final LegalDocuments current) throws StoreException {
         final Optional<ConsentRecord> stored = load();
-        return stored.isEmpty() || !stored.get().outdatedAgainst(current.versions()).isEmpty();
+        return stored.isEmpty()
+                || !stored.get().outdatedAgainst(current.versions()).isEmpty();
     }
 }

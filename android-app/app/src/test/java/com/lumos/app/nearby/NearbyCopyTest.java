@@ -36,9 +36,25 @@ import org.w3c.dom.NodeList;
 final class NearbyCopyTest {
 
     private static final String[] PLUMBING = {
-        "MAC", "UUID", "MTU", "mesh", "GATT", "RSSI", "dBm", "EID", "packet",
-        "advertise", "advertising", "advertisement", "broadcast", "scan response",
-        "duty cycle", "fragment", "handshake", "hex", "identifier",
+        "MAC",
+        "UUID",
+        "MTU",
+        "mesh",
+        "GATT",
+        "RSSI",
+        "dBm",
+        "EID",
+        "packet",
+        "advertise",
+        "advertising",
+        "advertisement",
+        "broadcast",
+        "scan response",
+        "duty cycle",
+        "fragment",
+        "handshake",
+        "hex",
+        "identifier",
     };
 
     private static final String[] DISTANCE = {
@@ -55,8 +71,9 @@ final class NearbyCopyTest {
         // package keeps its own package-private copy of this lookup.
         final String root = System.getProperty("lumos.repoRoot");
         assertTrue(root != null && !root.isBlank(), "lumos.repoRoot must be set by the build");
-        final Document document = factory.newDocumentBuilder().parse(
-                Paths.get(root).resolve("android-app/app/src/main/res/values/strings.xml")
+        final Document document = factory.newDocumentBuilder()
+                .parse(Paths.get(root)
+                        .resolve("android-app/app/src/main/res/values/strings.xml")
                         .toFile());
         strings = new HashMap<>();
         final NodeList nodes = document.getElementsByTagName("string");
@@ -64,23 +81,30 @@ final class NearbyCopyTest {
             final Element element = (Element) nodes.item(i);
             final String name = element.getAttribute("name");
             if (name.startsWith("nearby_")) {
-                strings.put(name,
-                        element.getTextContent().replaceAll("\\s+", " ").trim());
+                strings.put(
+                        name, element.getTextContent().replaceAll("\\s+", " ").trim());
             }
         }
     }
 
     private static boolean containsWord(final String text, final String word) {
-        return Pattern.compile("\\b" + Pattern.quote(word) + "\\b",
-                Pattern.CASE_INSENSITIVE).matcher(text).find();
+        return Pattern.compile("\\b" + Pattern.quote(word) + "\\b", Pattern.CASE_INSENSITIVE)
+                .matcher(text)
+                .find();
     }
 
     @Test
     void theNearbyStringsExistForEveryState() {
-        for (final String name : new String[] {"nearby_state_radio_off",
-            "nearby_state_permission_needed", "nearby_state_radio_unavailable",
-            "nearby_state_radio_busy", "nearby_state_empty", "nearby_card_title",
-            "nearby_card_hide", "nearby_stop_everything"}) {
+        for (final String name : new String[] {
+            "nearby_state_radio_off",
+            "nearby_state_permission_needed",
+            "nearby_state_radio_unavailable",
+            "nearby_state_radio_busy",
+            "nearby_state_empty",
+            "nearby_card_title",
+            "nearby_card_hide",
+            "nearby_stop_everything"
+        }) {
             assertTrue(strings.containsKey(name), name + " must exist");
         }
     }
@@ -89,7 +113,8 @@ final class NearbyCopyTest {
     void noPlumbingVocabularyReachesAUser() {
         for (final Map.Entry<String, String> entry : strings.entrySet()) {
             for (final String banned : PLUMBING) {
-                assertFalse(containsWord(entry.getValue(), banned),
+                assertFalse(
+                        containsWord(entry.getValue(), banned),
                         entry.getKey() + " says '" + banned + "' - plumbing vocabulary "
                                 + "never reaches a user (SRS-NBY-008)");
             }
@@ -100,7 +125,8 @@ final class NearbyCopyTest {
     void noStringClaimsADistance() {
         for (final Map.Entry<String, String> entry : strings.entrySet()) {
             for (final String banned : DISTANCE) {
-                assertFalse(containsWord(entry.getValue(), banned),
+                assertFalse(
+                        containsWord(entry.getValue(), banned),
                         entry.getKey() + " says '" + banned + "' - indoor radio cannot "
                                 + "honestly give a distance (SRS-NBY-016)");
             }
@@ -109,8 +135,8 @@ final class NearbyCopyTest {
 
     @Test
     void theEmptyStatePromisesAuthenticationNotSpeed() {
-        assertTrue(strings.get("nearby_state_empty").contains("sure they are real"),
-                "the empty state is where the zero-false-positive promise is made "
-                        + "in user words (TRS-ENV-002)");
+        assertTrue(
+                strings.get("nearby_state_empty").contains("sure they are real"),
+                "the empty state is where the zero-false-positive promise is made " + "in user words (TRS-ENV-002)");
     }
 }

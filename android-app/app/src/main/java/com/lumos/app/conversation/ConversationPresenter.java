@@ -124,8 +124,8 @@ public final class ConversationPresenter {
             return new Screen(false, new PeerSummary("", PeerSummary.Reach.WAITS_UNTIL_NEARBY), false, List.of());
         }
         final List<ChatRecords.Message> messages = source.messages(matchId);
-        return new Screen(true, source.peer(matchId), source.online(),
-                ConversationRows.build(messages, nowMillis, zone, locale));
+        return new Screen(
+                true, source.peer(matchId), source.online(), ConversationRows.build(messages, nowMillis, zone, locale));
     }
 
     /**
@@ -143,7 +143,8 @@ public final class ConversationPresenter {
             return SendResult.EMPTY;
         }
         return draft.strip().getBytes(StandardCharsets.UTF_8).length > MAX_TEXT_BYTES
-                ? SendResult.TOO_LONG : SendResult.SENT;
+                ? SendResult.TOO_LONG
+                : SendResult.SENT;
     }
 
     /**
@@ -157,8 +158,9 @@ public final class ConversationPresenter {
         if (ok != SendResult.SENT) {
             return ok;
         }
-        return map(source.send(matchId, new RemoteText.TextEvent(TextEventKind.TEXT, null,
-                draft.strip().getBytes(StandardCharsets.UTF_8))));
+        return map(source.send(
+                matchId,
+                new RemoteText.TextEvent(TextEventKind.TEXT, null, draft.strip().getBytes(StandardCharsets.UTF_8))));
     }
 
     /**
@@ -177,8 +179,10 @@ public final class ConversationPresenter {
         if (!actionsFor(answered).contains(Action.REPLY)) {
             return SendResult.FAILED;
         }
-        return map(source.send(matchId, new RemoteText.TextEvent(TextEventKind.REPLY, answered.messageId(),
-                draft.strip().getBytes(StandardCharsets.UTF_8))));
+        return map(source.send(
+                matchId,
+                new RemoteText.TextEvent(
+                        TextEventKind.REPLY, answered.messageId(), draft.strip().getBytes(StandardCharsets.UTF_8))));
     }
 
     /**
@@ -219,8 +223,10 @@ public final class ConversationPresenter {
         if (!REACTIONS.contains(reaction) || !actionsFor(b).contains(Action.REACT)) {
             return SendResult.FAILED;
         }
-        return map(source.send(matchId, new RemoteText.TextEvent(TextEventKind.REACTION, b.messageId(),
-                reaction.getBytes(StandardCharsets.UTF_8))));
+        return map(source.send(
+                matchId,
+                new RemoteText.TextEvent(
+                        TextEventKind.REACTION, b.messageId(), reaction.getBytes(StandardCharsets.UTF_8))));
     }
 
     /**
@@ -233,8 +239,8 @@ public final class ConversationPresenter {
         if (!actionsFor(b).contains(Action.DELETE_FOR_EVERYONE)) {
             return SendResult.FAILED;
         }
-        return map(source.send(matchId, new RemoteText.TextEvent(TextEventKind.DELETE_FOR_EVERYONE, b.messageId(),
-                null)));
+        return map(
+                source.send(matchId, new RemoteText.TextEvent(TextEventKind.DELETE_FOR_EVERYONE, b.messageId(), null)));
     }
 
     /**

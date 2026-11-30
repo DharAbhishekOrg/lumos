@@ -167,9 +167,19 @@ public final class HomeInstrumentedTest {
 
     private static ConversationList.Summary chat(final String text, final int unread) {
         final long now = System.currentTimeMillis();
-        final ChatRecords.Message m = new ChatRecords.Message(ChatRecords.newMessageId(), CHAT, false,
-                text.getBytes(StandardCharsets.UTF_8), now, 1, DeliveryMachine.State.DELIVERED, false, false,
-                new byte[0], new byte[0], new byte[0]);
+        final ChatRecords.Message m = new ChatRecords.Message(
+                ChatRecords.newMessageId(),
+                CHAT,
+                false,
+                text.getBytes(StandardCharsets.UTF_8),
+                now,
+                1,
+                DeliveryMachine.State.DELIVERED,
+                false,
+                false,
+                new byte[0],
+                new byte[0],
+                new byte[0]);
         return new ConversationList.Summary(CHAT, Optional.of(m), unread);
     }
 
@@ -181,8 +191,8 @@ public final class HomeInstrumentedTest {
         assertTrue("condition not met in time", condition.getAsBoolean());
     }
 
-    private static boolean onActivity(final ActivityScenario<HomeActivity> sc,
-            final java.util.function.Predicate<HomeActivity> check) {
+    private static boolean onActivity(
+            final ActivityScenario<HomeActivity> sc, final java.util.function.Predicate<HomeActivity> check) {
         final boolean[] ok = new boolean[1];
         sc.onActivity(a -> ok[0] = check.test(a));
         return ok[0];
@@ -212,18 +222,23 @@ public final class HomeInstrumentedTest {
         HomeActivity.setSource(s);
         try (ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class)) {
             sc.onActivity(a -> {
-                assertEquals(a.getString(R.string.home_tab_nearby),
+                assertEquals(
+                        a.getString(R.string.home_tab_nearby),
                         ((TextView) a.findViewById(R.id.home_title)).getText().toString());
                 assertEquals(View.VISIBLE, a.findViewById(R.id.nearby_panel).getVisibility());
                 assertEquals(View.GONE, a.findViewById(R.id.chats_page).getVisibility());
             });
-            waitFor(() -> onActivity(sc, a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs))
-                    .getBadge(R.id.tab_chats) != null));
+            waitFor(() -> onActivity(
+                    sc, a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).getBadge(R.id.tab_chats) != null));
             sc.onActivity(a -> {
                 final BottomNavigationView tabs = a.findViewById(R.id.home_tabs);
-                assertEquals("the Chats tab carries the unread total", 3, tabs.getBadge(R.id.tab_chats).getNumber());
+                assertEquals(
+                        "the Chats tab carries the unread total",
+                        3,
+                        tabs.getBadge(R.id.tab_chats).getNumber());
                 tabs.setSelectedItemId(R.id.tab_chats);
-                assertEquals(a.getString(R.string.home_tab_chats),
+                assertEquals(
+                        a.getString(R.string.home_tab_chats),
                         ((TextView) a.findViewById(R.id.home_title)).getText().toString());
                 assertEquals(View.GONE, a.findViewById(R.id.nearby_panel).getVisibility());
                 assertEquals(View.VISIBLE, a.findViewById(R.id.chats_page).getVisibility());
@@ -234,9 +249,14 @@ public final class HomeInstrumentedTest {
                 final String spoken = row.getContentDescription().toString();
                 final String name = a.getString(R.string.conversation_fallback_name);
                 assertTrue(spoken, spoken.startsWith(name + ". Jazz at nine?. "));
-                assertTrue(spoken, spoken.endsWith(a.getResources()
-                        .getQuantityString(R.plurals.chats_unread_spoken, 3, 3)));
-                assertEquals("3", ((TextView) row.findViewById(R.id.chat_unread)).getText().toString());
+                assertTrue(
+                        spoken,
+                        spoken.endsWith(a.getResources().getQuantityString(R.plurals.chats_unread_spoken, 3, 3)));
+                assertEquals(
+                        "3",
+                        ((TextView) row.findViewById(R.id.chat_unread))
+                                .getText()
+                                .toString());
                 assertEquals(View.GONE, a.findViewById(R.id.chats_empty).getVisibility());
 
                 ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_matches);
@@ -245,7 +265,8 @@ public final class HomeInstrumentedTest {
             waitFor(() -> onActivity(sc, a -> ((RecyclerView) a.findViewById(R.id.matches_list)).getChildCount() == 1));
             sc.onActivity(a -> {
                 final View row = ((RecyclerView) a.findViewById(R.id.matches_list)).getChildAt(0);
-                assertEquals(a.getString(R.string.matches_spoken, a.getString(R.string.conversation_fallback_name)),
+                assertEquals(
+                        a.getString(R.string.matches_spoken, a.getString(R.string.conversation_fallback_name)),
                         row.getContentDescription().toString());
             });
         }
@@ -261,15 +282,21 @@ public final class HomeInstrumentedTest {
         try (ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class)) {
             sc.onActivity(a -> {
                 final BottomNavigationView tabs = a.findViewById(R.id.home_tabs);
-                assertEquals("the Nearby tab shows its own indicator", View.VISIBLE,
+                assertEquals(
+                        "the Nearby tab shows its own indicator",
+                        View.VISIBLE,
                         a.findViewById(R.id.visibility_indicator).getVisibility());
                 for (final int tab : new int[] {R.id.tab_matches, R.id.tab_chats, R.id.tab_profile}) {
                     tabs.setSelectedItemId(tab);
-                    assertEquals("tab " + a.getResources().getResourceEntryName(tab) + " shows the bar",
-                            View.VISIBLE, a.findViewById(R.id.home_visible_bar).getVisibility());
+                    assertEquals(
+                            "tab " + a.getResources().getResourceEntryName(tab) + " shows the bar",
+                            View.VISIBLE,
+                            a.findViewById(R.id.home_visible_bar).getVisibility());
                 }
                 tabs.setSelectedItemId(R.id.tab_nearby);
-                assertEquals("no second bar on Nearby", View.GONE,
+                assertEquals(
+                        "no second bar on Nearby",
+                        View.GONE,
                         a.findViewById(R.id.home_visible_bar).getVisibility());
 
                 tabs.setSelectedItemId(R.id.tab_chats);
@@ -277,7 +304,9 @@ public final class HomeInstrumentedTest {
                 assertEquals("one tap, one stop", 1, host.stops);
                 assertEquals(View.GONE, a.findViewById(R.id.home_visible_bar).getVisibility());
                 tabs.setSelectedItemId(R.id.tab_nearby);
-                assertEquals("stopped everywhere", View.GONE,
+                assertEquals(
+                        "stopped everywhere",
+                        View.GONE,
                         a.findViewById(R.id.visibility_indicator).getVisibility());
             });
         }
@@ -289,10 +318,11 @@ public final class HomeInstrumentedTest {
         NearbyActivity.setHost(new OpenHost());
         HomeActivity.setSource(s);
         try (ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class)) {
-            sc.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_chats));
+            sc.onActivity(
+                    a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_chats));
             waitFor(() -> onActivity(sc, a -> a.findViewById(R.id.chats_empty).getVisibility() == View.VISIBLE));
-            sc.onActivity(a -> assertNull(((BottomNavigationView) a.findViewById(R.id.home_tabs))
-                    .getBadge(R.id.tab_chats)));
+            sc.onActivity(
+                    a -> assertNull(((BottomNavigationView) a.findViewById(R.id.home_tabs)).getBadge(R.id.tab_chats)));
 
             final List<Intent> started = new CopyOnWriteArrayList<>();
             final Instrumentation.ActivityMonitor monitor = new Instrumentation.ActivityMonitor() {
@@ -305,13 +335,20 @@ public final class HomeInstrumentedTest {
             InstrumentationRegistry.getInstrumentation().addMonitor(monitor);
             try {
                 s.summaries.add(chat("Hello", 0));
-                waitFor(() -> onActivity(sc, a -> ((RecyclerView) a.findViewById(R.id.chats_list)).getChildCount() == 1));
-                sc.onActivity(a -> ((RecyclerView) a.findViewById(R.id.chats_list)).getChildAt(0).performClick());
+                waitFor(() ->
+                        onActivity(sc, a -> ((RecyclerView) a.findViewById(R.id.chats_list)).getChildCount() == 1));
+                sc.onActivity(a -> ((RecyclerView) a.findViewById(R.id.chats_list))
+                        .getChildAt(0)
+                        .performClick());
                 waitFor(() -> !started.isEmpty());
                 final Intent intent = started.get(0);
                 assertNotNull(intent.getComponent());
-                assertEquals(ConversationActivity.class.getName(), intent.getComponent().getClassName());
-                assertArrayEquals("the row opened its own conversation", CHAT,
+                assertEquals(
+                        ConversationActivity.class.getName(),
+                        intent.getComponent().getClassName());
+                assertArrayEquals(
+                        "the row opened its own conversation",
+                        CHAT,
                         intent.getByteArrayExtra(ConversationActivity.EXTRA_MATCH_ID));
             } finally {
                 InstrumentationRegistry.getInstrumentation().removeMonitor(monitor);
@@ -325,27 +362,35 @@ public final class HomeInstrumentedTest {
         NearbyActivity.setHost(new OpenHost());
         HomeActivity.setSource(s);
         try (ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class)) {
-            sc.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_chats));
-            waitFor(() -> onActivity(sc, a -> a.findViewById(R.id.chats_read_receipts).getVisibility() == View.VISIBLE));
+            sc.onActivity(
+                    a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_chats));
+            waitFor(() ->
+                    onActivity(sc, a -> a.findViewById(R.id.chats_read_receipts).getVisibility() == View.VISIBLE));
             sc.onActivity(a -> {
                 final MaterialSwitch toggle = a.findViewById(R.id.chats_read_receipts);
                 assertTrue("shows the stored choice", toggle.isChecked());
-                assertEquals(a.getString(R.string.read_receipts_switch), toggle.getText().toString());
-                assertEquals(View.VISIBLE, a.findViewById(R.id.chats_read_receipts_detail).getVisibility());
-                assertTrue("a touch target of at least 48dp (SRS-NFR-A11Y-001)",
+                assertEquals(
+                        a.getString(R.string.read_receipts_switch),
+                        toggle.getText().toString());
+                assertEquals(
+                        View.VISIBLE,
+                        a.findViewById(R.id.chats_read_receipts_detail).getVisibility());
+                assertTrue(
+                        "a touch target of at least 48dp (SRS-NFR-A11Y-001)",
                         toggle.getHeight() >= 48 * a.getResources().getDisplayMetrics().density - 1);
                 toggle.performClick();
             });
             waitFor(() -> s.saves.contains(Boolean.FALSE));
             waitFor(() -> !s.choice.get());
-            sc.onActivity(a -> assertTrue("the switch stays off once stored",
+            sc.onActivity(a -> assertTrue(
+                    "the switch stays off once stored",
                     !((MaterialSwitch) a.findViewById(R.id.chats_read_receipts)).isChecked()));
 
             s.failSaves = true;
             sc.onActivity(a -> ((MaterialSwitch) a.findViewById(R.id.chats_read_receipts)).performClick());
             waitFor(() -> s.saves.size() == 2);
-            waitFor(() -> onActivity(sc, a -> !((MaterialSwitch) a.findViewById(R.id.chats_read_receipts))
-                    .isChecked()));
+            waitFor(() ->
+                    onActivity(sc, a -> !((MaterialSwitch) a.findViewById(R.id.chats_read_receipts)).isChecked()));
             assertTrue("a save that failed left the stored choice alone", !s.choice.get());
         }
     }
@@ -355,11 +400,14 @@ public final class HomeInstrumentedTest {
         NearbyActivity.setHost(new OpenHost());
         HomeActivity.setSource(new Scripted());
         try (ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class)) {
-            sc.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_chats));
+            sc.onActivity(
+                    a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_chats));
             waitFor(() -> onActivity(sc, a -> a.findViewById(R.id.chats_empty).getVisibility() == View.VISIBLE));
             sc.onActivity(a -> {
                 assertEquals(View.GONE, a.findViewById(R.id.chats_read_receipts).getVisibility());
-                assertEquals(View.GONE, a.findViewById(R.id.chats_read_receipts_detail).getVisibility());
+                assertEquals(
+                        View.GONE,
+                        a.findViewById(R.id.chats_read_receipts_detail).getVisibility());
             });
         }
     }
@@ -367,19 +415,23 @@ public final class HomeInstrumentedTest {
     @Test
     public void leavingTheScreenBlanksItsAppSwitcherThumbnail() {
         // ADR-011 ruling 1 below API 33 (the CI emulator is API 30): FLAG_SECURE only while leaving.
-        Assume.assumeTrue("API 33+ uses setRecentsScreenshotEnabled, which has no getter",
+        Assume.assumeTrue(
+                "API 33+ uses setRecentsScreenshotEnabled, which has no getter",
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU);
         NearbyActivity.setHost(new OpenHost());
         HomeActivity.setSource(new Scripted());
         try (ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class)) {
-            sc.onActivity(a -> assertEquals("screenshots in the app are never blocked", 0,
+            sc.onActivity(a -> assertEquals(
+                    "screenshots in the app are never blocked",
+                    0,
                     a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE));
             sc.moveToState(Lifecycle.State.STARTED);
-            sc.onActivity(a -> assertTrue("the thumbnail taken on the way out is blank",
+            sc.onActivity(a -> assertTrue(
+                    "the thumbnail taken on the way out is blank",
                     (a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0));
             sc.moveToState(Lifecycle.State.RESUMED);
-            sc.onActivity(a -> assertEquals(0, a.getWindow().getAttributes().flags
-                    & WindowManager.LayoutParams.FLAG_SECURE));
+            sc.onActivity(
+                    a -> assertEquals(0, a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE));
         }
     }
 }

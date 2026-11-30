@@ -63,8 +63,8 @@ public class UrlConnectionTransportTest {
         private void serve() {
             while (!socket.isClosed()) {
                 try (Socket s = socket.accept()) {
-                    final BufferedReader in = new BufferedReader(
-                            new InputStreamReader(s.getInputStream(), StandardCharsets.ISO_8859_1));
+                    final BufferedReader in =
+                            new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.ISO_8859_1));
                     final StringBuilder req = new StringBuilder(in.readLine()).append('\n');
                     int length = 0;
                     for (String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine()) {
@@ -114,8 +114,8 @@ public class UrlConnectionTransportTest {
     @Test
     void aRequestCarriesItsMethodPathCredentialAndBody() throws Exception {
         final Server s = server().respond("HTTP/1.1 202 Accepted", new byte[0]);
-        final HttpTransport.Response r = UrlConnectionTransport.to(s.base())
-                .exchange("POST", "/v1/envelopes", "c0ffee", "{\"a\":\"é\"}");
+        final HttpTransport.Response r =
+                UrlConnectionTransport.to(s.base()).exchange("POST", "/v1/envelopes", "c0ffee", "{\"a\":\"é\"}");
         assertEquals(202, r.status());
         assertEquals("", r.body());
         assertEquals(-1, r.retryAfterSeconds());
@@ -123,14 +123,17 @@ public class UrlConnectionTransportTest {
         assertTrue(seen.startsWith("POST /v1/envelopes HTTP/1.1"), seen);
         assertTrue(seen.contains("Authorization: Bearer c0ffee"), seen);
         assertTrue(seen.contains("Content-Type: application/json"), seen);
-        assertTrue(seen.endsWith(new String("{\"a\":\"é\"}".getBytes(StandardCharsets.UTF_8),
-                StandardCharsets.ISO_8859_1)), "the body goes as UTF-8");
+        assertTrue(
+                seen.endsWith(
+                        new String("{\"a\":\"é\"}".getBytes(StandardCharsets.UTF_8), StandardCharsets.ISO_8859_1)),
+                "the body goes as UTF-8");
     }
 
     @Test
     void anErrorStatusStillReturnsItsBodyAndRetryAfter() throws Exception {
-        final Server s = server().respond("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 7",
-                "{\"code\":\"ERR_RELAY_RATE_LIMITED\"}".getBytes(StandardCharsets.UTF_8));
+        final Server s = server().respond(
+                        "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 7",
+                        "{\"code\":\"ERR_RELAY_RATE_LIMITED\"}".getBytes(StandardCharsets.UTF_8));
         final HttpTransport.Response r = UrlConnectionTransport.to(s.base()).exchange("GET", "/x", null, null);
         assertEquals(429, r.status());
         assertEquals(7, r.retryAfterSeconds());
@@ -149,7 +152,8 @@ public class UrlConnectionTransportTest {
     @Test
     void aResponseOverTheCapIsTreatedAsLost() throws Exception {
         final Server s = server().respond("HTTP/1.1 200 OK", new byte[UrlConnectionTransport.MAX_RESPONSE_BYTES + 1]);
-        assertThrows(IOException.class, () -> UrlConnectionTransport.to(s.base()).exchange("GET", "/x", null, null));
+        assertThrows(
+                IOException.class, () -> UrlConnectionTransport.to(s.base()).exchange("GET", "/x", null, null));
     }
 
     @Test
@@ -162,13 +166,23 @@ public class UrlConnectionTransportTest {
 
     @Test
     void onlyHttpsOrALiteralLoopbackOriginIsAccepted() throws Exception {
-        for (final String ok : List.of("https://relay.example", "https://relay.example/", "http://127.0.0.1:8080",
-                "http://localhost:9", "http://[::1]:80")) {
+        for (final String ok : List.of(
+                "https://relay.example",
+                "https://relay.example/",
+                "http://127.0.0.1:8080",
+                "http://localhost:9",
+                "http://[::1]:80")) {
             UrlConnectionTransport.to(new URL(ok));
         }
-        for (final String bad : List.of("http://relay.example", "http://10.0.2.2:8080", "http://127.0.0.1.nip.io",
-                "http://localhost.evil.example", "https://relay.example/v1", "https://relay.example/?x=1",
-                "https://user@relay.example", "ftp://relay.example")) {
+        for (final String bad : List.of(
+                "http://relay.example",
+                "http://10.0.2.2:8080",
+                "http://127.0.0.1.nip.io",
+                "http://localhost.evil.example",
+                "https://relay.example/v1",
+                "https://relay.example/?x=1",
+                "https://user@relay.example",
+                "ftp://relay.example")) {
             assertThrows(IllegalArgumentException.class, () -> UrlConnectionTransport.to(new URL(bad)), bad);
         }
     }

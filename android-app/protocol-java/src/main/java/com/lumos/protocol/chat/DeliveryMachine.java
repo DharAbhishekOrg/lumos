@@ -40,8 +40,14 @@ public final class DeliveryMachine {
 
     /** One typed input. */
     public enum Event {
-        SEND_STARTED, TRANSPORT_ACCEPTED, TRANSPORT_RETRYABLE, ATTEMPTS_EXHAUSTED,
-        DELIVERY_RECEIPT, READ_RECEIPT, USER_RETRY, LOCAL_PATH_UNAVAILABLE,
+        SEND_STARTED,
+        TRANSPORT_ACCEPTED,
+        TRANSPORT_RETRYABLE,
+        ATTEMPTS_EXHAUSTED,
+        DELIVERY_RECEIPT,
+        READ_RECEIPT,
+        USER_RETRY,
+        LOCAL_PATH_UNAVAILABLE,
         LOCAL_PATH_AVAILABLE
     }
 
@@ -78,16 +84,18 @@ public final class DeliveryMachine {
      * @param delivery whether a delivery receipt goes back (always)
      * @param read whether a read receipt goes back
      */
-    public record Receipts(boolean delivery, boolean read) { }
+    public record Receipts(boolean delivery, boolean read) {}
 
     private static final Map<State, Map<Event, State>> TABLE = Map.of(
-            State.QUEUED, Map.of(
-                    Event.SEND_STARTED, State.SENDING,
-                    Event.LOCAL_PATH_UNAVAILABLE, State.LOCAL_ONLY_WAITING),
-            State.SENDING, Map.of(
-                    Event.TRANSPORT_ACCEPTED, State.SENT,
-                    Event.TRANSPORT_RETRYABLE, State.QUEUED,
-                    Event.ATTEMPTS_EXHAUSTED, State.FAILED),
+            State.QUEUED,
+                    Map.of(
+                            Event.SEND_STARTED, State.SENDING,
+                            Event.LOCAL_PATH_UNAVAILABLE, State.LOCAL_ONLY_WAITING),
+            State.SENDING,
+                    Map.of(
+                            Event.TRANSPORT_ACCEPTED, State.SENT,
+                            Event.TRANSPORT_RETRYABLE, State.QUEUED,
+                            Event.ATTEMPTS_EXHAUSTED, State.FAILED),
             State.FAILED, Map.of(Event.USER_RETRY, State.QUEUED),
             State.LOCAL_ONLY_WAITING, Map.of(Event.LOCAL_PATH_AVAILABLE, State.QUEUED));
 
@@ -151,22 +159,44 @@ public final class DeliveryMachine {
 
     /** @return the vector vocabulary for states */
     public static Map<State, String> stateNames() {
-        return Map.of(State.QUEUED, "queued", State.SENDING, "sending", State.SENT, "sent",
-                State.DELIVERED, "delivered", State.READ, "read", State.FAILED, "failed",
-                State.LOCAL_ONLY_WAITING, "local_only_waiting");
+        return Map.of(
+                State.QUEUED,
+                "queued",
+                State.SENDING,
+                "sending",
+                State.SENT,
+                "sent",
+                State.DELIVERED,
+                "delivered",
+                State.READ,
+                "read",
+                State.FAILED,
+                "failed",
+                State.LOCAL_ONLY_WAITING,
+                "local_only_waiting");
     }
 
     /** @return the vector vocabulary for events */
     public static Map<String, Event> eventsByName() {
-        return Map.of("send_started", Event.SEND_STARTED,
-                "transport_accepted", Event.TRANSPORT_ACCEPTED,
-                "transport_retryable", Event.TRANSPORT_RETRYABLE,
-                "attempts_exhausted", Event.ATTEMPTS_EXHAUSTED,
-                "delivery_receipt", Event.DELIVERY_RECEIPT,
-                "read_receipt", Event.READ_RECEIPT,
-                "user_retry", Event.USER_RETRY,
-                "local_path_unavailable", Event.LOCAL_PATH_UNAVAILABLE,
-                "local_path_available", Event.LOCAL_PATH_AVAILABLE);
+        return Map.of(
+                "send_started",
+                Event.SEND_STARTED,
+                "transport_accepted",
+                Event.TRANSPORT_ACCEPTED,
+                "transport_retryable",
+                Event.TRANSPORT_RETRYABLE,
+                "attempts_exhausted",
+                Event.ATTEMPTS_EXHAUSTED,
+                "delivery_receipt",
+                Event.DELIVERY_RECEIPT,
+                "read_receipt",
+                Event.READ_RECEIPT,
+                "user_retry",
+                Event.USER_RETRY,
+                "local_path_unavailable",
+                Event.LOCAL_PATH_UNAVAILABLE,
+                "local_path_available",
+                Event.LOCAL_PATH_AVAILABLE);
     }
 
     private static int rank(final State state) {

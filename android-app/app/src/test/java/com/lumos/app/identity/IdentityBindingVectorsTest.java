@@ -25,14 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 
@@ -61,8 +61,7 @@ final class IdentityBindingVectorsTest {
     }
 
     @Test
-    void theJcaBackendReproducesEveryCommittedSignature()
-            throws IOException, GeneralSecurityException {
+    void theJcaBackendReproducesEveryCommittedSignature() throws IOException, GeneralSecurityException {
         final JsonObject file = vectors();
         final JsonArray positive = file.getAsJsonArray("positive");
         assertTrue(positive.size() > 0, "an empty family proves nothing");
@@ -78,9 +77,12 @@ final class IdentityBindingVectorsTest {
             final byte[] edPublic = hex.parseHex(c.get("ed_public_hex").getAsString());
 
             final byte[] pkcs8 = RawKeys.ed25519PrivatePkcs8(seed);
-            assertArrayEquals(expected, crypto.signBinding(pkcs8, message),
+            assertArrayEquals(
+                    expected,
+                    crypto.signBinding(pkcs8, message),
                     name + ": the JCA signature must equal the committed bytes");
-            assertTrue(crypto.verifyBinding(edPublic, message, expected),
+            assertTrue(
+                    crypto.verifyBinding(edPublic, message, expected),
                     name + ": the committed signature must verify under the committed public");
         }
     }
@@ -100,8 +102,11 @@ final class IdentityBindingVectorsTest {
             final byte[] message = new byte[info.length + xPublic.length];
             System.arraycopy(info, 0, message, 0, info.length);
             System.arraycopy(xPublic, 0, message, info.length, xPublic.length);
-            assertFalse(crypto.verifyBinding(hex.parseHex(c.get("ed_public_hex").getAsString()),
-                    message, hex.parseHex(c.get("binding_signature_hex").getAsString())),
+            assertFalse(
+                    crypto.verifyBinding(
+                            hex.parseHex(c.get("ed_public_hex").getAsString()),
+                            message,
+                            hex.parseHex(c.get("binding_signature_hex").getAsString())),
                     c.get("name").getAsString() + ": a forged or transplanted binding verified");
         }
     }
@@ -121,11 +126,11 @@ final class IdentityBindingVectorsTest {
         final byte[] xPkcs8 = RawKeys.x25519PrivatePkcs8(scalar);
         java.security.KeyFactory.getInstance("Ed25519")
                 .generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(edPkcs8));
-        java.security.KeyFactory.getInstance("XDH")
-                .generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(xPkcs8));
+        java.security.KeyFactory.getInstance("XDH").generatePrivate(new java.security.spec.PKCS8EncodedKeySpec(xPkcs8));
         assertArrayEquals(seed, RawKeys.rawPrivateFromPkcs8(edPkcs8, RawKeys.ED25519_PKCS8_PREFIX));
         assertArrayEquals(scalar, RawKeys.rawPrivateFromPkcs8(xPkcs8, RawKeys.X25519_PKCS8_PREFIX));
-        org.junit.jupiter.api.Assertions.assertThrows(GeneralSecurityException.class,
+        org.junit.jupiter.api.Assertions.assertThrows(
+                GeneralSecurityException.class,
                 () -> RawKeys.rawPrivateFromPkcs8(edPkcs8, RawKeys.X25519_PKCS8_PREFIX),
                 "a wrong-algorithm prefix must be refused, not silently accepted");
     }

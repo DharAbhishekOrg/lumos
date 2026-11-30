@@ -212,8 +212,8 @@ public final class RemoteText {
         if (b.length < MESSAGE_ID_SIZE) {
             throw malformed("plaintext shorter than a message id");
         }
-        return new Plaintext(Arrays.copyOf(b, MESSAGE_ID_SIZE),
-                decodeEvent(Arrays.copyOfRange(b, MESSAGE_ID_SIZE, b.length)));
+        return new Plaintext(
+                Arrays.copyOf(b, MESSAGE_ID_SIZE), decodeEvent(Arrays.copyOfRange(b, MESSAGE_ID_SIZE, b.length)));
     }
 
     /**
@@ -225,8 +225,8 @@ public final class RemoteText {
      * @param spkId the responder's signed-prekey id
      * @param opkId the one-time prekey id, or X3DH_OPK_ID_NONE
      */
-    public record PrekeyFields(byte[] initiatorIdentityDh, byte[] initiatorIdentityDhSig, byte[] ephemeral,
-            long spkId, long opkId) {
+    public record PrekeyFields(
+            byte[] initiatorIdentityDh, byte[] initiatorIdentityDhSig, byte[] ephemeral, long spkId, long opkId) {
 
         /**
          * Validates widths and copies.
@@ -299,7 +299,12 @@ public final class RemoteText {
                 append(out, prekey.initiatorIdentityDh);
                 append(out, prekey.initiatorIdentityDhSig);
                 append(out, prekey.ephemeral);
-                append(out, ByteBuffer.allocate(2 * U32).putInt((int) prekey.spkId).putInt((int) prekey.opkId).array());
+                append(
+                        out,
+                        ByteBuffer.allocate(2 * U32)
+                                .putInt((int) prekey.spkId)
+                                .putInt((int) prekey.opkId)
+                                .array());
             } else {
                 out.write(FORMAT_NORMAL);
             }
@@ -327,10 +332,12 @@ public final class RemoteText {
                 throw malformed("prekey fields truncated");
             }
             final ByteBuffer ids = ByteBuffer.wrap(b, at + 2 * KEY + SIG, 2 * U32);
-            prekey = new PrekeyFields(Arrays.copyOfRange(b, at, at + KEY),
+            prekey = new PrekeyFields(
+                    Arrays.copyOfRange(b, at, at + KEY),
                     Arrays.copyOfRange(b, at + KEY, at + KEY + SIG),
                     Arrays.copyOfRange(b, at + KEY + SIG, at + 2 * KEY + SIG),
-                    ids.getInt() & U32_MASK, ids.getInt() & U32_MASK);
+                    ids.getInt() & U32_MASK,
+                    ids.getInt() & U32_MASK);
             at += PREKEY_FIELDS;
         } else if ((b[0] & 0xFF) != FORMAT_NORMAL) {
             throw malformed("unknown envelope format");

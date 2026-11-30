@@ -40,8 +40,7 @@ final class OnboardingGateTest {
         final OnboardingMachine machine = new OnboardingMachine();
         for (final AppSurface surface : AppSurface.values()) {
             final boolean expected = surface == AppSurface.AGE_GATE;
-            assertSame(expected, machine.isReachable(surface),
-                    surface + " reachability before the age gate");
+            assertSame(expected, machine.isReachable(surface), surface + " reachability before the age gate");
         }
     }
 
@@ -57,8 +56,7 @@ final class OnboardingGateTest {
                 if (surface.isPartOfOnboarding()) {
                     continue;
                 }
-                assertFalse(machine.isReachable(surface),
-                        surface + " must not be reachable in " + state);
+                assertFalse(machine.isReachable(surface), surface + " must not be reachable in " + state);
             }
         }
     }
@@ -69,20 +67,18 @@ final class OnboardingGateTest {
         machine.on(new OnboardingEvent.AgeDeclared(decisionFor(CHILD)));
         assertSame(OnboardingState.BLOCKED_UNDER_AGE, machine.state());
         for (final AppSurface surface : AppSurface.values()) {
-            assertFalse(machine.isReachable(surface),
-                    surface + " must be closed to a user the gate refused");
+            assertFalse(machine.isReachable(surface), surface + " must be closed to a user the gate refused");
         }
     }
 
     @Test
     void aUserCannotSkipAheadToTheConsentScreen() {
         final OnboardingMachine machine = new OnboardingMachine();
-        assertFalse(machine.isReachable(AppSurface.LEGAL_CONSENT),
-                "the documents come after the gate, not instead of it");
+        assertFalse(
+                machine.isReachable(AppSurface.LEGAL_CONSENT), "the documents come after the gate, not instead of it");
         machine.on(new OnboardingEvent.AgeDeclared(decisionFor(ADULT)));
         assertTrue(machine.isReachable(AppSurface.LEGAL_CONSENT));
-        assertFalse(machine.isReachable(AppSurface.AGE_GATE),
-                "and the gate is behind them once passed");
+        assertFalse(machine.isReachable(AppSurface.AGE_GATE), "and the gate is behind them once passed");
     }
 
     @Test
@@ -90,8 +86,7 @@ final class OnboardingGateTest {
         final OnboardingMachine machine = new OnboardingMachine();
         machine.on(new OnboardingEvent.AgeDeclared(decisionFor(ADULT)));
         machine.on(new OnboardingEvent.LegalDocumentsAccepted(everyDocumentAtVersionOne()));
-        assertFalse(machine.isReachable(AppSurface.PROFILE_EDITOR),
-                "not yet - the identity does not exist");
+        assertFalse(machine.isReachable(AppSurface.PROFILE_EDITOR), "not yet - the identity does not exist");
         machine.on(new OnboardingEvent.IdentityCreated());
         for (final AppSurface surface : AppSurface.values()) {
             assertTrue(machine.isReachable(surface), surface + " after completion");
@@ -110,8 +105,7 @@ final class OnboardingGateTest {
      * @return every document at a placeholder version
      */
     static java.util.Map<LegalDocument, String> everyDocumentAtVersionOne() {
-        final java.util.Map<LegalDocument, String> versions =
-                new java.util.EnumMap<>(LegalDocument.class);
+        final java.util.Map<LegalDocument, String> versions = new java.util.EnumMap<>(LegalDocument.class);
         for (final LegalDocument document : LegalDocument.values()) {
             versions.put(document, "1");
         }

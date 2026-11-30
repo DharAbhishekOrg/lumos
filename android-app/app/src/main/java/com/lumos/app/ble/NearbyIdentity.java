@@ -54,8 +54,14 @@ public final class NearbyIdentity implements DiscoveryEngine.Identity {
      * @param signer signs with the identity's Ed25519 key
      */
     public NearbyIdentity(final IdentityKeyRecord record, final Hello.Signer signer) {
-        this.own = new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED, NO_CAPABILITIES, NO_VENUE,
-                new byte[Hello.EID_LEN], record.ed25519Public(), record.x25519Public(), record.bindingSignature(),
+        this.own = new Hello.Fields(
+                LumosConstants.PROTOCOL_VERSION_ENCODED,
+                NO_CAPABILITIES,
+                NO_VENUE,
+                new byte[Hello.EID_LEN],
+                record.ed25519Public(),
+                record.x25519Public(),
+                record.bindingSignature(),
                 new byte[Hello.NONCE_LEN]);
         this.signer = signer;
         this.identityDh = null;
@@ -70,10 +76,19 @@ public final class NearbyIdentity implements DiscoveryEngine.Identity {
      * @param identityDh one X25519 agreement with the identity DH private key
      * @param random the source of every link's ephemeral scalar
      */
-    public NearbyIdentity(final IdentityKeyRecord record, final Hello.Signer signer,
-            final LinkKeys.Agreement identityDh, final SecureRandom random) {
-        this.own = new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED, NO_CAPABILITIES, NO_VENUE,
-                new byte[Hello.EID_LEN], record.ed25519Public(), record.x25519Public(), record.bindingSignature(),
+    public NearbyIdentity(
+            final IdentityKeyRecord record,
+            final Hello.Signer signer,
+            final LinkKeys.Agreement identityDh,
+            final SecureRandom random) {
+        this.own = new Hello.Fields(
+                LumosConstants.PROTOCOL_VERSION_ENCODED,
+                NO_CAPABILITIES,
+                NO_VENUE,
+                new byte[Hello.EID_LEN],
+                record.ed25519Public(),
+                record.x25519Public(),
+                record.bindingSignature(),
                 new byte[Hello.NONCE_LEN]);
         this.signer = signer;
         this.identityDh = identityDh;
@@ -94,8 +109,8 @@ public final class NearbyIdentity implements DiscoveryEngine.Identity {
         random.nextBytes(scalar);
         try {
             final LinkKeyring keyring = new LinkKeyring(identityDh, Hello.peerId(own.ed25519Public()), scalar);
-            return new DiscoveryEngine.Handshake(new HelloExchange(signer, own.asV2(keyring.ephemeralPublic())),
-                    keyring);
+            return new DiscoveryEngine.Handshake(
+                    new HelloExchange(signer, own.asV2(keyring.ephemeralPublic())), keyring);
         } catch (final GeneralSecurityException unavailable) {
             // No X25519 backend: this link stays v1, a card and nothing else.
             return new DiscoveryEngine.Handshake(freshExchange(), null);

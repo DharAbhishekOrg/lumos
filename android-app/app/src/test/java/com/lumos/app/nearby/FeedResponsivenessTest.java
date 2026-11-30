@@ -37,9 +37,12 @@ final class FeedResponsivenessTest {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
             final PresenceTable presence = new PresenceTable();
             final PeerFixtures peers = new PeerFixtures();
-            final NearbyFeedController feed = new NearbyFeedController(presence,
-                    new HiddenPeers(stack.store()), new BlockedPeers(stack.store()),
-                    new RescanLadder(), new DiscoverySuccessMetric(stack.store()));
+            final NearbyFeedController feed = new NearbyFeedController(
+                    presence,
+                    new HiddenPeers(stack.store()),
+                    new BlockedPeers(stack.store()),
+                    new RescanLadder(),
+                    new DiscoverySuccessMetric(stack.store()));
 
             for (int p = 0; p < PEERS; p++) {
                 peers.authenticate(presence, peers.peer(p, 1 + (p % 3)), NOW);
@@ -53,7 +56,8 @@ final class FeedResponsivenessTest {
                 assertEquals(PEERS, feed.state(NOW).cards().size());
             }
             final long elapsedMillis = (System.nanoTime() - start) / 1_000_000;
-            assertTrue(elapsedMillis < 1_000,
+            assertTrue(
+                    elapsedMillis < 1_000,
                     "100 refreshes over " + PEERS + " peers took " + elapsedMillis
                             + " ms; at that rate a single refresh breaches the 100 ms "
                             + "stall rule (SRS-NFR-PERF-009)");

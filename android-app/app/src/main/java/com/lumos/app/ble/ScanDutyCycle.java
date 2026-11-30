@@ -25,11 +25,17 @@ public final class ScanDutyCycle {
     /** The two calibrated scan profiles. */
     public enum Mode {
         /** Everyday foreground discovery: SCAN_WINDOW_FG_MS. */
-        FOREGROUND(LumosConstants.SCAN_WINDOW_FG_MS_ON, LumosConstants.SCAN_WINDOW_FG_MS_OFF,
-                LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MIN_PCT, LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MAX_PCT),
+        FOREGROUND(
+                LumosConstants.SCAN_WINDOW_FG_MS_ON,
+                LumosConstants.SCAN_WINDOW_FG_MS_OFF,
+                LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MIN_PCT,
+                LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MAX_PCT),
         /** Venue mode: SCAN_WINDOW_VENUE_MS, denser but still bounded. */
-        VENUE(LumosConstants.SCAN_WINDOW_VENUE_MS_ON, LumosConstants.SCAN_WINDOW_VENUE_MS_OFF,
-                0, LumosConstants.SCAN_WINDOW_VENUE_MS_DUTY_MAX_PCT);
+        VENUE(
+                LumosConstants.SCAN_WINDOW_VENUE_MS_ON,
+                LumosConstants.SCAN_WINDOW_VENUE_MS_OFF,
+                0,
+                LumosConstants.SCAN_WINDOW_VENUE_MS_DUTY_MAX_PCT);
 
         private final int onMillis;
         private final int offMillis;
@@ -89,8 +95,7 @@ public final class ScanDutyCycle {
     public ScanDutyCycle(final BleScanner scanner, final TaskScheduler scheduler, final Mode mode) {
         final int duty = mode.dutyPct();
         if (duty < mode.dutyMinPct() || duty > mode.dutyMaxPct()) {
-            throw new IllegalStateException(
-                    "scan windows imply a duty cycle outside the register bounds");
+            throw new IllegalStateException("scan windows imply a duty cycle outside the register bounds");
         }
         this.scanner = scanner;
         this.scheduler = scheduler;

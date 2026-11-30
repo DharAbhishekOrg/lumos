@@ -49,8 +49,7 @@ final class ConsentLinkTest {
     private int nonce;
     private int serverHandles;
 
-    ConsentLinkTest() throws Exception {
-    }
+    ConsentLinkTest() throws Exception {}
 
     /** One phone, with a log of what its consent listener heard. */
     private final class Phone implements DiscoveryEngine.Radio, ConsentListener {
@@ -82,12 +81,16 @@ final class ConsentLinkTest {
                     }
                 }
             };
-            this.engine = new DiscoveryEngine(this, identity, () -> {
-                final byte[] n = new byte[Hello.NONCE_LEN];
-                n[0] = (byte) ++nonce;
-                n[1] = (byte) (nonce >> 8);
-                return n;
-            }, TIMEOUT);
+            this.engine = new DiscoveryEngine(
+                    this,
+                    identity,
+                    () -> {
+                        final byte[] n = new byte[Hello.NONCE_LEN];
+                        n[0] = (byte) ++nonce;
+                        n[1] = (byte) (nonce >> 8);
+                        return n;
+                    },
+                    TIMEOUT);
             engine.setOnConsent(this);
             byToken.put(token, this);
             engine.start();
@@ -183,8 +186,8 @@ final class ConsentLinkTest {
         }
     }
 
-    private static final byte[] PREVIEW = "lumos-profile/1\nfield\tALIAS\tSTATED\tAsha\n"
-            .getBytes(StandardCharsets.UTF_8);
+    private static final byte[] PREVIEW =
+            "lumos-profile/1\nfield\tALIAS\tSTATED\tAsha\n".getBytes(StandardCharsets.UTF_8);
 
     @Test
     void aSealedRequestReachesExactlyThePersonItWasFor() throws Exception {
@@ -225,7 +228,8 @@ final class ConsentLinkTest {
         rounds(LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT + 2);
 
         assertTrue(asha.engine.cards().isEmpty(), "Ravi's card aged out");
-        assertFalse(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now),
+        assertFalse(
+                asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now),
                 "SRS-MAT-001: only a currently or recently discovered peer");
         assertTrue(asha.heard.isEmpty());
     }
@@ -278,12 +282,14 @@ final class ConsentLinkTest {
         rounds(4);
 
         assertFalse(asha.engine.sendConsent("not-a-card", REQUEST, PREVIEW, now));
-        assertFalse(asha.engine.sendConsent(ravi.key(), MessageClass.TEXT_MESSAGE.code(), PREVIEW, now),
+        assertFalse(
+                asha.engine.sendConsent(ravi.key(), MessageClass.TEXT_MESSAGE.code(), PREVIEW, now),
                 "only the two consent classes travel this way");
         asha.engine.stop();
         assertFalse(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now));
         asha.engine.start();
-        assertFalse(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now),
+        assertFalse(
+                asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now),
                 "stop forgot where Ravi was; he must be found again first");
     }
 }

@@ -55,8 +55,7 @@ public final class AndroidSqlDatabase implements SqlDatabase {
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
             throw new IllegalStateException("cannot create the database directory");
         }
-        return new AndroidSqlDatabase(
-                SQLiteDatabase.openOrCreateDatabase(file, null));
+        return new AndroidSqlDatabase(SQLiteDatabase.openOrCreateDatabase(file, null));
     }
 
     /**
@@ -88,8 +87,7 @@ public final class AndroidSqlDatabase implements SqlDatabase {
     }
 
     @Override
-    public List<Map<String, Object>> query(final String sql, final List<Object> arguments)
-            throws StoreException {
+    public List<Map<String, Object>> query(final String sql, final List<Object> arguments) throws StoreException {
         final String[] bound = new String[arguments.size()];
         for (int i = 0; i < arguments.size(); i++) {
             bound[i] = String.valueOf(arguments.get(i));

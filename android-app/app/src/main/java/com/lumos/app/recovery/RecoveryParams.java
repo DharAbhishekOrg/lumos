@@ -111,8 +111,7 @@ public final class RecoveryParams {
             throw RecoveryException.paramsRejected("time cost beyond the acceptable ceiling");
         }
         if (parallelism != SUPPORTED_PARALLELISM) {
-            throw RecoveryException.paramsRejected(
-                    "only a single Argon2id lane is executable on every platform");
+            throw RecoveryException.paramsRejected("only a single Argon2id lane is executable on every platform");
         }
         if (memoryKib < LumosConstants.RECOVERY_ARGON2ID_MEMORY_KIB_MIN) {
             throw RecoveryException.paramsRejected("memory cost below the register minimum");
@@ -131,9 +130,7 @@ public final class RecoveryParams {
             return false;
         }
         final RecoveryParams that = (RecoveryParams) other;
-        return memoryKib == that.memoryKib
-                && iterations == that.iterations
-                && parallelism == that.parallelism;
+        return memoryKib == that.memoryKib && iterations == that.iterations && parallelism == that.parallelism;
     }
 
     @Override

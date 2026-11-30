@@ -44,8 +44,7 @@ import org.junit.jupiter.api.Test;
 /** The composed discovery pipeline under synthetic venue load. */
 final class VenueFeedPathTest {
 
-    private static final int GENUINE_PEERS =
-            LumosConstants.NEARBY_SYNTHETIC_LOAD_TARGET_DEFAULT + 10;
+    private static final int GENUINE_PEERS = LumosConstants.NEARBY_SYNTHETIC_LOAD_TARGET_DEFAULT + 10;
     private static final int NOISE_SIGHTINGS = 12;
     private static final int ROTATING_PEERS = 11;
     private static final long NOW = 1_755_561_600_000L;
@@ -66,14 +65,19 @@ final class VenueFeedPathTest {
             Arrays.fill(scalar, (byte) (1 + (index % 250)));
             final byte[] xPublic = LumosCrypto.x25519PublicFromPrivate(scalar);
             final byte[] binding = sign(LumosCrypto.concat(
-                    LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE
-                            .getBytes(StandardCharsets.UTF_8),
-                    xPublic));
+                    LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE.getBytes(StandardCharsets.UTF_8), xPublic));
             final byte[] eid = new byte[Hello.EID_LEN];
             eid[0] = (byte) index;
             eid[1] = (byte) (index >> 8);
-            this.fields = new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED, 1, 0L,
-                    eid, edPublic, xPublic, binding, new byte[Hello.NONCE_LEN]);
+            this.fields = new Hello.Fields(
+                    LumosConstants.PROTOCOL_VERSION_ENCODED,
+                    1,
+                    0L,
+                    eid,
+                    edPublic,
+                    xPublic,
+                    binding,
+                    new byte[Hello.NONCE_LEN]);
         }
 
         HelloExchange freshExchange() {
@@ -109,16 +113,20 @@ final class VenueFeedPathTest {
     }
 
     /** One budgeted wave later, one authenticated card per connect. */
-    private static int connectWave(final DiscoveryTriage triage, final PresenceTable presence,
-            final Party me, final Map<String, Party> byAddress, final int nonceBase)
+    private static int connectWave(
+            final DiscoveryTriage triage,
+            final PresenceTable presence,
+            final Party me,
+            final Map<String, Party> byAddress,
+            final int nonceBase)
             throws Exception {
         final List<DiscoveryTriage.Candidate> wave = triage.nextConnects(0);
-        assertTrue(wave.size() <= LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT,
+        assertTrue(
+                wave.size() <= LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT,
                 "no wave may exceed the register link budget (TRS-ENV-001)");
         int i = 0;
         for (final DiscoveryTriage.Candidate candidate : wave) {
-            assertTrue(triage.remove(candidate.key()),
-                    "a spent candidate leaves rotation so the next wave moves on");
+            assertTrue(triage.remove(candidate.key()), "a spent candidate leaves rotation so the next wave moves on");
             final Party peer = byAddress.get(candidate.linkToken());
             final HelloExchange mine = me.freshExchange();
             final byte[] hello = mine.start(nonceFor(nonceBase + i++));
@@ -161,10 +169,10 @@ final class VenueFeedPathTest {
             nonce += connected;
             waves++;
         }
-        assertEquals(GENUINE_PEERS, presence.size(),
-                "every genuine advertiser ends up as exactly one card");
+        assertEquals(GENUINE_PEERS, presence.size(), "every genuine advertiser ends up as exactly one card");
         final int budget = LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT;
-        assertTrue(waves >= (GENUINE_PEERS + budget - 1) / budget,
+        assertTrue(
+                waves >= (GENUINE_PEERS + budget - 1) / budget,
                 "a bounded budget cannot swallow a venue in fewer waves than the arithmetic");
 
         // EID rotation: a tenth of the venue re-advertises under fresh EIDs
@@ -181,7 +189,9 @@ final class VenueFeedPathTest {
         while (triage.size() > 0) {
             nonce += connectWave(triage, presence, me, byAddress, nonce);
         }
-        assertEquals(GENUINE_PEERS, presence.size(),
+        assertEquals(
+                GENUINE_PEERS,
+                presence.size(),
                 "an EID rotation is the same person, never a second card (SRS-NBY-006)");
         final Set<String> cardsAfter = new HashSet<>();
         for (final PresenceTable.Card card : presence.cards()) {
@@ -193,7 +203,9 @@ final class VenueFeedPathTest {
         final long bound = LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000L;
         assertEquals(0, presence.prune(NOW + bound), "the last millisecond inside keeps cards");
         assertEquals(GENUINE_PEERS, presence.size());
-        assertEquals(GENUINE_PEERS, presence.prune(NOW + bound + 1001),
+        assertEquals(
+                GENUINE_PEERS,
+                presence.prune(NOW + bound + 1001),
                 "past the bound every stale card goes (SRS-NBY-007)");
         assertEquals(0, presence.size());
     }

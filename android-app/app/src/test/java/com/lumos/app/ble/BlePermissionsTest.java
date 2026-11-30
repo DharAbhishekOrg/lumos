@@ -37,10 +37,14 @@ final class BlePermissionsTest {
     void modernDevicesGetTheScopedTrioAndNeverLocation() {
         for (final int sdk : new int[] {Build.VERSION_CODES.S, 34, 36}) {
             final List<String> required = BlePermissions.requiredRuntimePermissions(sdk);
-            assertEquals(List.of(Manifest.permission.BLUETOOTH_SCAN,
-                    Manifest.permission.BLUETOOTH_ADVERTISE,
-                    Manifest.permission.BLUETOOTH_CONNECT), required);
-            assertFalse(required.contains(Manifest.permission.ACCESS_FINE_LOCATION),
+            assertEquals(
+                    List.of(
+                            Manifest.permission.BLUETOOTH_SCAN,
+                            Manifest.permission.BLUETOOTH_ADVERTISE,
+                            Manifest.permission.BLUETOOTH_CONNECT),
+                    required);
+            assertFalse(
+                    required.contains(Manifest.permission.ACCESS_FINE_LOCATION),
                     "neverForLocation means never asking for location on " + sdk);
         }
     }
@@ -48,7 +52,8 @@ final class BlePermissionsTest {
     @Test
     void legacyDevicesGetFineLocationBecauseScanResultsNeedIt() {
         for (final int sdk : new int[] {26, 28, 30}) {
-            assertEquals(List.of(Manifest.permission.ACCESS_FINE_LOCATION),
+            assertEquals(
+                    List.of(Manifest.permission.ACCESS_FINE_LOCATION),
                     BlePermissions.requiredRuntimePermissions(sdk),
                     "pre-31 Android withholds scan results without fine location");
         }
@@ -62,17 +67,23 @@ final class BlePermissionsTest {
 
     @Test
     void everyDocumentedScanFailureMapsTyped() {
-        assertEquals(BlePermissions.ScanFailure.ALREADY_STARTED,
+        assertEquals(
+                BlePermissions.ScanFailure.ALREADY_STARTED,
                 BlePermissions.scanFailure(ScanCallback.SCAN_FAILED_ALREADY_STARTED));
-        assertEquals(BlePermissions.ScanFailure.APPLICATION_REGISTRATION_FAILED,
+        assertEquals(
+                BlePermissions.ScanFailure.APPLICATION_REGISTRATION_FAILED,
                 BlePermissions.scanFailure(ScanCallback.SCAN_FAILED_APPLICATION_REGISTRATION_FAILED));
-        assertEquals(BlePermissions.ScanFailure.FEATURE_UNSUPPORTED,
+        assertEquals(
+                BlePermissions.ScanFailure.FEATURE_UNSUPPORTED,
                 BlePermissions.scanFailure(ScanCallback.SCAN_FAILED_FEATURE_UNSUPPORTED));
-        assertEquals(BlePermissions.ScanFailure.INTERNAL_ERROR,
+        assertEquals(
+                BlePermissions.ScanFailure.INTERNAL_ERROR,
                 BlePermissions.scanFailure(ScanCallback.SCAN_FAILED_INTERNAL_ERROR));
-        assertEquals(BlePermissions.ScanFailure.OUT_OF_HARDWARE_RESOURCES,
+        assertEquals(
+                BlePermissions.ScanFailure.OUT_OF_HARDWARE_RESOURCES,
                 BlePermissions.scanFailure(ScanCallback.SCAN_FAILED_OUT_OF_HARDWARE_RESOURCES));
-        assertEquals(BlePermissions.ScanFailure.SCANNING_TOO_FREQUENTLY,
+        assertEquals(
+                BlePermissions.ScanFailure.SCANNING_TOO_FREQUENTLY,
                 BlePermissions.scanFailure(ScanCallback.SCAN_FAILED_SCANNING_TOO_FREQUENTLY));
     }
 
@@ -80,10 +91,8 @@ final class BlePermissionsTest {
     void theOemLongTailLandsTypedInsteadOfCrashing() {
         // Codes no documentation names, straight from vendor stacks.
         for (final int oemCode : new int[] {7, 42, 133, -1, 255}) {
-            assertEquals(BlePermissions.ScanFailure.OEM_UNDOCUMENTED,
-                    BlePermissions.scanFailure(oemCode));
-            assertEquals(BlePermissions.AdvertiseFailure.OEM_UNDOCUMENTED,
-                    BlePermissions.advertiseFailure(oemCode));
+            assertEquals(BlePermissions.ScanFailure.OEM_UNDOCUMENTED, BlePermissions.scanFailure(oemCode));
+            assertEquals(BlePermissions.AdvertiseFailure.OEM_UNDOCUMENTED, BlePermissions.advertiseFailure(oemCode));
         }
     }
 }

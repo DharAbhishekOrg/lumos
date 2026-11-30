@@ -23,7 +23,7 @@ public final class BuildProvenance {
     private static final int MINOR_MASK = 0xF;
     private static final int SHORT_HASH = 8;
 
-    private BuildProvenance() { }
+    private BuildProvenance() {}
 
     /** @return the application version */
     public static String version() {

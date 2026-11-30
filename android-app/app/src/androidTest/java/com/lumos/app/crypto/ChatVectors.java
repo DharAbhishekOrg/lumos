@@ -38,7 +38,10 @@ final class ChatVectors {
 
     static JSONObject load(final String assetPath) throws IOException, JSONException {
         final ByteArrayOutputStream raw = new ByteArrayOutputStream();
-        try (InputStream in = InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(assetPath)) {
+        try (InputStream in = InstrumentationRegistry.getInstrumentation()
+                .getContext()
+                .getAssets()
+                .open(assetPath)) {
             final byte[] buffer = new byte[READ_BUFFER_BYTES];
             for (int read = in.read(buffer); read >= 0; read = in.read(buffer)) {
                 raw.write(buffer, 0, read);

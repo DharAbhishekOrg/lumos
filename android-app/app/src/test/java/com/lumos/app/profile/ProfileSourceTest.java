@@ -24,8 +24,10 @@ final class ProfileSourceTest {
     void nothingSavedIsAnEmptyProfileThatOnlyMatchesCouldSee() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
             final ProfileSource.Editing read = new ProfileSource.Stored(new ProfileRepository(stack.store()))
-                    .load().orElseThrow();
-            assertEquals(LocalProfile.empty().missingRequiredFields(), read.profile().missingRequiredFields());
+                    .load()
+                    .orElseThrow();
+            assertEquals(
+                    LocalProfile.empty().missingRequiredFields(), read.profile().missingRequiredFields());
             for (final ProfileField field : ProfileField.values()) {
                 assertEquals(ProfileFieldPolicy.Audience.MATCH, read.policy().threshold(field), field.name());
             }
@@ -45,9 +47,12 @@ final class ProfileSourceTest {
             assertTrue(source.save(new ProfileSource.Editing(profile, policy)));
 
             final ProfileSource.Editing read = new ProfileSource.Stored(new ProfileRepository(stack.store()))
-                    .load().orElseThrow();
+                    .load()
+                    .orElseThrow();
             assertEquals(FieldValue.stated("Asha"), read.profile().value(ProfileField.ALIAS));
-            assertEquals(FieldValue.preferNotToSay(), read.profile().value(ProfileField.ORIENTATION),
+            assertEquals(
+                    FieldValue.preferNotToSay(),
+                    read.profile().value(ProfileField.ORIENTATION),
                     "prefer-not-to-say is kept as itself");
             assertTrue(read.profile().isShowable(), "alias and age band make it complete");
             assertEquals(ProfileFieldPolicy.Audience.REQUESTER, read.policy().threshold(ProfileField.ALIAS));

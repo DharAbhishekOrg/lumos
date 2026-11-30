@@ -90,8 +90,9 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
             for (final String sql : LocalSchema.migrationToVersion2()) {
                 database.execSQL(sql);
             }
-            database.execSQL("INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " ("
-                    + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+            database.execSQL(
+                    "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                            + LocalSchema.META_VALUE + ") VALUES (?, ?)",
                     new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(2)});
         }
     };
@@ -107,8 +108,9 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
             for (final String sql : LocalSchema.migrationToVersion3()) {
                 database.execSQL(sql);
             }
-            database.execSQL("INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " ("
-                    + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+            database.execSQL(
+                    "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                            + LocalSchema.META_VALUE + ") VALUES (?, ?)",
                     new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(3)});
         }
     };
@@ -124,8 +126,9 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
             for (final String sql : LocalSchema.migrationToVersion4()) {
                 database.execSQL(sql);
             }
-            database.execSQL("INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " ("
-                    + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+            database.execSQL(
+                    "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                            + LocalSchema.META_VALUE + ") VALUES (?, ?)",
                     new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(4)});
         }
     };
@@ -140,8 +143,9 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
             for (final String sql : LocalSchema.migrationToVersion5()) {
                 database.execSQL(sql);
             }
-            database.execSQL("INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " ("
-                    + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+            database.execSQL(
+                    "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                            + LocalSchema.META_VALUE + ") VALUES (?, ?)",
                     new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(5)});
         }
     };
@@ -157,8 +161,9 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
             for (final String sql : LocalSchema.migrationToVersion6()) {
                 database.execSQL(sql);
             }
-            database.execSQL("INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " ("
-                    + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+            database.execSQL(
+                    "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                            + LocalSchema.META_VALUE + ") VALUES (?, ?)",
                     new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(6)});
         }
     };
@@ -174,8 +179,9 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
             for (final String sql : LocalSchema.migrationToVersion7()) {
                 database.execSQL(sql);
             }
-            database.execSQL("INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " ("
-                    + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+            database.execSQL(
+                    "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                            + LocalSchema.META_VALUE + ") VALUES (?, ?)",
                     new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(7)});
         }
     };
@@ -190,8 +196,9 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
             for (final String sql : LocalSchema.migrationToVersion8()) {
                 database.execSQL(sql);
             }
-            database.execSQL("INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " ("
-                    + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+            database.execSQL(
+                    "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                            + LocalSchema.META_VALUE + ") VALUES (?, ?)",
                     new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(8)});
         }
     };
@@ -204,8 +211,14 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
      */
     public static LumosRoomDatabase open(final Context context) {
         return Room.databaseBuilder(context, LumosRoomDatabase.class, DATABASE_FILE)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-                        MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6,
+                        MIGRATION_6_7,
+                        MIGRATION_7_8)
                 .addCallback(new Callback() {
                     @Override
                     public void onCreate(@NonNull final SupportSQLiteDatabase database) {
@@ -218,10 +231,10 @@ public abstract class LumosRoomDatabase extends RoomDatabase {
                         database.execSQL("CREATE TABLE IF NOT EXISTS " + LocalSchema.TABLE_META + " ("
                                 + LocalSchema.META_KEY + " TEXT PRIMARY KEY NOT NULL, "
                                 + LocalSchema.META_VALUE + " TEXT NOT NULL)");
-                        database.execSQL("INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " ("
-                                + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
-                                new Object[] {LocalSchema.META_SCHEMA_VERSION,
-                                    String.valueOf(LocalSchema.VERSION)});
+                        database.execSQL(
+                                "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                                        + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+                                new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(LocalSchema.VERSION)});
                     }
                 })
                 // No fallbackToDestructiveMigration, ever. Destroying user data

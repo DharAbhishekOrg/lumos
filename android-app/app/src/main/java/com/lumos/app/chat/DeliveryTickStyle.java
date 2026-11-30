@@ -31,7 +31,7 @@ public final class DeliveryTickStyle {
      * @param colorRes the tint
      * @param labelRes the spoken label
      */
-    public record Style(int drawableRes, int colorRes, int labelRes) { }
+    public record Style(int drawableRes, int colorRes, int labelRes) {}
 
     private DeliveryTickStyle() {
         throw new AssertionError("no instances");
@@ -44,8 +44,8 @@ public final class DeliveryTickStyle {
      * @return its glyph, tint and label
      */
     public static Style of(final DeliveryMachine.State state) {
-        return new Style(drawableFor(DeliveryMachine.tickOf(state)),
-                colorFor(DeliveryMachine.tickOf(state)), labelFor(state));
+        return new Style(
+                drawableFor(DeliveryMachine.tickOf(state)), colorFor(DeliveryMachine.tickOf(state)), labelFor(state));
     }
 
     /**
@@ -57,8 +57,7 @@ public final class DeliveryTickStyle {
     public static void apply(final ImageView view, final DeliveryMachine.State state) {
         final Style style = of(state);
         view.setImageResource(style.drawableRes());
-        view.setImageTintList(ColorStateList.valueOf(
-                view.getContext().getColor(style.colorRes())));
+        view.setImageTintList(ColorStateList.valueOf(view.getContext().getColor(style.colorRes())));
         view.setContentDescription(view.getContext().getString(style.labelRes()));
     }
 

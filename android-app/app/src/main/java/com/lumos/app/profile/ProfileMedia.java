@@ -38,8 +38,12 @@ public final class ProfileMedia {
      * @param heightPixels decoded height
      * @param byteCount size of the sanitised bytes
      */
-    public ProfileMedia(final String objectId, final String contentType,
-            final int widthPixels, final int heightPixels, final int byteCount) {
+    public ProfileMedia(
+            final String objectId,
+            final String contentType,
+            final int widthPixels,
+            final int heightPixels,
+            final int byteCount) {
         this.objectId = Objects.requireNonNull(objectId, "objectId");
         this.contentType = Objects.requireNonNull(contentType, "contentType");
         this.widthPixels = widthPixels;
@@ -101,8 +105,10 @@ public final class ProfileMedia {
             return false;
         }
         final ProfileMedia that = (ProfileMedia) other;
-        return objectId.equals(that.objectId) && contentType.equals(that.contentType)
-                && widthPixels == that.widthPixels && heightPixels == that.heightPixels
+        return objectId.equals(that.objectId)
+                && contentType.equals(that.contentType)
+                && widthPixels == that.widthPixels
+                && heightPixels == that.heightPixels
                 && byteCount == that.byteCount;
     }
 

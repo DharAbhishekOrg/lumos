@@ -127,7 +127,6 @@ public final class AppLock {
 
     private void write(final String state, final long atUtcMillis) throws StoreException {
         final String payload = VERSION_LINE + "\n" + state + "\n" + atUtcMillis + "\n";
-        store.put(RecordKind.APP_LOCK, APP_LOCK_ID,
-                payload.getBytes(StandardCharsets.UTF_8), null);
+        store.put(RecordKind.APP_LOCK, APP_LOCK_ID, payload.getBytes(StandardCharsets.UTF_8), null);
     }
 }

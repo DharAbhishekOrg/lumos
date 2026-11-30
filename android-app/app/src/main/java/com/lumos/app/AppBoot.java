@@ -28,13 +28,13 @@ import com.lumos.app.identity.LibsodiumIdentityCrypto;
 import com.lumos.app.keystore.AndroidKekStore;
 import com.lumos.app.keystore.KekStore;
 import com.lumos.app.media.MediaObjectStore;
-import com.lumos.protocol.wire.LumosCrypto;
 import com.lumos.app.relay.ChatRuntime;
 import com.lumos.app.relay.UrlConnectionTransport;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
 import com.lumos.app.store.room.LumosRoomDatabase;
 import com.lumos.app.store.room.RoomSqlDatabase;
+import com.lumos.protocol.wire.LumosCrypto;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
@@ -52,7 +52,7 @@ public final class AppBoot {
     /** The encrypted media store's directory, under the no-backup files directory. */
     static final String MEDIA_DIRECTORY = "media";
 
-    private AppBoot() { }
+    private AppBoot() {}
 
     /**
      * Where onboarding writes the key root and the boot reads it.
@@ -92,8 +92,8 @@ public final class AppBoot {
         }
         final IdentityCrypto crypto = LibsodiumIdentityCrypto.load();
         final ChatIdentity identity = ChatIdentity.unlock(record.get(), kek, crypto);
-        return ChatRuntime.assemble(store, identity, crypto, UrlConnectionTransport.to(new URL(base)), clock,
-                new SecureRandom());
+        return ChatRuntime.assemble(
+                store, identity, crypto, UrlConnectionTransport.to(new URL(base)), clock, new SecureRandom());
     }
 
     /**
@@ -107,11 +107,14 @@ public final class AppBoot {
      * @throws StoreException if the store cannot open
      * @throws GeneralSecurityException if the database key cannot be derived
      */
-    public static LocalStore openStore(final Context context, final DataKeyHierarchy keys,
-            final LocalStore.Clock clock) throws StoreException, GeneralSecurityException {
+    public static LocalStore openStore(final Context context, final DataKeyHierarchy keys, final LocalStore.Clock clock)
+            throws StoreException, GeneralSecurityException {
         final File dir = context.getFilesDir();
-        return LocalStore.open(RoomSqlDatabase.wrapping(LumosRoomDatabase.open(context)),
-                keys.deriveKey(DataKeyHierarchy.DataDomain.DATABASE), dir::getUsableSpace, clock);
+        return LocalStore.open(
+                RoomSqlDatabase.wrapping(LumosRoomDatabase.open(context)),
+                keys.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
+                dir::getUsableSpace,
+                clock);
     }
 
     /**
@@ -131,8 +134,8 @@ public final class AppBoot {
             return Optional.empty();
         }
         final KekStore kek = AndroidKekStore.open(KEK_ALIAS, root.get().protection());
-        final LocalStore store = openStore(context, DataKeyHierarchy.restore(kek, root.get().wrappedRoot()),
-                System::currentTimeMillis);
+        final LocalStore store =
+                openStore(context, DataKeyHierarchy.restore(kek, root.get().wrappedRoot()), System::currentTimeMillis);
         return new IdentityRepository(store).exists() ? Optional.of(store) : Optional.empty();
     }
 
@@ -156,8 +159,8 @@ public final class AppBoot {
         final byte[] key = DataKeyHierarchy.restore(kek, root.get().wrappedRoot())
                 .deriveKey(DataKeyHierarchy.DataDomain.MEDIA_STORE);
         try {
-            return Optional.of(new MediaObjectStore(
-                    new File(context.getNoBackupFilesDir(), MEDIA_DIRECTORY).toPath(), key));
+            return Optional.of(
+                    new MediaObjectStore(new File(context.getNoBackupFilesDir(), MEDIA_DIRECTORY).toPath(), key));
         } finally {
             Arrays.fill(key, (byte) 0);
         }
@@ -187,7 +190,7 @@ public final class AppBoot {
         // HELLO v2 (CR-011): every link is keyed; the identity DH private key
         // stays inside the unlocked identity and is used through this seam only.
         final byte[] identityDhPrivate = identity.identity().identityDhPriv();
-        return Optional.of(new NearbyIdentity(record.get(), identity::sign,
-                peer -> LumosCrypto.x25519(identityDhPrivate, peer), new SecureRandom()));
+        return Optional.of(new NearbyIdentity(
+                record.get(), identity::sign, peer -> LumosCrypto.x25519(identityDhPrivate, peer), new SecureRandom()));
     }
 }

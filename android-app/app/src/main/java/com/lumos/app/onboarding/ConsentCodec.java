@@ -46,8 +46,11 @@ public final class ConsentCodec {
         for (final LegalDocument document : LegalDocument.values()) {
             final String version = record.acceptedVersions().get(document);
             if (version != null) {
-                out.append("accepted\t").append(document.name()).append('\t')
-                        .append(version).append('\n');
+                out.append("accepted\t")
+                        .append(document.name())
+                        .append('\t')
+                        .append(version)
+                        .append('\n');
             }
         }
         return out.toString().getBytes(StandardCharsets.UTF_8);

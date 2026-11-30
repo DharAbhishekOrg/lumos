@@ -59,8 +59,8 @@ public final class ProximityService extends Service {
     public void onCreate() {
         super.onCreate();
         final NotificationManager manager = getSystemService(NotificationManager.class);
-        final NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                getString(R.string.nearby_channel_name), NotificationManager.IMPORTANCE_LOW);
+        final NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID, getString(R.string.nearby_channel_name), NotificationManager.IMPORTANCE_LOW);
         channel.setDescription(getString(R.string.nearby_channel_description));
         manager.createNotificationChannel(channel);
     }
@@ -74,8 +74,7 @@ public final class ProximityService extends Service {
                 .setOngoing(true)
                 .build();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }

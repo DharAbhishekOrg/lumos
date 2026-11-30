@@ -45,12 +45,27 @@ final class ChatEvents {
      * @param sequence its position in the conversation
      * @return the new message, QUEUED when mine and DELIVERED when the peer's
      */
-    static ChatRecords.Message newMessage(final byte[] id, final byte[] matchId, final boolean mine,
-            final RemoteText.TextEvent event, final long createdAtMillis, final long sequence) {
+    static ChatRecords.Message newMessage(
+            final byte[] id,
+            final byte[] matchId,
+            final boolean mine,
+            final RemoteText.TextEvent event,
+            final long createdAtMillis,
+            final long sequence) {
         final byte[] replyTo = event.kind() == TextEventKind.REPLY ? event.target() : new byte[0];
-        return new ChatRecords.Message(id, matchId, mine, event.body(), createdAtMillis, sequence,
-                mine ? DeliveryMachine.State.QUEUED : DeliveryMachine.State.DELIVERED, false, false, new byte[0],
-                new byte[0], replyTo);
+        return new ChatRecords.Message(
+                id,
+                matchId,
+                mine,
+                event.body(),
+                createdAtMillis,
+                sequence,
+                mine ? DeliveryMachine.State.QUEUED : DeliveryMachine.State.DELIVERED,
+                false,
+                false,
+                new byte[0],
+                new byte[0],
+                replyTo);
     }
 
     /**
@@ -61,8 +76,8 @@ final class ChatEvents {
      * @param mine true when this device sent the event
      * @return the changed target
      */
-    static ChatRecords.Message applied(final ChatRecords.Message t, final RemoteText.TextEvent event,
-            final boolean mine) {
+    static ChatRecords.Message applied(
+            final ChatRecords.Message t, final RemoteText.TextEvent event, final boolean mine) {
         switch (event.kind()) {
             case EDIT:
                 return t.withEdit(event.body());

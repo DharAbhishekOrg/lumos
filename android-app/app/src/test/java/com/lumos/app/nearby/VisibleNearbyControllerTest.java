@@ -64,8 +64,8 @@ final class VisibleNearbyControllerTest {
     @BeforeEach
     void open() throws Exception {
         stack = Fixtures.openInMemory(clock);
-        controller = new VisibleNearbyController(new DiscoveryVisibility(stack.store()), radio, clock, f -> { },
-                Runnable::run);
+        controller = new VisibleNearbyController(
+                new DiscoveryVisibility(stack.store()), radio, clock, f -> {}, Runnable::run);
         controller.load();
     }
 
@@ -93,8 +93,8 @@ final class VisibleNearbyControllerTest {
         assertTrue(stored.isVisibleNearby(NOW), "the write landed (the storage executor ran it)");
         clock.advance(HOUR / 2);
         final ScriptedAdvertiser fresh = new ScriptedAdvertiser();
-        final VisibleNearbyController relaunched = new VisibleNearbyController(stored, fresh, clock, f -> { },
-                Runnable::run);
+        final VisibleNearbyController relaunched =
+                new VisibleNearbyController(stored, fresh, clock, f -> {}, Runnable::run);
         relaunched.load();
         assertEquals(0, fresh.starts, "loading starts nothing");
         relaunched.refresh();
@@ -145,7 +145,8 @@ final class VisibleNearbyControllerTest {
         assertNull(controller.problem(), "trying again clears the old reason");
         for (final BlePermissions.AdvertiseFailure failure : new BlePermissions.AdvertiseFailure[] {
             BlePermissions.AdvertiseFailure.PERMISSION_MISSING, BlePermissions.AdvertiseFailure.FEATURE_UNSUPPORTED,
-            BlePermissions.AdvertiseFailure.INTERNAL_ERROR, BlePermissions.AdvertiseFailure.OEM_UNDOCUMENTED}) {
+            BlePermissions.AdvertiseFailure.INTERNAL_ERROR, BlePermissions.AdvertiseFailure.OEM_UNDOCUMENTED
+        }) {
             controller.turnOn(DiscoveryVisibility.Selection.defaultSession());
             controller.radioFailed(failure);
             assertFalse(controller.visible(), failure + " turns it off");

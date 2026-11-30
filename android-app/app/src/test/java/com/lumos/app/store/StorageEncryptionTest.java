@@ -41,10 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
 final class StorageEncryptionTest {
 
     /** Values the privacy data map classifies as special category. */
-    private static final List<String> SPECIAL_CATEGORY = List.of(
-            "queer, and not looking to explain it",
-            "gender identity: non-binary",
-            "orientation: bisexual");
+    private static final List<String> SPECIAL_CATEGORY =
+            List.of("queer, and not looking to explain it", "gender identity: non-binary", "orientation: bisexual");
 
     @Test
     void noSensitiveValueAppearsInTheDatabaseFile(@TempDir final Path directory)
@@ -64,7 +62,8 @@ final class StorageEncryptionTest {
         final byte[] onDisk = readEveryByteIn(directory);
         assertTrue(onDisk.length > 0, "the test must actually have written a file to search");
         for (final String value : SPECIAL_CATEGORY) {
-            assertFalse(contains(onDisk, value.getBytes(StandardCharsets.UTF_8)),
+            assertFalse(
+                    contains(onDisk, value.getBytes(StandardCharsets.UTF_8)),
                     "special-category value found in plaintext on disk: " + value);
         }
     }
@@ -75,9 +74,10 @@ final class StorageEncryptionTest {
         final Path file = directory.resolve("lumos-local.db");
         try (JdbcSqlDatabase database = JdbcSqlDatabase.atPath(file.toString())) {
             final LocalStore store = openStore(database);
-            final String id = store.put(RecordKind.LOCAL_PROFILE, null,
-                    LocalStore.payloadOf(SPECIAL_CATEGORY.get(0)), null);
-            assertArrayEquals(LocalStore.payloadOf(SPECIAL_CATEGORY.get(0)),
+            final String id =
+                    store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf(SPECIAL_CATEGORY.get(0)), null);
+            assertArrayEquals(
+                    LocalStore.payloadOf(SPECIAL_CATEGORY.get(0)),
                     store.get(RecordKind.LOCAL_PROFILE, id).orElseThrow(),
                     "encryption at rest is worth nothing if the record cannot be read back");
         }
@@ -86,27 +86,31 @@ final class StorageEncryptionTest {
     @Test
     void aRowMovedToAnotherIdCannotBeOpened(@TempDir final Path directory)
             throws StoreException, GeneralSecurityException {
-        try (JdbcSqlDatabase database = JdbcSqlDatabase.atPath(
-                directory.resolve("db").toString())) {
+        try (JdbcSqlDatabase database =
+                JdbcSqlDatabase.atPath(directory.resolve("db").toString())) {
             final LocalStore store = openStore(database);
-            final String id = store.put(RecordKind.LOCAL_PROFILE, null,
-                    LocalStore.payloadOf("private"), null);
+            final String id = store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("private"), null);
 
             // An adversary with write access to the file relocates the sealed
             // payload to a new row - the AAD binding is what defeats this.
             final byte[] sealed = (byte[]) database.query(
-                    "SELECT " + LocalSchema.COLUMN_PAYLOAD + " FROM " + RecordKind.LOCAL_PROFILE.table()
-                            + " WHERE " + LocalSchema.COLUMN_ID + " = ?", List.of(id))
-                    .get(0).get(LocalSchema.COLUMN_PAYLOAD);
-            database.execute("INSERT INTO " + RecordKind.LOCAL_PROFILE.table() + " ("
-                    + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + ", "
-                    + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
-                    + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?)",
+                            "SELECT " + LocalSchema.COLUMN_PAYLOAD + " FROM " + RecordKind.LOCAL_PROFILE.table()
+                                    + " WHERE " + LocalSchema.COLUMN_ID + " = ?",
+                            List.of(id))
+                    .get(0)
+                    .get(LocalSchema.COLUMN_PAYLOAD);
+            database.execute(
+                    "INSERT INTO " + RecordKind.LOCAL_PROFILE.table() + " ("
+                            + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + ", "
+                            + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
+                            + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?)",
                     List.of("relocated", sealed, 0L, 0L, LocalSchema.VERSION));
 
-            final StoreException failure = assertThrows(StoreException.class,
-                    () -> store.get(RecordKind.LOCAL_PROFILE, "relocated"));
-            assertEquals(StoreException.Reason.UNREADABLE, failure.reason(),
+            final StoreException failure =
+                    assertThrows(StoreException.class, () -> store.get(RecordKind.LOCAL_PROFILE, "relocated"));
+            assertEquals(
+                    StoreException.Reason.UNREADABLE,
+                    failure.reason(),
                     "a relocated payload must fail exactly as a tampered one does");
         }
     }
@@ -114,22 +118,26 @@ final class StorageEncryptionTest {
     @Test
     void aRowMovedToAnotherTableCannotBeOpened(@TempDir final Path directory)
             throws StoreException, GeneralSecurityException {
-        try (JdbcSqlDatabase database = JdbcSqlDatabase.atPath(
-                directory.resolve("db").toString())) {
+        try (JdbcSqlDatabase database =
+                JdbcSqlDatabase.atPath(directory.resolve("db").toString())) {
             final LocalStore store = openStore(database);
-            final String id = store.put(RecordKind.LOCAL_PROFILE, null,
-                    LocalStore.payloadOf("private"), null);
+            final String id = store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("private"), null);
             final byte[] sealed = (byte[]) database.query(
-                    "SELECT " + LocalSchema.COLUMN_PAYLOAD + " FROM " + RecordKind.LOCAL_PROFILE.table()
-                            + " WHERE " + LocalSchema.COLUMN_ID + " = ?", List.of(id))
-                    .get(0).get(LocalSchema.COLUMN_PAYLOAD);
-            database.execute("INSERT INTO " + RecordKind.DIAGNOSTIC_EVENT.table() + " ("
-                    + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + ", "
-                    + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
-                    + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?)",
+                            "SELECT " + LocalSchema.COLUMN_PAYLOAD + " FROM " + RecordKind.LOCAL_PROFILE.table()
+                                    + " WHERE " + LocalSchema.COLUMN_ID + " = ?",
+                            List.of(id))
+                    .get(0)
+                    .get(LocalSchema.COLUMN_PAYLOAD);
+            database.execute(
+                    "INSERT INTO " + RecordKind.DIAGNOSTIC_EVENT.table() + " ("
+                            + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + ", "
+                            + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
+                            + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?)",
                     List.of(id, sealed, 0L, 0L, LocalSchema.VERSION));
 
-            assertThrows(StoreException.class, () -> store.get(RecordKind.DIAGNOSTIC_EVENT, id),
+            assertThrows(
+                    StoreException.class,
+                    () -> store.get(RecordKind.DIAGNOSTIC_EVENT, id),
                     "a payload moved between tables must not open in its new home");
         }
     }
@@ -137,17 +145,17 @@ final class StorageEncryptionTest {
     @Test
     void aDifferentDatabaseKeyCannotOpenTheRecords(@TempDir final Path directory)
             throws StoreException, GeneralSecurityException {
-        try (JdbcSqlDatabase database = JdbcSqlDatabase.atPath(
-                directory.resolve("db").toString())) {
+        try (JdbcSqlDatabase database =
+                JdbcSqlDatabase.atPath(directory.resolve("db").toString())) {
             final LocalStore store = openStore(database);
-            final String id = store.put(RecordKind.LOCAL_PROFILE, null,
-                    LocalStore.payloadOf("private"), null);
+            final String id = store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("private"), null);
 
             // A second hierarchy from a second KEK: the file is the same, the
             // key is not. This is the forensic-copy case (threat model ADV-3).
-            final LocalStore other = LocalStore.open(database, freshDomainKey(),
-                    () -> Long.MAX_VALUE, () -> 0L);
-            assertThrows(StoreException.class, () -> other.get(RecordKind.LOCAL_PROFILE, id),
+            final LocalStore other = LocalStore.open(database, freshDomainKey(), () -> Long.MAX_VALUE, () -> 0L);
+            assertThrows(
+                    StoreException.class,
+                    () -> other.get(RecordKind.LOCAL_PROFILE, id),
                     "records must be unreadable under any key but the one that sealed them");
         }
     }
@@ -160,8 +168,7 @@ final class StorageEncryptionTest {
      * @throws StoreException on migration failure
      * @throws GeneralSecurityException on key failure
      */
-    private static LocalStore openStore(final SqlDatabase database)
-            throws StoreException, GeneralSecurityException {
+    private static LocalStore openStore(final SqlDatabase database) throws StoreException, GeneralSecurityException {
         return LocalStore.open(database, freshDomainKey(), () -> Long.MAX_VALUE, () -> 1_700_000_000_000L);
     }
 
@@ -172,8 +179,7 @@ final class StorageEncryptionTest {
      * @throws GeneralSecurityException on key failure
      */
     private static byte[] freshDomainKey() throws GeneralSecurityException {
-        return DataKeyHierarchy.create(SoftwareKekStore.create())
-                .deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
+        return DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
     }
 
     /**

@@ -95,8 +95,7 @@ public class PlatformKeyAlgorithmInstrumentedTest {
     }
 
     @Test
-    public void ed25519SignatureSupportTracksTheApiLevelWhileGenerationNeverArrives()
-            throws Exception {
+    public void ed25519SignatureSupportTracksTheApiLevelWhileGenerationNeverArrives() throws Exception {
         // The detail that made S1's claim look right: from API 33 Android DOES
         // have Ed25519 signing and verification, so verifyBinding() works on a
         // current device. What it has never had is a way to MAKE the key pair,
@@ -106,8 +105,7 @@ public class PlatformKeyAlgorithmInstrumentedTest {
         } else {
             try {
                 Signature.getInstance("Ed25519");
-                fail("Ed25519 signing resolved below API " + EDEC_API_LEVEL
-                        + ", earlier than S1 found");
+                fail("Ed25519 signing resolved below API " + EDEC_API_LEVEL + ", earlier than S1 found");
             } catch (NoSuchAlgorithmException expected) {
                 assertNotNull(expected.getMessage());
             }

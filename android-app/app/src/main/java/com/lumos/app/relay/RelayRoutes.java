@@ -79,8 +79,13 @@ public final class RelayRoutes {
      * @param allowedFor this device's routing id when the proof was allowed, or empty
      * @param ending true once the conversation has ended: revoke, then forget
      */
-    public record Route(byte[] matchId, byte[] receiveCapability, byte[] peerRoutingId, byte[] sendCapability,
-            byte[] allowedFor, boolean ending) {
+    public record Route(
+            byte[] matchId,
+            byte[] receiveCapability,
+            byte[] peerRoutingId,
+            byte[] sendCapability,
+            byte[] allowedFor,
+            boolean ending) {
 
         /**
          * Copies.
@@ -132,8 +137,7 @@ public final class RelayRoutes {
 
         /** @return true once the peer's half has arrived */
         public boolean canSend() {
-            return peerRoutingId.length == RelayClient.ROUTING_ID_SIZE
-                    && sendCapability.length == RelayClient.KEY_SIZE;
+            return peerRoutingId.length == RelayClient.ROUTING_ID_SIZE && sendCapability.length == RelayClient.KEY_SIZE;
         }
 
         /** @return SHA-256 of the receive capability: what the relay stores and echoes */
@@ -144,8 +148,8 @@ public final class RelayRoutes {
         byte[] encode() {
             final ByteArrayOutputStream out = new ByteArrayOutputStream();
             out.write(FORMAT);
-            for (final byte[] f : new byte[][] {matchId, receiveCapability, peerRoutingId, sendCapability,
-                allowedFor}) {
+            for (final byte[] f :
+                    new byte[][] {matchId, receiveCapability, peerRoutingId, sendCapability, allowedFor}) {
                 out.write(f.length);
                 out.write(f, 0, f.length);
             }
@@ -234,8 +238,8 @@ public final class RelayRoutes {
         if (peerRoutingId.length != RelayClient.ROUTING_ID_SIZE || sendCapability.length != RelayClient.KEY_SIZE) {
             throw new IllegalArgumentException("a peer half is a routing id and a capability");
         }
-        final Route r = forMatch(matchId).orElseThrow(
-                () -> new StoreException(StoreException.Reason.ENGINE, "no route issued for this match"));
+        final Route r = forMatch(matchId)
+                .orElseThrow(() -> new StoreException(StoreException.Reason.ENGINE, "no route issued for this match"));
         if (r.ending()) {
             return;
         }
@@ -269,8 +273,8 @@ public final class RelayRoutes {
         final Optional<Route> r = forMatch(matchId);
         if (r.isPresent() && !r.get().ending()) {
             final Route x = r.get();
-            save(new Route(matchId, x.receiveCapability(), x.peerRoutingId(), x.sendCapability(), x.allowedFor(),
-                    true));
+            save(new Route(
+                    matchId, x.receiveCapability(), x.peerRoutingId(), x.sendCapability(), x.allowedFor(), true));
         }
     }
 

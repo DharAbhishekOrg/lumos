@@ -23,9 +23,10 @@ public final class RelaySchedule {
 
     /** Passes one job may run back to back. */
     public static final int MAX_PASSES_PER_JOB = 8;
+
     private static final long MILLIS_PER_SECOND = 1000L;
 
-    private RelaySchedule() { }
+    private RelaySchedule() {}
 
     /** The kinds of next step. */
     public enum Kind {
@@ -47,7 +48,7 @@ public final class RelaySchedule {
      * @param kind what to do
      * @param delayMillis the delay for AFTER_DELAY, otherwise 0
      */
-    public record Next(Kind kind, long delayMillis) { }
+    public record Next(Kind kind, long delayMillis) {}
 
     /**
      * Decides from one pass's report.

@@ -26,9 +26,19 @@ import org.junit.jupiter.api.Test;
 class ReplyRecordTest {
 
     private static ChatRecords.Message message(final byte[] replyTo) {
-        return new ChatRecords.Message(ChatRecords.newMessageId(), ChatRecords.newMessageId(), true,
-                "Saturday!".getBytes(StandardCharsets.UTF_8), 1_700_000_000_000L, 3, DeliveryMachine.State.SENT, false,
-                false, new byte[0], new byte[0], replyTo);
+        return new ChatRecords.Message(
+                ChatRecords.newMessageId(),
+                ChatRecords.newMessageId(),
+                true,
+                "Saturday!".getBytes(StandardCharsets.UTF_8),
+                1_700_000_000_000L,
+                3,
+                DeliveryMachine.State.SENT,
+                false,
+                false,
+                new byte[0],
+                new byte[0],
+                replyTo);
     }
 
     @Test
@@ -36,17 +46,33 @@ class ReplyRecordTest {
         final ChatRecords.Message plain = message(new byte[0]);
         final byte[] row = plain.encode();
         assertFalse(ChatRecords.Message.decode(row).isReply(), "a pre-CR-009 row answers nothing");
-        assertArrayEquals(row, new ChatRecords.Message(plain.messageId(), plain.matchId(), true, plain.body(),
-                plain.createdAtMillis(), 3, DeliveryMachine.State.SENT, false, false, new byte[0], new byte[0], new byte[0])
-                .encode(),
+        assertArrayEquals(
+                row,
+                new ChatRecords.Message(
+                                plain.messageId(),
+                                plain.matchId(),
+                                true,
+                                plain.body(),
+                                plain.createdAtMillis(),
+                                3,
+                                DeliveryMachine.State.SENT,
+                                false,
+                                false,
+                                new byte[0],
+                                new byte[0],
+                                new byte[0])
+                        .encode(),
                 "and a message that answers nothing is written byte for byte as before");
 
         final byte[] answered = ChatRecords.newMessageId();
-        final ChatRecords.Message back = ChatRecords.Message.decode(message(answered).encode());
+        final ChatRecords.Message back =
+                ChatRecords.Message.decode(message(answered).encode());
         assertTrue(back.isReply());
         assertArrayEquals(answered, back.replyTo());
         assertArrayEquals(answered, back.withState(DeliveryMachine.State.READ).replyTo(), "state changes keep it");
-        assertArrayEquals(answered, back.withReaction(false, "❤".getBytes(StandardCharsets.UTF_8)).replyTo());
+        assertArrayEquals(
+                answered,
+                back.withReaction(false, "❤".getBytes(StandardCharsets.UTF_8)).replyTo());
         assertFalse(back.withDeleted().isReply(), "a deleted reply keeps nothing, not even what it answered");
     }
 

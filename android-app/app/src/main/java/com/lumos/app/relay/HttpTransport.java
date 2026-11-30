@@ -24,7 +24,7 @@ public interface HttpTransport {
      * @param body the body as text (empty when none)
      * @param retryAfterSeconds the Retry-After header in seconds, or -1 when absent
      */
-    record Response(int status, String body, long retryAfterSeconds) { }
+    record Response(int status, String body, long retryAfterSeconds) {}
 
     /**
      * Sends one request.

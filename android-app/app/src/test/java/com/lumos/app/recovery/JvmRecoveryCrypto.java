@@ -63,22 +63,22 @@ final class JvmRecoveryCrypto implements RecoveryCrypto {
             for (int i = 0; i < passphrase.length; i++) {
                 chars[i] = (char) (passphrase[i] & 0xFF);
             }
-            final KeySpec spec = new PBEKeySpec(chars, salt, PBKDF2_ITERATIONS,
-                    LumosConstants.RECOVERY_ARGON2ID_KEY_BYTES * Byte.SIZE);
+            final KeySpec spec = new PBEKeySpec(
+                    chars, salt, PBKDF2_ITERATIONS, LumosConstants.RECOVERY_ARGON2ID_KEY_BYTES * Byte.SIZE);
             return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-                    .generateSecret(spec).getEncoded();
+                    .generateSecret(spec)
+                    .getEncoded();
         } catch (GeneralSecurityException e) {
             throw RecoveryException.openFailed();
         }
     }
 
     @Override
-    public byte[] seal(final byte[] key, final byte[] nonce, final byte[] plaintext,
-            final byte[] aad) throws RecoveryException {
+    public byte[] seal(final byte[] key, final byte[] nonce, final byte[] plaintext, final byte[] aad)
+            throws RecoveryException {
         try {
             final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"),
-                    new GCMParameterSpec(TAG_BITS, nonce));
+            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(TAG_BITS, nonce));
             cipher.updateAAD(aad);
             return cipher.doFinal(plaintext);
         } catch (GeneralSecurityException e) {
@@ -87,12 +87,11 @@ final class JvmRecoveryCrypto implements RecoveryCrypto {
     }
 
     @Override
-    public byte[] open(final byte[] key, final byte[] nonce, final byte[] ciphertext,
-            final byte[] aad) throws RecoveryException {
+    public byte[] open(final byte[] key, final byte[] nonce, final byte[] ciphertext, final byte[] aad)
+            throws RecoveryException {
         try {
             final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"),
-                    new GCMParameterSpec(TAG_BITS, nonce));
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(TAG_BITS, nonce));
             cipher.updateAAD(aad);
             return cipher.doFinal(ciphertext);
         } catch (GeneralSecurityException e) {

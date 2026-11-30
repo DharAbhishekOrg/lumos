@@ -61,15 +61,15 @@ final class ScanDutyCycleTest {
     void bothProfilesSitInsideTheirOwnDutyBounds() {
         for (final ScanDutyCycle.Mode mode : ScanDutyCycle.Mode.values()) {
             final int duty = mode.dutyPct();
-            assertTrue(duty >= mode.dutyMinPct() && duty <= mode.dutyMaxPct(),
+            assertTrue(
+                    duty >= mode.dutyMinPct() && duty <= mode.dutyMaxPct(),
                     mode + " windows imply " + duty + "% duty, outside its register bounds");
         }
     }
 
     @Test
     void theCycleAlternatesOnTheRegisterWindows() {
-        final ScanDutyCycle cycle =
-                new ScanDutyCycle(scanner, scheduler, ScanDutyCycle.Mode.FOREGROUND);
+        final ScanDutyCycle cycle = new ScanDutyCycle(scanner, scheduler, ScanDutyCycle.Mode.FOREGROUND);
         cycle.start(new SilentListener());
         assertTrue(cycle.scanning(), "the cycle opens scanning");
         assertEquals(List.of("start"), scanner.transitions);
@@ -99,8 +99,7 @@ final class ScanDutyCycleTest {
 
     @Test
     void aScanFailureStopsTheCycleAndSurfacesTheTypedState() {
-        final ScanDutyCycle cycle =
-                new ScanDutyCycle(scanner, scheduler, ScanDutyCycle.Mode.VENUE);
+        final ScanDutyCycle cycle = new ScanDutyCycle(scanner, scheduler, ScanDutyCycle.Mode.VENUE);
         final SilentListener listener = new SilentListener();
         cycle.start(listener);
         scanner.listener.onScanFailed(BlePermissions.ScanFailure.SCANNING_TOO_FREQUENTLY);
@@ -114,13 +113,11 @@ final class ScanDutyCycleTest {
 
     @Test
     void stopIsIdempotentAndCancelsTheNextPhase() {
-        final ScanDutyCycle cycle =
-                new ScanDutyCycle(scanner, scheduler, ScanDutyCycle.Mode.FOREGROUND);
+        final ScanDutyCycle cycle = new ScanDutyCycle(scanner, scheduler, ScanDutyCycle.Mode.FOREGROUND);
         cycle.start(new SilentListener());
         cycle.stop();
         cycle.stop();
         scheduler.advanceBy(45_000);
-        assertEquals(List.of("start", "stop"), scanner.transitions,
-                "no phase may fire after stop");
+        assertEquals(List.of("start", "stop"), scanner.transitions, "no phase may fire after stop");
     }
 }

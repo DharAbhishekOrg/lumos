@@ -59,8 +59,12 @@ public final class PreviewBlob {
      * (a 60-character name is at most a few hundred bytes with the framing),
      * so they are never left out.
      */
-    static final List<ProfileField> DROPPED_FIRST = List.of(ProfileField.BIO, ProfileField.INTERESTS,
-            ProfileField.RELATIONSHIP_INTENT, ProfileField.PRONOUNS, ProfileField.ORIENTATION,
+    static final List<ProfileField> DROPPED_FIRST = List.of(
+            ProfileField.BIO,
+            ProfileField.INTERESTS,
+            ProfileField.RELATIONSHIP_INTENT,
+            ProfileField.PRONOUNS,
+            ProfileField.ORIENTATION,
             ProfileField.GENDER_IDENTITY);
 
     /** An encoded preview, and the visible fields left out so it fits. */
@@ -115,10 +119,10 @@ public final class PreviewBlob {
      * @return the blob the interest request carries, and what was left out
      */
     public static Encoded encode(final LocalProfile profile, final ProfileFieldPolicy policy) {
-        final ProfilePreview preview = ProfilePreview.derive(profile, policy,
-                ProfileFieldPolicy.Audience.REQUESTER);
+        final ProfilePreview preview = ProfilePreview.derive(profile, policy, ProfileFieldPolicy.Audience.REQUESTER);
         LocalProfile shown = LocalProfile.empty();
-        for (final Map.Entry<ProfileField, FieldValue> entry : preview.visibleValues().entrySet()) {
+        for (final Map.Entry<ProfileField, FieldValue> entry :
+                preview.visibleValues().entrySet()) {
             if (entry.getValue().kind() == FieldValue.Kind.STATED) {
                 shown = shown.with(entry.getKey(), entry.getValue());
             }
@@ -196,17 +200,18 @@ public final class PreviewBlob {
 
     private static String utf8(final byte[] blob) throws RejectedException {
         try {
-            return StandardCharsets.UTF_8.newDecoder()
+            return StandardCharsets.UTF_8
+                    .newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(blob)).toString();
+                    .decode(ByteBuffer.wrap(blob))
+                    .toString();
         } catch (final CharacterCodingException notText) {
             throw new RejectedException("not UTF-8");
         }
     }
 
-    private static <E extends Enum<E>> E known(final Class<E> type, final String name)
-            throws RejectedException {
+    private static <E extends Enum<E>> E known(final Class<E> type, final String name) throws RejectedException {
         for (final E value : type.getEnumConstants()) {
             if (value.name().equals(name)) {
                 return value;

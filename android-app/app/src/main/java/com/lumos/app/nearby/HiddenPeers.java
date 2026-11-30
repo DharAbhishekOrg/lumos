@@ -51,8 +51,7 @@ public final class HiddenPeers {
      */
     public void hide(final String peerKey, final long atUtcMillis) throws StoreException {
         final String payload = VERSION_LINE + "\n" + atUtcMillis + "\n";
-        store.put(RecordKind.HIDDEN_PEER, null,
-                payload.getBytes(StandardCharsets.UTF_8), naturalKey(peerKey));
+        store.put(RecordKind.HIDDEN_PEER, null, payload.getBytes(StandardCharsets.UTF_8), naturalKey(peerKey));
     }
 
     /**
@@ -63,7 +62,8 @@ public final class HiddenPeers {
      * @throws StoreException on engine failure
      */
     public boolean isHidden(final String peerKey) throws StoreException {
-        return !store.findByNaturalKey(RecordKind.HIDDEN_PEER, naturalKey(peerKey)).isEmpty();
+        return !store.findByNaturalKey(RecordKind.HIDDEN_PEER, naturalKey(peerKey))
+                .isEmpty();
     }
 
     /**

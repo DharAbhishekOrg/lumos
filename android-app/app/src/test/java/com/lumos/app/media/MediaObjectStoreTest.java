@@ -33,14 +33,14 @@ import org.junit.jupiter.api.io.TempDir;
 final class MediaObjectStoreTest {
 
     private static byte[] mediaKey() throws Exception {
-        return DataKeyHierarchy.create(SoftwareKekStore.create())
-                .deriveKey(DataKeyHierarchy.DataDomain.MEDIA_STORE);
+        return DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.MEDIA_STORE);
     }
 
     private static byte[] samplePhoto() {
         // Recognisable plaintext the at-rest check can scan for.
         return "SANITISED-JPEG-BYTES-the-sanitiser-produced-1234567890"
-                .repeat(20).getBytes(StandardCharsets.UTF_8);
+                .repeat(20)
+                .getBytes(StandardCharsets.UTF_8);
     }
 
     @Test
@@ -53,7 +53,8 @@ final class MediaObjectStoreTest {
 
         final byte[] onDisk = Files.readAllBytes(dir.resolve(id));
         final String disk = new String(onDisk, StandardCharsets.ISO_8859_1);
-        assertFalse(disk.contains("SANITISED-JPEG-BYTES"),
+        assertFalse(
+                disk.contains("SANITISED-JPEG-BYTES"),
                 "encrypted at rest means the file carries no plaintext (SRS-PRO-004)");
     }
 
@@ -74,8 +75,7 @@ final class MediaObjectStoreTest {
         final MediaObjectStore store = new MediaObjectStore(dir, mediaKey());
         final String first = store.put(samplePhoto());
         final String second = store.put("second object".getBytes(StandardCharsets.UTF_8));
-        Files.copy(dir.resolve(first), dir.resolve(second),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(dir.resolve(first), dir.resolve(second), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         assertThrows(GeneralSecurityException.class, () -> store.get(second));
     }
 
@@ -96,7 +96,9 @@ final class MediaObjectStoreTest {
         final MediaObjectStore store = new MediaObjectStore(dir, mediaKey());
         final String id = store.put(samplePhoto());
         final MediaObjectStore afterWipe = new MediaObjectStore(dir, mediaKey());
-        assertThrows(GeneralSecurityException.class, () -> afterWipe.get(id),
+        assertThrows(
+                GeneralSecurityException.class,
+                () -> afterWipe.get(id),
                 "a fresh hierarchy's key opens nothing the old one sealed");
     }
 

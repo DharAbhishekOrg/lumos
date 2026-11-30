@@ -45,8 +45,11 @@ public final class LocalStore {
         long nowUtcMillis();
     }
 
-    private LocalStore(final SqlDatabase database, final SealedRecordCodec codec,
-            final StorageCapacity capacity, final Clock clock) {
+    private LocalStore(
+            final SqlDatabase database,
+            final SealedRecordCodec codec,
+            final StorageCapacity capacity,
+            final Clock clock) {
         this.database = database;
         this.codec = codec;
         this.capacity = capacity;
@@ -63,8 +66,12 @@ public final class LocalStore {
      * @return the opened store
      * @throws StoreException if migration fails or the schema is from the future
      */
-    public static LocalStore open(final SqlDatabase database, final byte[] databaseDomainKey,
-            final StorageCapacity capacity, final Clock clock) throws StoreException {
+    public static LocalStore open(
+            final SqlDatabase database,
+            final byte[] databaseDomainKey,
+            final StorageCapacity capacity,
+            final Clock clock)
+            throws StoreException {
         migrate(database);
         return new LocalStore(database, new SealedRecordCodec(databaseDomainKey), capacity, clock);
     }
@@ -78,7 +85,8 @@ public final class LocalStore {
     public static void migrate(final SqlDatabase database) throws StoreException {
         final int current = readVersion(database);
         if (current > LocalSchema.VERSION) {
-            throw new StoreException(StoreException.Reason.SCHEMA_FROM_THE_FUTURE,
+            throw new StoreException(
+                    StoreException.Reason.SCHEMA_FROM_THE_FUTURE,
                     "database is version " + current + ", this build understands " + LocalSchema.VERSION);
         }
         int at = current;
@@ -87,14 +95,16 @@ public final class LocalStore {
                 continue;
             }
             if (step.fromVersion() != at) {
-                throw new StoreException(StoreException.Reason.MIGRATION_LADDER,
+                throw new StoreException(
+                        StoreException.Reason.MIGRATION_LADDER,
                         "ladder skips from " + at + " to " + step.fromVersion());
             }
             applyStep(database, step);
             at = step.toVersion();
         }
         if (at != LocalSchema.VERSION) {
-            throw new StoreException(StoreException.Reason.MIGRATION_LADDER,
+            throw new StoreException(
+                    StoreException.Reason.MIGRATION_LADDER,
                     "ladder ends at " + at + ", schema version is " + LocalSchema.VERSION);
         }
     }
@@ -126,8 +136,9 @@ public final class LocalStore {
     private static int readVersion(final SqlDatabase database) throws StoreException {
         final List<Map<String, Object>> rows;
         try {
-            rows = database.query("SELECT " + LocalSchema.META_VALUE + " FROM " + LocalSchema.TABLE_META
-                    + " WHERE " + LocalSchema.META_KEY + " = ?",
+            rows = database.query(
+                    "SELECT " + LocalSchema.META_VALUE + " FROM " + LocalSchema.TABLE_META + " WHERE "
+                            + LocalSchema.META_KEY + " = ?",
                     List.of(LocalSchema.META_SCHEMA_VERSION));
         } catch (StoreException e) {
             // No meta table is the empty database, which is a state and not a
@@ -148,9 +159,10 @@ public final class LocalStore {
      * @throws StoreException on engine failure
      */
     private static void writeVersion(final SqlDatabase database, final int version) throws StoreException {
-        database.execute("INSERT INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
-                + LocalSchema.META_VALUE + ") VALUES (?, ?) ON CONFLICT(" + LocalSchema.META_KEY
-                + ") DO UPDATE SET " + LocalSchema.META_VALUE + " = excluded." + LocalSchema.META_VALUE,
+        database.execute(
+                "INSERT INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                        + LocalSchema.META_VALUE + ") VALUES (?, ?) ON CONFLICT(" + LocalSchema.META_KEY
+                        + ") DO UPDATE SET " + LocalSchema.META_VALUE + " = excluded." + LocalSchema.META_VALUE,
                 List.of(LocalSchema.META_SCHEMA_VERSION, String.valueOf(version)));
     }
 
@@ -178,12 +190,12 @@ public final class LocalStore {
      * @return the row identifier written
      * @throws StoreException on low storage, engine failure, or a missing tag
      */
-    public String put(final RecordKind kind, final String id, final byte[] plaintext,
-            final byte[] naturalKey) throws StoreException {
+    public String put(final RecordKind kind, final String id, final byte[] plaintext, final byte[] naturalKey)
+            throws StoreException {
         capacity.requireRoomToWrite();
         if (kind.isLookedUpByTag() && naturalKey == null) {
-            throw new StoreException(StoreException.Reason.ENGINE,
-                    kind + " is looked up by tag and needs a natural key");
+            throw new StoreException(
+                    StoreException.Reason.ENGINE, kind + " is looked up by tag and needs a natural key");
         }
         final String rowId = id == null ? UUID.randomUUID().toString() : id;
         final byte[] sealed = codec.seal(kind, rowId, plaintext);
@@ -191,14 +203,15 @@ public final class LocalStore {
         final long now = clock.nowUtcMillis();
 
         return database.inTransaction(() -> {
-            database.execute("INSERT INTO " + kind.table() + " (" + LocalSchema.COLUMN_ID + ", "
-                    + LocalSchema.COLUMN_PAYLOAD + ", " + LocalSchema.COLUMN_LOOKUP_TAG + ", "
-                    + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
-                    + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?, ?) "
-                    + "ON CONFLICT(" + LocalSchema.COLUMN_ID + ") DO UPDATE SET "
-                    + LocalSchema.COLUMN_PAYLOAD + " = excluded." + LocalSchema.COLUMN_PAYLOAD + ", "
-                    + LocalSchema.COLUMN_LOOKUP_TAG + " = excluded." + LocalSchema.COLUMN_LOOKUP_TAG + ", "
-                    + LocalSchema.COLUMN_UPDATED_AT + " = excluded." + LocalSchema.COLUMN_UPDATED_AT,
+            database.execute(
+                    "INSERT INTO " + kind.table() + " (" + LocalSchema.COLUMN_ID + ", "
+                            + LocalSchema.COLUMN_PAYLOAD + ", " + LocalSchema.COLUMN_LOOKUP_TAG + ", "
+                            + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
+                            + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?, ?) "
+                            + "ON CONFLICT(" + LocalSchema.COLUMN_ID + ") DO UPDATE SET "
+                            + LocalSchema.COLUMN_PAYLOAD + " = excluded." + LocalSchema.COLUMN_PAYLOAD + ", "
+                            + LocalSchema.COLUMN_LOOKUP_TAG + " = excluded." + LocalSchema.COLUMN_LOOKUP_TAG + ", "
+                            + LocalSchema.COLUMN_UPDATED_AT + " = excluded." + LocalSchema.COLUMN_UPDATED_AT,
                     java.util.Arrays.asList(rowId, sealed, tag, now, now, LocalSchema.VERSION));
             return rowId;
         });
@@ -219,8 +232,9 @@ public final class LocalStore {
      */
     public Optional<byte[]> get(final RecordKind kind, final String id) throws StoreException {
         final List<Map<String, Object>> rows = database.query(
-                "SELECT " + LocalSchema.COLUMN_PAYLOAD + " FROM " + kind.table()
-                        + " WHERE " + LocalSchema.COLUMN_ID + " = ?", List.of(id));
+                "SELECT " + LocalSchema.COLUMN_PAYLOAD + " FROM " + kind.table() + " WHERE " + LocalSchema.COLUMN_ID
+                        + " = ?",
+                List.of(id));
         if (rows.isEmpty()) {
             return Optional.empty();
         }
@@ -243,14 +257,13 @@ public final class LocalStore {
      * @return the row identifier written
      * @throws StoreException on low storage or engine failure
      */
-    public String putByNaturalKey(final RecordKind kind, final byte[] plaintext,
-            final byte[] naturalKey) throws StoreException {
+    public String putByNaturalKey(final RecordKind kind, final byte[] plaintext, final byte[] naturalKey)
+            throws StoreException {
         final List<Map<String, Object>> rows = database.query(
-                "SELECT " + LocalSchema.COLUMN_ID + " FROM " + kind.table()
-                        + " WHERE " + LocalSchema.COLUMN_LOOKUP_TAG + " = ?",
+                "SELECT " + LocalSchema.COLUMN_ID + " FROM " + kind.table() + " WHERE " + LocalSchema.COLUMN_LOOKUP_TAG
+                        + " = ?",
                 List.of((Object) codec.lookupTag(kind, naturalKey)));
-        final String id = rows.isEmpty()
-                ? null : String.valueOf(rows.get(0).get(LocalSchema.COLUMN_ID));
+        final String id = rows.isEmpty() ? null : String.valueOf(rows.get(0).get(LocalSchema.COLUMN_ID));
         return put(kind, id, plaintext, naturalKey);
     }
 
@@ -262,16 +275,15 @@ public final class LocalStore {
      * @return every matching record's content, opened
      * @throws StoreException on engine failure or an unopenable row
      */
-    public List<byte[]> findByNaturalKey(final RecordKind kind, final byte[] naturalKey)
-            throws StoreException {
+    public List<byte[]> findByNaturalKey(final RecordKind kind, final byte[] naturalKey) throws StoreException {
         final List<Map<String, Object>> rows = database.query(
-                "SELECT " + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + " FROM "
-                        + kind.table() + " WHERE " + LocalSchema.COLUMN_LOOKUP_TAG + " = ?",
+                "SELECT " + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + " FROM " + kind.table()
+                        + " WHERE " + LocalSchema.COLUMN_LOOKUP_TAG + " = ?",
                 List.of((Object) codec.lookupTag(kind, naturalKey)));
         final List<byte[]> out = new ArrayList<>(rows.size());
         for (final Map<String, Object> row : rows) {
-            out.add(codec.open(kind, String.valueOf(row.get(LocalSchema.COLUMN_ID)),
-                    (byte[]) row.get(LocalSchema.COLUMN_PAYLOAD)));
+            out.add(codec.open(kind, String.valueOf(row.get(LocalSchema.COLUMN_ID)), (byte[])
+                    row.get(LocalSchema.COLUMN_PAYLOAD)));
         }
         return out;
     }
@@ -285,11 +297,10 @@ public final class LocalStore {
      * @return every matching row, opened
      * @throws StoreException on engine failure or an unopenable row
      */
-    public List<Entry> findEntriesByNaturalKey(final RecordKind kind, final byte[] naturalKey)
-            throws StoreException {
+    public List<Entry> findEntriesByNaturalKey(final RecordKind kind, final byte[] naturalKey) throws StoreException {
         final List<Map<String, Object>> rows = database.query(
-                "SELECT " + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + " FROM "
-                        + kind.table() + " WHERE " + LocalSchema.COLUMN_LOOKUP_TAG + " = ?",
+                "SELECT " + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + " FROM " + kind.table()
+                        + " WHERE " + LocalSchema.COLUMN_LOOKUP_TAG + " = ?",
                 List.of((Object) codec.lookupTag(kind, naturalKey)));
         final List<Entry> out = new ArrayList<>(rows.size());
         for (final Map<String, Object> row : rows) {
@@ -343,8 +354,9 @@ public final class LocalStore {
      */
     public List<Entry> allOf(final RecordKind kind) throws StoreException {
         final List<Map<String, Object>> rows = database.query(
-                "SELECT " + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + " FROM "
-                        + kind.table() + " ORDER BY " + LocalSchema.COLUMN_ID, List.of());
+                "SELECT " + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + " FROM " + kind.table()
+                        + " ORDER BY " + LocalSchema.COLUMN_ID,
+                List.of());
         final List<Entry> out = new ArrayList<>(rows.size());
         for (final Map<String, Object> row : rows) {
             final String id = String.valueOf(row.get(LocalSchema.COLUMN_ID));
@@ -361,8 +373,7 @@ public final class LocalStore {
      * @throws StoreException on engine failure
      */
     public void delete(final RecordKind kind, final String id) throws StoreException {
-        database.execute("DELETE FROM " + kind.table() + " WHERE " + LocalSchema.COLUMN_ID + " = ?",
-                List.of(id));
+        database.execute("DELETE FROM " + kind.table() + " WHERE " + LocalSchema.COLUMN_ID + " = ?", List.of(id));
     }
 
     /**
@@ -402,8 +413,7 @@ public final class LocalStore {
      * @throws StoreException on engine failure
      */
     public int count(final RecordKind kind) throws StoreException {
-        final List<Map<String, Object>> rows =
-                database.query("SELECT COUNT(*) AS n FROM " + kind.table(), List.of());
+        final List<Map<String, Object>> rows = database.query("SELECT COUNT(*) AS n FROM " + kind.table(), List.of());
         return Integer.parseInt(String.valueOf(rows.get(0).get("n")));
     }
 

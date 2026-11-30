@@ -12,8 +12,8 @@
  */
 package com.lumos.protocol.conformance;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -36,7 +36,9 @@ final class CryptoConformanceTest {
 
     /** Expands a ratchet/AEAD message key into (key, nonce), as the register defines. */
     private static byte[] messageKeyMaterial(final byte[] messageKey) {
-        return LumosCrypto.hkdf(messageKey, ZERO_SALT,
+        return LumosCrypto.hkdf(
+                messageKey,
+                ZERO_SALT,
                 utf8(LumosConstants.RATCHET_MESSAGE_KDF_INFO_VALUE),
                 LumosCrypto.AEAD_KEY_SIZE + LumosCrypto.AEAD_NONCE_SIZE);
     }
@@ -55,12 +57,12 @@ final class CryptoConformanceTest {
             assertEquals(Vectors.str(c, "derived_key_hex"), Vectors.toHex(key), "derived key");
             assertEquals(Vectors.str(c, "nonce_hex"), Vectors.toHex(nonce), "derived nonce");
 
-            final byte[] ct = LumosCrypto.aeadSeal(key, nonce,
-                    Vectors.hex(c, "plaintext_hex"), Vectors.hex(c, "aad_hex"));
+            final byte[] ct =
+                    LumosCrypto.aeadSeal(key, nonce, Vectors.hex(c, "plaintext_hex"), Vectors.hex(c, "aad_hex"));
             assertEquals(Vectors.str(c, "ciphertext_hex"), Vectors.toHex(ct), "ciphertext");
 
-            final byte[] back = LumosCrypto.aeadOpen(key, nonce,
-                    Vectors.hex(c, "ciphertext_hex"), Vectors.hex(c, "aad_hex"));
+            final byte[] back =
+                    LumosCrypto.aeadOpen(key, nonce, Vectors.hex(c, "ciphertext_hex"), Vectors.hex(c, "aad_hex"));
             assertEquals(Vectors.str(c, "plaintext_hex"), Vectors.toHex(back), "roundtrip");
         }
 
@@ -69,8 +71,10 @@ final class CryptoConformanceTest {
             final JsonObject c = Vectors.obj(el);
             final byte[] okm = messageKeyMaterial(Vectors.hex(c, "message_key_hex"));
             try {
-                LumosCrypto.aeadOpen(LumosCrypto.prefix(okm, LumosCrypto.AEAD_KEY_SIZE),
-                        Vectors.hex(c, "nonce_hex"), Vectors.hex(c, "ciphertext_hex"),
+                LumosCrypto.aeadOpen(
+                        LumosCrypto.prefix(okm, LumosCrypto.AEAD_KEY_SIZE),
+                        Vectors.hex(c, "nonce_hex"),
+                        Vectors.hex(c, "ciphertext_hex"),
                         Vectors.hex(c, "aad_hex"));
                 fail("tamper case " + Vectors.str(c, "name") + " authenticated");
             } catch (GeneralSecurityException expected) {
@@ -91,7 +95,8 @@ final class CryptoConformanceTest {
         assertEquals(64, Vectors.arr(root, "alphabet").size(), "alphabet entries");
 
         for (int i = 0; i < 64; i++) {
-            assertEquals(Vectors.arr(root, "alphabet").get(i).getAsString(),
+            assertEquals(
+                    Vectors.arr(root, "alphabet").get(i).getAsString(),
                     LumosConstants.SAFETY_NUMBER_EMOJI_ALPHABET_GLYPHS.get(i),
                     "generated alphabet differs from the committed vector at index " + i);
         }
@@ -110,16 +115,16 @@ final class CryptoConformanceTest {
                 lo = b;
                 hi = a;
             }
-            assertEquals(Vectors.str(c, "digits"), digitsFor(lo) + digitsFor(hi),
-                    "digits for " + Vectors.str(c, "name"));
+            assertEquals(
+                    Vectors.str(c, "digits"), digitsFor(lo) + digitsFor(hi), "digits for " + Vectors.str(c, "name"));
 
-            final byte[] combined = LumosCrypto.sha256(LumosCrypto.concat(
-                    utf8(LumosConstants.SAFETY_NUMBER_KDF_INFO_VALUE), lo, hi));
+            final byte[] combined =
+                    LumosCrypto.sha256(LumosCrypto.concat(utf8(LumosConstants.SAFETY_NUMBER_KDF_INFO_VALUE), lo, hi));
             for (int i = 0; i < 6; i++) {
                 final int idx = (combined[i] & 0xFF) % 64;
-                assertEquals(Vectors.arr(c, "emoji_indices").get(i).getAsInt(), idx,
-                        "emoji index " + i);
-                assertEquals(Vectors.arr(c, "emoji").get(i).getAsString(),
+                assertEquals(Vectors.arr(c, "emoji_indices").get(i).getAsInt(), idx, "emoji index " + i);
+                assertEquals(
+                        Vectors.arr(c, "emoji").get(i).getAsString(),
                         LumosConstants.SAFETY_NUMBER_EMOJI_ALPHABET_GLYPHS.get(idx),
                         "emoji glyph " + i);
             }
@@ -137,8 +142,7 @@ final class CryptoConformanceTest {
     }
 
     private static String digitsFor(final byte[] pub) {
-        byte[] digest = LumosCrypto.sha256(LumosCrypto.concat(
-                utf8(LumosConstants.SAFETY_NUMBER_KDF_INFO_VALUE), pub));
+        byte[] digest = LumosCrypto.sha256(LumosCrypto.concat(utf8(LumosConstants.SAFETY_NUMBER_KDF_INFO_VALUE), pub));
         for (int i = 1; i < LumosConstants.SAFETY_NUMBER_ITERATIONS_DEFAULT; i++) {
             digest = LumosCrypto.sha256(LumosCrypto.concat(digest, pub));
         }
@@ -174,18 +178,23 @@ final class CryptoConformanceTest {
                     be32(Vectors.l(c, "one_time_prekey_id")),
                     new byte[] {(byte) LumosConstants.PROTOCOL_VERSION_ENCODED},
                     matchId));
-            assertEquals(Vectors.str(c, "transcript_ad_hex"), Vectors.toHex(transcript),
-                    "transcript for " + name);
+            assertEquals(Vectors.str(c, "transcript_ad_hex"), Vectors.toHex(transcript), "transcript for " + name);
 
             // Bundle signatures must verify before any DH (ADR-008 condition 2).
             final byte[] respEd = Vectors.hex(c, "responder_identity_ed_pub_hex");
-            assertTrue(LumosCrypto.ed25519Verify(respEd,
-                            LumosCrypto.concat(utf8(LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE),
+            assertTrue(
+                    LumosCrypto.ed25519Verify(
+                            respEd,
+                            LumosCrypto.concat(
+                                    utf8(LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE),
                                     Vectors.hex(c, "responder_identity_dh_pub_hex")),
                             Vectors.hex(c, "identity_dh_sig_hex")),
                     "identity-DH binding signature for " + name);
-            assertTrue(LumosCrypto.ed25519Verify(respEd,
-                            LumosCrypto.concat(utf8(LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE),
+            assertTrue(
+                    LumosCrypto.ed25519Verify(
+                            respEd,
+                            LumosCrypto.concat(
+                                    utf8(LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE),
                                     be32(Vectors.l(c, "signed_prekey_id")),
                                     Vectors.hex(c, "responder_signed_prekey_pub_hex")),
                             Vectors.hex(c, "signed_prekey_sig_hex")),
@@ -202,34 +211,34 @@ final class CryptoConformanceTest {
             final byte[] dh3 = LumosCrypto.x25519(initEph, respSpk);
             byte[] dh4 = new byte[0];
             if (Vectors.b(c, "with_one_time_prekey")) {
-                dh4 = LumosCrypto.x25519(initEph,
-                        Vectors.hex(c, "responder_one_time_prekey_pub_hex"));
+                dh4 = LumosCrypto.x25519(initEph, Vectors.hex(c, "responder_one_time_prekey_pub_hex"));
             }
 
             final byte[] f = new byte[LumosConstants.X3DH_F_PREFIX_LEN];
             java.util.Arrays.fill(f, (byte) LumosConstants.X3DH_F_PREFIX_FILL_BYTE);
             final byte[] sk = LumosCrypto.hkdf(
-                    LumosCrypto.concat(f, dh1, dh2, dh3, dh4), ZERO_SALT,
-                    utf8(LumosConstants.X3DH_KDF_INFO_VALUE), 32);
-            assertEquals(Vectors.str(c, "shared_secret_hex"), Vectors.toHex(sk),
-                    "shared secret for " + name);
+                    LumosCrypto.concat(f, dh1, dh2, dh3, dh4), ZERO_SALT, utf8(LumosConstants.X3DH_KDF_INFO_VALUE), 32);
+            assertEquals(Vectors.str(c, "shared_secret_hex"), Vectors.toHex(sk), "shared secret for " + name);
         }
 
         int negatives = 0;
         for (final JsonElement el : Vectors.arr(root, "negatives")) {
             final JsonObject c = Vectors.obj(el);
             final byte[] respEd = Vectors.hex(c, "responder_identity_ed_pub_hex");
-            final boolean idOk = LumosCrypto.ed25519Verify(respEd,
-                    LumosCrypto.concat(utf8(LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE),
+            final boolean idOk = LumosCrypto.ed25519Verify(
+                    respEd,
+                    LumosCrypto.concat(
+                            utf8(LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE),
                             Vectors.hex(c, "responder_identity_dh_pub_hex")),
                     Vectors.hex(c, "identity_dh_sig_hex"));
-            final boolean spkOk = LumosCrypto.ed25519Verify(respEd,
-                    LumosCrypto.concat(utf8(LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE),
+            final boolean spkOk = LumosCrypto.ed25519Verify(
+                    respEd,
+                    LumosCrypto.concat(
+                            utf8(LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE),
                             be32(Vectors.l(c, "signed_prekey_id")),
                             Vectors.hex(c, "responder_signed_prekey_pub_hex")),
                     Vectors.hex(c, "signed_prekey_sig_hex"));
-            assertTrue(!idOk || !spkOk,
-                    "negative bundle " + Vectors.str(c, "name") + " verified; it must fail closed");
+            assertTrue(!idOk || !spkOk, "negative bundle " + Vectors.str(c, "name") + " verified; it must fail closed");
             assertEquals("ERR_CRYPTO_PREKEY_SIGNATURE_INVALID", Vectors.str(c, "expected_error"));
             negatives++;
         }
@@ -255,16 +264,22 @@ final class CryptoConformanceTest {
             final long epoch = Vectors.l(c, "epoch");
             assertEquals(epoch, Vectors.l(c, "unix_seconds") / rotation, "epoch arithmetic");
 
-            final byte[] eid = LumosCrypto.hkdf(kAdv, ZERO_SALT,
+            final byte[] eid = LumosCrypto.hkdf(
+                    kAdv,
+                    ZERO_SALT,
                     LumosCrypto.concat(utf8(LumosConstants.ADV_EID_KDF_INFO_VALUE), be64(epoch)),
                     LumosConstants.ADV_V1_LAYOUT_EID_LEN);
             assertEquals(Vectors.str(c, "eid_hex"), Vectors.toHex(eid), "EID");
 
             final int modeFlags = Vectors.i(c, "mode_flags");
             final byte[] tag = LumosCrypto.prefix(
-                    LumosCrypto.hmacSha256(kAdv, LumosCrypto.concat(
-                            utf8(LumosConstants.ADV_AUTH_TAG_INFO_VALUE),
-                            new byte[] {1, (byte) modeFlags}, eid, be64(epoch))),
+                    LumosCrypto.hmacSha256(
+                            kAdv,
+                            LumosCrypto.concat(
+                                    utf8(LumosConstants.ADV_AUTH_TAG_INFO_VALUE),
+                                    new byte[] {1, (byte) modeFlags},
+                                    eid,
+                                    be64(epoch))),
                     LumosConstants.ADV_AUTH_TAG_LEN_DEFAULT);
             assertEquals(Vectors.str(c, "auth_tag_hex"), Vectors.toHex(tag), "authTag");
 
@@ -278,7 +293,8 @@ final class CryptoConformanceTest {
             final JsonObject c = Vectors.obj(el);
             final byte[] payload = Vectors.hex(c, "adv_v1_hex");
             final long epoch = Vectors.l(c, "epoch");
-            assertTrue(!advVerifies(kAdv, payload, epoch),
+            assertTrue(
+                    !advVerifies(kAdv, payload, epoch),
                     "negative advertisement " + Vectors.str(c, "name") + " verified");
             assertEquals("ERR_ADV_AUTH_TAG_MISMATCH", Vectors.str(c, "expected_error"));
             negatives++;
@@ -300,9 +316,13 @@ final class CryptoConformanceTest {
         final byte[] eid = java.util.Arrays.copyOfRange(payload, 2, 2 + eidLen);
         final byte[] got = java.util.Arrays.copyOfRange(payload, 2 + eidLen, payload.length);
         final byte[] want = LumosCrypto.prefix(
-                LumosCrypto.hmacSha256(kAdv, LumosCrypto.concat(
-                        utf8(LumosConstants.ADV_AUTH_TAG_INFO_VALUE),
-                        new byte[] {payload[0], payload[1]}, eid, be64(epoch))),
+                LumosCrypto.hmacSha256(
+                        kAdv,
+                        LumosCrypto.concat(
+                                utf8(LumosConstants.ADV_AUTH_TAG_INFO_VALUE),
+                                new byte[] {payload[0], payload[1]},
+                                eid,
+                                be64(epoch))),
                 LumosConstants.ADV_AUTH_TAG_LEN_DEFAULT);
         return java.security.MessageDigest.isEqual(want, got);
     }
@@ -325,25 +345,33 @@ final class CryptoConformanceTest {
         final byte[] plaintext = Vectors.hex(root, "plaintext_hex");
         final int chunkSize = Vectors.i(root, "chunk_size");
 
-        assertEquals(Vectors.str(root, "plaintext_sha256_hex"),
-                Vectors.toHex(LumosCrypto.sha256(plaintext)), "plaintext digest");
+        assertEquals(
+                Vectors.str(root, "plaintext_sha256_hex"),
+                Vectors.toHex(LumosCrypto.sha256(plaintext)),
+                "plaintext digest");
 
-        final byte[] objOkm = LumosCrypto.hkdf(objectKey, ZERO_SALT,
+        final byte[] objOkm = LumosCrypto.hkdf(
+                objectKey,
+                ZERO_SALT,
                 utf8(LumosConstants.MEDIA_OBJECT_KEY_INFO_VALUE),
                 LumosCrypto.AEAD_KEY_SIZE + LumosCrypto.AEAD_NONCE_SIZE);
         final byte[] ct = LumosCrypto.aeadSeal(
                 LumosCrypto.prefix(objOkm, LumosCrypto.AEAD_KEY_SIZE),
                 LumosCrypto.tail(objOkm, LumosCrypto.AEAD_NONCE_SIZE),
-                plaintext, objectId);
+                plaintext,
+                objectId);
         assertEquals(Vectors.str(root, "ciphertext_hex"), Vectors.toHex(ct), "object ciphertext");
 
-        final byte[] wrapOkm = LumosCrypto.hkdf(sessionKey, ZERO_SALT,
+        final byte[] wrapOkm = LumosCrypto.hkdf(
+                sessionKey,
+                ZERO_SALT,
                 LumosCrypto.concat(utf8(LumosConstants.MEDIA_OBJECT_KEY_WRAP_INFO_VALUE), objectId),
                 LumosCrypto.AEAD_KEY_SIZE + LumosCrypto.AEAD_NONCE_SIZE);
         final byte[] wrapped = LumosCrypto.aeadSeal(
                 LumosCrypto.prefix(wrapOkm, LumosCrypto.AEAD_KEY_SIZE),
                 LumosCrypto.tail(wrapOkm, LumosCrypto.AEAD_NONCE_SIZE),
-                objectKey, objectId);
+                objectKey,
+                objectId);
         assertEquals(Vectors.str(root, "wrapped_object_key_hex"), Vectors.toHex(wrapped), "wrapped key");
 
         // Reassemble strictly from the committed chunks.
@@ -363,10 +391,13 @@ final class CryptoConformanceTest {
         final byte[] back = LumosCrypto.aeadOpen(
                 LumosCrypto.prefix(objOkm, LumosCrypto.AEAD_KEY_SIZE),
                 LumosCrypto.tail(objOkm, LumosCrypto.AEAD_NONCE_SIZE),
-                reassembled, objectId);
+                reassembled,
+                objectId);
         assertArrayEquals(plaintext, back, "decrypted object");
-        assertEquals(Vectors.str(root, "plaintext_sha256_hex"),
-                Vectors.toHex(LumosCrypto.sha256(back)), "digest after reassembly");
+        assertEquals(
+                Vectors.str(root, "plaintext_sha256_hex"),
+                Vectors.toHex(LumosCrypto.sha256(back)),
+                "digest after reassembly");
 
         // Selective-ack bitmaps and ranges.
         for (final JsonElement el : Vectors.arr(root, "ack_cases")) {
@@ -376,8 +407,7 @@ final class CryptoConformanceTest {
                 final int i = idx.getAsInt();
                 bitmap[i / 8] |= (byte) (1 << (i % 8));
             }
-            assertEquals(Vectors.str(c, "bitmap_hex"), Vectors.toHex(bitmap),
-                    "bitmap for " + Vectors.str(c, "name"));
+            assertEquals(Vectors.str(c, "bitmap_hex"), Vectors.toHex(bitmap), "bitmap for " + Vectors.str(c, "name"));
         }
     }
 
@@ -390,11 +420,17 @@ final class CryptoConformanceTest {
         for (final JsonElement el : Vectors.arr(valid, "cases")) {
             final JsonObject c = Vectors.obj(el);
             final String canonical = Vectors.str(c, "canonical_bytes");
-            assertEquals(canonical, canonicalPackage(c.getAsJsonObject("payload")),
+            assertEquals(
+                    canonical,
+                    canonicalPackage(c.getAsJsonObject("payload")),
                     "canonical bytes for " + Vectors.str(c, "name"));
-            assertEquals(Vectors.str(c, "payload_hash"),
-                    "sha256:" + Vectors.toHex(LumosCrypto.sha256(utf8(canonical))), "payload hash");
-            assertTrue(LumosCrypto.ed25519Verify(anchor,
+            assertEquals(
+                    Vectors.str(c, "payload_hash"),
+                    "sha256:" + Vectors.toHex(LumosCrypto.sha256(utf8(canonical))),
+                    "payload hash");
+            assertTrue(
+                    LumosCrypto.ed25519Verify(
+                            anchor,
                             LumosCrypto.concat(utf8(LumosConstants.CONFIG_SIGNING_INFO_VALUE), utf8(canonical)),
                             Vectors.hex(c, "signature_hex")),
                     "signature for " + Vectors.str(c, "name"));
@@ -409,7 +445,9 @@ final class CryptoConformanceTest {
                 continue;
             }
             final String canonical = canonicalPackage(c.getAsJsonObject("payload"));
-            assertTrue(!LumosCrypto.ed25519Verify(anchor2,
+            assertTrue(
+                    !LumosCrypto.ed25519Verify(
+                            anchor2,
                             LumosCrypto.concat(utf8(LumosConstants.CONFIG_SIGNING_INFO_VALUE), utf8(canonical)),
                             Vectors.hex(c, "signature_hex")),
                     "negative " + Vectors.str(c, "name") + " verified; it must fail closed");
@@ -453,10 +491,10 @@ final class CryptoConformanceTest {
         for (final JsonElement el : Vectors.arr(root, "cases")) {
             final JsonObject c = Vectors.obj(el);
             final String canonical = canonicalVoucher(c.getAsJsonObject("payload"));
-            assertEquals(Vectors.str(c, "canonical_bytes"), canonical,
-                    "canonical bytes for " + Vectors.str(c, "name"));
+            assertEquals(Vectors.str(c, "canonical_bytes"), canonical, "canonical bytes for " + Vectors.str(c, "name"));
 
-            final boolean sigOk = LumosCrypto.ed25519Verify(anchor,
+            final boolean sigOk = LumosCrypto.ed25519Verify(
+                    anchor,
                     LumosCrypto.concat(utf8(LumosConstants.VOUCHER_SIGNING_INFO_VALUE), utf8(canonical)),
                     Vectors.hex(c, "signature_hex"));
             final String expected = Vectors.str(c, "expected_error");

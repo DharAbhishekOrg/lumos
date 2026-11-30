@@ -34,8 +34,8 @@ final class SafetySheet {
     private final BottomSheetDialog sheet;
     private AlertDialog confirmation;
 
-    private SafetySheet(final AppCompatActivity activity, final String name,
-            final Consumer<ConversationSafety.Ending> chosen) {
+    private SafetySheet(
+            final AppCompatActivity activity, final String name, final Consumer<ConversationSafety.Ending> chosen) {
         this.activity = activity;
         this.name = name;
         this.chosen = chosen;
@@ -50,8 +50,8 @@ final class SafetySheet {
      * @param chosen called with the confirmed choice, on the main thread
      * @return the open sheet
      */
-    static SafetySheet show(final AppCompatActivity activity, final String name,
-            final Consumer<ConversationSafety.Ending> chosen) {
+    static SafetySheet show(
+            final AppCompatActivity activity, final String name, final Consumer<ConversationSafety.Ending> chosen) {
         final SafetySheet s = new SafetySheet(activity, name, chosen);
         s.sheet.setContentView(R.layout.sheet_safety);
         s.<TextView>view(R.id.safety_title).setText(activity.getString(R.string.safety_title, name));
@@ -84,11 +84,11 @@ final class SafetySheet {
         sheet.dismiss();
         final boolean block = how == ConversationSafety.Ending.BLOCK;
         confirmation = new MaterialAlertDialogBuilder(activity)
-                .setTitle(activity.getString(block ? R.string.safety_block_confirm_title
-                        : R.string.safety_unmatch_confirm_title, name))
+                .setTitle(activity.getString(
+                        block ? R.string.safety_block_confirm_title : R.string.safety_unmatch_confirm_title, name))
                 .setMessage(block ? R.string.safety_block_confirm_body : R.string.safety_unmatch_confirm_body)
-                .setPositiveButton(block ? R.string.safety_block : R.string.safety_unmatch,
-                        (d, w) -> chosen.accept(how))
+                .setPositiveButton(
+                        block ? R.string.safety_block : R.string.safety_unmatch, (d, w) -> chosen.accept(how))
                 .setNegativeButton(R.string.action_cancel, null)
                 .show();
     }

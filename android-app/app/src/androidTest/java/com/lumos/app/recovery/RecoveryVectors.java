@@ -55,7 +55,9 @@ final class RecoveryVectors {
     static JSONObject load(final String assetPath) throws IOException, JSONException {
         final ByteArrayOutputStream raw = new ByteArrayOutputStream();
         try (InputStream in = InstrumentationRegistry.getInstrumentation()
-                .getContext().getAssets().open(assetPath)) {
+                .getContext()
+                .getAssets()
+                .open(assetPath)) {
             // Read by hand rather than with InputStream.readAllBytes, which is
             // API 33 and minSdk is 26. This ran green on a local API 34 emulator
             // and threw NoSuchMethodError on the API 30 image CI uses - which is
@@ -69,8 +71,7 @@ final class RecoveryVectors {
         final JSONObject root = new JSONObject(new String(raw.toByteArray(), StandardCharsets.UTF_8));
         final String hash = root.getString("constants_hash");
         if (!LumosConstants.CONSTANTS_HASH.equals(hash)) {
-            throw new AssertionError(
-                    "stale vector file " + assetPath + ": constants_hash " + hash
+            throw new AssertionError("stale vector file " + assetPath + ": constants_hash " + hash
                     + " does not match this build's " + LumosConstants.CONSTANTS_HASH
                     + " (TRS-CONST-005)");
         }

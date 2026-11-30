@@ -120,8 +120,7 @@ public final class DeliberateConfirmation {
         private final long issuedAtUtcMillis;
         private boolean spent;
 
-        private Challenge(final Action action, final String requiredPhrase,
-                final long issuedAtUtcMillis) {
+        private Challenge(final Action action, final String requiredPhrase, final long issuedAtUtcMillis) {
             this.action = action;
             this.requiredPhrase = requiredPhrase;
             this.issuedAtUtcMillis = issuedAtUtcMillis;
@@ -159,13 +158,11 @@ public final class DeliberateConfirmation {
          * @throws NotConfirmedException if the phrase is wrong, the window has
          *     passed, or this challenge was already satisfied
          */
-        public Confirmation confirm(final String typed, final long nowUtcMillis)
-                throws NotConfirmedException {
+        public Confirmation confirm(final String typed, final long nowUtcMillis) throws NotConfirmedException {
             if (spent) {
                 throw new NotConfirmedException("this confirmation was already used");
             }
-            if (nowUtcMillis < issuedAtUtcMillis
-                    || nowUtcMillis - issuedAtUtcMillis > WINDOW_MILLIS) {
+            if (nowUtcMillis < issuedAtUtcMillis || nowUtcMillis - issuedAtUtcMillis > WINDOW_MILLIS) {
                 throw new NotConfirmedException("the confirmation window has passed");
             }
             if (typed == null || !normalise(typed).equals(normalise(requiredPhrase))) {
@@ -188,8 +185,7 @@ public final class DeliberateConfirmation {
      * @param nowUtcMillis the current time
      * @return the outstanding challenge
      */
-    public static Challenge issue(final Action action, final String requiredPhrase,
-            final long nowUtcMillis) {
+    public static Challenge issue(final Action action, final String requiredPhrase, final long nowUtcMillis) {
         if (action == null || requiredPhrase == null || requiredPhrase.isBlank()) {
             throw new IllegalArgumentException("a challenge needs an action and a phrase");
         }

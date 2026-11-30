@@ -33,8 +33,11 @@ public final class Fixtures {
         private final LocalStore store;
         private final DataKeyHierarchy hierarchy;
 
-        private Stack(final JdbcSqlDatabase database, final SoftwareKekStore kek,
-                final LocalStore store, final DataKeyHierarchy hierarchy) {
+        private Stack(
+                final JdbcSqlDatabase database,
+                final SoftwareKekStore kek,
+                final LocalStore store,
+                final DataKeyHierarchy hierarchy) {
             this.database = database;
             this.kek = kek;
             this.store = store;
@@ -127,9 +130,8 @@ public final class Fixtures {
         final JdbcSqlDatabase database = JdbcSqlDatabase.inMemory();
         final SoftwareKekStore kek = SoftwareKekStore.create();
         final DataKeyHierarchy hierarchy = DataKeyHierarchy.create(kek);
-        final LocalStore store = LocalStore.open(database,
-                hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                () -> Long.MAX_VALUE, clock);
+        final LocalStore store = LocalStore.open(
+                database, hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE), () -> Long.MAX_VALUE, clock);
         return new Stack(database, kek, store, hierarchy);
     }
 

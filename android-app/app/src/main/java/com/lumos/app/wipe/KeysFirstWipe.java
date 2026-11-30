@@ -223,8 +223,7 @@ public final class KeysFirstWipe {
      * @param stages the registered stages
      * @param results the accumulating report
      */
-    private static void runPhase(final Phase phase, final List<Registered> stages,
-            final List<StageResult> results) {
+    private static void runPhase(final Phase phase, final List<Registered> stages, final List<StageResult> results) {
         for (final Registered stage : stages) {
             String failure = null;
             try {

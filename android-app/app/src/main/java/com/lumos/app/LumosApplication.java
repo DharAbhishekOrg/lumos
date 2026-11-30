@@ -69,8 +69,8 @@ public final class LumosApplication extends Application {
      */
     public synchronized OnboardingService onboarding() {
         if (onboarding == null) {
-            onboarding = new OnboardingService(new OnboardingMachine(), LibsodiumIdentityCrypto.load(),
-                    System::currentTimeMillis);
+            onboarding = new OnboardingService(
+                    new OnboardingMachine(), LibsodiumIdentityCrypto.load(), System::currentTimeMillis);
         }
         return onboarding;
     }

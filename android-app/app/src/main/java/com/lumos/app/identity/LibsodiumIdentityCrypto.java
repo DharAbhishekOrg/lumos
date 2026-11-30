@@ -97,8 +97,7 @@ public final class LibsodiumIdentityCrypto implements IdentityCrypto {
     }
 
     @Override
-    public byte[] signBinding(final byte[] ed25519Pkcs8, final byte[] message)
-            throws GeneralSecurityException {
+    public byte[] signBinding(final byte[] ed25519Pkcs8, final byte[] message) throws GeneralSecurityException {
         final byte[] seed = RawKeys.rawPrivateFromPkcs8(ed25519Pkcs8, RawKeys.ED25519_PKCS8_PREFIX);
         final byte[] publicKey = new byte[RAW_KEY_BYTES];
         final byte[] secret = new byte[ED25519_SECRET_BYTES];
@@ -118,9 +117,10 @@ public final class LibsodiumIdentityCrypto implements IdentityCrypto {
     }
 
     @Override
-    public boolean verifyBinding(final byte[] ed25519Public, final byte[] message,
-            final byte[] signature) {
-        if (ed25519Public == null || signature == null || message == null
+    public boolean verifyBinding(final byte[] ed25519Public, final byte[] message, final byte[] signature) {
+        if (ed25519Public == null
+                || signature == null
+                || message == null
                 || ed25519Public.length != RAW_KEY_BYTES
                 || signature.length != SIGNATURE_BYTES) {
             return false;

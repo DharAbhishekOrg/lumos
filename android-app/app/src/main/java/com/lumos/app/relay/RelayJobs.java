@@ -28,9 +28,10 @@ public final class RelayJobs {
     static final int ONE_OFF_JOB = 0x5E1A;
     /** The periodic mailbox poll. */
     static final int PERIODIC_JOB = 0x5E1B;
+
     private static final long PERIOD_MILLIS = 15L * 60L * 1000L;
 
-    private RelayJobs() { }
+    private RelayJobs() {}
 
     private static JobInfo.Builder builder(final Context context, final int id) {
         return new JobInfo.Builder(id, new ComponentName(context, RelaySyncJobService.class))
@@ -43,7 +44,8 @@ public final class RelayJobs {
      * @param context any context
      */
     public static void kick(final Context context) {
-        context.getSystemService(JobScheduler.class).schedule(builder(context, ONE_OFF_JOB).build());
+        context.getSystemService(JobScheduler.class)
+                .schedule(builder(context, ONE_OFF_JOB).build());
     }
 
     /**
@@ -53,8 +55,10 @@ public final class RelayJobs {
      * @param delayMillis the delay
      */
     public static void after(final Context context, final long delayMillis) {
-        context.getSystemService(JobScheduler.class).schedule(builder(context, ONE_OFF_JOB)
-                .setMinimumLatency(delayMillis).build());
+        context.getSystemService(JobScheduler.class)
+                .schedule(builder(context, ONE_OFF_JOB)
+                        .setMinimumLatency(delayMillis)
+                        .build());
     }
 
     /**
@@ -77,7 +81,10 @@ public final class RelayJobs {
     public static void ensurePeriodic(final Context context) {
         final JobScheduler scheduler = context.getSystemService(JobScheduler.class);
         if (scheduler.getPendingJob(PERIODIC_JOB) == null) {
-            scheduler.schedule(builder(context, PERIODIC_JOB).setPeriodic(PERIOD_MILLIS).setPersisted(false).build());
+            scheduler.schedule(builder(context, PERIODIC_JOB)
+                    .setPeriodic(PERIOD_MILLIS)
+                    .setPersisted(false)
+                    .build());
         }
     }
 }

@@ -69,11 +69,31 @@ final class UntrustedCertificateTest {
         password = hex.toString().toCharArray();
         final File store = dir.resolve("server.p12").toFile();
         final String keytool = System.getProperty("java.home") + File.separator + "bin" + File.separator + "keytool";
-        final Process gen = new ProcessBuilder(keytool, "-genkeypair", "-alias", "relay", "-keyalg", "EC",
-                "-groupname", "secp256r1", "-dname", "CN=127.0.0.1", "-ext", "SAN=ip:127.0.0.1",
-                "-validity", "2", "-storetype", "PKCS12", "-keystore", store.getPath(),
-                "-storepass", new String(password), "-keypass", new String(password))
-                .redirectErrorStream(true).start();
+        final Process gen = new ProcessBuilder(
+                        keytool,
+                        "-genkeypair",
+                        "-alias",
+                        "relay",
+                        "-keyalg",
+                        "EC",
+                        "-groupname",
+                        "secp256r1",
+                        "-dname",
+                        "CN=127.0.0.1",
+                        "-ext",
+                        "SAN=ip:127.0.0.1",
+                        "-validity",
+                        "2",
+                        "-storetype",
+                        "PKCS12",
+                        "-keystore",
+                        store.getPath(),
+                        "-storepass",
+                        new String(password),
+                        "-keypass",
+                        new String(password))
+                .redirectErrorStream(true)
+                .start();
         gen.getInputStream().readAllBytes();
         if (!gen.waitFor(60, TimeUnit.SECONDS) || gen.exitValue() != 0) {
             throw new IllegalStateException("keytool could not make the test certificate");
@@ -87,8 +107,8 @@ final class UntrustedCertificateTest {
         final SSLContext tls = SSLContext.getInstance("TLS");
         tls.init(keys.getKeyManagers(), null, null);
 
-        server = (SSLServerSocket) tls.getServerSocketFactory().createServerSocket(0, 4,
-                InetAddress.getLoopbackAddress());
+        server = (SSLServerSocket)
+                tls.getServerSocketFactory().createServerSocket(0, 4, InetAddress.getLoopbackAddress());
         acceptor = new Thread(this::serve, "untrusted-tls");
         acceptor.setDaemon(true);
         acceptor.start();
@@ -127,7 +147,8 @@ final class UntrustedCertificateTest {
             server.close();
         }
         try (var files = Files.walk(dir)) {
-            files.sorted(java.util.Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+            files.sorted(java.util.Comparator.reverseOrder())
+                    .forEach(p -> p.toFile().delete());
         }
     }
 
@@ -138,7 +159,8 @@ final class UntrustedCertificateTest {
     @Test
     void anUntrustedCertificateFailsBeforeAnyRequestOrCredentialIsSent() throws Exception {
         final UrlConnectionTransport transport = UrlConnectionTransport.to(base());
-        final IOException refused = assertThrows(IOException.class,
+        final IOException refused = assertThrows(
+                IOException.class,
                 () -> transport.exchange("POST", "/v1/envelopes", "c0ffee", "{}"),
                 "platform trust refuses a self-signed server");
         Throwable cause = refused;

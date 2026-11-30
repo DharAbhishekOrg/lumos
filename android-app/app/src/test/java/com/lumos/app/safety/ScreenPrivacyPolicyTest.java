@@ -28,16 +28,17 @@ final class ScreenPrivacyPolicyTest {
     @Test
     void theRecentsSnapshotIsRedactedOnEverySurface() {
         for (final AppSurface surface : AppSurface.values()) {
-            assertTrue(ScreenPrivacyPolicy.recentsRedacted(surface),
-                    surface + ": the app-switcher thumbnail is at-rest data and is "
-                            + "always redacted (ADR-011)");
+            assertTrue(
+                    ScreenPrivacyPolicy.recentsRedacted(surface),
+                    surface + ": the app-switcher thumbnail is at-rest data and is " + "always redacted (ADR-011)");
         }
     }
 
     @Test
     void captureIsNeverBlockedBecauseEvidenceCaptureIsASafetyFeature() {
         for (final AppSurface surface : AppSurface.values()) {
-            assertFalse(ScreenPrivacyPolicy.captureBlocked(surface),
+            assertFalse(
+                    ScreenPrivacyPolicy.captureBlocked(surface),
                     surface + ": blocking screenshots would take away the user's own "
                             + "evidence capture (SRS-SAF-004); detection, never prevention");
         }
@@ -46,10 +47,10 @@ final class ScreenPrivacyPolicyTest {
     @Test
     void screenshotWarningsApplyToConversationsAndNowhereElse() {
         for (final AppSurface surface : AppSurface.values()) {
-            assertEquals(surface == AppSurface.CONVERSATIONS,
+            assertEquals(
+                    surface == AppSurface.CONVERSATIONS,
                     ScreenPrivacyPolicy.screenshotDetectAndWarn(surface),
-                    surface + ": detect-and-warn is a peer-trust feature, scoped to "
-                            + "conversations (ADR-011)");
+                    surface + ": detect-and-warn is a peer-trust feature, scoped to " + "conversations (ADR-011)");
         }
     }
 }

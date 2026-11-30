@@ -37,8 +37,7 @@ final class GattLayout {
     /** The ATT MTU every link starts with before negotiation. */
     static final int DEFAULT_ATT_MTU = 23;
 
-    private GattLayout() {
-    }
+    private GattLayout() {}
 
     /**
      * @return the service a peripheral hosts: LINK_IN (write, write without
@@ -47,13 +46,14 @@ final class GattLayout {
     static BluetoothGattService service() {
         final BluetoothGattService service =
                 new BluetoothGattService(SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY);
-        final BluetoothGattCharacteristic in = new BluetoothGattCharacteristic(LINK_IN,
+        final BluetoothGattCharacteristic in = new BluetoothGattCharacteristic(
+                LINK_IN,
                 BluetoothGattCharacteristic.PROPERTY_WRITE | BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE,
                 BluetoothGattCharacteristic.PERMISSION_WRITE);
-        final BluetoothGattCharacteristic out = new BluetoothGattCharacteristic(LINK_OUT,
-                BluetoothGattCharacteristic.PROPERTY_NOTIFY, BluetoothGattCharacteristic.PERMISSION_READ);
-        out.addDescriptor(new BluetoothGattDescriptor(CCCD,
-                BluetoothGattDescriptor.PERMISSION_READ | BluetoothGattDescriptor.PERMISSION_WRITE));
+        final BluetoothGattCharacteristic out = new BluetoothGattCharacteristic(
+                LINK_OUT, BluetoothGattCharacteristic.PROPERTY_NOTIFY, BluetoothGattCharacteristic.PERMISSION_READ);
+        out.addDescriptor(new BluetoothGattDescriptor(
+                CCCD, BluetoothGattDescriptor.PERMISSION_READ | BluetoothGattDescriptor.PERMISSION_WRITE));
         service.addCharacteristic(in);
         service.addCharacteristic(out);
         return service;

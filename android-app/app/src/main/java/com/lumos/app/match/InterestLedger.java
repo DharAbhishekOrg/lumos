@@ -46,8 +46,8 @@ public final class InterestLedger {
      * @param cooldownRemainingMillis non-zero when the rate limit refused
      *     the event
      */
-    public record Outcome(MatchMachine.State state, MatchMachine.Effect effect,
-            String matchIdHex, long cooldownRemainingMillis) {
+    public record Outcome(
+            MatchMachine.State state, MatchMachine.Effect effect, String matchIdHex, long cooldownRemainingMillis) {
 
         /** @return whether the event was refused by the rate limit */
         public boolean rateLimited() {
@@ -66,8 +66,7 @@ public final class InterestLedger {
      * @param budget the persisted request budget
      * @param ownPeerId this device's authenticated peer identifier
      */
-    public InterestLedger(final LocalStore store, final PersistedBudget budget,
-            final byte[] ownPeerId) {
+    public InterestLedger(final LocalStore store, final PersistedBudget budget, final byte[] ownPeerId) {
         this.store = store;
         this.budget = budget;
         this.ownPeerId = ownPeerId.clone();
@@ -81,8 +80,7 @@ public final class InterestLedger {
      * @throws StoreException on engine failure
      */
     public MatchMachine.State stateOf(final String peerKey) throws StoreException {
-        final List<byte[]> rows = store.findByNaturalKey(RecordKind.INTEREST_RECORD,
-                PeerKeys.naturalKey(peerKey));
+        final List<byte[]> rows = store.findByNaturalKey(RecordKind.INTEREST_RECORD, PeerKeys.naturalKey(peerKey));
         if (rows.isEmpty()) {
             return MatchMachine.State.NONE;
         }
@@ -107,8 +105,8 @@ public final class InterestLedger {
      * @return the outcome, including the match identifier when established
      * @throws StoreException on low storage or engine failure
      */
-    public Outcome apply(final String peerKey, final MatchMachine.Event event,
-            final long nowMillis) throws StoreException {
+    public Outcome apply(final String peerKey, final MatchMachine.Event event, final long nowMillis)
+            throws StoreException {
         final MatchMachine.State before = stateOf(peerKey);
 
         // The budget gates the EVENT, not the transition: a rate-limited
@@ -117,8 +115,7 @@ public final class InterestLedger {
         if (event == MatchMachine.Event.LOCAL_REQUEST
                 && MatchMachine.step(before, event).effect() == MatchMachine.Effect.SEND_REQUEST
                 && !budget.allowed(nowMillis)) {
-            return new Outcome(before, MatchMachine.Effect.NONE, null,
-                    budget.cooldownRemainingMillis(nowMillis));
+            return new Outcome(before, MatchMachine.Effect.NONE, null, budget.cooldownRemainingMillis(nowMillis));
         }
 
         final MatchMachine.Result result = MatchMachine.step(before, event);
@@ -134,8 +131,7 @@ public final class InterestLedger {
             matchIdHex = toHex(MatchId.derive(ownPeerId, PeerKeys.naturalKey(peerKey)));
             persistMatch(peerKey, matchIdHex, "matched", nowMillis);
         }
-        if (result.state() == MatchMachine.State.UNMATCHED
-                && before == MatchMachine.State.MATCHED) {
+        if (result.state() == MatchMachine.State.UNMATCHED && before == MatchMachine.State.MATCHED) {
             // The row survives with its state flipped (SRS-MAT-010).
             matchIdHex = toHex(MatchId.derive(ownPeerId, PeerKeys.naturalKey(peerKey)));
             persistMatch(peerKey, matchIdHex, "unmatched", nowMillis);
@@ -151,25 +147,23 @@ public final class InterestLedger {
      * @throws StoreException on engine failure
      */
     public String matchRecordOf(final String peerKey) throws StoreException {
-        final List<byte[]> rows = store.findByNaturalKey(RecordKind.MATCH_RECORD,
-                PeerKeys.naturalKey(peerKey));
+        final List<byte[]> rows = store.findByNaturalKey(RecordKind.MATCH_RECORD, PeerKeys.naturalKey(peerKey));
         return rows.isEmpty() ? null : new String(rows.get(0), StandardCharsets.UTF_8);
     }
 
-    private void persistState(final String peerKey, final MatchMachine.State state,
-            final long nowMillis) throws StoreException {
-        final String payload = INTEREST_VERSION + "\n"
-                + MatchMachine.stateNames().get(state) + "\n" + nowMillis + "\n";
-        store.putByNaturalKey(RecordKind.INTEREST_RECORD,
-                payload.getBytes(StandardCharsets.UTF_8), PeerKeys.naturalKey(peerKey));
+    private void persistState(final String peerKey, final MatchMachine.State state, final long nowMillis)
+            throws StoreException {
+        final String payload =
+                INTEREST_VERSION + "\n" + MatchMachine.stateNames().get(state) + "\n" + nowMillis + "\n";
+        store.putByNaturalKey(
+                RecordKind.INTEREST_RECORD, payload.getBytes(StandardCharsets.UTF_8), PeerKeys.naturalKey(peerKey));
     }
 
-    private void persistMatch(final String peerKey, final String matchIdHex,
-            final String state, final long nowMillis) throws StoreException {
-        final String payload = MATCH_VERSION + "\n" + matchIdHex + "\n"
-                + state + "\n" + nowMillis + "\n";
-        store.putByNaturalKey(RecordKind.MATCH_RECORD,
-                payload.getBytes(StandardCharsets.UTF_8), PeerKeys.naturalKey(peerKey));
+    private void persistMatch(final String peerKey, final String matchIdHex, final String state, final long nowMillis)
+            throws StoreException {
+        final String payload = MATCH_VERSION + "\n" + matchIdHex + "\n" + state + "\n" + nowMillis + "\n";
+        store.putByNaturalKey(
+                RecordKind.MATCH_RECORD, payload.getBytes(StandardCharsets.UTF_8), PeerKeys.naturalKey(peerKey));
     }
 
     private static String toHex(final byte[] bytes) {

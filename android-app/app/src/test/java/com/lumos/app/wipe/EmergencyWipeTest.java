@@ -41,8 +41,7 @@ final class EmergencyWipeTest {
     private static final long NOW = 1_755_561_600_000L;
 
     private static DeliberateConfirmation.Confirmation wipeConfirmation() throws Exception {
-        return DeliberateConfirmation
-                .issue(DeliberateConfirmation.Action.EMERGENCY_WIPE, PHRASE, NOW)
+        return DeliberateConfirmation.issue(DeliberateConfirmation.Action.EMERGENCY_WIPE, PHRASE, NOW)
                 .confirm(PHRASE, NOW + 1);
     }
 
@@ -55,8 +54,12 @@ final class EmergencyWipeTest {
     private static void writeOneOfEverything(final Fixtures.Stack stack) throws StoreException {
         for (final RecordKind kind : RecordKind.values()) {
             final byte[] payload = com.lumos.app.store.LocalStore.payloadOf("private-" + kind);
-            stack.store().put(kind, kind.name().toLowerCase(java.util.Locale.ROOT),
-                    payload, kind.isLookedUpByTag() ? payload : null);
+            stack.store()
+                    .put(
+                            kind,
+                            kind.name().toLowerCase(java.util.Locale.ROOT),
+                            payload,
+                            kind.isLookedUpByTag() ? payload : null);
         }
     }
 
@@ -74,7 +77,9 @@ final class EmergencyWipeTest {
             assertTrue(outcome.cryptoErasureHolds());
             assertTrue(outcome.report().fullyClean());
             for (final RecordKind kind : RecordKind.values()) {
-                assertEquals(0, stack.store().count(kind),
+                assertEquals(
+                        0,
+                        stack.store().count(kind),
                         kind + " survived the wipe; a record kind added to the store must be "
                                 + "cleared by it, and this table is how that is noticed");
             }
@@ -98,8 +103,13 @@ final class EmergencyWipeTest {
             for (final KeysFirstWipe.StageResult result : outcome.report().results()) {
                 order.add(result.name());
             }
-            assertEquals(List.of(EmergencyWipe.STAGE_KEK, EmergencyWipe.STAGE_STORE_KEYS,
-                    EmergencyWipe.STAGE_LOCAL_RECORDS, EmergencyWipe.STAGE_MEDIA_OBJECTS), order);
+            assertEquals(
+                    List.of(
+                            EmergencyWipe.STAGE_KEK,
+                            EmergencyWipe.STAGE_STORE_KEYS,
+                            EmergencyWipe.STAGE_LOCAL_RECORDS,
+                            EmergencyWipe.STAGE_MEDIA_OBJECTS),
+                    order);
         }
     }
 
@@ -116,10 +126,15 @@ final class EmergencyWipeTest {
                 order.add(result.name());
                 phases.add(result.phase());
             }
-            assertEquals(List.of(EmergencyWipe.STAGE_KEK, EmergencyWipe.STAGE_STORE_KEYS,
-                    EmergencyWipe.STAGE_LOCAL_RECORDS), order);
-            assertEquals(List.of(KeysFirstWipe.Phase.KEY_MATERIAL,
-                    KeysFirstWipe.Phase.KEY_MATERIAL, KeysFirstWipe.Phase.CONTENT), phases);
+            assertEquals(
+                    List.of(EmergencyWipe.STAGE_KEK, EmergencyWipe.STAGE_STORE_KEYS, EmergencyWipe.STAGE_LOCAL_RECORDS),
+                    order);
+            assertEquals(
+                    List.of(
+                            KeysFirstWipe.Phase.KEY_MATERIAL,
+                            KeysFirstWipe.Phase.KEY_MATERIAL,
+                            KeysFirstWipe.Phase.CONTENT),
+                    phases);
         }
     }
 
@@ -130,9 +145,9 @@ final class EmergencyWipeTest {
             new EmergencyWipe(stack.kek(), stack.store()).execute(wipeConfirmation());
 
             assertTrue(stack.kek().isDestroyed());
-            assertThrows(GeneralSecurityException.class,
-                    () -> stack.hierarchy().deriveKey(
-                            com.lumos.app.data.DataKeyHierarchy.DataDomain.DATABASE),
+            assertThrows(
+                    GeneralSecurityException.class,
+                    () -> stack.hierarchy().deriveKey(com.lumos.app.data.DataKeyHierarchy.DataDomain.DATABASE),
                     "with the KEK gone, no store key can be derived again - which is what "
                             + "makes anything left on the disk unreadable");
         }
@@ -148,17 +163,17 @@ final class EmergencyWipeTest {
             // the guarantee: what remains is ciphertext with no key.
             final KeysFirstWipe.WipeReport report = new KeysFirstWipe()
                     .registerKeyMaterial(EmergencyWipe.STAGE_KEK, stack.kek()::destroy)
-                    .registerKeyMaterial(EmergencyWipe.STAGE_STORE_KEYS,
-                            stack.store()::destroyKeys)
+                    .registerKeyMaterial(EmergencyWipe.STAGE_STORE_KEYS, stack.store()::destroyKeys)
                     .registerContent(EmergencyWipe.STAGE_LOCAL_RECORDS, () -> {
                         throw new StoreException(StoreException.Reason.ENGINE, "interrupted");
                     })
                     .execute();
 
-            assertTrue(report.allKeyMaterialDestroyed(),
-                    "the key phase completed before the content phase was reached");
+            assertTrue(
+                    report.allKeyMaterialDestroyed(), "the key phase completed before the content phase was reached");
             assertFalse(report.fullyClean(), "and the report is honest that rows remain");
-            assertThrows(StoreException.class,
+            assertThrows(
+                    StoreException.class,
                     () -> stack.store().get(RecordKind.LOCAL_PROFILE, "local_profile"),
                     "the surviving rows cannot be opened by anyone, including us");
         }
@@ -170,7 +185,8 @@ final class EmergencyWipeTest {
             final EmergencyWipe wipe = new EmergencyWipe(stack.kek(), stack.store());
             assertThrows(IllegalArgumentException.class, () -> wipe.execute(null));
             assertEquals(0, stack.store().count(RecordKind.LOCAL_PROFILE));
-            assertFalse(stack.kek().isDestroyed(),
+            assertFalse(
+                    stack.kek().isDestroyed(),
                     "a refused wipe must not have destroyed anything on its way to refusing");
         }
     }
@@ -178,8 +194,8 @@ final class EmergencyWipeTest {
     @Test
     void aResetConfirmationCannotBeSpentOnAWipe() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            final DeliberateConfirmation.Confirmation forReset = DeliberateConfirmation
-                    .issue(DeliberateConfirmation.Action.IDENTITY_RESET, "new identity", NOW)
+            final DeliberateConfirmation.Confirmation forReset = DeliberateConfirmation.issue(
+                            DeliberateConfirmation.Action.IDENTITY_RESET, "new identity", NOW)
                     .confirm("new identity", NOW + 1);
             final EmergencyWipe wipe = new EmergencyWipe(stack.kek(), stack.store());
             assertThrows(IllegalArgumentException.class, () -> wipe.execute(forReset));
@@ -190,22 +206,32 @@ final class EmergencyWipeTest {
     @Test
     void theCoverageStatementNamesEverySrsSaf010ItemHonestly() {
         final WipeCoverage coverage = WipeCoverage.current().withProfilePhotos();
-        final String everything = (render(coverage.covered()) + render(coverage.notYetBuilt())
-                + render(coverage.beyondReach())).toLowerCase(java.util.Locale.ROOT);
+        final String everything = (render(coverage.covered())
+                        + render(coverage.notYetBuilt())
+                        + render(coverage.beyondReach()))
+                .toLowerCase(java.util.Locale.ROOT);
 
         // SRS-SAF-010 names six things. Every one must appear somewhere, in the
         // list that tells the truth about it.
-        for (final String item : List.of("profile", "conversations", "cached objects",
-                "queued packets", "venue tokens", "cryptographic state")) {
-            assertTrue(everything.contains(item), "SRS-SAF-010 names " + item
-                    + " and the coverage statement does not mention it");
+        for (final String item : List.of(
+                "profile",
+                "conversations",
+                "cached objects",
+                "queued packets",
+                "venue tokens",
+                "cryptographic state")) {
+            assertTrue(
+                    everything.contains(item),
+                    "SRS-SAF-010 names " + item + " and the coverage statement does not mention it");
         }
-        assertFalse(coverage.notYetBuilt().isEmpty(),
+        assertFalse(
+                coverage.notYetBuilt().isEmpty(),
                 "venue tokens have no store until WP-08 and the statement must say so");
-        assertFalse(coverage.beyondReach().isEmpty(),
-                "the platform limit is part of 'to the documented platform limit'");
+        assertFalse(
+                coverage.beyondReach().isEmpty(), "the platform limit is part of 'to the documented platform limit'");
         for (final WipeCoverage.Item item : coverage.notYetBuilt()) {
-            assertTrue(item.status().contains("WP-"),
+            assertTrue(
+                    item.status().contains("WP-"),
                     "a pending item must name the work package that closes it: " + item.what());
         }
     }

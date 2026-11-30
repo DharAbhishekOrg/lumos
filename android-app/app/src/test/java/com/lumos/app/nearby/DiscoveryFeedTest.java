@@ -46,8 +46,7 @@ final class DiscoveryFeedTest {
     private final Deque<Runnable> air = new ArrayDeque<>();
     private int nonce;
 
-    DiscoveryFeedTest() throws Exception {
-    }
+    DiscoveryFeedTest() throws Exception {}
 
     /** One end of a back-to-back radio: the other phone's engine is the far end. */
     private final class End implements DiscoveryEngine.Radio {
@@ -121,8 +120,12 @@ final class DiscoveryFeedTest {
     }
 
     private static NearbyFeedController feed(final LocalStore store, final PresenceTable presence) {
-        return new NearbyFeedController(presence, new HiddenPeers(store),
-                new BlockedPeers(store), new RescanLadder(), new DiscoverySuccessMetric(store));
+        return new NearbyFeedController(
+                presence,
+                new HiddenPeers(store),
+                new BlockedPeers(store),
+                new RescanLadder(),
+                new DiscoverySuccessMetric(store));
     }
 
     @Test
@@ -137,7 +140,8 @@ final class DiscoveryFeedTest {
             final FeedState state = feed.state(NOW);
             assertEquals(FeedState.Kind.CARDS, state.kind(), "discovery feeds the screen");
             assertEquals(1, state.cards().size());
-            assertEquals(me.engine.cards().get(0).peerKey(), state.cards().get(0).peerKey());
+            assertEquals(
+                    me.engine.cards().get(0).peerKey(), state.cards().get(0).peerKey());
         }
     }
 
@@ -156,8 +160,12 @@ final class DiscoveryFeedTest {
             final End me = pair(presence, refusals)[0];
             find(me, NOW);
             final String key = me.engine.cards().get(0).peerKey();
-            stack.store().put(RecordKind.BLOCK_ENTRY, null,
-                    "blocked".getBytes(StandardCharsets.UTF_8), HiddenPeers.naturalKey(key));
+            stack.store()
+                    .put(
+                            RecordKind.BLOCK_ENTRY,
+                            null,
+                            "blocked".getBytes(StandardCharsets.UTF_8),
+                            HiddenPeers.naturalKey(key));
 
             // Both cards age out; then the two phones meet again.
             final long later = NOW + AGE_OUT + 1;
@@ -167,8 +175,7 @@ final class DiscoveryFeedTest {
             find(me, later);
             assertEquals(before + 1, me.connects, "one link, to learn who it is");
             assertEquals(0, me.engine.cards().size(), "a blocked identity is never recorded");
-            assertEquals(0, me.other.engine.cards().size(),
-                    "and gets no ACK, so no card of this person (SRS-SAF-002)");
+            assertEquals(0, me.other.engine.cards().size(), "and gets no ACK, so no card of this person (SRS-SAF-002)");
             assertEquals(0, me.engine.activeLinks(), "the refused link is closed at once");
 
             find(me, later + 1_000);
@@ -197,15 +204,23 @@ final class DiscoveryFeedTest {
             find(me, later);
             assertEquals(1, me.engine.cards().size(), "the engine did find them again");
             assertEquals(key, me.engine.cards().get(0).peerKey(), "same identity under fresh nonces");
-            assertEquals(FeedState.Kind.SCANNING_EMPTY, feed(stack.store(), presence).state(later).kind(),
+            assertEquals(
+                    FeedState.Kind.SCANNING_EMPTY,
+                    feed(stack.store(), presence).state(later).kind(),
                     "a hidden identity stays hidden when rediscovered (SRS-NBY-012)");
 
-            stack.store().put(RecordKind.BLOCK_ENTRY, null,
-                    "blocked".getBytes(StandardCharsets.UTF_8), HiddenPeers.naturalKey(key));
+            stack.store()
+                    .put(
+                            RecordKind.BLOCK_ENTRY,
+                            null,
+                            "blocked".getBytes(StandardCharsets.UTF_8),
+                            HiddenPeers.naturalKey(key));
             final long again = later + AGE_OUT + 1;
             feed.state(again);
             find(me, again);
-            assertEquals(FeedState.Kind.SCANNING_EMPTY, feed(stack.store(), presence).state(again).kind(),
+            assertEquals(
+                    FeedState.Kind.SCANNING_EMPTY,
+                    feed(stack.store(), presence).state(again).kind(),
                     "a blocked identity never comes back through discovery (SRS-NBY-013)");
         }
     }

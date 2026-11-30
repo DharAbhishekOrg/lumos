@@ -33,7 +33,7 @@ public final class LinkKeyring {
      * @param sealer seals what this side sends
      * @param opener opens what this side receives
      */
-    public record Ciphers(LinkCipher.Sealer sealer, LinkCipher.Opener opener) { }
+    public record Ciphers(LinkCipher.Sealer sealer, LinkCipher.Opener opener) {}
 
     private final LinkKeys.Agreement identityDh;
     private final byte[] ownPeerId;
@@ -77,9 +77,11 @@ public final class LinkKeyring {
             final LinkKeys keys = LinkKeys.derive(
                     new LinkKeys.Side(peer.helloBytes(), exchange.sentAck(), ownPeerId),
                     new LinkKeys.Side(answered, peer.ackBytes(), peer.id()),
-                    answered, identityDh, theirs -> LumosCrypto.x25519(ephScalar, theirs), ephPublic);
-            final Ciphers ciphers = new Ciphers(new LinkCipher.Sealer(keys.send()),
-                    new LinkCipher.Opener(keys.recv()));
+                    answered,
+                    identityDh,
+                    theirs -> LumosCrypto.x25519(ephScalar, theirs),
+                    ephPublic);
+            final Ciphers ciphers = new Ciphers(new LinkCipher.Sealer(keys.send()), new LinkCipher.Opener(keys.recv()));
             keys.wipe();
             return ciphers;
         } finally {

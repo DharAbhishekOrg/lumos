@@ -15,6 +15,7 @@ plugins {
     alias(libs.plugins.android.application)
     checkstyle
     alias(libs.plugins.spotbugs)
+    alias(libs.plugins.spotless)
 }
 
 android {
@@ -385,4 +386,16 @@ tasks.register<com.github.spotbugs.snom.SpotBugsTask>("spotbugsApp") {
     )
     reports.create("xml") { required.set(true) }
     reports.create("html") { required.set(true) }
+}
+
+// ---- TRS-CICD-001: the Java format gate ------------------------------------
+// palantir-java-format through Spotless, checked by `spotlessCheck` in the
+// static-analysis job. Only this module's own sources: generated code under
+// protocol/gen is byte-compared with its generator and must never be
+// reformatted.
+spotless {
+    java {
+        target("src/**/*.java")
+        palantirJavaFormat(libs.versions.palantirJavaFormat.get())
+    }
 }

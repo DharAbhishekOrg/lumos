@@ -64,8 +64,7 @@ public class RoomStoreInstrumentedTest {
     @Test
     public void roomCreatesEveryCanonicalTableWithTheCanonicalColumns() throws Exception {
         for (final RecordKind kind : RecordKind.values()) {
-            final List<Map<String, Object>> columns =
-                    seam.query("PRAGMA table_info(" + kind.table() + ")", List.of());
+            final List<Map<String, Object>> columns = seam.query("PRAGMA table_info(" + kind.table() + ")", List.of());
             assertEquals(kind.table() + " must have the canonical column count", 6, columns.size());
 
             final StringBuilder names = new StringBuilder();
@@ -73,10 +72,16 @@ public class RoomStoreInstrumentedTest {
                 names.append(column.get("name")).append(' ');
             }
             final String actual = names.toString().trim();
-            assertEquals(kind.table() + " column order",
-                    String.join(" ", LocalSchema.COLUMN_ID, LocalSchema.COLUMN_PAYLOAD,
-                            LocalSchema.COLUMN_LOOKUP_TAG, LocalSchema.COLUMN_CREATED_AT,
-                            LocalSchema.COLUMN_UPDATED_AT, LocalSchema.COLUMN_PAYLOAD_VERSION),
+            assertEquals(
+                    kind.table() + " column order",
+                    String.join(
+                            " ",
+                            LocalSchema.COLUMN_ID,
+                            LocalSchema.COLUMN_PAYLOAD,
+                            LocalSchema.COLUMN_LOOKUP_TAG,
+                            LocalSchema.COLUMN_CREATED_AT,
+                            LocalSchema.COLUMN_UPDATED_AT,
+                            LocalSchema.COLUMN_PAYLOAD_VERSION),
                     actual);
         }
     }
@@ -84,10 +89,11 @@ public class RoomStoreInstrumentedTest {
     @Test
     public void roomRecordsTheCanonicalSchemaVersion() throws Exception {
         final List<Map<String, Object>> rows = seam.query(
-                "SELECT " + LocalSchema.META_VALUE + " FROM " + LocalSchema.TABLE_META
-                        + " WHERE " + LocalSchema.META_KEY + " = ?",
+                "SELECT " + LocalSchema.META_VALUE + " FROM " + LocalSchema.TABLE_META + " WHERE "
+                        + LocalSchema.META_KEY + " = ?",
                 List.of(LocalSchema.META_SCHEMA_VERSION));
-        assertEquals("Room's onCreate must write the version the seam and iOS agree on",
+        assertEquals(
+                "Room's onCreate must write the version the seam and iOS agree on",
                 String.valueOf(LocalSchema.VERSION),
                 String.valueOf(rows.get(0).get(LocalSchema.META_VALUE)));
     }
@@ -133,35 +139,38 @@ public class RoomStoreInstrumentedTest {
 
     @Test
     public void theGenericStoreWorksOverRoomForEveryKind() throws Exception {
-        final byte[] key = DataKeyHierarchy.create(SoftwareKekStore.create())
-                .deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
+        final byte[] key =
+                DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
         final StorageCapacity roomy = () -> Long.MAX_VALUE;
         final LocalStore store = LocalStore.open(seam, key, roomy, () -> 1_700_000_000_000L);
 
         for (final RecordKind kind : RecordKind.values()) {
             final byte[] payload = LocalStore.payloadOf("content for " + kind);
-            final byte[] natural = kind.isLookedUpByTag()
-                    ? "peer".getBytes(java.nio.charset.StandardCharsets.UTF_8) : null;
+            final byte[] natural =
+                    kind.isLookedUpByTag() ? "peer".getBytes(java.nio.charset.StandardCharsets.UTF_8) : null;
             final String id = store.put(kind, null, payload, natural);
-            assertArrayEquals(kind + " must round-trip through Room",
-                    payload, store.get(kind, id).orElseThrow());
+            assertArrayEquals(
+                    kind + " must round-trip through Room",
+                    payload,
+                    store.get(kind, id).orElseThrow());
         }
     }
 
     @Test
     public void aFailedTransactionOverRoomLeavesNothing() throws Exception {
-        final byte[] key = DataKeyHierarchy.create(SoftwareKekStore.create())
-                .deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
+        final byte[] key =
+                DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
         final LocalStore store = LocalStore.open(seam, key, () -> Long.MAX_VALUE, () -> 0L);
         store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("first"), null);
 
         boolean threw = false;
         try {
             seam.inTransaction(() -> {
-                seam.execute("INSERT INTO " + RecordKind.LOCAL_PROFILE.table() + " ("
-                        + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + ", "
-                        + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
-                        + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?)",
+                seam.execute(
+                        "INSERT INTO " + RecordKind.LOCAL_PROFILE.table() + " ("
+                                + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + ", "
+                                + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
+                                + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?)",
                         List.of("second", new byte[] {9}, 0L, 0L, LocalSchema.VERSION));
                 throw new com.lumos.app.store.StoreException(
                         com.lumos.app.store.StoreException.Reason.ENGINE, "simulated crash");
@@ -170,7 +179,6 @@ public class RoomStoreInstrumentedTest {
             threw = true;
         }
         assertTrue("the transaction body's failure must surface", threw);
-        assertEquals("crash consistency over Room's transaction API",
-                1, store.count(RecordKind.LOCAL_PROFILE));
+        assertEquals("crash consistency over Room's transaction API", 1, store.count(RecordKind.LOCAL_PROFILE));
     }
 }

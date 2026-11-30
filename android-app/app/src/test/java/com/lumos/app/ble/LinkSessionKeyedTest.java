@@ -44,8 +44,7 @@ final class LinkSessionKeyedTest {
     private final Deque<byte[]> toCentral = new ArrayDeque<>();
     private int nonce;
 
-    LinkSessionKeyedTest() throws Exception {
-    }
+    LinkSessionKeyedTest() throws Exception {}
 
     private LinkSession.Nonces nonces() {
         return () -> {
@@ -55,11 +54,12 @@ final class LinkSessionKeyedTest {
         };
     }
 
-    private LinkSession keyed(final LinkSession.Role role, final PeerFixtures.Party who,
-            final LinkSession.Outbox outbox) throws Exception {
+    private LinkSession keyed(
+            final LinkSession.Role role, final PeerFixtures.Party who, final LinkSession.Outbox outbox)
+            throws Exception {
         final DiscoveryEngine.Handshake handshake = who.freshHandshake();
-        return new LinkSession(role, handshake.exchange(), outbox, nonces(), TIMEOUT,
-                LinkSession.Refusals.NONE, handshake.keyring());
+        return new LinkSession(
+                role, handshake.exchange(), outbox, nonces(), TIMEOUT, LinkSession.Refusals.NONE, handshake.keyring());
     }
 
     private void pump(final LinkSession central, final LinkSession peripheral) {
@@ -124,8 +124,8 @@ final class LinkSessionKeyedTest {
 
         assertEquals(LinkSession.State.DONE, c.state(), "a card");
         assertFalse(c.encrypted());
-        final Frame.WireException refused = assertThrows(Frame.WireException.class,
-                () -> c.seal(header(), new byte[] {1}));
+        final Frame.WireException refused =
+                assertThrows(Frame.WireException.class, () -> c.seal(header(), new byte[] {1}));
         assertEquals(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, refused.code());
     }
 
@@ -133,19 +133,39 @@ final class LinkSessionKeyedTest {
     void theEphemeralSecretIsGoneOnceKeyedAndWhenALinkFails() throws Exception {
         final DiscoveryEngine.Handshake a = alice.freshHandshake();
         final DiscoveryEngine.Handshake b = bob.freshHandshake();
-        final LinkSession c = new LinkSession(LinkSession.Role.CENTRAL, a.exchange(), toPeripheral::add, nonces(),
-                TIMEOUT, LinkSession.Refusals.NONE, a.keyring());
-        final LinkSession p = new LinkSession(LinkSession.Role.PERIPHERAL, b.exchange(), toCentral::add, nonces(),
-                TIMEOUT, LinkSession.Refusals.NONE, b.keyring());
+        final LinkSession c = new LinkSession(
+                LinkSession.Role.CENTRAL,
+                a.exchange(),
+                toPeripheral::add,
+                nonces(),
+                TIMEOUT,
+                LinkSession.Refusals.NONE,
+                a.keyring());
+        final LinkSession p = new LinkSession(
+                LinkSession.Role.PERIPHERAL,
+                b.exchange(),
+                toCentral::add,
+                nonces(),
+                TIMEOUT,
+                LinkSession.Refusals.NONE,
+                b.keyring());
         c.open(T0);
         pump(c, p);
         assertTrue(c.encrypted());
-        assertThrows(Frame.WireException.class, () -> a.keyring().derive(a.exchange(), c.peer()),
+        assertThrows(
+                Frame.WireException.class,
+                () -> a.keyring().derive(a.exchange(), c.peer()),
                 "the keyring is spent: its scalar was wiped");
 
         final DiscoveryEngine.Handshake lonely = alice.freshHandshake();
-        final LinkSession timedOut = new LinkSession(LinkSession.Role.CENTRAL, lonely.exchange(), frame -> { },
-                nonces(), TIMEOUT, LinkSession.Refusals.NONE, lonely.keyring());
+        final LinkSession timedOut = new LinkSession(
+                LinkSession.Role.CENTRAL,
+                lonely.exchange(),
+                frame -> {},
+                nonces(),
+                TIMEOUT,
+                LinkSession.Refusals.NONE,
+                lonely.keyring());
         timedOut.open(T0);
         timedOut.tick(T0 + TIMEOUT);
         assertEquals(LinkSession.State.FAILED, timedOut.state());

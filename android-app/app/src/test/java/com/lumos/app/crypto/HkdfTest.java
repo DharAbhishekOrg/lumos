@@ -41,10 +41,10 @@ final class HkdfTest {
         final byte[] ikm = hex("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b");
         final byte[] salt = hex("000102030405060708090a0b0c");
         final byte[] info = hex("f0f1f2f3f4f5f6f7f8f9");
-        final byte[] expected = hex(
-                "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
-        assertArrayEquals(expected, Hkdf.derive(ikm, salt, info, 42),
-                "HKDF-SHA-256 must reproduce the RFC 5869 A.1 OKM exactly");
+        final byte[] expected =
+                hex("3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865");
+        assertArrayEquals(
+                expected, Hkdf.derive(ikm, salt, info, 42), "HKDF-SHA-256 must reproduce the RFC 5869 A.1 OKM exactly");
     }
 
     @Test
@@ -54,9 +54,10 @@ final class HkdfTest {
         final byte[] info = "lumos/test".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         final byte[] longOut = Hkdf.derive(ikm, salt, info, 64);
         final byte[] shortOut = Hkdf.derive(ikm, salt, info, 32);
-        assertArrayEquals(shortOut, Arrays.copyOfRange(longOut, 0, 32),
+        assertArrayEquals(
+                shortOut,
+                Arrays.copyOfRange(longOut, 0, 32),
                 "a longer derivation must extend, not alter, a shorter one");
-        assertEquals(new BigInteger(1, longOut).bitLength() > 0, true,
-                "derived material must be non-degenerate");
+        assertEquals(new BigInteger(1, longOut).bitLength() > 0, true, "derived material must be non-degenerate");
     }
 }

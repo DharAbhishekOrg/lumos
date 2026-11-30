@@ -45,10 +45,18 @@ final class ChatSettingsTest {
     @Test
     void anUnreadableRowIsOffNeverBackOn() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            for (final String payload : new String[] {"lumos-chat-settings/2\nread_receipts=on\n",
-                "garbage", "lumos-chat-settings/1\n", "lumos-chat-settings/1\nread_receipts=yes\n"}) {
-                stack.store().put(RecordKind.CHAT_SETTINGS, ChatSettings.SETTINGS_ID,
-                        payload.getBytes(StandardCharsets.UTF_8), null);
+            for (final String payload : new String[] {
+                "lumos-chat-settings/2\nread_receipts=on\n",
+                "garbage",
+                "lumos-chat-settings/1\n",
+                "lumos-chat-settings/1\nread_receipts=yes\n"
+            }) {
+                stack.store()
+                        .put(
+                                RecordKind.CHAT_SETTINGS,
+                                ChatSettings.SETTINGS_ID,
+                                payload.getBytes(StandardCharsets.UTF_8),
+                                null);
                 assertFalse(new ChatSettings(stack.store()).readReceipts(), payload);
             }
         }
@@ -58,8 +66,11 @@ final class ChatSettingsTest {
     void thePayloadIsTheChoiceAndItsTimeOnly() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
             new ChatSettings(stack.store()).setReadReceipts(false, NOW);
-            final String payload = new String(stack.store().get(RecordKind.CHAT_SETTINGS, ChatSettings.SETTINGS_ID)
-                    .orElseThrow(), StandardCharsets.UTF_8);
+            final String payload = new String(
+                    stack.store()
+                            .get(RecordKind.CHAT_SETTINGS, ChatSettings.SETTINGS_ID)
+                            .orElseThrow(),
+                    StandardCharsets.UTF_8);
             assertEquals("lumos-chat-settings/1\nread_receipts=off\n" + NOW + "\n", payload);
         }
     }

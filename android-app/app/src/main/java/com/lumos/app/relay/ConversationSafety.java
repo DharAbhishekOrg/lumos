@@ -47,8 +47,8 @@ public final class ConversationSafety {
     private final BlockedPeers blocked;
     private final LocalStore.Clock clock;
 
-    private ConversationSafety(final LocalStore store, final ChatStore chat, final RelayRoutes routes,
-            final LocalStore.Clock clock) {
+    private ConversationSafety(
+            final LocalStore store, final ChatStore chat, final RelayRoutes routes, final LocalStore.Clock clock) {
         this.store = store;
         this.chat = chat;
         this.routes = routes;
@@ -65,8 +65,8 @@ public final class ConversationSafety {
      * @param clock the UTC clock
      * @return the safety actions
      */
-    public static ConversationSafety over(final LocalStore store, final ChatStore chat, final RelayRoutes routes,
-            final LocalStore.Clock clock) {
+    public static ConversationSafety over(
+            final LocalStore store, final ChatStore chat, final RelayRoutes routes, final LocalStore.Clock clock) {
         return new ConversationSafety(store, chat, routes, clock);
     }
 

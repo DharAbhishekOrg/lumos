@@ -50,10 +50,10 @@ final class NearbyIdentityTest {
             final NearbyIdentity me = new NearbyIdentity(record, chat::sign);
             final PeerFixtures.Party peer = new PeerFixtures().peer(7, 1);
 
-            final LinkSession central = new LinkSession(LinkSession.Role.CENTRAL, me.freshExchange(),
-                    toPeripheral::add, this::nonce, TIMEOUT);
-            final LinkSession peripheral = new LinkSession(LinkSession.Role.PERIPHERAL, peer.freshExchange(),
-                    toCentral::add, this::nonce, TIMEOUT);
+            final LinkSession central = new LinkSession(
+                    LinkSession.Role.CENTRAL, me.freshExchange(), toPeripheral::add, this::nonce, TIMEOUT);
+            final LinkSession peripheral = new LinkSession(
+                    LinkSession.Role.PERIPHERAL, peer.freshExchange(), toCentral::add, this::nonce, TIMEOUT);
             peripheral.open(T0);
             central.open(T0);
             while (!toPeripheral.isEmpty() || !toCentral.isEmpty()) {
@@ -66,11 +66,17 @@ final class NearbyIdentityTest {
             }
             assertEquals(LinkSession.State.DONE, central.state(), "this install verified the peer");
             assertEquals(LinkSession.State.DONE, peripheral.state(), "and the peer verified this install");
-            assertArrayEquals(Hello.peerId(record.ed25519Public()), peripheral.peer().id(),
+            assertArrayEquals(
+                    Hello.peerId(record.ed25519Public()),
+                    peripheral.peer().id(),
                     "the peer sees this install's stored identity");
-            assertEquals(NearbyIdentity.NO_CAPABILITIES, peripheral.peer().fields().capabilityBits());
-            assertArrayEquals(new byte[Hello.EID_LEN], peripheral.peer().fields().eid(), "hintless: zero EID");
-            assertArrayEquals(record.x25519Public(), peripheral.peer().fields().x25519Public(),
+            assertEquals(
+                    NearbyIdentity.NO_CAPABILITIES, peripheral.peer().fields().capabilityBits());
+            assertArrayEquals(
+                    new byte[Hello.EID_LEN], peripheral.peer().fields().eid(), "hintless: zero EID");
+            assertArrayEquals(
+                    record.x25519Public(),
+                    peripheral.peer().fields().x25519Public(),
                     "the bound identity-DH key travels (ADR-008)");
         }
     }

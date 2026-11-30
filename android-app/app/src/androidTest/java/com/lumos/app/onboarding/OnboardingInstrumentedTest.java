@@ -89,8 +89,8 @@ public class OnboardingInstrumentedTest {
 
         // The four shipped documents, read from the APK's own assets - the
         // same bytes a user would be shown (SRS-ONB-002).
-        final LegalDocuments shipped = LegalDocuments.load(document ->
-                app.getAssets().open(document.assetName()));
+        final LegalDocuments shipped =
+                LegalDocuments.load(document -> app.getAssets().open(document.assetName()));
         assertSame(OnboardingState.IDENTITY_CREATION, service.acceptDocuments(shipped));
 
         // Identity creation through the libsodium backend and the real
@@ -101,19 +101,24 @@ public class OnboardingInstrumentedTest {
         assertSame(OnboardingState.COMPLETE, service.machine().state());
         assertTrue("the key root file is written", KeyRootFile.read(rootFile).isPresent());
         final IdentityRepository identities = new IdentityRepository(store);
-        assertTrue("consent is stored with the identity", new ConsentRepository(store).load().isPresent());
+        assertTrue(
+                "consent is stored with the identity",
+                new ConsentRepository(store).load().isPresent());
 
         final IdentityKeyRecord identity = identities.load().orElseThrow();
         assertEquals(32, identity.ed25519Public().length);
         assertEquals(32, identity.x25519Public().length);
-        assertTrue("the ADR-008 binding must verify on the identity onboarding created",
-                IdentityKeyGenerator.verifyBinding(crypto, identity.ed25519Public(),
-                        identity.x25519Public(), identity.bindingSignature()));
+        assertTrue(
+                "the ADR-008 binding must verify on the identity onboarding created",
+                IdentityKeyGenerator.verifyBinding(
+                        crypto, identity.ed25519Public(), identity.x25519Public(), identity.bindingSignature()));
 
         // No account anywhere in the record: the identity is key material and
         // key material only (SRS-IDN-002's input half).
-        assertEquals("the identity record carries exactly its two publics, binding and envelope",
-                32, identity.ed25519Public().length);
+        assertEquals(
+                "the identity record carries exactly its two publics, binding and envelope",
+                32,
+                identity.ed25519Public().length);
     }
 
     @Test
@@ -123,7 +128,9 @@ public class OnboardingInstrumentedTest {
         // step read the wrong bytes, so the split itself is pinned.
         final Context app = ApplicationProvider.getApplicationContext();
         assertNotNull(app.getAssets().open(LegalDocument.TERMS_OF_USE.assetName()));
-        assertNotNull(InstrumentationRegistry.getInstrumentation().getContext()
-                .getAssets().open("crypto/identity_binding.json"));
+        assertNotNull(InstrumentationRegistry.getInstrumentation()
+                .getContext()
+                .getAssets()
+                .open("crypto/identity_binding.json"));
     }
 }

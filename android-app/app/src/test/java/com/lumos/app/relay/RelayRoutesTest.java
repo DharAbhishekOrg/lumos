@@ -67,8 +67,13 @@ public class RelayRoutesTest {
 
     @Test
     void aRowRoundTripsWithItsMarkAndAnUnknownMarkIsUnreadable() throws Exception {
-        final RelayRoutes.Route r = new RelayRoutes.Route(random(16), random(RelayClient.KEY_SIZE),
-                random(RelayClient.ROUTING_ID_SIZE), random(RelayClient.KEY_SIZE), new byte[0], true);
+        final RelayRoutes.Route r = new RelayRoutes.Route(
+                random(16),
+                random(RelayClient.KEY_SIZE),
+                random(RelayClient.ROUTING_ID_SIZE),
+                random(RelayClient.KEY_SIZE),
+                new byte[0],
+                true);
         final byte[] row = r.encode();
         assertTrue(RelayRoutes.Route.decode(row).ending());
         row[row.length - 1] = 2;

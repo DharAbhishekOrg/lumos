@@ -45,18 +45,15 @@ public final class JcaIdentityCrypto implements IdentityCrypto {
     }
 
     @Override
-    public byte[] signBinding(final byte[] ed25519Pkcs8, final byte[] message)
-            throws GeneralSecurityException {
+    public byte[] signBinding(final byte[] ed25519Pkcs8, final byte[] message) throws GeneralSecurityException {
         final Signature signer = Signature.getInstance("Ed25519");
-        signer.initSign(KeyFactory.getInstance("Ed25519")
-                .generatePrivate(new PKCS8EncodedKeySpec(ed25519Pkcs8)));
+        signer.initSign(KeyFactory.getInstance("Ed25519").generatePrivate(new PKCS8EncodedKeySpec(ed25519Pkcs8)));
         signer.update(message);
         return signer.sign();
     }
 
     @Override
-    public boolean verifyBinding(final byte[] ed25519Public, final byte[] message,
-            final byte[] signature) {
+    public boolean verifyBinding(final byte[] ed25519Public, final byte[] message, final byte[] signature) {
         try {
             final Signature verifier = Signature.getInstance("Ed25519");
             verifier.initVerify(RawKeys.ed25519Public(ed25519Public));

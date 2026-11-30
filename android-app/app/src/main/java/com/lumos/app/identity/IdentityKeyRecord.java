@@ -38,8 +38,11 @@ public final class IdentityKeyRecord {
      * @param wrappedPrivateKeys the KEK-wrapped private-key envelope
      * @param protection the KEK's recorded protection tier (threat model LT-05)
      */
-    public IdentityKeyRecord(final byte[] ed25519Public, final byte[] x25519Public,
-            final byte[] bindingSignature, final byte[] wrappedPrivateKeys,
+    public IdentityKeyRecord(
+            final byte[] ed25519Public,
+            final byte[] x25519Public,
+            final byte[] bindingSignature,
+            final byte[] wrappedPrivateKeys,
             final KeyProtection protection) {
         this.ed25519Public = ed25519Public.clone();
         this.x25519Public = x25519Public.clone();

@@ -23,8 +23,8 @@
 
 package com.lumos.app.ble;
 
-import com.lumos.protocol.wire.Fragmenter;
 import com.lumos.protocol.wire.FragmentReassembler;
+import com.lumos.protocol.wire.Fragmenter;
 import com.lumos.protocol.wire.Frame;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -82,8 +82,11 @@ public final class FrameLink {
      * @param reassembler the inbound reassembler, timeout per carrying link
      * @param onBlob where completed inbound blobs go
      */
-    public FrameLink(final GattOperationQueue queue, final FragmentWriter writer,
-            final FragmentReassembler reassembler, final Consumer<byte[]> onBlob) {
+    public FrameLink(
+            final GattOperationQueue queue,
+            final FragmentWriter writer,
+            final FragmentReassembler reassembler,
+            final Consumer<byte[]> onBlob) {
         this.queue = queue;
         this.writer = writer;
         this.reassembler = reassembler;
@@ -102,8 +105,7 @@ public final class FrameLink {
      */
     public void send(final byte[] blob, final int negotiatedMtu, final SendCallback callback)
             throws Frame.WireException {
-        final List<byte[]> fragments =
-                Fragmenter.split(blob, nextAssemblyId(), Fragmenter.payloadCap(negotiatedMtu));
+        final List<byte[]> fragments = Fragmenter.split(blob, nextAssemblyId(), Fragmenter.payloadCap(negotiatedMtu));
         sends.addLast(new PendingSend(fragments, callback));
         dispatchNextSend();
     }

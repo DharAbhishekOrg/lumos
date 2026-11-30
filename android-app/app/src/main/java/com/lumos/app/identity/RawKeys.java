@@ -49,14 +49,12 @@ public final class RawKeys {
      * IdentityBindingVectorsTest proves by handing one to the JCA.
      */
     static final byte[] ED25519_PKCS8_PREFIX = {
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70,
-        0x04, 0x22, 0x04, 0x20,
+        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
     };
 
     /** The X25519 PKCS#8 prefix; identical shape under OID 1.3.101.110. */
     static final byte[] X25519_PKCS8_PREFIX = {
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e,
-        0x04, 0x22, 0x04, 0x20,
+        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x04, 0x22, 0x04, 0x20,
     };
 
     private RawKeys() {
@@ -111,8 +109,7 @@ public final class RawKeys {
      * @return the raw 32 private bytes; the caller zeroes them after use
      * @throws GeneralSecurityException when the encoding is not prefix||raw32
      */
-    static byte[] rawPrivateFromPkcs8(final byte[] pkcs8, final byte[] prefix)
-            throws GeneralSecurityException {
+    static byte[] rawPrivateFromPkcs8(final byte[] pkcs8, final byte[] prefix) throws GeneralSecurityException {
         if (pkcs8.length != prefix.length + RAW_KEY_BYTES) {
             throw new GeneralSecurityException("unexpected PKCS#8 length");
         }

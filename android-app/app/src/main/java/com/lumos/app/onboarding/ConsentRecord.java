@@ -39,7 +39,9 @@ public final class ConsentRecord {
      * @param minimumAgeYears the adult minimum in force at that moment
      * @param acceptedVersions the version accepted for every document
      */
-    public ConsentRecord(final long affirmedAtUtcMillis, final int minimumAgeYears,
+    public ConsentRecord(
+            final long affirmedAtUtcMillis,
+            final int minimumAgeYears,
             final Map<LegalDocument, String> acceptedVersions) {
         if (acceptedVersions == null) {
             throw new IllegalArgumentException("accepted versions are required");

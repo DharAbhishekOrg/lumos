@@ -51,15 +51,14 @@ final class PersistedBudgetTest {
             final long lastSend = START + limit - 1;
             final long floorMillis = LumosConstants.INTEREST_COOLDOWN_SEC_DEFAULT * 1000L;
 
-            assertTrue(budget.cooldownRemainingMillis(START + limit) > 0,
-                    "a spent budget holds a cooldown");
+            assertTrue(budget.cooldownRemainingMillis(START + limit) > 0, "a spent budget holds a cooldown");
             final long afterFloor = lastSend + floorMillis + 1;
             if (afterFloor < START + WINDOW) {
-                assertTrue(budget.cooldownRemainingMillis(afterFloor) > 0,
+                assertTrue(
+                        budget.cooldownRemainingMillis(afterFloor) > 0,
                         "the cooldown cannot clear while no slot is free");
             }
-            assertEquals(0, budget.cooldownRemainingMillis(START + WINDOW),
-                    "an allowed budget holds no cooldown");
+            assertEquals(0, budget.cooldownRemainingMillis(START + WINDOW), "an allowed budget holds no cooldown");
         }
     }
 }

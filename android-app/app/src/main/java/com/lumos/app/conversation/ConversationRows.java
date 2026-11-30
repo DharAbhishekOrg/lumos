@@ -65,7 +65,7 @@ public final class ConversationRows {
      * @param day which kind of day
      * @param dateLabel the localized date, used when day is DATE
      */
-    public record DayDivider(String key, Day day, String dateLabel) implements Row { }
+    public record DayDivider(String key, Day day, String dateLabel) implements Row {}
 
     /** Where a bubble sits in a run from one sender. */
     public enum RunPosition {
@@ -95,9 +95,20 @@ public final class ConversationRows {
      * @param position where it sits in its run
      * @param quote what this bubble answers, or null when it answers nothing (CR-009)
      */
-    public record Bubble(String key, byte[] messageId, boolean outgoing, String text, boolean deleted, boolean edited,
-            String timeLabel, DeliveryMachine.State state, String myReaction, String peerReaction,
-            RunPosition position, Quote quote) implements Row {
+    public record Bubble(
+            String key,
+            byte[] messageId,
+            boolean outgoing,
+            String text,
+            boolean deleted,
+            boolean edited,
+            String timeLabel,
+            DeliveryMachine.State state,
+            String myReaction,
+            String peerReaction,
+            RunPosition position,
+            Quote quote)
+            implements Row {
 
         /**
          * @param key see the record
@@ -196,10 +207,12 @@ public final class ConversationRows {
      * @param locale the person's locale
      * @return the rows, top to bottom
      */
-    public static List<Row> build(final List<ChatRecords.Message> messages, final long nowMillis, final ZoneId zone,
-            final Locale locale) {
-        final DateTimeFormatter time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale);
-        final DateTimeFormatter date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
+    public static List<Row> build(
+            final List<ChatRecords.Message> messages, final long nowMillis, final ZoneId zone, final Locale locale) {
+        final DateTimeFormatter time =
+                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale);
+        final DateTimeFormatter date =
+                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale);
         final LocalDate today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate();
         final List<Row> rows = new ArrayList<>();
         final Map<String, ChatRecords.Message> byId = new HashMap<>();
@@ -215,9 +228,19 @@ public final class ConversationRows {
                 rows.add(divider(shownDay, today, date));
             }
             final String text = m.deleted() ? "" : new String(m.body(), StandardCharsets.UTF_8);
-            rows.add(new Bubble(ChatRecords.rowId(m.messageId()), m.messageId(), m.outgoing(), text, m.deleted(),
-                    m.edited(), time.format(at), m.state(), utf8(m.myReaction()), utf8(m.peerReaction()),
-                    position(messages, i, zone), quoteOf(m, byId)));
+            rows.add(new Bubble(
+                    ChatRecords.rowId(m.messageId()),
+                    m.messageId(),
+                    m.outgoing(),
+                    text,
+                    m.deleted(),
+                    m.edited(),
+                    time.format(at),
+                    m.state(),
+                    utf8(m.myReaction()),
+                    utf8(m.peerReaction()),
+                    position(messages, i, zone),
+                    quoteOf(m, byId)));
         }
         return rows;
     }
@@ -250,8 +273,12 @@ public final class ConversationRows {
         final long gapMillis = Duration.ofMinutes(RUN_GAP_MINUTES).toMillis();
         return a.outgoing() == b.outgoing()
                 && b.createdAtMillis() - a.createdAtMillis() <= gapMillis
-                && Instant.ofEpochMilli(a.createdAtMillis()).atZone(zone).toLocalDate()
-                        .equals(Instant.ofEpochMilli(b.createdAtMillis()).atZone(zone).toLocalDate());
+                && Instant.ofEpochMilli(a.createdAtMillis())
+                        .atZone(zone)
+                        .toLocalDate()
+                        .equals(Instant.ofEpochMilli(b.createdAtMillis())
+                                .atZone(zone)
+                                .toLocalDate());
     }
 
     private static String utf8(final byte[] b) {

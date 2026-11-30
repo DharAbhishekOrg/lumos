@@ -293,6 +293,20 @@
     "license": "Apache-2.0",
     "why": "Android Gradle Plugin for the app shell. AGP 8.13.0 was tried first and rejected at build time: it calls org.gradle.api.problems.internal.InternalProblems, a Gradle internal removed in Gradle 9.6.0. Bumping AGP was the right fix over downgrading the checksum-pinned Gradle 9.7.0 wrapper.",
     "catalogue_alias": "androidGradlePlugin"
+   },
+   {
+    "path": "com.diffplug.spotless",
+    "version": "8.12.0",
+    "license": "Apache-2.0",
+    "why": "Runs the Java formatter in check mode (`spotlessCheck`) for TRS-CICD-001's format gate, which the owner did not accept as covered by Checkstyle on his 2026-11-30 review. Declared once in the root build.gradle.kts with `apply false` so the three Java modules share its build service. Build-time only.",
+    "catalogue_alias": "spotless"
+   },
+   {
+    "path": "com.palantir.javaformat:palantir-java-format",
+    "version": "2.103.0",
+    "license": "Apache-2.0",
+    "why": "The Java formatter Spotless runs. Chosen over google-java-format because it keeps the code's existing 4-space indent and 120-column lines; google's 100 columns would re-wrap about 1,400 more lines. Its one-argument-per-line wrapping pushed four classes past the TRS-CODE-004 500-line budget; on the owner's ruling (2026-11-30) those were split by moving code, with no behaviour change. Build-time only.",
+    "catalogue_alias": "palantirJavaFormat"
    }
   ]
  },

@@ -35,42 +35,43 @@ public class MatchConformanceTest {
     @Test
     void committedDerivationsReproduceByteForByte() {
         final JsonObject root = Vectors.load(FILE);
-        assertFalse(Vectors.arr(root, "derivations").isEmpty(),
-                "an empty derivation set proves nothing");
+        assertFalse(Vectors.arr(root, "derivations").isEmpty(), "an empty derivation set proves nothing");
         for (final JsonElement e : Vectors.arr(root, "derivations")) {
             final JsonObject c = Vectors.obj(e);
             final String name = Vectors.str(c, "name");
             final byte[] a = Vectors.hex(c, "peer_a_hex");
             final byte[] b = Vectors.hex(c, "peer_b_hex");
-            assertEquals(Vectors.str(c, "match_id_hex"),
-                    Vectors.toHex(MatchId.derive(a, b)), name + ": identifier");
-            assertEquals(Vectors.str(c, "match_id_hex"),
+            assertEquals(Vectors.str(c, "match_id_hex"), Vectors.toHex(MatchId.derive(a, b)), name + ": identifier");
+            assertEquals(
+                    Vectors.str(c, "match_id_hex"),
                     Vectors.toHex(MatchId.derive(b, a)),
                     name + ": argument order must not matter (SRS-MAT-007)");
-            assertEquals(Vectors.str(c, "initiator_on_race_hex"),
-                    Vectors.toHex(MatchId.initiatorOnRace(a, b)), name + ": tiebreak");
+            assertEquals(
+                    Vectors.str(c, "initiator_on_race_hex"),
+                    Vectors.toHex(MatchId.initiatorOnRace(a, b)),
+                    name + ": tiebreak");
         }
     }
 
     @Test
     void committedTokensReproduceExactly() {
         final JsonObject root = Vectors.load(FILE);
-        assertFalse(Vectors.arr(root, "tokens").isEmpty(),
-                "a token section with no cases proves nothing");
+        assertFalse(Vectors.arr(root, "tokens").isEmpty(), "a token section with no cases proves nothing");
         for (final JsonElement e : Vectors.arr(root, "tokens")) {
             final JsonObject c = Vectors.obj(e);
             final String name = Vectors.str(c, "name");
             final MatchToken token = MatchToken.derive(Vectors.hex(c, "match_id_hex"));
-            assertEquals(Vectors.arr(c, "emoji_indices").get(0).getAsInt(),
-                    token.emojiFirstIndex(), name + ": first emoji index");
-            assertEquals(Vectors.arr(c, "emoji_indices").get(1).getAsInt(),
-                    token.emojiSecondIndex(), name + ": second emoji index");
-            assertEquals(Vectors.i(c, "color_index"), token.colorIndex(),
-                    name + ": colour index");
-            assertEquals(Vectors.arr(c, "emoji").get(0).getAsString(),
-                    token.emoji()[0], name + ": first glyph");
-            assertEquals(Vectors.arr(c, "emoji").get(1).getAsString(),
-                    token.emoji()[1], name + ": second glyph");
+            assertEquals(
+                    Vectors.arr(c, "emoji_indices").get(0).getAsInt(),
+                    token.emojiFirstIndex(),
+                    name + ": first emoji index");
+            assertEquals(
+                    Vectors.arr(c, "emoji_indices").get(1).getAsInt(),
+                    token.emojiSecondIndex(),
+                    name + ": second emoji index");
+            assertEquals(Vectors.i(c, "color_index"), token.colorIndex(), name + ": colour index");
+            assertEquals(Vectors.arr(c, "emoji").get(0).getAsString(), token.emoji()[0], name + ": first glyph");
+            assertEquals(Vectors.arr(c, "emoji").get(1).getAsString(), token.emoji()[1], name + ": second glyph");
             assertEquals(Vectors.str(c, "color_name"), token.colorName(), name + ": name");
             assertEquals(Vectors.str(c, "color_hex"), token.colorHex(), name + ": hex");
         }
@@ -79,8 +80,7 @@ public class MatchConformanceTest {
     @Test
     void committedTimelinesReplayStepForStep() {
         final JsonObject root = Vectors.load(FILE);
-        assertFalse(Vectors.arr(root, "scripts").isEmpty(),
-                "an empty script set proves nothing");
+        assertFalse(Vectors.arr(root, "scripts").isEmpty(), "an empty script set proves nothing");
         for (final JsonElement s : Vectors.arr(root, "scripts")) {
             final JsonObject script = Vectors.obj(s);
             final String name = Vectors.str(script, "name");
@@ -88,13 +88,14 @@ public class MatchConformanceTest {
             int i = 0;
             for (final JsonElement st : Vectors.arr(script, "steps")) {
                 final JsonObject step = Vectors.obj(st);
-                final MatchMachine.Event event =
-                        MatchMachine.eventsByName().get(Vectors.str(step, "event"));
+                final MatchMachine.Event event = MatchMachine.eventsByName().get(Vectors.str(step, "event"));
                 final MatchMachine.Result result = MatchMachine.step(state, event);
-                assertEquals(Vectors.str(step, "expect_state"),
+                assertEquals(
+                        Vectors.str(step, "expect_state"),
                         MatchMachine.stateNames().get(result.state()),
                         name + " step " + i + ": state");
-                assertEquals(Vectors.str(step, "expect_effect"),
+                assertEquals(
+                        Vectors.str(step, "expect_effect"),
                         MatchMachine.effectNames().get(result.effect()),
                         name + " step " + i + ": effect");
                 state = result.state();
@@ -112,23 +113,26 @@ public class MatchConformanceTest {
             final String name = Vectors.str(c, "name");
             if (!c.has("verdict") || c.get("verdict").getAsString().isEmpty()) {
                 final byte[] preview = !c.has("preview_hex")
-                        || c.get("preview_hex").getAsString().isEmpty()
-                        ? new byte[0] : Vectors.hex(c, "preview_hex");
-                assertEquals(Vectors.str(c, "payload_hex"),
+                                || c.get("preview_hex").getAsString().isEmpty()
+                        ? new byte[0]
+                        : Vectors.hex(c, "preview_hex");
+                assertEquals(
+                        Vectors.str(c, "payload_hex"),
                         Vectors.toHex(InterestWire.encodeRequest(preview)),
                         name + ": encode");
-                assertEquals(Vectors.toHex(preview),
+                assertEquals(
+                        Vectors.toHex(preview),
                         Vectors.toHex(InterestWire.decodeRequest(Vectors.hex(c, "payload_hex"))),
                         name + ": decode");
             } else {
-                final InterestWire.Verdict verdict =
-                        "accept".equals(Vectors.str(c, "verdict"))
-                                ? InterestWire.Verdict.ACCEPT : InterestWire.Verdict.UNMATCH;
-                assertEquals(Vectors.str(c, "payload_hex"),
-                        Vectors.toHex(InterestWire.encodeResponse(verdict)), name + ": encode");
-                assertEquals(verdict,
-                        InterestWire.decodeResponse(Vectors.hex(c, "payload_hex")),
-                        name + ": decode");
+                final InterestWire.Verdict verdict = "accept".equals(Vectors.str(c, "verdict"))
+                        ? InterestWire.Verdict.ACCEPT
+                        : InterestWire.Verdict.UNMATCH;
+                assertEquals(
+                        Vectors.str(c, "payload_hex"),
+                        Vectors.toHex(InterestWire.encodeResponse(verdict)),
+                        name + ": encode");
+                assertEquals(verdict, InterestWire.decodeResponse(Vectors.hex(c, "payload_hex")), name + ": decode");
             }
         }
         for (final JsonElement e : Vectors.arr(root, "wire_negatives")) {
@@ -157,11 +161,11 @@ public class MatchConformanceTest {
                 final String event = Vectors.str(step, "event");
                 final String effect = Vectors.str(step, "expect_effect");
                 if (event.equals("local_decline") || event.equals("local_ignore")) {
-                    assertEquals("none", effect,
-                            "a decline/ignore step carries an effect (SRS-MAT-004)");
+                    assertEquals("none", effect, "a decline/ignore step carries an effect (SRS-MAT-004)");
                 }
                 if (effect.contains("establish")) {
-                    assertTrue(event.equals("local_accept") || event.equals("remote_accept"),
+                    assertTrue(
+                            event.equals("local_accept") || event.equals("remote_accept"),
                             "an establishing effect without an acceptance (SRS-MAT-005)");
                 }
             }

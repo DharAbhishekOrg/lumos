@@ -48,7 +48,6 @@ import com.lumos.protocol.wire.Frame;
 import com.lumos.protocol.x3dh.X3dh;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -80,9 +79,12 @@ public final class ChatStore {
      * @param outcome what happened
      * @param code the stable code when REJECTED, otherwise empty
      */
-    public record Received(Outcome outcome, String code) { }
+    public record Received(Outcome outcome, String code) {}
 
-    private ChatStore(final LocalStore store, final RemoteSession.Identity own, final LocalStore.Clock clock,
+    private ChatStore(
+            final LocalStore store,
+            final RemoteSession.Identity own,
+            final LocalStore.Clock clock,
             final DoubleRatchet.KeyProvider ratchetKeys) {
         this.store = store;
         this.own = own;
@@ -100,8 +102,11 @@ public final class ChatStore {
      * @param ratchetKeys fresh ratchet scalars from the platform CSPRNG
      * @return the chat store
      */
-    public static ChatStore over(final LocalStore store, final RemoteSession.Identity own,
-            final LocalStore.Clock clock, final DoubleRatchet.KeyProvider ratchetKeys) {
+    public static ChatStore over(
+            final LocalStore store,
+            final RemoteSession.Identity own,
+            final LocalStore.Clock clock,
+            final DoubleRatchet.KeyProvider ratchetKeys) {
         return new ChatStore(store, own, clock, ratchetKeys);
     }
 
@@ -114,8 +119,8 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public void putPrekeySecret(final PrekeySecret secret) throws StoreException {
-        store.putByNaturalKey(RecordKind.PREKEY_SECRET, secret.encode(),
-                PrekeySecret.naturalKey(secret.oneTime(), secret.id()));
+        store.putByNaturalKey(
+                RecordKind.PREKEY_SECRET, secret.encode(), PrekeySecret.naturalKey(secret.oneTime(), secret.id()));
     }
 
     /**
@@ -126,8 +131,8 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public void acceptConversation(final byte[] matchId, final byte[] peerIdentityEd) throws StoreException {
-        store.putByNaturalKey(RecordKind.CONVERSATION, new ChatRecords.Conversation(matchId, peerIdentityEd).encode(),
-                matchId);
+        store.putByNaturalKey(
+                RecordKind.CONVERSATION, new MatchRecords.Conversation(matchId, peerIdentityEd).encode(), matchId);
     }
 
     /**
@@ -138,12 +143,12 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public Optional<byte[]> peerIdentity(final byte[] matchId) throws StoreException {
-        return conversation(matchId).map(ChatRecords.Conversation::peerIdentityEd);
+        return conversation(matchId).map(MatchRecords.Conversation::peerIdentityEd);
     }
 
-    private Optional<ChatRecords.Conversation> conversation(final byte[] matchId) throws StoreException {
+    private Optional<MatchRecords.Conversation> conversation(final byte[] matchId) throws StoreException {
         final List<byte[]> rows = store.findByNaturalKey(RecordKind.CONVERSATION, matchId);
-        return rows.isEmpty() ? Optional.empty() : Optional.of(ChatRecords.Conversation.decode(rows.get(0)));
+        return rows.isEmpty() ? Optional.empty() : Optional.of(MatchRecords.Conversation.decode(rows.get(0)));
     }
 
     /**
@@ -158,11 +163,16 @@ public final class ChatStore {
      * @throws Frame.WireException when the bundle is not the matched peer's, or does not verify
      * @throws StoreException on engine failure
      */
-    public void startSession(final byte[] matchId, final byte[] peerIdentityEd, final X3dh.Bundle bundle,
-            final byte[] ephemeralPriv, final byte[] ratchetPriv) throws Frame.WireException, StoreException {
+    public void startSession(
+            final byte[] matchId,
+            final byte[] peerIdentityEd,
+            final X3dh.Bundle bundle,
+            final byte[] ephemeralPriv,
+            final byte[] ratchetPriv)
+            throws Frame.WireException, StoreException {
         if (!Arrays.equals(bundle.identityEd(), peerIdentityEd)) {
-            throw new Frame.WireException(LumosErrors.ERR_CRYPTO_PREKEY_SIGNATURE_INVALID,
-                    "the bundle is not the matched peer's");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_CRYPTO_PREKEY_SIGNATURE_INVALID, "the bundle is not the matched peer's");
         }
         final RemoteSession.Started started = RemoteSession.initiate(own, bundle, matchId, ephemeralPriv, ratchetPriv);
         final byte[] prekey = ChatSessions.encodePrekey(started.prekey());
@@ -196,14 +206,18 @@ public final class ChatStore {
      * @throws Frame.WireException on a sealing failure
      * @throws StoreException with no session, an invalid target, or an engine failure
      */
-    public byte[] send(final byte[] matchId, final RemoteText.TextEvent event) throws Frame.WireException, StoreException {
+    public byte[] send(final byte[] matchId, final RemoteText.TextEvent event)
+            throws Frame.WireException, StoreException {
         final byte[] id = ChatRecords.newMessageId();
         final Frame.WireException[] sealFailure = new Frame.WireException[1];
         try {
             store.transaction(() -> {
                 final Optional<ChatRecords.Message> target = targetFor(matchId, event, true);
-                final byte[] envelope = sessions.seal(matchId, (r, prekey) -> RemoteSession.seal(r,
-                        new RemoteText.Plaintext(id, event), prekey, sessions.nowSeconds()), sealFailure);
+                final byte[] envelope = sessions.seal(
+                        matchId,
+                        (r, prekey) -> RemoteSession.seal(
+                                r, new RemoteText.Plaintext(id, event), prekey, sessions.nowSeconds()),
+                        sealFailure);
                 applyOwn(matchId, id, event, target);
                 enqueue(matchId, id, envelope, MessageClass.TEXT_MESSAGE);
                 return null;
@@ -220,19 +234,29 @@ public final class ChatStore {
     /** Writes an outbox item, last in the device-wide first-in-first-out order. */
     private void enqueue(final byte[] matchId, final byte[] id, final byte[] envelope, final MessageClass cls)
             throws StoreException {
-        final long order = pendingOutbox().stream().mapToLong(ChatRecords.OutboxItem::sequence).max().orElse(0) + 1;
-        store.put(RecordKind.OUTBOX_ITEM, ChatRecords.rowId(id),
-                new ChatRecords.OutboxItem(id, matchId, envelope, clock.nowUtcMillis(), order, 0, cls).encode(), null);
+        final long order = pendingOutbox().stream()
+                        .mapToLong(ChatRecords.OutboxItem::sequence)
+                        .max()
+                        .orElse(0)
+                + 1;
+        store.put(
+                RecordKind.OUTBOX_ITEM,
+                ChatRecords.rowId(id),
+                new ChatRecords.OutboxItem(id, matchId, envelope, clock.nowUtcMillis(), order, 0, cls).encode(),
+                null);
     }
 
-    private Optional<ChatRecords.Message> targetFor(final byte[] matchId, final RemoteText.TextEvent event,
-            final boolean mine) throws StoreException {
+    private Optional<ChatRecords.Message> targetFor(
+            final byte[] matchId, final RemoteText.TextEvent event, final boolean mine) throws StoreException {
         if (event.kind() == TextEventKind.TEXT) {
             return Optional.empty();
         }
-        final Optional<ChatRecords.Message> t = message(event.target());
-        final boolean authorOnly = event.kind() == TextEventKind.EDIT || event.kind() == TextEventKind.DELETE_FOR_EVERYONE;
-        final boolean valid = t.isPresent() && Arrays.equals(t.get().matchId(), matchId) && !t.get().deleted()
+        final Optional<ChatRecords.Message> t = ChatRows.message(store, event.target());
+        final boolean authorOnly =
+                event.kind() == TextEventKind.EDIT || event.kind() == TextEventKind.DELETE_FOR_EVERYONE;
+        final boolean valid = t.isPresent()
+                && Arrays.equals(t.get().matchId(), matchId)
+                && !t.get().deleted()
                 && (!authorOnly || t.get().outgoing() == mine);
         if (!valid && mine) {
             throw new StoreException(StoreException.Reason.ENGINE, "that message cannot be the target of this event");
@@ -240,27 +264,20 @@ public final class ChatStore {
         return valid ? t : Optional.empty();
     }
 
-    private void applyOwn(final byte[] matchId, final byte[] id, final RemoteText.TextEvent event,
-            final Optional<ChatRecords.Message> target) throws StoreException {
+    private void applyOwn(
+            final byte[] matchId,
+            final byte[] id,
+            final RemoteText.TextEvent event,
+            final Optional<ChatRecords.Message> target)
+            throws StoreException {
         if (ChatEvents.isNewMessage(event)) {
-            putMessage(ChatEvents.newMessage(id, matchId, true, event, clock.nowUtcMillis(), nextSequence(matchId)));
+            ChatRows.putMessage(
+                    store,
+                    ChatEvents.newMessage(
+                            id, matchId, true, event, clock.nowUtcMillis(), ChatRows.nextSequence(store, matchId)));
             return;
         }
-        putMessage(ChatEvents.applied(target.orElseThrow(), event, true));
-    }
-
-    /** The next position in a conversation: one past the highest, assigned inside the write's transaction. */
-    private long nextSequence(final byte[] matchId) throws StoreException {
-        return messages(matchId).stream().mapToLong(ChatRecords.Message::sequence).max().orElse(0) + 1;
-    }
-
-    private void putMessage(final ChatRecords.Message m) throws StoreException {
-        store.put(RecordKind.CHAT_MESSAGE, ChatRecords.rowId(m.messageId()), m.encode(), m.matchId());
-    }
-
-    private Optional<ChatRecords.Message> message(final byte[] id) throws StoreException {
-        final Optional<byte[]> row = store.get(RecordKind.CHAT_MESSAGE, ChatRecords.rowId(id));
-        return row.isPresent() ? Optional.of(ChatRecords.Message.decode(row.get())) : Optional.empty();
+        ChatRows.putMessage(store, ChatEvents.applied(target.orElseThrow(), event, true));
     }
 
     // ---- receiving --------------------------------------------------------------------------
@@ -325,9 +342,10 @@ public final class ChatStore {
         return r;
     }
 
-    private ChatRecords.Conversation conversationOrRefuse(final byte[] matchId) throws Frame.WireException, StoreException {
-        return conversation(matchId).orElseThrow(
-                () -> new Frame.WireException(LumosErrors.ERR_PAYLOAD_MALFORMED, "no such conversation"));
+    private MatchRecords.Conversation conversationOrRefuse(final byte[] matchId)
+            throws Frame.WireException, StoreException {
+        return conversation(matchId)
+                .orElseThrow(() -> new Frame.WireException(LumosErrors.ERR_PAYLOAD_MALFORMED, "no such conversation"));
     }
 
     private Received applyPeer(final byte[] matchId, final byte[] id, final RemoteText.TextEvent event)
@@ -335,14 +353,17 @@ public final class ChatStore {
         if (ChatEvents.isNewMessage(event)) {
             // A reply is the other person's words: it always shows, whatever its target. Its link is
             // kept as sent; the quote is drawn only from a message in this conversation (CR-009).
-            putMessage(ChatEvents.newMessage(id, matchId, false, event, clock.nowUtcMillis(), nextSequence(matchId)));
+            ChatRows.putMessage(
+                    store,
+                    ChatEvents.newMessage(
+                            id, matchId, false, event, clock.nowUtcMillis(), ChatRows.nextSequence(store, matchId)));
             return new Received(Outcome.DISPLAYED, "");
         }
         final Optional<ChatRecords.Message> target = targetFor(matchId, event, false);
         if (target.isEmpty()) {
             return new Received(Outcome.IGNORED, "");
         }
-        putMessage(ChatEvents.applied(target.get(), event, false));
+        ChatRows.putMessage(store, ChatEvents.applied(target.get(), event, false));
         return new Received(Outcome.APPLIED, "");
     }
 
@@ -353,8 +374,8 @@ public final class ChatStore {
             throws StoreException {
         final byte[] id = ChatRecords.newMessageId();
         final Frame.WireException[] sealFailure = new Frame.WireException[1];
-        final byte[] envelope = sessions.seal(matchId,
-                (r, prekey) -> new Receipt(id, kind, ids).seal(r, prekey, sessions.nowSeconds()), sealFailure);
+        final byte[] envelope = sessions.seal(
+                matchId, (r, prekey) -> new Receipt(id, kind, ids).seal(r, prekey, sessions.nowSeconds()), sealFailure);
         enqueue(matchId, id, envelope, kind);
     }
 
@@ -373,14 +394,18 @@ public final class ChatStore {
             final List<byte[]> read = new ArrayList<>();
             for (final ChatRecords.Message m : messages(matchId)) {
                 if (!m.outgoing() && m.state() == DeliveryMachine.State.DELIVERED) {
-                    putMessage(m.withState(DeliveryMachine.State.READ));
+                    ChatRows.putMessage(store, m.withState(DeliveryMachine.State.READ));
                     read.add(m.messageId());
                 }
             }
-            if (DeliveryMachine.receiptsToSend(readReceiptsEnabled, !read.isEmpty()).read()) {
+            if (DeliveryMachine.receiptsToSend(readReceiptsEnabled, !read.isEmpty())
+                    .read()) {
                 for (int i = 0; i < read.size(); i += LumosConstants.RECEIPT_IDS_PER_ENVELOPE_DEFAULT) {
-                    queueReceipt(matchId, MessageClass.READ_RECEIPT,
-                            read.subList(i, Math.min(read.size(), i + LumosConstants.RECEIPT_IDS_PER_ENVELOPE_DEFAULT)));
+                    queueReceipt(
+                            matchId,
+                            MessageClass.READ_RECEIPT,
+                            read.subList(
+                                    i, Math.min(read.size(), i + LumosConstants.RECEIPT_IDS_PER_ENVELOPE_DEFAULT)));
                 }
             }
             return read.size();
@@ -400,8 +425,9 @@ public final class ChatStore {
      * @return APPLIED, DUPLICATE, or REJECTED with its code
      * @throws StoreException on an engine failure
      */
-    public Received receiveReceipt(final byte[] matchId, final byte[] outerId, final MessageClass kind,
-            final byte[] envelopeBytes) throws StoreException {
+    public Received receiveReceipt(
+            final byte[] matchId, final byte[] outerId, final MessageClass kind, final byte[] envelopeBytes)
+            throws StoreException {
         if (outerId.length != RemoteText.MESSAGE_ID_SIZE) {
             return new Received(Outcome.REJECTED, LumosErrors.ERR_PAYLOAD_MALFORMED);
         }
@@ -412,8 +438,8 @@ public final class ChatStore {
         try {
             return store.transaction(() -> {
                 try {
-                    final Receipt r = Receipt.decode(sessions.open(conversationOrRefuse(matchId), outerId,
-                            RemoteText.decodeEnvelope(envelopeBytes)));
+                    final Receipt r = Receipt.decode(sessions.open(
+                            conversationOrRefuse(matchId), outerId, RemoteText.decodeEnvelope(envelopeBytes)));
                     if (r.kind() != kind) {
                         throw new Frame.WireException(LumosErrors.ERR_PAYLOAD_MALFORMED, "receipt kind differs");
                     }
@@ -434,11 +460,13 @@ public final class ChatStore {
 
     private void applyReceipt(final byte[] matchId, final Receipt r) throws StoreException {
         final DeliveryMachine.Event event = r.kind() == MessageClass.READ_RECEIPT
-                ? DeliveryMachine.Event.READ_RECEIPT : DeliveryMachine.Event.DELIVERY_RECEIPT;
+                ? DeliveryMachine.Event.READ_RECEIPT
+                : DeliveryMachine.Event.DELIVERY_RECEIPT;
         for (final byte[] id : r.acked()) {
-            final Optional<ChatRecords.Message> m = message(id);
+            final Optional<ChatRecords.Message> m = ChatRows.message(store, id);
             if (m.isPresent() && m.get().outgoing() && Arrays.equals(m.get().matchId(), matchId)) {
-                putMessage(m.get().withState(DeliveryMachine.step(m.get().state(), event)));
+                ChatRows.putMessage(
+                        store, m.get().withState(DeliveryMachine.step(m.get().state(), event)));
             }
         }
     }
@@ -453,12 +481,7 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public List<ChatRecords.Message> messages(final byte[] matchId) throws StoreException {
-        final List<ChatRecords.Message> out = new ArrayList<>();
-        for (final byte[] row : store.findByNaturalKey(RecordKind.CHAT_MESSAGE, matchId)) {
-            out.add(ChatRecords.Message.decode(row));
-        }
-        out.sort(Comparator.comparingLong(ChatRecords.Message::sequence));
-        return out;
+        return ChatRows.messages(store, matchId);
     }
 
     /**
@@ -468,12 +491,7 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public List<ChatRecords.OutboxItem> pendingOutbox() throws StoreException {
-        final List<ChatRecords.OutboxItem> out = new ArrayList<>();
-        for (final LocalStore.Entry e : store.allOf(RecordKind.OUTBOX_ITEM)) {
-            out.add(ChatRecords.OutboxItem.decode(e.content()));
-        }
-        out.sort(Comparator.comparingLong(ChatRecords.OutboxItem::sequence));
-        return out;
+        return ChatRows.pendingOutbox(store);
     }
 
     /**
@@ -485,7 +503,7 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public void markAccepted(final byte[] messageId) throws StoreException {
-        finishSend(messageId, DeliveryMachine.Event.TRANSPORT_ACCEPTED);
+        ChatRows.finishSend(store, messageId, DeliveryMachine.Event.TRANSPORT_ACCEPTED);
     }
 
     /**
@@ -496,20 +514,7 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public void markFailed(final byte[] messageId) throws StoreException {
-        finishSend(messageId, DeliveryMachine.Event.ATTEMPTS_EXHAUSTED);
-    }
-
-    /** A queued send is done, with the transport's verdict; the outbox item goes in the same transaction. */
-    private void finishSend(final byte[] messageId, final DeliveryMachine.Event verdict) throws StoreException {
-        store.transaction(() -> {
-            final Optional<ChatRecords.Message> m = message(messageId);
-            if (m.isPresent() && m.get().outgoing()) {
-                final DeliveryMachine.State sending = DeliveryMachine.step(m.get().state(), DeliveryMachine.Event.SEND_STARTED);
-                putMessage(m.get().withState(DeliveryMachine.step(sending, verdict)));
-            }
-            store.delete(RecordKind.OUTBOX_ITEM, ChatRecords.rowId(messageId));
-            return null;
-        });
+        ChatRows.finishSend(store, messageId, DeliveryMachine.Event.ATTEMPTS_EXHAUSTED);
     }
 
     /**
@@ -521,14 +526,7 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public boolean deleteForMe(final byte[] messageId) throws StoreException {
-        return store.transaction(() -> {
-            final Optional<ChatRecords.Message> m = message(messageId);
-            if (m.isEmpty() || store.get(RecordKind.OUTBOX_ITEM, ChatRecords.rowId(messageId)).isPresent()) {
-                return false;
-            }
-            store.delete(RecordKind.CHAT_MESSAGE, ChatRecords.rowId(messageId));
-            return true;
-        });
+        return ChatRows.deleteForMe(store, messageId);
     }
 
     /**

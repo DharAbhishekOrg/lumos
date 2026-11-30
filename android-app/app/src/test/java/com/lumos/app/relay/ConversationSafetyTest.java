@@ -113,7 +113,8 @@ public class ConversationSafetyTest {
         assertEquals(0, bob.store.count(RecordKind.RATCHET_SESSION), "the session keys are gone");
         assertTrue(bob.routes.forMatch(m).orElseThrow().ending(), "the route waits to be revoked");
         assertTrue(bob.routes.byProof().isEmpty(), "and accepts nothing meanwhile");
-        assertFalse(new BlockedPeers(bob.store).isBlocked(ConversationSafety.peerKeyOf(alice.edPub)),
+        assertFalse(
+                new BlockedPeers(bob.store).isBlocked(ConversationSafety.peerKeyOf(alice.edPub)),
                 "an unmatch is not a block");
     }
 
@@ -167,7 +168,9 @@ public class ConversationSafetyTest {
         final byte[] m = talked(alice, bob);
         assertTrue(bob.safety.end(m, ConversationSafety.Ending.BLOCK));
         final String presenceKey = Hex.encode(Hello.peerId(alice.edPub));
-        assertEquals(presenceKey, ConversationSafety.peerKeyOf(alice.edPub),
+        assertEquals(
+                presenceKey,
+                ConversationSafety.peerKeyOf(alice.edPub),
                 "the key a presence card carries for the same identity");
         assertTrue(new BlockedPeers(bob.store).isBlocked(presenceKey));
         assertEquals(1, bob.store.count(RecordKind.BLOCK_ENTRY));

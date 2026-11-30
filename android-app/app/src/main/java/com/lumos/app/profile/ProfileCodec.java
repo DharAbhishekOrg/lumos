@@ -52,16 +52,26 @@ public final class ProfileCodec {
         out.append("lifecycle\t").append(profile.lifecycle().name()).append('\n');
         for (final ProfileField field : ProfileField.values()) {
             final FieldValue value = profile.value(field);
-            out.append("field\t").append(field.name()).append('\t')
-                    .append(value.kind().name()).append('\t')
-                    .append(escape(value.text())).append('\n');
+            out.append("field\t")
+                    .append(field.name())
+                    .append('\t')
+                    .append(value.kind().name())
+                    .append('\t')
+                    .append(escape(value.text()))
+                    .append('\n');
         }
         for (final ProfileMedia media : profile.media()) {
-            out.append("media\t").append(escape(media.objectId())).append('\t')
-                    .append(escape(media.contentType())).append('\t')
-                    .append(media.widthPixels()).append('\t')
-                    .append(media.heightPixels()).append('\t')
-                    .append(media.byteCount()).append('\n');
+            out.append("media\t")
+                    .append(escape(media.objectId()))
+                    .append('\t')
+                    .append(escape(media.contentType()))
+                    .append('\t')
+                    .append(media.widthPixels())
+                    .append('\t')
+                    .append(media.heightPixels())
+                    .append('\t')
+                    .append(media.byteCount())
+                    .append('\n');
         }
         return out.toString().getBytes(StandardCharsets.UTF_8);
     }
@@ -91,8 +101,11 @@ public final class ProfileCodec {
                     profile = profile.with(ProfileField.valueOf(parts[1]), valueOf(parts));
                     break;
                 case "media":
-                    media.add(new ProfileMedia(unescape(parts[1]), unescape(parts[2]),
-                            Integer.parseInt(parts[3]), Integer.parseInt(parts[4]),
+                    media.add(new ProfileMedia(
+                            unescape(parts[1]),
+                            unescape(parts[2]),
+                            Integer.parseInt(parts[3]),
+                            Integer.parseInt(parts[4]),
                             Integer.parseInt(parts[5])));
                     break;
                 default:
@@ -132,7 +145,10 @@ public final class ProfileCodec {
     public static byte[] encodePolicy(final ProfileFieldPolicy policy) {
         final StringBuilder out = new StringBuilder(POLICY_VERSION_LINE).append('\n');
         for (final ProfileField field : ProfileField.values()) {
-            out.append(field.name()).append('\t').append(policy.threshold(field).name()).append('\n');
+            out.append(field.name())
+                    .append('\t')
+                    .append(policy.threshold(field).name())
+                    .append('\n');
         }
         return out.toString().getBytes(StandardCharsets.UTF_8);
     }
@@ -156,8 +172,7 @@ public final class ProfileCodec {
             if (parts.length < 2 || parts[0].isEmpty()) {
                 continue;
             }
-            policy = policy.with(ProfileField.valueOf(parts[0]),
-                    ProfileFieldPolicy.Audience.valueOf(parts[1]));
+            policy = policy.with(ProfileField.valueOf(parts[0]), ProfileFieldPolicy.Audience.valueOf(parts[1]));
         }
         return policy;
     }

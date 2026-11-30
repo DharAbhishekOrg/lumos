@@ -40,7 +40,10 @@ public final class AdvertisingController {
         private final byte[] scanResponse;
         private final BleAdvertiser.Listener listener;
 
-        private HintSession(final byte[] kAdv, final int modeFlags, final byte[] scanResponse,
+        private HintSession(
+                final byte[] kAdv,
+                final int modeFlags,
+                final byte[] scanResponse,
                 final BleAdvertiser.Listener listener) {
             this.kAdv = kAdv;
             this.modeFlags = modeFlags;
@@ -63,8 +66,8 @@ public final class AdvertisingController {
      * @param scheduler the deferred-execution seam rotation runs on
      * @param unixSecondsClock the injected clock, unix seconds
      */
-    public AdvertisingController(final BleAdvertiser advertiser, final TaskScheduler scheduler,
-            final LongSupplier unixSecondsClock) {
+    public AdvertisingController(
+            final BleAdvertiser advertiser, final TaskScheduler scheduler, final LongSupplier unixSecondsClock) {
         this.advertiser = advertiser;
         this.scheduler = scheduler;
         this.unixSecondsClock = unixSecondsClock;
@@ -85,11 +88,16 @@ public final class AdvertisingController {
      * @param listener where advertising failures go, after any downgrade
      * @throws Frame.WireException when the mode flags set a reserved bit
      */
-    public void startHint(final byte[] advertisementKey, final int flags, final int capabilityBits,
-            final long venueHint, final BleAdvertiser.Listener listener) throws Frame.WireException {
+    public void startHint(
+            final byte[] advertisementKey,
+            final int flags,
+            final int capabilityBits,
+            final long venueHint,
+            final BleAdvertiser.Listener listener)
+            throws Frame.WireException {
         stop();
-        final HintSession started = new HintSession(advertisementKey.clone(), flags,
-                Adv.buildScanResponse(capabilityBits, venueHint), listener);
+        final HintSession started = new HintSession(
+                advertisementKey.clone(), flags, Adv.buildScanResponse(capabilityBits, venueHint), listener);
         this.session = started;
         this.running = true;
         this.degraded = false;
@@ -150,15 +158,17 @@ public final class AdvertisingController {
         });
 
         final long boundarySeconds = (epoch + 1) * LumosConstants.EID_ROTATION_SEC_DEFAULT;
-        rotationHandle = scheduler.schedule(() -> {
-            try {
-                advertiseCurrentEpoch(active);
-            } catch (final Frame.WireException impossible) {
-                // The flags were validated on the first build; a rotation
-                // cannot invent a reserved bit. Surface it as a failure
-                // rather than swallowing the impossible.
-                active.listener.onAdvertiseFailed(BlePermissions.AdvertiseFailure.INTERNAL_ERROR);
-            }
-        }, Math.max(1, (boundarySeconds - nowSeconds) * 1000));
+        rotationHandle = scheduler.schedule(
+                () -> {
+                    try {
+                        advertiseCurrentEpoch(active);
+                    } catch (final Frame.WireException impossible) {
+                        // The flags were validated on the first build; a rotation
+                        // cannot invent a reserved bit. Surface it as a failure
+                        // rather than swallowing the impossible.
+                        active.listener.onAdvertiseFailed(BlePermissions.AdvertiseFailure.INTERNAL_ERROR);
+                    }
+                },
+                Math.max(1, (boundarySeconds - nowSeconds) * 1000));
     }
 }

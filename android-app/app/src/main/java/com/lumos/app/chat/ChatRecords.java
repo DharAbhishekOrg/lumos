@@ -61,20 +61,22 @@ public final class ChatRecords {
      */
     public static byte[] newMessageId() {
         final UUID u = UUID.randomUUID();
-        return ByteBuffer.allocate(ID_LEN).putLong(u.getMostSignificantBits())
-                .putLong(u.getLeastSignificantBits()).array();
+        return ByteBuffer.allocate(ID_LEN)
+                .putLong(u.getMostSignificantBits())
+                .putLong(u.getLeastSignificantBits())
+                .array();
     }
 
     static StoreException corrupt() {
         return new StoreException(StoreException.Reason.ENGINE, "chat record is malformed");
     }
 
-    private static void writeLengthPrefixed(final ByteArrayOutputStream out, final byte[] b) {
+    static void writeLengthPrefixed(final ByteArrayOutputStream out, final byte[] b) {
         append(out, ByteBuffer.allocate(Integer.BYTES).putInt(b.length).array());
         append(out, b);
     }
 
-    private static byte[] readBytes(final ByteBuffer in) {
+    static byte[] readBytes(final ByteBuffer in) {
         final int n = in.getInt();
         if (n < 0 || n > in.remaining()) {
             throw new BufferUnderflowException();
@@ -99,117 +101,6 @@ public final class ChatRecords {
     }
 
     /**
-     * A conversation with a matched peer.
-     *
-     * @param matchId the match identifier
-     * @param peerIdentityEd the peer's Ed25519 identity, pinned at the match
-     */
-    public record Conversation(byte[] matchId, byte[] peerIdentityEd) {
-
-        /**
-         * Copies.
-         *
-         * @param matchId see the record
-         * @param peerIdentityEd see the record
-         */
-        public Conversation {
-            matchId = matchId.clone();
-            peerIdentityEd = peerIdentityEd.clone();
-        }
-
-        /** @return a copy of the match id */
-        @Override
-        public byte[] matchId() {
-            return matchId.clone();
-        }
-
-        /** @return a copy of the peer identity */
-        @Override
-        public byte[] peerIdentityEd() {
-            return peerIdentityEd.clone();
-        }
-
-        /** @return the record bytes */
-        public byte[] encode() {
-            final ByteArrayOutputStream out = new ByteArrayOutputStream();
-            out.write(FORMAT);
-            writeLengthPrefixed(out, matchId);
-            writeLengthPrefixed(out, peerIdentityEd);
-            return out.toByteArray();
-        }
-
-        /**
-         * @param b the record bytes
-         * @return the conversation
-         * @throws StoreException when the bytes are not one
-         */
-        public static Conversation decode(final byte[] b) throws StoreException {
-            try {
-                final ByteBuffer in = open(b);
-                return new Conversation(readBytes(in), readBytes(in));
-            } catch (final BufferUnderflowException e) {
-                throw corrupt();
-            }
-        }
-    }
-
-    /**
-     * A conversation's ratchet and, until the peer first replies, the PREKEY
-     * fields every envelope must carry.
-     *
-     * @param ratchetState the exported ratchet state (key material; sealed at rest)
-     * @param prekeyFields the encoded PREKEY fields, or empty once the peer replied
-     */
-    public record Session(byte[] ratchetState, byte[] prekeyFields) {
-
-        /**
-         * Copies.
-         *
-         * @param ratchetState see the record
-         * @param prekeyFields see the record
-         */
-        public Session {
-            ratchetState = ratchetState.clone();
-            prekeyFields = prekeyFields.clone();
-        }
-
-        /** @return a copy of the ratchet state */
-        @Override
-        public byte[] ratchetState() {
-            return ratchetState.clone();
-        }
-
-        /** @return a copy of the PREKEY fields, empty once the peer replied */
-        @Override
-        public byte[] prekeyFields() {
-            return prekeyFields.clone();
-        }
-
-        /** @return the record bytes */
-        public byte[] encode() {
-            final ByteArrayOutputStream out = new ByteArrayOutputStream();
-            out.write(FORMAT);
-            writeLengthPrefixed(out, ratchetState);
-            writeLengthPrefixed(out, prekeyFields);
-            return out.toByteArray();
-        }
-
-        /**
-         * @param b the record bytes
-         * @return the session
-         * @throws StoreException when the bytes are not one
-         */
-        public static Session decode(final byte[] b) throws StoreException {
-            try {
-                final ByteBuffer in = open(b);
-                return new Session(readBytes(in), readBytes(in));
-            } catch (final BufferUnderflowException e) {
-                throw corrupt();
-            }
-        }
-    }
-
-    /**
      * One visible message, with the events applied to it.
      *
      * @param messageId the message id
@@ -225,8 +116,18 @@ public final class ChatRecords {
      * @param peerReaction the peer's reaction, or empty
      * @param replyTo the id of the message this one answers (CR-009 REPLY), or empty
      */
-    public record Message(byte[] messageId, byte[] matchId, boolean outgoing, byte[] body, long createdAtMillis,
-            long sequence, DeliveryMachine.State state, boolean edited, boolean deleted, byte[] myReaction, byte[] peerReaction,
+    public record Message(
+            byte[] messageId,
+            byte[] matchId,
+            boolean outgoing,
+            byte[] body,
+            long createdAtMillis,
+            long sequence,
+            DeliveryMachine.State state,
+            boolean edited,
+            boolean deleted,
+            byte[] myReaction,
+            byte[] peerReaction,
             byte[] replyTo) {
 
         /**
@@ -300,8 +201,19 @@ public final class ChatRecords {
          * @return this message in that state
          */
         public Message withState(final DeliveryMachine.State next) {
-            return new Message(messageId, matchId, outgoing, body, createdAtMillis, sequence, next, edited, deleted,
-                    myReaction, peerReaction, replyTo);
+            return new Message(
+                    messageId,
+                    matchId,
+                    outgoing,
+                    body,
+                    createdAtMillis,
+                    sequence,
+                    next,
+                    edited,
+                    deleted,
+                    myReaction,
+                    peerReaction,
+                    replyTo);
         }
 
         /**
@@ -309,14 +221,36 @@ public final class ChatRecords {
          * @return this message, edited
          */
         public Message withEdit(final byte[] newBody) {
-            return new Message(messageId, matchId, outgoing, newBody, createdAtMillis, sequence, state, true, deleted,
-                    myReaction, peerReaction, replyTo);
+            return new Message(
+                    messageId,
+                    matchId,
+                    outgoing,
+                    newBody,
+                    createdAtMillis,
+                    sequence,
+                    state,
+                    true,
+                    deleted,
+                    myReaction,
+                    peerReaction,
+                    replyTo);
         }
 
         /** @return this message, deleted for everyone: the body is gone */
         public Message withDeleted() {
-            return new Message(messageId, matchId, outgoing, new byte[0], createdAtMillis, sequence, state, edited, true,
-                    myReaction, peerReaction, new byte[0]);
+            return new Message(
+                    messageId,
+                    matchId,
+                    outgoing,
+                    new byte[0],
+                    createdAtMillis,
+                    sequence,
+                    state,
+                    edited,
+                    true,
+                    myReaction,
+                    peerReaction,
+                    new byte[0]);
         }
 
         /**
@@ -325,8 +259,19 @@ public final class ChatRecords {
          * @return this message with the reaction set
          */
         public Message withReaction(final boolean mine, final byte[] reaction) {
-            return new Message(messageId, matchId, outgoing, body, createdAtMillis, sequence, state, edited, deleted,
-                    mine ? reaction : myReaction, mine ? peerReaction : reaction, replyTo);
+            return new Message(
+                    messageId,
+                    matchId,
+                    outgoing,
+                    body,
+                    createdAtMillis,
+                    sequence,
+                    state,
+                    edited,
+                    deleted,
+                    mine ? reaction : myReaction,
+                    mine ? peerReaction : reaction,
+                    replyTo);
         }
 
         /** @return the record bytes */
@@ -337,7 +282,12 @@ public final class ChatRecords {
             writeLengthPrefixed(out, matchId);
             out.write(outgoing ? 1 : 0);
             writeLengthPrefixed(out, body);
-            append(out, ByteBuffer.allocate(2 * Long.BYTES).putLong(createdAtMillis).putLong(sequence).array());
+            append(
+                    out,
+                    ByteBuffer.allocate(2 * Long.BYTES)
+                            .putLong(createdAtMillis)
+                            .putLong(sequence)
+                            .array());
             out.write(state.ordinal());
             out.write((edited ? 1 : 0) | (deleted ? 2 : 0));
             writeLengthPrefixed(out, myReaction);
@@ -375,8 +325,19 @@ public final class ChatRecords {
                 if (in.hasRemaining() || replyTo.length != 0 && replyTo.length != ID_LEN) {
                     throw corrupt();
                 }
-                return new Message(id, match, out, body, created, sequence, states[stateIndex], (flags & 1) != 0,
-                        (flags & 2) != 0, mine, peer, replyTo);
+                return new Message(
+                        id,
+                        match,
+                        out,
+                        body,
+                        created,
+                        sequence,
+                        states[stateIndex],
+                        (flags & 1) != 0,
+                        (flags & 2) != 0,
+                        mine,
+                        peer,
+                        replyTo);
             } catch (final BufferUnderflowException e) {
                 throw corrupt();
             }
@@ -397,8 +358,14 @@ public final class ChatRecords {
      * @param attempts transport attempts so far
      * @param messageClass the class the relay carries it under: a text, or a delivery or read receipt
      */
-    public record OutboxItem(byte[] messageId, byte[] matchId, byte[] envelope, long createdAtMillis, long sequence,
-            int attempts, MessageClass messageClass) {
+    public record OutboxItem(
+            byte[] messageId,
+            byte[] matchId,
+            byte[] envelope,
+            long createdAtMillis,
+            long sequence,
+            int attempts,
+            MessageClass messageClass) {
 
         /**
          * Copies.
@@ -442,8 +409,13 @@ public final class ChatRecords {
             append(out, messageId);
             writeLengthPrefixed(out, matchId);
             writeLengthPrefixed(out, envelope);
-            append(out, ByteBuffer.allocate(2 * Long.BYTES + Integer.BYTES).putLong(createdAtMillis)
-                    .putLong(sequence).putInt(attempts).array());
+            append(
+                    out,
+                    ByteBuffer.allocate(2 * Long.BYTES + Integer.BYTES)
+                            .putLong(createdAtMillis)
+                            .putLong(sequence)
+                            .putInt(attempts)
+                            .array());
             // Added at WP-05 S7e2 as a trailing byte, so an item written
             // before it decodes as the text it was.
             out.write(messageClass.code());
@@ -464,8 +436,8 @@ public final class ChatRecords {
                 final long created = in.getLong();
                 final long sequence = in.getLong();
                 final int attempts = in.getInt();
-                final MessageClass cls = in.hasRemaining() ? MessageClass.fromCode(in.get() & BYTE_MASK)
-                        : MessageClass.TEXT_MESSAGE;
+                final MessageClass cls =
+                        in.hasRemaining() ? MessageClass.fromCode(in.get() & BYTE_MASK) : MessageClass.TEXT_MESSAGE;
                 if (cls == null || in.hasRemaining()) {
                     throw corrupt();
                 }
@@ -483,7 +455,10 @@ public final class ChatRecords {
      * @return the record bytes
      */
     public static byte[] encodeDedup(final long expiresAtMillis) {
-        return ByteBuffer.allocate(1 + Long.BYTES).put((byte) FORMAT).putLong(expiresAtMillis).array();
+        return ByteBuffer.allocate(1 + Long.BYTES)
+                .put((byte) FORMAT)
+                .putLong(expiresAtMillis)
+                .array();
     }
 
     /**

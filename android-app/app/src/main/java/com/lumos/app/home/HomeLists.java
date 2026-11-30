@@ -105,8 +105,15 @@ public final class HomeLists {
      * @param timeLabel the time of day, weekday or date; empty for YESTERDAY
      * @param unread how many of their messages are unread
      */
-    public record ChatRow(String key, byte[] matchId, String name, Preview preview, String text, When when,
-            String timeLabel, int unread) {
+    public record ChatRow(
+            String key,
+            byte[] matchId,
+            String name,
+            Preview preview,
+            String text,
+            When when,
+            String timeLabel,
+            int unread) {
 
         /**
          * Copies.
@@ -170,8 +177,11 @@ public final class HomeLists {
      * @param locale the person's locale
      * @return the rows
      */
-    public static Lists build(final List<ConversationList.Summary> summaries, final long nowMillis,
-            final ZoneId zone, final Locale locale) {
+    public static Lists build(
+            final List<ConversationList.Summary> summaries,
+            final long nowMillis,
+            final ZoneId zone,
+            final Locale locale) {
         final List<MatchRow> matches = new ArrayList<>();
         final List<ChatRow> chats = new ArrayList<>();
         final LocalDate today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate();
@@ -184,10 +194,18 @@ public final class HomeLists {
             final ChatRecords.Message m = s.last().get();
             final Preview preview = m.deleted() ? Preview.DELETED : m.outgoing() ? Preview.MINE : Preview.THEIRS;
             final String text = m.deleted() ? "" : new String(m.body(), StandardCharsets.UTF_8);
-            final LocalDate day = Instant.ofEpochMilli(m.createdAtMillis()).atZone(zone).toLocalDate();
+            final LocalDate day =
+                    Instant.ofEpochMilli(m.createdAtMillis()).atZone(zone).toLocalDate();
             final When when = when(day, today);
-            chats.add(new ChatRow(key, s.matchId(), "", preview, text, when,
-                    label(when, m.createdAtMillis(), zone, locale), s.unread()));
+            chats.add(new ChatRow(
+                    key,
+                    s.matchId(),
+                    "",
+                    preview,
+                    text,
+                    when,
+                    label(when, m.createdAtMillis(), zone, locale),
+                    s.unread()));
         }
         return new Lists(matches, chats);
     }
@@ -205,7 +223,8 @@ public final class HomeLists {
     private static String label(final When when, final long at, final ZoneId zone, final Locale locale) {
         switch (when) {
             case TODAY:
-                return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+                return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                        .withLocale(locale)
                         .format(Instant.ofEpochMilli(at).atZone(zone));
             case YESTERDAY:
                 return "";
@@ -213,7 +232,8 @@ public final class HomeLists {
                 final DayOfWeek d = Instant.ofEpochMilli(at).atZone(zone).getDayOfWeek();
                 return d.getDisplayName(TextStyle.SHORT, locale);
             default:
-                return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+                return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                        .withLocale(locale)
                         .format(Instant.ofEpochMilli(at).atZone(zone));
         }
     }

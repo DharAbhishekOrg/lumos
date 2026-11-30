@@ -27,15 +27,17 @@ final class DeviceAuthPolicyTest {
     @Test
     void everyPurposeRequiresThePrompt() {
         for (final DeviceAuth.Purpose purpose : DeviceAuth.Purpose.values()) {
-            assertTrue(DeviceAuth.requiresDeviceAuth(purpose),
-                    purpose + " must present the device-auth prompt (ADR-010)");
+            assertTrue(
+                    DeviceAuth.requiresDeviceAuth(purpose), purpose + " must present the device-auth prompt (ADR-010)");
         }
     }
 
     @Test
     void thePurposeListIsTheFourMomentsTheOwnerRulingNames() {
         final List<String> purposes = Arrays.stream(DeviceAuth.Purpose.values())
-                .map(Enum::name).sorted().collect(Collectors.toList());
+                .map(Enum::name)
+                .sorted()
+                .collect(Collectors.toList());
         assertEquals(
                 List.of("APP_UNLOCK", "EMERGENCY_WIPE", "IDENTITY_RESET", "RECOVERY_EXPORT"),
                 purposes,

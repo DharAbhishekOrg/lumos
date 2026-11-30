@@ -147,7 +147,7 @@ public final class ProfilePhotos {
      * @param outcome what happened
      * @param editing the stored profile afterwards, when it could be read
      */
-    public record Change(Outcome outcome, Optional<ProfileSource.Editing> editing) { }
+    public record Change(Outcome outcome, Optional<ProfileSource.Editing> editing) {}
 
     private final Reencoder reencoder;
     private final Vault vault;
@@ -188,8 +188,8 @@ public final class ProfilePhotos {
             return new Change(Outcome.NOT_SAVED, source.load());
         }
         final List<ProfileMedia> next = new ArrayList<>(editing.profile().media());
-        next.add(new ProfileMedia(objectId, image.type().mimeType(), image.width(), image.height(),
-                image.bytes().length));
+        next.add(new ProfileMedia(
+                objectId, image.type().mimeType(), image.width(), image.height(), image.bytes().length));
         if (source.save(new ProfileSource.Editing(editing.profile().withMedia(next), editing.policy()))) {
             return new Change(Outcome.DONE, source.load());
         }
@@ -224,8 +224,8 @@ public final class ProfilePhotos {
         }
         final ProfileMedia moved = next.remove(from);
         next.add(Math.max(0, Math.min(toIndex, next.size())), moved);
-        final boolean stored = source.save(
-                new ProfileSource.Editing(editing.profile().withMedia(next), editing.policy()));
+        final boolean stored =
+                source.save(new ProfileSource.Editing(editing.profile().withMedia(next), editing.policy()));
         return new Change(stored ? Outcome.DONE : Outcome.NOT_SAVED, source.load());
     }
 

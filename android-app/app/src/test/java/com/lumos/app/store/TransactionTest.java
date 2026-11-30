@@ -41,31 +41,36 @@ public class TransactionTest {
     @Test
     void aFailureAfterTheFirstWriteRollsBackTheFirstWriteToo() throws Exception {
         try (Fixtures.Stack s = Fixtures.openInMemory()) {
-            assertThrows(StoreException.class, () -> s.store().transaction(() -> {
-                s.store().put(RecordKind.CHAT_MESSAGE, null, new byte[] {1}, TAG);
-                // A tag-keyed kind without its tag: refused by put.
-                s.store().put(RecordKind.RATCHET_SESSION, null, new byte[] {2}, null);
-                return null;
-            }));
-            assertEquals(0, s.store().count(RecordKind.CHAT_MESSAGE), "the message must not outlive its failed sibling");
+            assertThrows(
+                    StoreException.class,
+                    () -> s.store().transaction(() -> {
+                        s.store().put(RecordKind.CHAT_MESSAGE, null, new byte[] {1}, TAG);
+                        // A tag-keyed kind without its tag: refused by put.
+                        s.store().put(RecordKind.RATCHET_SESSION, null, new byte[] {2}, null);
+                        return null;
+                    }));
+            assertEquals(
+                    0, s.store().count(RecordKind.CHAT_MESSAGE), "the message must not outlive its failed sibling");
         }
     }
 
     @Test
     void aNestedFailureCaughtByTheOuterBodyStillRollsEverythingBack() throws Exception {
         try (Fixtures.Stack s = Fixtures.openInMemory()) {
-            assertThrows(StoreException.class, () -> s.store().transaction(() -> {
-                s.store().put(RecordKind.CHAT_MESSAGE, null, new byte[] {1}, TAG);
-                try {
-                    s.store().transaction(() -> {
-                        throw new StoreException(StoreException.Reason.ENGINE, "inner failure");
-                    });
-                } catch (final StoreException swallowed) {
-                    // The outer body carries on, as careless code might.
-                }
-                s.store().put(RecordKind.OUTBOX_ITEM, null, new byte[] {2}, null);
-                return null;
-            }));
+            assertThrows(
+                    StoreException.class,
+                    () -> s.store().transaction(() -> {
+                        s.store().put(RecordKind.CHAT_MESSAGE, null, new byte[] {1}, TAG);
+                        try {
+                            s.store().transaction(() -> {
+                                throw new StoreException(StoreException.Reason.ENGINE, "inner failure");
+                            });
+                        } catch (final StoreException swallowed) {
+                            // The outer body carries on, as careless code might.
+                        }
+                        s.store().put(RecordKind.OUTBOX_ITEM, null, new byte[] {2}, null);
+                        return null;
+                    }));
             assertEquals(0, s.store().count(RecordKind.CHAT_MESSAGE));
             assertEquals(0, s.store().count(RecordKind.OUTBOX_ITEM));
         }

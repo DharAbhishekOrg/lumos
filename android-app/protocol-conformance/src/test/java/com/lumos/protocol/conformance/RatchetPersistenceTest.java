@@ -53,8 +53,8 @@ public class RatchetPersistenceTest {
     private static DoubleRatchet[] pair(final byte[] sk, final byte[] ad, final byte[] alicePriv, final byte[] bobPriv)
             throws Exception {
         return new DoubleRatchet[] {
-            DoubleRatchet.initiator(sk, ad, LumosCrypto.x25519PublicFromPrivate(bobPriv), alicePriv,
-                    DoubleRatchet.Bounds.defaults()),
+            DoubleRatchet.initiator(
+                    sk, ad, LumosCrypto.x25519PublicFromPrivate(bobPriv), alicePriv, DoubleRatchet.Bounds.defaults()),
             DoubleRatchet.responder(sk, ad, bobPriv, DoubleRatchet.Bounds.defaults()),
         };
     }
@@ -107,9 +107,11 @@ public class RatchetPersistenceTest {
         final DoubleRatchet.Sealed first = p[0].encrypt(utf8("once"), NOW);
         p[1].decrypt(first.header(), first.ciphertext(), NOW, RatchetPersistenceTest::random32);
         final DoubleRatchet bobAfterDeath = reborn(p[1]);
-        final Frame.WireException replay = assertThrows(Frame.WireException.class,
+        final Frame.WireException replay = assertThrows(
+                Frame.WireException.class,
                 () -> bobAfterDeath.decrypt(first.header(), first.ciphertext(), NOW, RatchetPersistenceTest::random32));
-        assertEquals("ERR_CRYPTO_AEAD_AUTH_FAILED", replay.code(), "a used message key must not come back (SRS-RMT-017)");
+        assertEquals(
+                "ERR_CRYPTO_AEAD_AUTH_FAILED", replay.code(), "a used message key must not come back (SRS-RMT-017)");
     }
 
     @Test
@@ -118,16 +120,20 @@ public class RatchetPersistenceTest {
         final DoubleRatchet.Sealed m0 = p[0].encrypt(utf8("zero"), NOW);
         final DoubleRatchet.Sealed m1 = p[0].encrypt(utf8("one"), NOW);
         final DoubleRatchet.Sealed m2 = p[0].encrypt(utf8("two"), NOW);
-        assertArrayEquals(utf8("two"), p[1].decrypt(m2.header(), m2.ciphertext(), NOW, RatchetPersistenceTest::random32));
+        assertArrayEquals(
+                utf8("two"), p[1].decrypt(m2.header(), m2.ciphertext(), NOW, RatchetPersistenceTest::random32));
         assertEquals(2, p[1].skippedCount());
         final DoubleRatchet bob = reborn(p[1]);
         assertEquals(2, bob.skippedCount(), "skipped keys are part of the state");
-        assertArrayEquals(utf8("zero"), bob.decrypt(m0.header(), m0.ciphertext(), NOW, RatchetPersistenceTest::random32));
+        assertArrayEquals(
+                utf8("zero"), bob.decrypt(m0.header(), m0.ciphertext(), NOW, RatchetPersistenceTest::random32));
         final DoubleRatchet again = reborn(bob);
-        assertArrayEquals(utf8("one"), again.decrypt(m1.header(), m1.ciphertext(), NOW, RatchetPersistenceTest::random32));
+        assertArrayEquals(
+                utf8("one"), again.decrypt(m1.header(), m1.ciphertext(), NOW, RatchetPersistenceTest::random32));
         assertEquals(0, again.skippedCount());
         final DoubleRatchet last = reborn(again);
-        assertThrows(Frame.WireException.class,
+        assertThrows(
+                Frame.WireException.class,
                 () -> last.decrypt(m0.header(), m0.ciphertext(), NOW, RatchetPersistenceTest::random32));
     }
 
@@ -135,11 +141,14 @@ public class RatchetPersistenceTest {
     void bytesThatAreNotAStateAreRefusedWithAStableCode() throws Exception {
         final DoubleRatchet[] p = pair(random32(), random32(), random32(), random32());
         final byte[] good = p[0].exportState();
-        final List<byte[]> bad = List.of(new byte[0], new byte[] {9}, Arrays.copyOf(good, good.length - 1),
+        final List<byte[]> bad = List.of(
+                new byte[0],
+                new byte[] {9},
+                Arrays.copyOf(good, good.length - 1),
                 Arrays.copyOf(good, good.length + 1));
         for (final byte[] b : bad) {
-            final Frame.WireException e = assertThrows(Frame.WireException.class,
-                    () -> DoubleRatchet.restoreState(b, DoubleRatchet.Bounds.defaults()));
+            final Frame.WireException e = assertThrows(
+                    Frame.WireException.class, () -> DoubleRatchet.restoreState(b, DoubleRatchet.Bounds.defaults()));
             assertEquals("ERR_PAYLOAD_MALFORMED", e.code());
         }
     }

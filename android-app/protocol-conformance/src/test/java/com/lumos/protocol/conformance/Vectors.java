@@ -50,20 +50,19 @@ public final class Vectors {
     public static JsonObject load(final String relativePath) {
         final Path p = repoRoot().resolve(relativePath);
         if (!Files.exists(p)) {
-            throw new AssertionError(
-                    "committed vector file is missing: " + relativePath
+            throw new AssertionError("committed vector file is missing: " + relativePath
                     + " - a skipped vector file is a FAILED GATE (TRS Sec. 18.4)");
         }
         final JsonObject root;
         try {
-            root = JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)).getAsJsonObject();
+            root = JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
         } catch (IOException e) {
             throw new UncheckedIOException("reading " + relativePath, e);
         }
         final String hash = root.get("constants_hash").getAsString();
         if (!LumosConstants.CONSTANTS_HASH.equals(hash)) {
-            throw new AssertionError(
-                    "stale vector file " + relativePath + ": constants_hash " + hash
+            throw new AssertionError("stale vector file " + relativePath + ": constants_hash " + hash
                     + " does not match this build's " + LumosConstants.CONSTANTS_HASH
                     + " (TRS-CONST-005)");
         }

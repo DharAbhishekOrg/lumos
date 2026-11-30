@@ -126,8 +126,8 @@ public final class DataKeyHierarchy {
     public byte[] deriveKey(final DataDomain domain) throws GeneralSecurityException {
         final byte[] root = kek.unwrap(wrappedRoot, aad());
         try {
-            return Hkdf.derive(root, new byte[Hkdf.HASH_LEN],
-                    domain.info().getBytes(StandardCharsets.UTF_8), DATA_KEY_BYTES);
+            return Hkdf.derive(
+                    root, new byte[Hkdf.HASH_LEN], domain.info().getBytes(StandardCharsets.UTF_8), DATA_KEY_BYTES);
         } finally {
             Arrays.fill(root, (byte) 0);
         }

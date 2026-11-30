@@ -49,6 +49,7 @@ public final class PrekeyPublisher {
 
     /** The counters' row in RELAY_ACCOUNT. */
     static final String ROW = "prekeys";
+
     private static final int FORMAT = 1;
     private static final int STATE_BYTES = 1 + Integer.BYTES + Integer.BYTES + 1 + RelayClient.ROUTING_ID_SIZE;
     private static final long UINT32_MAX = 0xFFFF_FFFFL;
@@ -71,8 +72,12 @@ public final class PrekeyPublisher {
     private final Signer signer;
     private final SecureRandom random;
 
-    private PrekeyPublisher(final LocalStore store, final ChatStore chat, final RemoteSession.Identity own,
-            final Signer signer, final SecureRandom random) {
+    private PrekeyPublisher(
+            final LocalStore store,
+            final ChatStore chat,
+            final RemoteSession.Identity own,
+            final Signer signer,
+            final SecureRandom random) {
         this.store = store;
         this.chat = chat;
         this.own = own;
@@ -90,8 +95,12 @@ public final class PrekeyPublisher {
      * @param random the platform CSPRNG
      * @return the publisher
      */
-    public static PrekeyPublisher over(final LocalStore store, final ChatStore chat, final RemoteSession.Identity own,
-            final Signer signer, final SecureRandom random) {
+    public static PrekeyPublisher over(
+            final LocalStore store,
+            final ChatStore chat,
+            final RemoteSession.Identity own,
+            final Signer signer,
+            final SecureRandom random) {
         return new PrekeyPublisher(store, chat, own, signer, random);
     }
 
@@ -115,9 +124,13 @@ public final class PrekeyPublisher {
         }
 
         byte[] encode() {
-            return ByteBuffer.allocate(STATE_BYTES).put((byte) FORMAT).putInt((int) signedId)
-                    .putInt((int) nextOneTime).put((byte) publishedFor.length)
-                    .put(Arrays.copyOf(publishedFor, RelayClient.ROUTING_ID_SIZE)).array();
+            return ByteBuffer.allocate(STATE_BYTES)
+                    .put((byte) FORMAT)
+                    .putInt((int) signedId)
+                    .putInt((int) nextOneTime)
+                    .put((byte) publishedFor.length)
+                    .put(Arrays.copyOf(publishedFor, RelayClient.ROUTING_ID_SIZE))
+                    .array();
         }
 
         static State decode(final byte[] b) throws StoreException {
@@ -168,8 +181,11 @@ public final class PrekeyPublisher {
             final Batch b = mint(s, true, LumosConstants.ONE_TIME_PREKEYS_UPLOADED_DEFAULT);
             client.publishPrekeys(b.bundle, b.oneTime);
             final State after = state();
-            store.put(RecordKind.RELAY_ACCOUNT, ROW,
-                    new State(after.signedId(), after.nextOneTime(), registration.routingId()).encode(), null);
+            store.put(
+                    RecordKind.RELAY_ACCOUNT,
+                    ROW,
+                    new State(after.signedId(), after.nextOneTime(), registration.routingId()).encode(),
+                    null);
             return b.oneTime.size();
         }
         final RelayTypes.PrekeyStatus status = client.prekeyStatus();
@@ -242,8 +258,16 @@ public final class PrekeyPublisher {
     private X3dh.Bundle signedBundle(final long spkId, final byte[] spkPub) throws GeneralSecurityException {
         final byte[] signed = LumosCrypto.concat(
                 LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE.getBytes(StandardCharsets.UTF_8),
-                ByteBuffer.allocate(Integer.BYTES).putInt((int) spkId).array(), spkPub);
-        return new X3dh.Bundle(own.identityEd(), LumosCrypto.x25519PublicFromPrivate(own.identityDhPriv()),
-                own.identityDhSig(), spkId, spkPub, signer.sign(signed), 0, null);
+                ByteBuffer.allocate(Integer.BYTES).putInt((int) spkId).array(),
+                spkPub);
+        return new X3dh.Bundle(
+                own.identityEd(),
+                LumosCrypto.x25519PublicFromPrivate(own.identityDhPriv()),
+                own.identityDhSig(),
+                spkId,
+                spkPub,
+                signer.sign(signed),
+                0,
+                null);
     }
 }

@@ -52,8 +52,7 @@ public final class IdentityReset {
         private final List<String> kept;
         private final List<String> residual;
 
-        private Consequences(final List<String> lost, final List<String> kept,
-                final List<String> residual) {
+        private Consequences(final List<String> lost, final List<String> kept, final List<String> residual) {
             this.lost = Collections.unmodifiableList(lost);
             this.kept = Collections.unmodifiableList(kept);
             this.residual = Collections.unmodifiableList(residual);
@@ -94,8 +93,7 @@ public final class IdentityReset {
         private final byte[] newEd25519Public;
 
         private ResetResult(final byte[] previousEd25519Public, final byte[] newEd25519Public) {
-            this.previousEd25519Public =
-                    previousEd25519Public == null ? null : previousEd25519Public.clone();
+            this.previousEd25519Public = previousEd25519Public == null ? null : previousEd25519Public.clone();
             this.newEd25519Public = newEd25519Public.clone();
         }
 
@@ -123,8 +121,7 @@ public final class IdentityReset {
          * @return true when the new key differs from the old, or there was none
          */
         public boolean identityIsNew() {
-            return previousEd25519Public == null
-                    || !Arrays.equals(previousEd25519Public, newEd25519Public);
+            return previousEd25519Public == null || !Arrays.equals(previousEd25519Public, newEd25519Public);
         }
     }
 
@@ -139,8 +136,7 @@ public final class IdentityReset {
      * @param kek the key-encryption key the new envelope is wrapped under
      * @param crypto the identity backend - libsodium on Android, JCA on the JVM
      */
-    public IdentityReset(final IdentityRepository identities, final KekStore kek,
-            final IdentityCrypto crypto) {
+    public IdentityReset(final IdentityRepository identities, final KekStore kek, final IdentityCrypto crypto) {
         this.identities = identities;
         this.kek = kek;
         this.crypto = crypto;
@@ -171,11 +167,10 @@ public final class IdentityReset {
         final List<String> kept = List.of(
                 "Your profile, your photos and your settings.",
                 "Your block list. Resetting your identity does not unblock anyone.",
-                "Any recovery file you have already saved. It holds content, not keys, "
-                        + "and it still opens.");
+                "Any recovery file you have already saved. It holds content, not keys, " + "and it still opens.");
 
-        final List<String> residual = List.of(
-                "Traces of the old keys may remain in unused parts of the phone's storage "
+        final List<String> residual =
+                List.of("Traces of the old keys may remain in unused parts of the phone's storage "
                         + "until the phone overwrites them. They are encrypted, and they "
                         + "cannot be read without this phone unlocked. If you need more "
                         + "than that, use Emergency wipe instead.");
@@ -194,15 +189,12 @@ public final class IdentityReset {
      */
     public ResetResult reset(final DeliberateConfirmation.Confirmation confirmation)
             throws GeneralSecurityException, StoreException {
-        if (confirmation == null
-                || confirmation.action() != DeliberateConfirmation.Action.IDENTITY_RESET) {
-            throw new IllegalArgumentException(
-                    "identity reset requires a confirmation issued for identity reset");
+        if (confirmation == null || confirmation.action() != DeliberateConfirmation.Action.IDENTITY_RESET) {
+            throw new IllegalArgumentException("identity reset requires a confirmation issued for identity reset");
         }
         final Optional<IdentityKeyRecord> before = identities.load();
         final IdentityKeyRecord fresh = IdentityKeyGenerator.generate(crypto, kek);
         identities.replace(fresh);
-        return new ResetResult(before.map(IdentityKeyRecord::ed25519Public).orElse(null),
-                fresh.ed25519Public());
+        return new ResetResult(before.map(IdentityKeyRecord::ed25519Public).orElse(null), fresh.ed25519Public());
     }
 }

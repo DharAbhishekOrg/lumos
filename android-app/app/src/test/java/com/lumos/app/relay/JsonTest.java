@@ -38,7 +38,9 @@ public class JsonTest {
         assertEquals(0, o.object("o").integer("k"));
         assertEquals(2, o.objects("l").get(1).integer("m"));
         assertTrue(o.has("unknown"), "an unknown field is kept and ignored, so a newer server can add one");
-        assertEquals(Long.MAX_VALUE, Json.parseObject("{\"x\":" + Long.MAX_VALUE + "}").integer("x"));
+        assertEquals(
+                Long.MAX_VALUE,
+                Json.parseObject("{\"x\":" + Long.MAX_VALUE + "}").integer("x"));
     }
 
     @Test
@@ -52,10 +54,31 @@ public class JsonTest {
             deep.append('}');
         }
         final List<String> refused = List.of(
-                "", "[]", "\"top\"", "{", "{\"a\":1,}", "{\"a\" 1}", "{a:1}", "{\"a\":1} x", "{\"a\":1}{}",
-                "{\"a\":1,\"a\":2}", "{\"a\":1.5}", "{\"a\":1e3}", "{\"a\":01}", "{\"a\":-}", "{\"a\":+1}",
-                "{\"a\":99999999999999999999}", "{\"a\":\"\u0001\"}", "{\"a\":\"\\x\"}", "{\"a\":\"\\u12\"}",
-                "{\"a\":\"\\u١٢٣٤\"}", "{\"a\":tru}", "{\"a\":nul}", "{\"a\":NaN}", "{\"a\":\"open}", deep.toString());
+                "",
+                "[]",
+                "\"top\"",
+                "{",
+                "{\"a\":1,}",
+                "{\"a\" 1}",
+                "{a:1}",
+                "{\"a\":1} x",
+                "{\"a\":1}{}",
+                "{\"a\":1,\"a\":2}",
+                "{\"a\":1.5}",
+                "{\"a\":1e3}",
+                "{\"a\":01}",
+                "{\"a\":-}",
+                "{\"a\":+1}",
+                "{\"a\":99999999999999999999}",
+                "{\"a\":\"\u0001\"}",
+                "{\"a\":\"\\x\"}",
+                "{\"a\":\"\\u12\"}",
+                "{\"a\":\"\\u١٢٣٤\"}",
+                "{\"a\":tru}",
+                "{\"a\":nul}",
+                "{\"a\":NaN}",
+                "{\"a\":\"open}",
+                deep.toString());
         for (final String s : refused) {
             assertThrows(Json.MalformedException.class, () -> Json.parseObject(s), "must refuse: " + s);
         }
@@ -75,8 +98,12 @@ public class JsonTest {
     @Test
     void whatTheWriterWritesAnotherParserReadsBack() {
         final String tricky = "q\"b\\s/\u0000\u001f\u007f é";
-        final String out = Json.object().put("s", tricky).put("n", -7).putRaw("a", Json.stringArray(List.of("x", "y")))
-                .putRaw("o", Json.array(List.of(Json.object().put("k", 1).end()))).end();
+        final String out = Json.object()
+                .put("s", tricky)
+                .put("n", -7)
+                .putRaw("a", Json.stringArray(List.of("x", "y")))
+                .putRaw("o", Json.array(List.of(Json.object().put("k", 1).end())))
+                .end();
         final JsonObject g = JsonParser.parseString(out).getAsJsonObject();
         assertEquals(tricky, g.get("s").getAsString());
         assertEquals(-7, g.get("n").getAsLong());

@@ -42,8 +42,7 @@ final class LocalStoreTest {
             final LocalStore store = open(database, ROOMY);
             for (final RecordKind kind : RecordKind.values()) {
                 final byte[] payload = LocalStore.payloadOf("content for " + kind);
-                final byte[] natural = kind.isLookedUpByTag()
-                        ? "peer-1".getBytes(StandardCharsets.UTF_8) : null;
+                final byte[] natural = kind.isLookedUpByTag() ? "peer-1".getBytes(StandardCharsets.UTF_8) : null;
                 final String id = store.put(kind, null, payload, natural);
                 assertArrayEquals(payload, store.get(kind, id).orElseThrow(), kind + " must round-trip");
             }
@@ -54,8 +53,7 @@ final class LocalStoreTest {
     void mintedIdentifiersAreUuids() throws Exception {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             final LocalStore store = open(database, ROOMY);
-            final String id = store.put(RecordKind.LOCAL_PROFILE, null,
-                    LocalStore.payloadOf("x"), null);
+            final String id = store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("x"), null);
             // TRS-LOC-010: stable UUIDs. Parsing is the assertion - a natural
             // key smuggled in as an id would fail here.
             assertEquals(id, UUID.fromString(id).toString());
@@ -66,13 +64,17 @@ final class LocalStoreTest {
     void timestampsAreUtcMillisFromTheInjectedClock() throws Exception {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             final LocalStore store = open(database, ROOMY);
-            final String id = store.put(RecordKind.LOCAL_PROFILE, null,
-                    LocalStore.payloadOf("x"), null);
-            final Object created = database.query("SELECT " + LocalSchema.COLUMN_CREATED_AT
-                    + " FROM " + RecordKind.LOCAL_PROFILE.table() + " WHERE "
-                    + LocalSchema.COLUMN_ID + " = ?", List.of(id))
-                    .get(0).get(LocalSchema.COLUMN_CREATED_AT);
-            assertEquals(FIXED_NOW, Long.parseLong(String.valueOf(created)),
+            final String id = store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("x"), null);
+            final Object created = database.query(
+                            "SELECT " + LocalSchema.COLUMN_CREATED_AT
+                                    + " FROM " + RecordKind.LOCAL_PROFILE.table() + " WHERE "
+                                    + LocalSchema.COLUMN_ID + " = ?",
+                            List.of(id))
+                    .get(0)
+                    .get(LocalSchema.COLUMN_CREATED_AT);
+            assertEquals(
+                    FIXED_NOW,
+                    Long.parseLong(String.valueOf(created)),
                     "TRS-LOC-010: UTC milliseconds, from the clock the store was given");
         }
     }
@@ -83,7 +85,8 @@ final class LocalStoreTest {
             final LocalStore store = open(database, ROOMY);
             final String id = store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("v1"), null);
             store.put(RecordKind.LOCAL_PROFILE, id, LocalStore.payloadOf("v2"), null);
-            assertArrayEquals(LocalStore.payloadOf("v2"),
+            assertArrayEquals(
+                    LocalStore.payloadOf("v2"),
                     store.get(RecordKind.LOCAL_PROFILE, id).orElseThrow());
             assertEquals(1, store.count(RecordKind.LOCAL_PROFILE), "an update must not insert a second row");
         }
@@ -100,13 +103,15 @@ final class LocalStoreTest {
             assertEquals(1, found.size(), "the blind index must find the entry");
             assertArrayEquals(LocalStore.payloadOf("blocked"), found.get(0));
 
-            final byte[] tag = (byte[]) database.query("SELECT " + LocalSchema.COLUMN_LOOKUP_TAG
-                    + " FROM " + RecordKind.BLOCK_ENTRY.table(), List.of())
-                    .get(0).get(LocalSchema.COLUMN_LOOKUP_TAG);
-            assertFalse(java.util.Arrays.equals(tag, peer),
-                    "the stored tag must not be the peer identifier itself");
-            assertTrue(store.findByNaturalKey(RecordKind.BLOCK_ENTRY,
-                    "some-other-peer".getBytes(StandardCharsets.UTF_8)).isEmpty(),
+            final byte[] tag = (byte[]) database.query(
+                            "SELECT " + LocalSchema.COLUMN_LOOKUP_TAG + " FROM " + RecordKind.BLOCK_ENTRY.table(),
+                            List.of())
+                    .get(0)
+                    .get(LocalSchema.COLUMN_LOOKUP_TAG);
+            assertFalse(java.util.Arrays.equals(tag, peer), "the stored tag must not be the peer identifier itself");
+            assertTrue(
+                    store.findByNaturalKey(RecordKind.BLOCK_ENTRY, "some-other-peer".getBytes(StandardCharsets.UTF_8))
+                            .isEmpty(),
                     "an unrelated peer must not match");
         }
     }
@@ -115,7 +120,8 @@ final class LocalStoreTest {
     void aKindNeedingATagRefusesAWriteWithout() throws Exception {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             final LocalStore store = open(database, ROOMY);
-            assertThrows(StoreException.class,
+            assertThrows(
+                    StoreException.class,
                     () -> store.put(RecordKind.BLOCK_ENTRY, null, LocalStore.payloadOf("x"), null),
                     "a block entry with no blind index could never be found again");
         }
@@ -127,11 +133,11 @@ final class LocalStoreTest {
             final StorageCapacity full = () -> StorageCapacity.WRITE_FLOOR_BYTES - 1;
             final LocalStore store = open(database, full);
 
-            final StoreException failure = assertThrows(StoreException.class,
+            final StoreException failure = assertThrows(
+                    StoreException.class,
                     () -> store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("x"), null));
             assertEquals(StoreException.Reason.LOW_STORAGE, failure.reason());
-            assertEquals(0, store.count(RecordKind.LOCAL_PROFILE),
-                    "a refused write must leave no row behind");
+            assertEquals(0, store.count(RecordKind.LOCAL_PROFILE), "a refused write must leave no row behind");
         }
     }
 
@@ -139,7 +145,8 @@ final class LocalStoreTest {
     void exactlyTheFloorIsEnoughRoom() throws Exception {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             final LocalStore store = open(database, () -> StorageCapacity.WRITE_FLOOR_BYTES);
-            assertNotNull(store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("x"), null),
+            assertNotNull(
+                    store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("x"), null),
                     "the floor is a minimum, not an exclusive bound");
         }
     }
@@ -150,16 +157,21 @@ final class LocalStoreTest {
             final LocalStore store = open(database, ROOMY);
             store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("first"), null);
 
-            assertThrows(StoreException.class, () -> database.inTransaction(() -> {
-                database.execute("INSERT INTO " + RecordKind.LOCAL_PROFILE.table() + " ("
-                        + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + ", "
-                        + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
-                        + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?)",
-                        List.of("second", new byte[] {1, 2, 3}, 0L, 0L, LocalSchema.VERSION));
-                throw new StoreException(StoreException.Reason.ENGINE, "simulated crash mid-transaction");
-            }));
+            assertThrows(
+                    StoreException.class,
+                    () -> database.inTransaction(() -> {
+                        database.execute(
+                                "INSERT INTO " + RecordKind.LOCAL_PROFILE.table() + " ("
+                                        + LocalSchema.COLUMN_ID + ", " + LocalSchema.COLUMN_PAYLOAD + ", "
+                                        + LocalSchema.COLUMN_CREATED_AT + ", " + LocalSchema.COLUMN_UPDATED_AT + ", "
+                                        + LocalSchema.COLUMN_PAYLOAD_VERSION + ") VALUES (?, ?, ?, ?, ?)",
+                                List.of("second", new byte[] {1, 2, 3}, 0L, 0L, LocalSchema.VERSION));
+                        throw new StoreException(StoreException.Reason.ENGINE, "simulated crash mid-transaction");
+                    }));
 
-            assertEquals(1, store.count(RecordKind.LOCAL_PROFILE),
+            assertEquals(
+                    1,
+                    store.count(RecordKind.LOCAL_PROFILE),
                     "crash consistency: the interrupted transaction must have left nothing");
         }
     }
@@ -178,7 +190,9 @@ final class LocalStoreTest {
     void missingRowReadsAsEmptyRatherThanFailing() throws Exception {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             final LocalStore store = open(database, ROOMY);
-            assertTrue(store.get(RecordKind.LOCAL_PROFILE, UUID.randomUUID().toString()).isEmpty(),
+            assertTrue(
+                    store.get(RecordKind.LOCAL_PROFILE, UUID.randomUUID().toString())
+                            .isEmpty(),
                     "absence is a state; only an unopenable row is a failure");
         }
     }
@@ -194,8 +208,8 @@ final class LocalStoreTest {
      */
     private static LocalStore open(final SqlDatabase database, final StorageCapacity capacity)
             throws StoreException, GeneralSecurityException {
-        final byte[] key = DataKeyHierarchy.create(SoftwareKekStore.create())
-                .deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
+        final byte[] key =
+                DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
         return LocalStore.open(database, key, capacity, () -> FIXED_NOW);
     }
 }

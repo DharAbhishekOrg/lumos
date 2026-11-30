@@ -67,15 +67,11 @@ public final class ThemeTokensInstrumentedTest {
         for (final int mode : new int[] {Configuration.UI_MODE_NIGHT_YES, Configuration.UI_MODE_NIGHT_NO}) {
             final Context c = inMode(mode);
             assertEquals(color(c, R.color.lumos_violet), attr(c, androidx.appcompat.R.attr.colorPrimary));
-            assertEquals(color(c, R.color.lumos_on_violet),
-                    attr(c, com.google.android.material.R.attr.colorOnPrimary));
-            assertEquals(color(c, R.color.lumos_surface),
-                    attr(c, com.google.android.material.R.attr.colorSurface));
-            assertEquals(color(c, R.color.lumos_ink),
-                    attr(c, com.google.android.material.R.attr.colorOnSurface));
+            assertEquals(color(c, R.color.lumos_on_violet), attr(c, com.google.android.material.R.attr.colorOnPrimary));
+            assertEquals(color(c, R.color.lumos_surface), attr(c, com.google.android.material.R.attr.colorSurface));
+            assertEquals(color(c, R.color.lumos_ink), attr(c, com.google.android.material.R.attr.colorOnSurface));
             assertEquals(color(c, R.color.lumos_danger), attr(c, androidx.appcompat.R.attr.colorError));
-            assertEquals(color(c, R.color.lumos_outline),
-                    attr(c, com.google.android.material.R.attr.colorOutline));
+            assertEquals(color(c, R.color.lumos_outline), attr(c, com.google.android.material.R.attr.colorOutline));
         }
     }
 
@@ -98,8 +94,10 @@ public final class ThemeTokensInstrumentedTest {
 
     @Test
     public void soraLoadsAsAFont() {
-        final Typeface sora = InstrumentationRegistry.getInstrumentation().getTargetContext()
-                .getResources().getFont(R.font.sora);
+        final Typeface sora = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext()
+                .getResources()
+                .getFont(R.font.sora);
         assertNotNull("the display face must load on the device", sora);
     }
 }

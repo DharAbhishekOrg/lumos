@@ -89,8 +89,8 @@ final class RelayDevice {
     void boot() throws Exception {
         final JdbcSqlDatabase db = JdbcSqlDatabase.atPath(file.toString());
         open.add(db);
-        store = LocalStore.open(db, hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE), () -> Long.MAX_VALUE,
-                clock);
+        store = LocalStore.open(
+                db, hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE), () -> Long.MAX_VALUE, clock);
         chat = ChatStore.over(store, identity(), clock, () -> {
             final byte[] b = new byte[32];
             RNG.nextBytes(b);

@@ -53,8 +53,9 @@ final class OnboardingCopyTest {
     static void loadStrings() throws Exception {
         final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        final Document document = factory.newDocumentBuilder().parse(
-                RepoFiles.repoRoot().resolve("android-app/app/src/main/res/values/strings.xml")
+        final Document document = factory.newDocumentBuilder()
+                .parse(RepoFiles.repoRoot()
+                        .resolve("android-app/app/src/main/res/values/strings.xml")
                         .toFile());
 
         strings = new HashMap<>();
@@ -78,21 +79,20 @@ final class OnboardingCopyTest {
     @Test
     void theConfirmationPhrasesAreTheOnesTheCodeCompares() throws Exception {
         for (final Map.Entry<DeliberateConfirmation.Action, String> pair : Map.of(
-                DeliberateConfirmation.Action.EMERGENCY_WIPE, "wipe_confirm_phrase",
-                DeliberateConfirmation.Action.IDENTITY_RESET, "reset_confirm_phrase").entrySet()) {
+                        DeliberateConfirmation.Action.EMERGENCY_WIPE, "wipe_confirm_phrase",
+                        DeliberateConfirmation.Action.IDENTITY_RESET, "reset_confirm_phrase")
+                .entrySet()) {
             final String phrase = strings.get(pair.getValue());
             assertTrue(phrase != null && !phrase.isBlank(), pair.getValue() + " is missing");
 
             // The prompt must actually contain the phrase it is asking for.
             final String promptKey = pair.getValue().replace("_phrase", "_prompt");
-            assertTrue(strings.get(promptKey).toLowerCase(Locale.ROOT)
-                            .contains(phrase.toLowerCase(Locale.ROOT)),
-                    promptKey + " must show the exact words " + promptKey.replace("_prompt", "")
-                            + " requires");
+            assertTrue(
+                    strings.get(promptKey).toLowerCase(Locale.ROOT).contains(phrase.toLowerCase(Locale.ROOT)),
+                    promptKey + " must show the exact words " + promptKey.replace("_prompt", "") + " requires");
 
             // And the challenge must accept it, which is the whole point.
-            final DeliberateConfirmation.Challenge challenge =
-                    DeliberateConfirmation.issue(pair.getKey(), phrase, 0L);
+            final DeliberateConfirmation.Challenge challenge = DeliberateConfirmation.issue(pair.getKey(), phrase, 0L);
             challenge.confirm(phrase, 1L);
         }
     }
@@ -100,15 +100,15 @@ final class OnboardingCopyTest {
     @Test
     void theWipeCopyDescribesIrreversibleConsequences() {
         // SRS-SAF-009: "shall describe irreversible consequences".
-        final String all = (strings.get("wipe_body") + " " + strings.get("wipe_irreversible")
-                + " " + strings.get("wipe_order_note") + " " + strings.get("wipe_residue_note"))
+        final String all = (strings.get("wipe_body") + " " + strings.get("wipe_irreversible") + " "
+                        + strings.get("wipe_order_note") + " " + strings.get("wipe_residue_note"))
                 .toLowerCase(Locale.ROOT);
         assertTrue(all.contains("cannot be undone"), "the wipe copy must say so plainly");
-        assertTrue(all.contains("erases everything") || all.contains("erase everything"),
-                "and say what goes");
-        assertTrue(all.contains("nothing to restore"),
-                "and that there is no recovery unless the user already made one");
-        assertTrue(all.contains("traces"),
+        assertTrue(all.contains("erases everything") || all.contains("erase everything"), "and say what goes");
+        assertTrue(
+                all.contains("nothing to restore"), "and that there is no recovery unless the user already made one");
+        assertTrue(
+                all.contains("traces"),
                 "SRS-SAF-010's documented platform limit belongs in the copy, not only "
                         + "in WipeCoverage - threat model Sec. 7.3");
     }
@@ -122,8 +122,7 @@ final class OnboardingCopyTest {
         assertTrue(warning.contains("conversation"), "conversation continuity");
         assertTrue(warning.contains("cannot be undone"));
         final String kept = strings.get("reset_body").toLowerCase(Locale.ROOT);
-        assertTrue(kept.contains("stay"),
-                "a warning that only lists losses drives people to wipe instead");
+        assertTrue(kept.contains("stay"), "a warning that only lists losses drives people to wipe instead");
     }
 
     @Test
@@ -139,18 +138,21 @@ final class OnboardingCopyTest {
     @Test
     void theAgeGateCopySaysTheDateIsNotKept() {
         final String copy = strings.get("age_gate_body").toLowerCase(Locale.ROOT);
-        assertTrue(copy.contains("do not keep it"),
-                "the privacy property is only real to a user if the screen says it");
+        assertTrue(
+                copy.contains("do not keep it"), "the privacy property is only real to a user if the screen says it");
     }
 
     @Test
     void theRecoveryCopySaysTheKeysAreNotInTheFileAndTheDestinationIsTheirs() {
         // SRS-ONB-007 and threat model LT-25.
-        assertTrue(strings.get("recovery_setup_what_is_not_in_it").toLowerCase(Locale.ROOT)
+        assertTrue(strings.get("recovery_setup_what_is_not_in_it")
+                .toLowerCase(Locale.ROOT)
                 .contains("keys are not in the file"));
-        assertTrue(strings.get("recovery_setup_destination_warning").toLowerCase(Locale.ROOT)
+        assertTrue(strings.get("recovery_setup_destination_warning")
+                .toLowerCase(Locale.ROOT)
                 .contains("you decide where"));
-        assertTrue(strings.get("recovery_restore_new_identity_warning").toLowerCase(Locale.ROOT)
+        assertTrue(strings.get("recovery_restore_new_identity_warning")
+                .toLowerCase(Locale.ROOT)
                 .contains("new person"));
     }
 
@@ -165,9 +167,20 @@ final class OnboardingCopyTest {
     @Test
     void noJargonReachesTheUser() {
         final List<String> banned = List.of(
-                "cryptographic", "key material", "aead", "ciphertext", "plaintext",
-                "provisioning", "credential", "entropy", "kdf", "argon2", "keystore",
-                "utilise", "leverage", "onboarding");
+                "cryptographic",
+                "key material",
+                "aead",
+                "ciphertext",
+                "plaintext",
+                "provisioning",
+                "credential",
+                "entropy",
+                "kdf",
+                "argon2",
+                "keystore",
+                "utilise",
+                "leverage",
+                "onboarding");
         final List<String> offences = new ArrayList<>();
         for (final Map.Entry<String, String> entry : strings.entrySet()) {
             final String text = entry.getValue().toLowerCase(Locale.ROOT);
@@ -177,8 +190,10 @@ final class OnboardingCopyTest {
                 }
             }
         }
-        assertTrue(offences.isEmpty(), "a person deciding whether to erase their phone "
-                + "should not have to learn a vocabulary first: " + offences);
+        assertTrue(
+                offences.isEmpty(),
+                "a person deciding whether to erase their phone " + "should not have to learn a vocabulary first: "
+                        + offences);
     }
 
     @Test
@@ -217,15 +232,31 @@ final class OnboardingCopyTest {
     @Test
     void everyKeyTheFlowsNeedIsPresent() {
         final List<String> required = List.of(
-                "age_gate_title", "age_gate_body", "age_gate_blocked_title",
-                "age_gate_blocked_body", "consent_title", "consent_accept",
-                "consent_doc_terms", "consent_doc_privacy", "consent_doc_community",
-                "consent_doc_radio", "consent_updated_body", "identity_no_account_note",
-                "identity_offline_note", "visibility_off_body", "visibility_never_automatic",
-                "recovery_setup_what_is_not_in_it", "recovery_setup_passphrase_warning",
-                "recovery_setup_destination_warning", "recovery_restore_failed",
-                "recovery_restore_partial_notice", "reset_warning", "reset_confirm_phrase",
-                "wipe_irreversible", "wipe_order_note", "wipe_residue_note",
+                "age_gate_title",
+                "age_gate_body",
+                "age_gate_blocked_title",
+                "age_gate_blocked_body",
+                "consent_title",
+                "consent_accept",
+                "consent_doc_terms",
+                "consent_doc_privacy",
+                "consent_doc_community",
+                "consent_doc_radio",
+                "consent_updated_body",
+                "identity_no_account_note",
+                "identity_offline_note",
+                "visibility_off_body",
+                "visibility_never_automatic",
+                "recovery_setup_what_is_not_in_it",
+                "recovery_setup_passphrase_warning",
+                "recovery_setup_destination_warning",
+                "recovery_restore_failed",
+                "recovery_restore_partial_notice",
+                "reset_warning",
+                "reset_confirm_phrase",
+                "wipe_irreversible",
+                "wipe_order_note",
+                "wipe_residue_note",
                 "wipe_confirm_phrase");
         for (final String key : required) {
             assertTrue(strings.containsKey(key), "missing copy: " + key);
@@ -240,8 +271,7 @@ final class OnboardingCopyTest {
         final String copy = strings.get("connectivity_explainer").toLowerCase(Locale.ROOT);
         assertTrue(copy.contains("bluetooth"), "nearby depends on Bluetooth");
         assertTrue(copy.contains("internet"), "remote chat depends on the internet");
-        assertTrue(copy.contains("no account") || copy.contains("no sign-up"),
-                "and neither grows an account");
+        assertTrue(copy.contains("no account") || copy.contains("no sign-up"), "and neither grows an account");
     }
 
     @Test
@@ -273,8 +303,7 @@ final class OnboardingCopyTest {
                 }
             }
         }
-        assertTrue(offences.isEmpty(),
-                "a precise indoor distance is a claim the radio cannot keep: " + offences);
+        assertTrue(offences.isEmpty(), "a precise indoor distance is a claim the radio cannot keep: " + offences);
     }
 
     @Test

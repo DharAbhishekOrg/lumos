@@ -52,8 +52,8 @@ public class BleDeclarationsInstrumentedTest {
 
     @Test
     public void theInstalledManifestCarriesTheWholeMatrix() throws Exception {
-        final PackageInfo info = context.getPackageManager()
-                .getPackageInfo(context.getPackageName(), PackageManager.GET_PERMISSIONS);
+        final PackageInfo info =
+                context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.GET_PERMISSIONS);
         final List<String> requested = Arrays.asList(info.requestedPermissions);
 
         for (final String permission : List.of(
@@ -67,14 +67,15 @@ public class BleDeclarationsInstrumentedTest {
                 Manifest.permission.POST_NOTIFICATIONS)) {
             assertTrue(permission + " must be declared", requested.contains(permission));
         }
-        assertFalse("the ad identifier permission must never appear (TRS Sec. 5.3)",
+        assertFalse(
+                "the ad identifier permission must never appear (TRS Sec. 5.3)",
                 requested.contains("com.google.android.gms.permission.AD_ID"));
     }
 
     @Test
     public void theDeclaredServiceIsTheConnectedDeviceForegroundType() throws Exception {
-        final PackageInfo info = context.getPackageManager()
-                .getPackageInfo(context.getPackageName(), PackageManager.GET_SERVICES);
+        final PackageInfo info =
+                context.getPackageManager().getPackageInfo(context.getPackageName(), PackageManager.GET_SERVICES);
         ServiceInfo found = null;
         for (final ServiceInfo service : info.services) {
             if (ProximityService.class.getName().equals(service.name)) {
@@ -84,8 +85,7 @@ public class BleDeclarationsInstrumentedTest {
         assertNotNull("ProximityService must be declared", found);
         assertFalse("never exported", found.exported);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
-                    found.getForegroundServiceType());
+            assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, found.getForegroundServiceType());
         }
     }
 

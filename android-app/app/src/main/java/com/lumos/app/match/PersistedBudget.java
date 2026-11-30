@@ -77,8 +77,7 @@ public final class PersistedBudget {
         for (final Long at : sent) {
             payload.append(at).append('\n');
         }
-        store.put(RecordKind.INTEREST_BUDGET, BUDGET_ID,
-                payload.toString().getBytes(StandardCharsets.UTF_8), null);
+        store.put(RecordKind.INTEREST_BUDGET, BUDGET_ID, payload.toString().getBytes(StandardCharsets.UTF_8), null);
     }
 
     /**
@@ -94,8 +93,7 @@ public final class PersistedBudget {
         if (sent.size() < LumosConstants.INTEREST_RATE_LIMIT_PER_HOUR_DEFAULT) {
             return 0;
         }
-        final long floor = sent.get(sent.size() - 1)
-                + LumosConstants.INTEREST_COOLDOWN_SEC_DEFAULT * 1000L - nowMillis;
+        final long floor = sent.get(sent.size() - 1) + LumosConstants.INTEREST_COOLDOWN_SEC_DEFAULT * 1000L - nowMillis;
         final long slot = sent.get(0) + WINDOW_MILLIS - nowMillis;
         final long remaining = Math.max(floor, slot);
         return Math.max(remaining, 0);

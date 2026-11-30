@@ -36,18 +36,20 @@ final class NearbyFeedControllerTest {
 
     private static final long NOW = 1_755_561_600_000L;
 
-    private static NearbyFeedController controller(final LocalStore store,
-            final PresenceTable presence) {
-        return new NearbyFeedController(presence, new HiddenPeers(store),
-                new BlockedPeers(store), new RescanLadder(), new DiscoverySuccessMetric(store));
+    private static NearbyFeedController controller(final LocalStore store, final PresenceTable presence) {
+        return new NearbyFeedController(
+                presence,
+                new HiddenPeers(store),
+                new BlockedPeers(store),
+                new RescanLadder(),
+                new DiscoverySuccessMetric(store));
     }
 
     @Test
     void everyTypedScanFailureFoldsToAStateTheUserCanActOn() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
             final NearbyFeedController feed = controller(stack.store(), new PresenceTable());
-            for (final BlePermissions.ScanFailure failure
-                    : BlePermissions.ScanFailure.values()) {
+            for (final BlePermissions.ScanFailure failure : BlePermissions.ScanFailure.values()) {
                 feed.scanFailed(failure);
                 final FeedState.Kind kind = feed.state(NOW).kind();
                 final FeedState.Kind expected;
@@ -70,7 +72,9 @@ final class NearbyFeedControllerTest {
                 assertEquals(expected, kind, failure + " must fold to a user-actionable state");
             }
             feed.scanRecovered();
-            assertEquals(FeedState.Kind.SCANNING_EMPTY, feed.state(NOW).kind(),
+            assertEquals(
+                    FeedState.Kind.SCANNING_EMPTY,
+                    feed.state(NOW).kind(),
                     "recovery returns the feed to the skeleton, not to a stale error");
         }
     }
@@ -82,15 +86,16 @@ final class NearbyFeedControllerTest {
             final PeerFixtures peers = new PeerFixtures();
             final NearbyFeedController feed = controller(stack.store(), presence);
 
-            assertEquals(FeedState.Kind.SCANNING_EMPTY, feed.state(NOW).kind(),
+            assertEquals(
+                    FeedState.Kind.SCANNING_EMPTY,
+                    feed.state(NOW).kind(),
                     "no cards is a rendered state, never an indefinite spinner");
 
             final String early = peers.authenticate(presence, peers.peer(1, 1), NOW);
             final String late = peers.authenticate(presence, peers.peer(2, 1), NOW + 5_000);
             final FeedState state = feed.state(NOW + 6_000);
             assertEquals(FeedState.Kind.CARDS, state.kind());
-            assertEquals(late, state.cards().get(0).peerKey(),
-                    "the most recently confirmed peer leads the feed");
+            assertEquals(late, state.cards().get(0).peerKey(), "the most recently confirmed peer leads the feed");
             assertEquals(early, state.cards().get(1).peerKey());
         }
     }
@@ -107,21 +112,20 @@ final class NearbyFeedControllerTest {
             assertEquals(1, feed.state(NOW).cards().size());
 
             feed.hideCard(key, NOW);
-            assertEquals(FeedState.Kind.SCANNING_EMPTY, feed.state(NOW).kind(),
-                    "hiding removes the card at once");
+            assertEquals(FeedState.Kind.SCANNING_EMPTY, feed.state(NOW).kind(), "hiding removes the card at once");
 
             // A new process over the same store: the choice persisted.
             final NearbyFeedController fresh = controller(stack.store(), presence);
-            assertEquals(FeedState.Kind.SCANNING_EMPTY, fresh.state(NOW).kind(),
+            assertEquals(
+                    FeedState.Kind.SCANNING_EMPTY,
+                    fresh.state(NOW).kind(),
                     "hidden is a stored choice, not controller memory");
 
             // The hidden record carries no readable identifier.
-            for (final byte[] payload
-                    : stack.store().findByNaturalKey(RecordKind.HIDDEN_PEER,
-                            HiddenPeers.naturalKey(key))) {
+            for (final byte[] payload :
+                    stack.store().findByNaturalKey(RecordKind.HIDDEN_PEER, HiddenPeers.naturalKey(key))) {
                 final String text = new String(payload, StandardCharsets.UTF_8);
-                assertTrue(!text.contains(key),
-                        "the payload must not spell the identity the blind index hides");
+                assertTrue(!text.contains(key), "the payload must not spell the identity the blind index hides");
             }
         }
     }
@@ -138,17 +142,23 @@ final class NearbyFeedControllerTest {
 
             // The block flow lands in S3; the TABLE is WP-02's, so the test
             // places the entry the way that flow will.
-            stack.store().put(RecordKind.BLOCK_ENTRY, null,
-                    "blocked".getBytes(StandardCharsets.UTF_8), HiddenPeers.naturalKey(key));
-            assertEquals(FeedState.Kind.SCANNING_EMPTY, feed.state(NOW).kind(),
-                    "a blocked identity is not in the feed");
+            stack.store()
+                    .put(
+                            RecordKind.BLOCK_ENTRY,
+                            null,
+                            "blocked".getBytes(StandardCharsets.UTF_8),
+                            HiddenPeers.naturalKey(key));
+            assertEquals(
+                    FeedState.Kind.SCANNING_EMPTY, feed.state(NOW).kind(), "a blocked identity is not in the feed");
 
             // The peer re-exchanges - the rotation path. Same identity, same
             // verdict: there is no advertisement-shaped way back in.
             final String again = peers.authenticate(presence, peer, NOW + 1_000);
             assertEquals(key, again, "rotation does not change the identity key");
             final NearbyFeedController fresh = controller(stack.store(), presence);
-            assertEquals(FeedState.Kind.SCANNING_EMPTY, fresh.state(NOW + 1_000).kind(),
+            assertEquals(
+                    FeedState.Kind.SCANNING_EMPTY,
+                    fresh.state(NOW + 1_000).kind(),
                     "blocked identities never reappear under EID rotation (SRS-NBY-013)");
         }
     }
@@ -164,14 +174,14 @@ final class NearbyFeedControllerTest {
             final String social = peers.authenticate(presence, peers.peer(6, 0b01), NOW);
             final String dating = peers.authenticate(presence, peers.peer(7, 0b10), NOW);
 
-            assertEquals(3, feed.state(NOW).cards().size(),
-                    "unfiltered means everyone, even a peer advertising no bits");
+            assertEquals(
+                    3, feed.state(NOW).cards().size(), "unfiltered means everyone, even a peer advertising no bits");
 
             feed.setInterestMask(0b10);
             final FeedState filtered = feed.state(NOW);
             assertEquals(1, filtered.cards().size());
-            assertEquals(dating, filtered.cards().get(0).peerKey(),
-                    "the mask keeps only compatible AUTHENTICATED bits");
+            assertEquals(
+                    dating, filtered.cards().get(0).peerKey(), "the mask keeps only compatible AUTHENTICATED bits");
             assertNotEquals(none, filtered.cards().get(0).peerKey());
             assertNotEquals(social, filtered.cards().get(0).peerKey());
 
@@ -195,10 +205,11 @@ final class NearbyFeedControllerTest {
             feed.scanCycleCompleted(1);
             feed.viewEnded(NOW);
 
-            assertEquals(1, stack.store().count(RecordKind.DIAGNOSTIC_EVENT),
-                    "one session, one record");
+            assertEquals(1, stack.store().count(RecordKind.DIAGNOSTIC_EVENT), "one session, one record");
             feed.viewEnded(NOW);
-            assertEquals(1, stack.store().count(RecordKind.DIAGNOSTIC_EVENT),
+            assertEquals(
+                    1,
+                    stack.store().count(RecordKind.DIAGNOSTIC_EVENT),
                     "a second close without a second open writes nothing");
         }
     }

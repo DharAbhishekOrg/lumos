@@ -93,10 +93,21 @@ class ConversationPresenterTest {
         }
     }
 
-    private static ConversationRows.Bubble bubble(final boolean mine, final DeliveryMachine.State state,
-            final boolean deleted, final String text) {
-        return new ConversationRows.Bubble("k", new byte[16], mine, text, deleted, false, "9:00", state, "", "",
-                ConversationRows.RunPosition.SINGLE, null);
+    private static ConversationRows.Bubble bubble(
+            final boolean mine, final DeliveryMachine.State state, final boolean deleted, final String text) {
+        return new ConversationRows.Bubble(
+                "k",
+                new byte[16],
+                mine,
+                text,
+                deleted,
+                false,
+                "9:00",
+                state,
+                "",
+                "",
+                ConversationRows.RunPosition.SINGLE,
+                null);
     }
 
     @Test
@@ -106,7 +117,9 @@ class ConversationPresenterTest {
         assertFalse(ConversationPresenter.canSend(" \n\t "), "whitespace is not a message");
         assertTrue(ConversationPresenter.canSend("hi"));
         final int max = ConversationPresenter.MAX_TEXT_BYTES;
-        assertEquals(MessageClassLimits.maxPayloadBytes(MessageClass.TEXT_MESSAGE) - 512, max,
+        assertEquals(
+                MessageClassLimits.maxPayloadBytes(MessageClass.TEXT_MESSAGE) - 512,
+                max,
                 "the limit follows the register's class limit");
         assertTrue(ConversationPresenter.canSend("a".repeat(max)));
         assertFalse(ConversationPresenter.canSend("a".repeat(max + 1)));
@@ -121,33 +134,48 @@ class ConversationPresenterTest {
         final ConversationPresenter p = new ConversationPresenter(s, MATCH);
         assertEquals(ConversationPresenter.SendResult.SENT, p.sendText("  Coffee on Saturday?  "));
         assertEquals(TextEventKind.TEXT, s.sent.get(0).kind());
-        assertArrayEquals("Coffee on Saturday?".getBytes(StandardCharsets.UTF_8), s.sent.get(0).body());
+        assertArrayEquals(
+                "Coffee on Saturday?".getBytes(StandardCharsets.UTF_8),
+                s.sent.get(0).body());
         s.outcome = ConversationSource.SendOutcome.NOT_READY;
         assertEquals(ConversationPresenter.SendResult.NOT_READY, p.sendText("again"));
         s.outcome = ConversationSource.SendOutcome.FAILED;
         assertEquals(ConversationPresenter.SendResult.FAILED, p.sendText("again"));
         s.outcome = ConversationSource.SendOutcome.IDENTITY_CHANGED;
-        assertEquals(ConversationPresenter.SendResult.IDENTITY_CHANGED, p.sendText("again"),
+        assertEquals(
+                ConversationPresenter.SendResult.IDENTITY_CHANGED,
+                p.sendText("again"),
                 "a changed identity is its own answer, so the screen can ask for re-verification (SRS-IDN-006)");
         assertEquals(ConversationPresenter.SendResult.EMPTY, p.sendText("   "));
-        assertEquals(ConversationPresenter.SendResult.TOO_LONG, p.sendText("a".repeat(ConversationPresenter.MAX_TEXT_BYTES + 1)));
+        assertEquals(
+                ConversationPresenter.SendResult.TOO_LONG,
+                p.sendText("a".repeat(ConversationPresenter.MAX_TEXT_BYTES + 1)));
         assertEquals(4, s.sent.size(), "empty and over-long drafts never reach the chat stack");
     }
 
     @Test
     void eachBubbleOffersOnlyWhatItCanDo() {
-        assertEquals(EnumSet.allOf(ConversationPresenter.Action.class),
+        assertEquals(
+                EnumSet.allOf(ConversationPresenter.Action.class),
                 ConversationPresenter.actionsFor(bubble(true, DeliveryMachine.State.READ, false, "mine")));
-        assertEquals(EnumSet.of(ConversationPresenter.Action.REPLY, ConversationPresenter.Action.REACT,
-                ConversationPresenter.Action.COPY, ConversationPresenter.Action.DELETE_FOR_ME),
+        assertEquals(
+                EnumSet.of(
+                        ConversationPresenter.Action.REPLY,
+                        ConversationPresenter.Action.REACT,
+                        ConversationPresenter.Action.COPY,
+                        ConversationPresenter.Action.DELETE_FOR_ME),
                 ConversationPresenter.actionsFor(bubble(false, DeliveryMachine.State.DELIVERED, false, "theirs")),
                 "never delete the other person's message for everyone");
-        for (final DeliveryMachine.State waiting : List.of(DeliveryMachine.State.QUEUED, DeliveryMachine.State.SENDING)) {
-            assertFalse(ConversationPresenter.actionsFor(bubble(true, waiting, false, "going"))
-                    .contains(ConversationPresenter.Action.DELETE_FOR_ME),
+        for (final DeliveryMachine.State waiting :
+                List.of(DeliveryMachine.State.QUEUED, DeliveryMachine.State.SENDING)) {
+            assertFalse(
+                    ConversationPresenter.actionsFor(bubble(true, waiting, false, "going"))
+                            .contains(ConversationPresenter.Action.DELETE_FOR_ME),
                     "its sealed envelope would still go, so 'delete for me' would be a lie");
         }
-        assertTrue(ConversationPresenter.actionsFor(bubble(true, DeliveryMachine.State.SENT, true, "")).isEmpty(),
+        assertTrue(
+                ConversationPresenter.actionsFor(bubble(true, DeliveryMachine.State.SENT, true, ""))
+                        .isEmpty(),
                 "a deleted message offers nothing");
     }
 
@@ -160,7 +188,8 @@ class ConversationPresenterTest {
         assertEquals(TextEventKind.REACTION, s.sent.get(0).kind());
         assertEquals(ConversationPresenter.SendResult.FAILED, p.react(theirs, "x"), "only the offered reactions");
         assertEquals(ConversationPresenter.SendResult.FAILED, p.deleteForEveryone(theirs));
-        assertEquals(ConversationPresenter.SendResult.SENT,
+        assertEquals(
+                ConversationPresenter.SendResult.SENT,
                 p.deleteForEveryone(bubble(true, DeliveryMachine.State.READ, false, "mine")));
         assertEquals(TextEventKind.DELETE_FOR_EVERYONE, s.sent.get(1).kind());
         assertEquals(2, s.sent.size());
@@ -172,12 +201,13 @@ class ConversationPresenterTest {
     void aConversationTheStackDoesNotHaveDoesNotOpenAndReadsNothing() {
         final Scripted s = new Scripted();
         s.allowed = false;
-        final ConversationPresenter.Screen screen = new ConversationPresenter(s, MATCH)
-                .load(0, ZoneId.of("UTC"), Locale.UK);
+        final ConversationPresenter.Screen screen =
+                new ConversationPresenter(s, MATCH).load(0, ZoneId.of("UTC"), Locale.UK);
         assertFalse(screen.open());
         assertEquals(0, s.messageReads);
         s.allowed = true;
-        final ConversationPresenter.Screen open = new ConversationPresenter(s, MATCH).load(0, ZoneId.of("UTC"), Locale.UK);
+        final ConversationPresenter.Screen open =
+                new ConversationPresenter(s, MATCH).load(0, ZoneId.of("UTC"), Locale.UK);
         assertTrue(open.open());
         assertEquals("Aanya", open.peer().displayName(), "names are trimmed");
         assertFalse(open.online());
@@ -197,13 +227,16 @@ class ConversationPresenterTest {
     void aReplySendsOnlyTheAnsweredIdAndNeverAnswersADeletedMessage() {
         final Scripted s = new Scripted();
         final ConversationPresenter p = new ConversationPresenter(s, MATCH);
-        final ConversationRows.Bubble theirs = bubble(false, DeliveryMachine.State.DELIVERED, false, "Coffee on Saturday?");
+        final ConversationRows.Bubble theirs =
+                bubble(false, DeliveryMachine.State.DELIVERED, false, "Coffee on Saturday?");
         assertTrue(ConversationPresenter.actionsFor(theirs).contains(ConversationPresenter.Action.REPLY));
         assertEquals(ConversationPresenter.SendResult.SENT, p.sendReply("  Saturday!  ", theirs));
         final RemoteText.TextEvent sent = s.sent.get(s.sent.size() - 1);
         assertEquals(TextEventKind.REPLY, sent.kind());
         assertArrayEquals(theirs.messageId(), sent.target());
-        assertEquals("Saturday!", new String(sent.body(), StandardCharsets.UTF_8),
+        assertEquals(
+                "Saturday!",
+                new String(sent.body(), StandardCharsets.UTF_8),
                 "only the new words travel; the quoted words are never sent again");
 
         final ConversationRows.Bubble gone = bubble(false, DeliveryMachine.State.DELIVERED, true, "");

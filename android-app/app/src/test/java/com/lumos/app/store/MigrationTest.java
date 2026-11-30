@@ -29,7 +29,9 @@ final class MigrationTest {
     void emptyDatabaseMigratesToCurrentVersion() throws StoreException {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             LocalStore.migrate(database);
-            assertEquals(LocalSchema.VERSION, storedVersion(database),
+            assertEquals(
+                    LocalSchema.VERSION,
+                    storedVersion(database),
                     "a v0 database must arrive at the current schema version");
         }
     }
@@ -40,8 +42,7 @@ final class MigrationTest {
             LocalStore.migrate(database);
             for (final RecordKind kind : RecordKind.values()) {
                 final List<Map<String, Object>> rows = database.query(
-                        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-                        List.of(kind.table()));
+                        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", List.of(kind.table()));
                 assertFalse(rows.isEmpty(), kind.table() + " must exist after migration");
             }
         }
@@ -54,12 +55,18 @@ final class MigrationTest {
             for (final RecordKind kind : RecordKind.values()) {
                 final List<Map<String, Object>> columns =
                         database.query("PRAGMA table_info(" + kind.table() + ")", List.of());
-                final List<String> names = columns.stream()
-                        .map(c -> String.valueOf(c.get("name"))).toList();
-                assertEquals(List.of(LocalSchema.COLUMN_ID, LocalSchema.COLUMN_PAYLOAD,
-                                LocalSchema.COLUMN_LOOKUP_TAG, LocalSchema.COLUMN_CREATED_AT,
-                                LocalSchema.COLUMN_UPDATED_AT, LocalSchema.COLUMN_PAYLOAD_VERSION),
-                        names, kind.table() + " must have exactly the canonical column set");
+                final List<String> names =
+                        columns.stream().map(c -> String.valueOf(c.get("name"))).toList();
+                assertEquals(
+                        List.of(
+                                LocalSchema.COLUMN_ID,
+                                LocalSchema.COLUMN_PAYLOAD,
+                                LocalSchema.COLUMN_LOOKUP_TAG,
+                                LocalSchema.COLUMN_CREATED_AT,
+                                LocalSchema.COLUMN_UPDATED_AT,
+                                LocalSchema.COLUMN_PAYLOAD_VERSION),
+                        names,
+                        kind.table() + " must have exactly the canonical column set");
             }
         }
     }
@@ -69,7 +76,9 @@ final class MigrationTest {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             LocalStore.migrate(database);
             LocalStore.migrate(database);
-            assertEquals(LocalSchema.VERSION, storedVersion(database),
+            assertEquals(
+                    LocalSchema.VERSION,
+                    storedVersion(database),
                     "re-running the ladder on an up-to-date database must be a no-op, not an error");
         }
     }
@@ -78,13 +87,15 @@ final class MigrationTest {
     void aDatabaseFromTheFutureIsRefusedNotDowngraded() throws StoreException {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             LocalStore.migrate(database);
-            database.execute("UPDATE " + LocalSchema.TABLE_META + " SET " + LocalSchema.META_VALUE
-                    + " = ? WHERE " + LocalSchema.META_KEY + " = ?",
+            database.execute(
+                    "UPDATE " + LocalSchema.TABLE_META + " SET " + LocalSchema.META_VALUE + " = ? WHERE "
+                            + LocalSchema.META_KEY + " = ?",
                     List.of(String.valueOf(LocalSchema.VERSION + 1), LocalSchema.META_SCHEMA_VERSION));
 
-            final StoreException failure = assertThrows(StoreException.class,
-                    () -> LocalStore.migrate(database));
-            assertEquals(StoreException.Reason.SCHEMA_FROM_THE_FUTURE, failure.reason(),
+            final StoreException failure = assertThrows(StoreException.class, () -> LocalStore.migrate(database));
+            assertEquals(
+                    StoreException.Reason.SCHEMA_FROM_THE_FUTURE,
+                    failure.reason(),
                     "forward-only means a newer database is refused, never silently downgraded");
         }
     }
@@ -97,18 +108,18 @@ final class MigrationTest {
 
             // A step whose second statement cannot execute: the table it creates
             // must not survive, and the version must not move.
-            assertThrows(StoreException.class, () -> database.inTransaction(() -> {
-                database.execute("CREATE TABLE half_migrated (x INTEGER)");
-                database.execute("THIS IS NOT SQL");
-                return null;
-            }));
+            assertThrows(
+                    StoreException.class,
+                    () -> database.inTransaction(() -> {
+                        database.execute("CREATE TABLE half_migrated (x INTEGER)");
+                        database.execute("THIS IS NOT SQL");
+                        return null;
+                    }));
 
             assertEquals(before, storedVersion(database), "a failed step must not move the version");
             final List<Map<String, Object>> leftovers = database.query(
-                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-                    List.of("half_migrated"));
-            assertTrue(leftovers.isEmpty(),
-                    "the failed step's table must have been rolled back with it");
+                    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", List.of("half_migrated"));
+            assertTrue(leftovers.isEmpty(), "the failed step's table must have been rolled back with it");
         }
     }
 
@@ -133,8 +144,8 @@ final class MigrationTest {
      */
     private static int storedVersion(final SqlDatabase database) throws StoreException {
         final List<Map<String, Object>> rows = database.query(
-                "SELECT " + LocalSchema.META_VALUE + " FROM " + LocalSchema.TABLE_META
-                        + " WHERE " + LocalSchema.META_KEY + " = ?",
+                "SELECT " + LocalSchema.META_VALUE + " FROM " + LocalSchema.TABLE_META + " WHERE "
+                        + LocalSchema.META_KEY + " = ?",
                 List.of(LocalSchema.META_SCHEMA_VERSION));
         return Integer.parseInt(String.valueOf(rows.get(0).get(LocalSchema.META_VALUE)));
     }

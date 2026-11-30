@@ -45,9 +45,10 @@ final class FeaturePermissionsTest {
     static void loadStrings() throws Exception {
         final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        final Document document = factory.newDocumentBuilder().parse(
-                java.nio.file.Paths.get(System.getProperty("lumos.repoRoot"))
-                        .resolve("android-app/app/src/main/res/values/strings.xml").toFile());
+        final Document document = factory.newDocumentBuilder()
+                .parse(java.nio.file.Paths.get(System.getProperty("lumos.repoRoot"))
+                        .resolve("android-app/app/src/main/res/values/strings.xml")
+                        .toFile());
         strings = new HashMap<>();
         final NodeList nodes = document.getElementsByTagName("string");
         for (int i = 0; i < nodes.getLength(); i++) {
@@ -59,31 +60,31 @@ final class FeaturePermissionsTest {
     @Test
     void nearbyDelegatesToTheBleMatrix() {
         for (final int sdk : new int[] {26, 30, 31, 36}) {
-            assertEquals(BlePermissions.requiredRuntimePermissions(sdk),
-                    FeaturePermissions.requiredRuntimePermissions(
-                            FeaturePermissions.Feature.NEARBY_DISCOVERY, sdk),
+            assertEquals(
+                    BlePermissions.requiredRuntimePermissions(sdk),
+                    FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.NEARBY_DISCOVERY, sdk),
                     "one BLE matrix, consumed, never copied");
         }
     }
 
     @Test
     void theTableIsExactlyTheDeclaredNeeds() {
-        assertEquals(List.of(Manifest.permission.CAMERA),
-                FeaturePermissions.requiredRuntimePermissions(
-                        FeaturePermissions.Feature.PROFILE_PHOTO_CAPTURE, 36));
-        assertEquals(List.of(Manifest.permission.RECORD_AUDIO),
-                FeaturePermissions.requiredRuntimePermissions(
-                        FeaturePermissions.Feature.VOICE_NOTES, 36));
-        assertEquals(List.of(Manifest.permission.POST_NOTIFICATIONS),
-                FeaturePermissions.requiredRuntimePermissions(
-                        FeaturePermissions.Feature.NOTIFICATIONS, 36));
-        assertEquals(List.of(),
-                FeaturePermissions.requiredRuntimePermissions(
-                        FeaturePermissions.Feature.NOTIFICATIONS, 30),
+        assertEquals(
+                List.of(Manifest.permission.CAMERA),
+                FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.PROFILE_PHOTO_CAPTURE, 36));
+        assertEquals(
+                List.of(Manifest.permission.RECORD_AUDIO),
+                FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.VOICE_NOTES, 36));
+        assertEquals(
+                List.of(Manifest.permission.POST_NOTIFICATIONS),
+                FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.NOTIFICATIONS, 36));
+        assertEquals(
+                List.of(),
+                FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.NOTIFICATIONS, 30),
                 "pre-33 Android has no notification grant to ask for");
-        assertEquals(List.of(),
-                FeaturePermissions.requiredRuntimePermissions(
-                        FeaturePermissions.Feature.PROFILE_PHOTO_LIBRARY, 36),
+        assertEquals(
+                List.of(),
+                FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.PROFILE_PHOTO_LIBRARY, 36),
                 "the photo picker IS the grant (SRS-ONB-004's ideal)");
     }
 
@@ -92,9 +93,11 @@ final class FeaturePermissionsTest {
         for (final FeaturePermissions.Feature feature : FeaturePermissions.Feature.values()) {
             final String rationale = strings.get(FeaturePermissions.rationaleCopyKey(feature));
             final String denied = strings.get(FeaturePermissions.deniedCapabilityCopyKey(feature));
-            assertTrue(rationale != null && !rationale.isBlank(),
+            assertTrue(
+                    rationale != null && !rationale.isBlank(),
                     feature + " needs its plain-language rationale (SRS-ONB-003)");
-            assertTrue(denied != null && !denied.isBlank(),
+            assertTrue(
+                    denied != null && !denied.isBlank(),
                     feature + " needs its exact-capability denial copy (SRS-ONB-005)");
         }
     }
@@ -109,9 +112,9 @@ final class FeaturePermissionsTest {
             }
             final String denied = strings.get(FeaturePermissions.deniedCapabilityCopyKey(feature))
                     .toLowerCase(java.util.Locale.ROOT);
-            assertTrue(denied.contains("still work") || denied.contains("you can still"),
-                    feature + "'s denial copy must say what continues, or a denial reads "
-                            + "as the app breaking");
+            assertTrue(
+                    denied.contains("still work") || denied.contains("you can still"),
+                    feature + "'s denial copy must say what continues, or a denial reads " + "as the app breaking");
         }
     }
 
@@ -126,9 +129,9 @@ final class FeaturePermissionsTest {
                 continue;
             }
             methods.add(method.getName());
-            assertFalse(method.getParameterCount() == 0,
-                    method.getName() + " takes no feature, which is how a "
-                            + "request-at-launch path would start");
+            assertFalse(
+                    method.getParameterCount() == 0,
+                    method.getName() + " takes no feature, which is how a " + "request-at-launch path would start");
         }
         assertTrue(methods.contains("requiredRuntimePermissions"));
     }

@@ -62,8 +62,7 @@ public final class LibsodiumCryptoBackend implements CryptoBackend {
         return over(new LazySodiumAndroid(new SodiumAndroid()));
     }
 
-    private static void requireLength(final byte[] b, final int n, final String what)
-            throws GeneralSecurityException {
+    private static void requireLength(final byte[] b, final int n, final String what) throws GeneralSecurityException {
         if (b == null || b.length != n) {
             throw new GeneralSecurityException(what + " has the wrong length");
         }
@@ -92,7 +91,10 @@ public final class LibsodiumCryptoBackend implements CryptoBackend {
 
     @Override
     public boolean ed25519Verify(final byte[] publicKey, final byte[] message, final byte[] signature) {
-        if (publicKey == null || message == null || signature == null || publicKey.length != KEY_BYTES
+        if (publicKey == null
+                || message == null
+                || signature == null
+                || publicKey.length != KEY_BYTES
                 || signature.length != SIGNATURE_BYTES) {
             return false;
         }
@@ -106,8 +108,9 @@ public final class LibsodiumCryptoBackend implements CryptoBackend {
         requireLength(nonce, NONCE_BYTES, "AEAD nonce");
         final byte[] out = new byte[plaintext.length + TAG_BYTES];
         final long[] outLen = new long[1];
-        if (!sodium.cryptoAeadChaCha20Poly1305IetfEncrypt(out, outLen, plaintext, plaintext.length, aad, aad.length,
-                null, nonce, key) || outLen[0] != out.length) {
+        if (!sodium.cryptoAeadChaCha20Poly1305IetfEncrypt(
+                        out, outLen, plaintext, plaintext.length, aad, aad.length, null, nonce, key)
+                || outLen[0] != out.length) {
             throw new GeneralSecurityException("AEAD seal failed");
         }
         return out;
@@ -123,8 +126,9 @@ public final class LibsodiumCryptoBackend implements CryptoBackend {
         }
         final byte[] out = new byte[ciphertext.length - TAG_BYTES];
         final long[] outLen = new long[1];
-        if (!sodium.cryptoAeadChaCha20Poly1305IetfDecrypt(out, outLen, null, ciphertext, ciphertext.length, aad,
-                aad.length, nonce, key) || outLen[0] != out.length) {
+        if (!sodium.cryptoAeadChaCha20Poly1305IetfDecrypt(
+                        out, outLen, null, ciphertext, ciphertext.length, aad, aad.length, nonce, key)
+                || outLen[0] != out.length) {
             throw new GeneralSecurityException("AEAD open failed");
         }
         return out;

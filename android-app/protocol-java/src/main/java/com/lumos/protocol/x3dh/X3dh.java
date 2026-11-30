@@ -51,8 +51,15 @@ public final class X3dh {
      * @param opkId one-time prekey id, ignored when opk is null
      * @param opk one-time prekey public key, or null when none was issued
      */
-    public record Bundle(byte[] identityEd, byte[] identityDh, byte[] identityDhSig, long spkId,
-            byte[] spk, byte[] spkSig, long opkId, byte[] opk) {
+    public record Bundle(
+            byte[] identityEd,
+            byte[] identityDh,
+            byte[] identityDhSig,
+            long spkId,
+            byte[] spk,
+            byte[] spkSig,
+            long opkId,
+            byte[] opk) {
 
         /**
          * Defensive copies: a bundle is an immutable value.
@@ -171,7 +178,8 @@ public final class X3dh {
      * @return true when it verifies
      */
     public static boolean verifyIdentityBinding(final byte[] ed, final byte[] dh, final byte[] sig) {
-        return LumosCrypto.ed25519Verify(ed, LumosCrypto.concat(utf8(LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE), dh), sig);
+        return LumosCrypto.ed25519Verify(
+                ed, LumosCrypto.concat(utf8(LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE), dh), sig);
     }
 
     /**
@@ -187,7 +195,8 @@ public final class X3dh {
         if (!verifyIdentityBinding(b.identityEd, b.identityDh, b.identityDhSig)) {
             throw rejected();
         }
-        final byte[] prekey = LumosCrypto.concat(utf8(LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE), be32(b.spkId), b.spk);
+        final byte[] prekey =
+                LumosCrypto.concat(utf8(LumosConstants.X3DH_PREKEY_SIGNING_INFO_VALUE), be32(b.spkId), b.spk);
         if (!LumosCrypto.ed25519Verify(b.identityEd, prekey, b.spkSig)) {
             throw rejected();
         }
@@ -205,11 +214,24 @@ public final class X3dh {
      * @param matchId the match identifier
      * @return the 32-byte associated data
      */
-    public static byte[] transcript(final byte[] initiatorEd, final byte[] responderEd, final byte[] initiatorDh,
-            final byte[] responderDh, final long spkId, final long opkId, final byte[] matchId) {
+    public static byte[] transcript(
+            final byte[] initiatorEd,
+            final byte[] responderEd,
+            final byte[] initiatorDh,
+            final byte[] responderDh,
+            final long spkId,
+            final long opkId,
+            final byte[] matchId) {
         return LumosCrypto.sha256(LumosCrypto.concat(
-                utf8(LumosConstants.X3DH_TRANSCRIPT_INFO_VALUE), initiatorEd, responderEd, initiatorDh, responderDh,
-                be32(spkId), be32(opkId), new byte[] {(byte) LumosConstants.PROTOCOL_VERSION_ENCODED}, matchId));
+                utf8(LumosConstants.X3DH_TRANSCRIPT_INFO_VALUE),
+                initiatorEd,
+                responderEd,
+                initiatorDh,
+                responderDh,
+                be32(spkId),
+                be32(opkId),
+                new byte[] {(byte) LumosConstants.PROTOCOL_VERSION_ENCODED},
+                matchId));
     }
 
     private static byte[] deriveSk(final byte[] dh1, final byte[] dh2, final byte[] dh3, final byte[] dh4) {
@@ -250,8 +272,13 @@ public final class X3dh {
      * @return shared secret and associated data
      * @throws Frame.WireException a signature or agreement failure, with its stable code
      */
-    public static Result initiate(final byte[] identityEd, final byte[] identityDhPriv, final byte[] ephemeralPriv,
-            final Bundle bundle, final byte[] matchId) throws Frame.WireException {
+    public static Result initiate(
+            final byte[] identityEd,
+            final byte[] identityDhPriv,
+            final byte[] ephemeralPriv,
+            final Bundle bundle,
+            final byte[] matchId)
+            throws Frame.WireException {
         verifyBundle(bundle);
         final byte[] dh1 = dh(identityDhPriv, bundle.spk);
         final byte[] dh2 = dh(ephemeralPriv, bundle.identityDh);
@@ -259,8 +286,8 @@ public final class X3dh {
         final byte[] dh4 = bundle.opk == null ? new byte[0] : dh(ephemeralPriv, bundle.opk);
         final byte[] sk = deriveSk(dh1, dh2, dh3, dh4);
         final long opkId = bundle.opk == null ? LumosConstants.X3DH_OPK_ID_NONE_DEFAULT : bundle.opkId;
-        final byte[] ad = transcript(identityEd, bundle.identityEd, pub(identityDhPriv), bundle.identityDh,
-                bundle.spkId, opkId, matchId);
+        final byte[] ad = transcript(
+                identityEd, bundle.identityEd, pub(identityDhPriv), bundle.identityDh, bundle.spkId, opkId, matchId);
         return new Result(sk, ad, bundle.opk != null);
     }
 
@@ -280,9 +307,17 @@ public final class X3dh {
      * @return shared secret and associated data
      * @throws Frame.WireException an agreement failure, with its stable code
      */
-    public static Result respond(final byte[] identityEd, final byte[] identityDhPriv, final byte[] spkPriv,
-            final long spkId, final byte[] opkPriv, final long opkId, final byte[] initiatorEd,
-            final byte[] initiatorDh, final byte[] initiatorEphemeral, final byte[] matchId)
+    public static Result respond(
+            final byte[] identityEd,
+            final byte[] identityDhPriv,
+            final byte[] spkPriv,
+            final long spkId,
+            final byte[] opkPriv,
+            final long opkId,
+            final byte[] initiatorEd,
+            final byte[] initiatorDh,
+            final byte[] initiatorEphemeral,
+            final byte[] matchId)
             throws Frame.WireException {
         final byte[] dh1 = dh(spkPriv, initiatorDh);
         final byte[] dh2 = dh(identityDhPriv, initiatorEphemeral);
@@ -290,7 +325,8 @@ public final class X3dh {
         final byte[] dh4 = opkPriv == null ? new byte[0] : dh(opkPriv, initiatorEphemeral);
         final byte[] sk = deriveSk(dh1, dh2, dh3, dh4);
         final long usedOpk = opkPriv == null ? LumosConstants.X3DH_OPK_ID_NONE_DEFAULT : opkId;
-        final byte[] ad = transcript(initiatorEd, identityEd, initiatorDh, pub(identityDhPriv), spkId, usedOpk, matchId);
+        final byte[] ad =
+                transcript(initiatorEd, identityEd, initiatorDh, pub(identityDhPriv), spkId, usedOpk, matchId);
         return new Result(sk, ad, opkPriv != null);
     }
 }

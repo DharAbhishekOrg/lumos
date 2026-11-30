@@ -74,7 +74,9 @@ public class RelayClientTest {
     }
 
     private static RelayException submitAgainst(final Scripted t) {
-        return assertThrows(RelayException.class, () -> RelayClient.anonymous(t).as(random(32)).submit(aSend()));
+        return assertThrows(
+                RelayException.class,
+                () -> RelayClient.anonymous(t).as(random(32)).submit(aSend()));
     }
 
     @Test
@@ -106,28 +108,43 @@ public class RelayClientTest {
 
     @Test
     void anErrorCodeIsKeptOnlyWhenItLooksLikeOne() {
-        assertEquals(LumosErrors.ERR_CRYPTO_REPLAY,
-                submitAgainst(new Scripted().answer(400, "{\"code\":\"ERR_CRYPTO_REPLAY\"}", -1)).code());
-        assertEquals("", submitAgainst(new Scripted().answer(400, "{\"code\":\"<b>hi</b>\"}", -1)).code(),
+        assertEquals(
+                LumosErrors.ERR_CRYPTO_REPLAY,
+                submitAgainst(new Scripted().answer(400, "{\"code\":\"ERR_CRYPTO_REPLAY\"}", -1))
+                        .code());
+        assertEquals(
+                "",
+                submitAgainst(new Scripted().answer(400, "{\"code\":\"<b>hi</b>\"}", -1))
+                        .code(),
                 "server text never reaches diagnostics verbatim");
-        assertEquals("", submitAgainst(new Scripted().answer(400, "not json", -1)).code());
+        assertEquals(
+                "", submitAgainst(new Scripted().answer(400, "not json", -1)).code());
     }
 
     @Test
     void aSuccessThatDoesNotParseIsBusyNeverACrash() {
         final String rid = Hex.encode(random(16));
-        final List<String> badFetches = List.of("not json", "{}", "{\"envelopes\":[{\"message_id\":\"00\"}]}",
+        final List<String> badFetches = List.of(
+                "not json",
+                "{}",
+                "{\"envelopes\":[{\"message_id\":\"00\"}]}",
                 "{\"envelopes\":[" + envelope(Hex.encode(random(16)), 300, "AAAA") + "]}",
-                "{\"envelopes\":[" + envelope(Hex.encode(random(16)), 16, "***") + "]}", elevenEnvelopes());
+                "{\"envelopes\":[" + envelope(Hex.encode(random(16)), 16, "***") + "]}",
+                elevenEnvelopes());
         for (final String body : badFetches) {
-            final RelayException e = assertThrows(RelayException.class,
-                    () -> RelayClient.anonymous(new Scripted().answer(200, body, -1)).as(random(32)).fetch());
+            final RelayException e = assertThrows(
+                    RelayException.class,
+                    () -> RelayClient.anonymous(new Scripted().answer(200, body, -1))
+                            .as(random(32))
+                            .fetch());
             assertEquals(RelayException.Kind.BUSY, e.kind(), body);
             assertEquals(LumosErrors.ERR_PAYLOAD_MALFORMED, e.code());
         }
-        assertThrows(RelayException.class, () -> RelayClient.anonymous(
-                new Scripted().answer(201, "{\"routing_id\":\"" + rid + "\",\"credential\":\"00\"}", -1))
-                .register(random(32), random(32), random(64)));
+        assertThrows(
+                RelayException.class,
+                () -> RelayClient.anonymous(new Scripted()
+                                .answer(201, "{\"routing_id\":\"" + rid + "\",\"credential\":\"00\"}", -1))
+                        .register(random(32), random(32), random(64)));
     }
 
     private static String envelope(final String id, final int cls, final String payload) {
@@ -172,7 +189,8 @@ public class RelayClientTest {
         assertEquals(Hex.encode(s.messageId()), sub.get("message_id").getAsString());
         assertEquals(MessageClass.TEXT_MESSAGE.code(), sub.get("class").getAsInt());
         assertEquals(Hex.encode(s.capability()), sub.get("capability").getAsString());
-        assertArrayEquals(s.payload(), Base64.getDecoder().decode(sub.get("payload").getAsString()));
+        assertArrayEquals(
+                s.payload(), Base64.getDecoder().decode(sub.get("payload").getAsString()));
         assertEquals(5, sub.size(), "nothing else is sent");
 
         t.answer(200, "{\"envelopes\":[]}", -1);
@@ -183,7 +201,8 @@ public class RelayClientTest {
         final byte[] id = random(16);
         t.answer(200, "{\"acknowledged\":1}", -1);
         assertEquals(1, me.ack(List.of(id)));
-        final JsonArray ids = JsonParser.parseString(t.last()[3]).getAsJsonObject().getAsJsonArray("message_ids");
+        final JsonArray ids =
+                JsonParser.parseString(t.last()[3]).getAsJsonObject().getAsJsonArray("message_ids");
         assertEquals(Hex.encode(id), ids.get(0).getAsString());
 
         final byte[] proof = random(32);
@@ -198,11 +217,20 @@ public class RelayClientTest {
         final X3dh.Bundle b = new X3dh.Bundle(random(32), random(32), random(64), 7, random(32), random(64), 0, null);
         me.publishPrekeys(b, List.of(new RelayTypes.OneTimeKey(9, random(32))));
         final JsonObject pub = JsonParser.parseString(t.last()[3]).getAsJsonObject();
-        assertEquals(Hex.encode(b.identityDhSig()), pub.getAsJsonObject("bundle").get("identity_dh_sig").getAsString());
+        assertEquals(
+                Hex.encode(b.identityDhSig()),
+                pub.getAsJsonObject("bundle").get("identity_dh_sig").getAsString());
         assertEquals(7, pub.getAsJsonObject("bundle").get("spk_id").getAsLong());
-        assertEquals(9, pub.getAsJsonArray("one_time").get(0).getAsJsonObject().get("key_id").getAsLong());
+        assertEquals(
+                9,
+                pub.getAsJsonArray("one_time")
+                        .get(0)
+                        .getAsJsonObject()
+                        .get("key_id")
+                        .getAsLong());
         me.publishPrekeys(null, List.of(new RelayTypes.OneTimeKey(10, random(32))));
-        assertFalse(JsonParser.parseString(t.last()[3]).getAsJsonObject().has("bundle"), "replenishment sends no bundle");
+        assertFalse(
+                JsonParser.parseString(t.last()[3]).getAsJsonObject().has("bundle"), "replenishment sends no bundle");
     }
 
     @Test
@@ -211,12 +239,14 @@ public class RelayClientTest {
         final List<String> e = new ArrayList<>();
         for (int i = 0; i < RelayClient.FETCH_BATCH; i++) {
             e.add(envelope(Hex.encode(random(16)), 255, Base64.getEncoder().encodeToString(new byte[max]))
-                    .replace("\"created_at\":1,\"expires_at\":2", "\"created_at\":" + Long.MAX_VALUE
-                            + ",\"expires_at\":" + Long.MAX_VALUE));
+                    .replace(
+                            "\"created_at\":1,\"expires_at\":2",
+                            "\"created_at\":" + Long.MAX_VALUE + ",\"expires_at\":" + Long.MAX_VALUE));
         }
         final int real = ("{\"envelopes\":[" + String.join(",", e) + "]}\n").length();
         assertTrue(real <= RelayClient.largestFetchBody(), real + " > estimate " + RelayClient.largestFetchBody());
-        assertTrue(RelayClient.largestFetchBody() <= UrlConnectionTransport.MAX_RESPONSE_BYTES,
+        assertTrue(
+                RelayClient.largestFetchBody() <= UrlConnectionTransport.MAX_RESPONSE_BYTES,
                 "a full batch of the largest envelopes the register allows must fit the response cap");
     }
 }

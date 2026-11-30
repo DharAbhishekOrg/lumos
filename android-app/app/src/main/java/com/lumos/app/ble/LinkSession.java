@@ -119,7 +119,11 @@ public final class LinkSession {
      * @param nonces fresh nonces
      * @param timeoutMillis how long the handshake may take once opened
      */
-    public LinkSession(final Role role, final HelloExchange exchange, final Outbox outbox, final Nonces nonces,
+    public LinkSession(
+            final Role role,
+            final HelloExchange exchange,
+            final Outbox outbox,
+            final Nonces nonces,
             final long timeoutMillis) {
         this(role, exchange, outbox, nonces, timeoutMillis, Refusals.NONE);
     }
@@ -132,8 +136,13 @@ public final class LinkSession {
      * @param timeoutMillis how long the handshake may take once opened
      * @param refusals identities never answered (the block list)
      */
-    public LinkSession(final Role role, final HelloExchange exchange, final Outbox outbox, final Nonces nonces,
-            final long timeoutMillis, final Refusals refusals) {
+    public LinkSession(
+            final Role role,
+            final HelloExchange exchange,
+            final Outbox outbox,
+            final Nonces nonces,
+            final long timeoutMillis,
+            final Refusals refusals) {
         this(role, exchange, outbox, nonces, timeoutMillis, refusals, null);
     }
 
@@ -146,8 +155,14 @@ public final class LinkSession {
      * @param refusals identities never answered (the block list)
      * @param keyring this link's fresh secrets (HELLO v2), or null for a v1-only link
      */
-    public LinkSession(final Role role, final HelloExchange exchange, final Outbox outbox, final Nonces nonces,
-            final long timeoutMillis, final Refusals refusals, final LinkKeyring keyring) {
+    public LinkSession(
+            final Role role,
+            final HelloExchange exchange,
+            final Outbox outbox,
+            final Nonces nonces,
+            final long timeoutMillis,
+            final Refusals refusals,
+            final LinkKeyring keyring) {
         this.keyring = keyring;
         this.role = role;
         this.exchange = exchange;
@@ -315,7 +330,8 @@ public final class LinkSession {
             return;
         }
         try {
-            if (refusals.refuses(PresenceTable.keyFor(Hello.peerId(Hello.parseHello(hello).ed25519Public())))) {
+            if (refusals.refuses(
+                    PresenceTable.keyFor(Hello.peerId(Hello.parseHello(hello).ed25519Public())))) {
                 refuse();
                 return;
             }

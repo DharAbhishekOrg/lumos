@@ -47,8 +47,8 @@ public class HelloConformanceTest {
 
         Party(final JsonObject p) throws java.security.GeneralSecurityException {
             final byte[] seed = Vectors.hex(p, "testonly_ed_seed_hex");
-            final PrivateKey edPriv = KeyFactory.getInstance("Ed25519").generatePrivate(
-                    new EdECPrivateKeySpec(NamedParameterSpec.ED25519, seed));
+            final PrivateKey edPriv = KeyFactory.getInstance("Ed25519")
+                    .generatePrivate(new EdECPrivateKeySpec(NamedParameterSpec.ED25519, seed));
             final Hello.Signer signer = message -> {
                 final Signature s = Signature.getInstance("Ed25519");
                 s.initSign(edPriv);
@@ -77,16 +77,22 @@ public class HelloConformanceTest {
         final JsonObject ex = root.getAsJsonObject("exchange");
 
         final byte[] iHello = initiator.exchange.start(Vectors.hex(ex, "initiator_nonce_hex"));
-        assertEquals(Vectors.str(ex, "initiator_hello_hex"), Vectors.toHex(iHello),
+        assertEquals(
+                Vectors.str(ex, "initiator_hello_hex"),
+                Vectors.toHex(iHello),
                 "initiator hello must match the committed bytes");
 
         final byte[] rAck = responder.exchange.onHello(iHello);
-        assertEquals(Vectors.str(ex, "responder_ack_hex"), Vectors.toHex(rAck),
+        assertEquals(
+                Vectors.str(ex, "responder_ack_hex"),
+                Vectors.toHex(rAck),
                 "responder ack must match - the JCA must sign the same bytes libsodium will");
 
         final HelloExchange.Peer peerOfInitiator = initiator.exchange.onAck(rAck);
-        assertEquals(Vectors.str(root.getAsJsonObject("responder"), "peer_id_hex"),
-                Vectors.toHex(peerOfInitiator.id()), "responder peer id");
+        assertEquals(
+                Vectors.str(root.getAsJsonObject("responder"), "peer_id_hex"),
+                Vectors.toHex(peerOfInitiator.id()),
+                "responder peer id");
         assertArrayEquals(responder.edPublic, peerOfInitiator.fields().ed25519Public());
 
         final byte[] rHello = responder.exchange.start(Vectors.hex(ex, "responder_nonce_hex"));
@@ -94,20 +100,21 @@ public class HelloConformanceTest {
         final byte[] iAck = initiator.exchange.onHello(rHello);
         assertEquals(Vectors.str(ex, "initiator_ack_hex"), Vectors.toHex(iAck));
         final HelloExchange.Peer peerOfResponder = responder.exchange.onAck(iAck);
-        assertEquals(Vectors.str(root.getAsJsonObject("initiator"), "peer_id_hex"),
-                Vectors.toHex(peerOfResponder.id()), "initiator peer id");
+        assertEquals(
+                Vectors.str(root.getAsJsonObject("initiator"), "peer_id_hex"),
+                Vectors.toHex(peerOfResponder.id()),
+                "initiator peer id");
 
         // The hintless premise of the family (TRS-PROTO-018): the responder's
         // authenticated EID is zeros, and it became a peer regardless.
-        assertArrayEquals(new byte[Hello.EID_LEN], peerOfInitiator.fields().eid(),
-                "the responder must be the hintless shape");
+        assertArrayEquals(
+                new byte[Hello.EID_LEN], peerOfInitiator.fields().eid(), "the responder must be the hintless shape");
     }
 
     @Test
     void everyNegativeFailsWithItsStableCode() {
         final JsonObject root = Vectors.load(FILE);
-        assertFalse(Vectors.arr(root, "negatives").isEmpty(),
-                "a family without negatives proves nothing");
+        assertFalse(Vectors.arr(root, "negatives").isEmpty(), "a family without negatives proves nothing");
         for (final JsonElement e : Vectors.arr(root, "negatives")) {
             final JsonObject c = Vectors.obj(e);
             final String name = Vectors.str(c, "name");
@@ -121,8 +128,7 @@ public class HelloConformanceTest {
                         Hello.verifyAck(Vectors.hex(c, "own_hello_hex"), payload);
                         break;
                     case "ack_without_outstanding":
-                        new HelloExchange(message -> new byte[64], emptyFields())
-                                .onAck(payload);
+                        new HelloExchange(message -> new byte[64], emptyFields()).onAck(payload);
                         break;
                     default:
                         fail(name + ": unknown mode");
@@ -144,16 +150,23 @@ public class HelloConformanceTest {
         assertEquals(Hello.PEER_ID_LEN, id.length);
         // SRS-IDN-002: the derivation input is info || Ed25519 public, nothing
         // else - recomputed here from primitives as the independent check.
-        final byte[] recomputed = Arrays.copyOf(LumosCrypto.sha256(LumosCrypto.concat(
-                LumosConstants.PEER_ID_KDF_INFO_VALUE.getBytes(
-                        java.nio.charset.StandardCharsets.UTF_8), edPublic)),
+        final byte[] recomputed = Arrays.copyOf(
+                LumosCrypto.sha256(LumosCrypto.concat(
+                        LumosConstants.PEER_ID_KDF_INFO_VALUE.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        edPublic)),
                 Hello.PEER_ID_LEN);
         assertArrayEquals(recomputed, id);
     }
 
     private static Hello.Fields emptyFields() {
-        return new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED, 0, 0L,
-                new byte[Hello.EID_LEN], new byte[32], new byte[32], new byte[64],
+        return new Hello.Fields(
+                LumosConstants.PROTOCOL_VERSION_ENCODED,
+                0,
+                0L,
+                new byte[Hello.EID_LEN],
+                new byte[32],
+                new byte[32],
+                new byte[64],
                 new byte[Hello.NONCE_LEN]);
     }
 }

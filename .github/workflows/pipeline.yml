@@ -144,6 +144,12 @@ jobs:
       # test that ended it.
       - name: checkstyle + spotbugs (Android module)
         run: ./gradlew -PlumosAndroid=true :app:checkstyleApp :app:spotbugsApp --no-daemon --console=plain
+      # TRS-CICD-001 format gate for Java (owner's review, 2026-11-30):
+      # palantir-java-format through Spotless, in check mode, over all three
+      # Java modules. Generated code under protocol/gen is outside every
+      # target and is byte-compared with its generator instead.
+      - name: format (palantir-java-format, spotlessCheck)
+        run: ./gradlew -PlumosAndroid=true :protocol-java:spotlessCheck :protocol-conformance:spotlessCheck :app:spotlessCheck --no-daemon --console=plain
       - name: upload reports on failure
         if: failure()
         uses: actions/upload-artifact@v7

@@ -32,8 +32,8 @@ final class DataKeyHierarchyTest {
         final byte[] media = hierarchy.deriveKey(DataKeyHierarchy.DataDomain.MEDIA_STORE);
         assertEquals(32, db.length);
         assertEquals(32, media.length);
-        assertFalse(java.util.Arrays.equals(db, media),
-                "domain separation must yield different keys for different stores");
+        assertFalse(
+                java.util.Arrays.equals(db, media), "domain separation must yield different keys for different stores");
     }
 
     @Test
@@ -43,7 +43,9 @@ final class DataKeyHierarchyTest {
         final byte[] before = original.deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
 
         final DataKeyHierarchy restored = DataKeyHierarchy.restore(kek, original.wrappedRoot());
-        assertArrayEquals(before, restored.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
+        assertArrayEquals(
+                before,
+                restored.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
                 "a restart must reopen the same database key from the persisted wrapped root");
     }
 
@@ -52,8 +54,7 @@ final class DataKeyHierarchyTest {
         final SoftwareKekStore kek = SoftwareKekStore.create();
         final byte[] first = DataKeyHierarchy.create(kek).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
         final byte[] second = DataKeyHierarchy.create(kek).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
-        assertFalse(java.util.Arrays.equals(first, second),
-                "each created hierarchy draws a fresh CSPRNG root");
+        assertFalse(java.util.Arrays.equals(first, second), "each created hierarchy draws a fresh CSPRNG root");
     }
 
     @Test
@@ -63,7 +64,9 @@ final class DataKeyHierarchyTest {
         hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
         kek.destroy();
         for (final DataKeyHierarchy.DataDomain domain : DataKeyHierarchy.DataDomain.values()) {
-            assertThrows(GeneralSecurityException.class, () -> hierarchy.deriveKey(domain),
+            assertThrows(
+                    GeneralSecurityException.class,
+                    () -> hierarchy.deriveKey(domain),
                     domain + " must be unrecoverable once the KEK is gone (crypto-erasure)");
         }
     }

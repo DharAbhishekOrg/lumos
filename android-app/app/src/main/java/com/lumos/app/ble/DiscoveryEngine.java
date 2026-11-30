@@ -98,7 +98,7 @@ public final class DiscoveryEngine {
      * @param exchange the HELLO exchange
      * @param keyring the link's secrets, or null for a v1-only link
      */
-    public record Handshake(HelloExchange exchange, LinkKeyring keyring) { }
+    public record Handshake(HelloExchange exchange, LinkKeyring keyring) {}
 
     /** Hears about every peer a link verified, on the engine's executor. */
     public interface Found {
@@ -123,6 +123,7 @@ public final class DiscoveryEngine {
     private final Map<String, String> candidateByLink = new HashMap<>();
     /** The radio address each outgoing link dialled (a candidate's key may be its EID, not its address). */
     private final Map<String, String> tokenByLink = new HashMap<>();
+
     private final Map<String, Long> refusedUntil = new HashMap<>();
     private final LinkSession.Refusals refusals;
     private final ConsentQueue consent = new ConsentQueue();
@@ -138,7 +139,10 @@ public final class DiscoveryEngine {
      * @param nonces fresh HELLO nonces
      * @param handshakeTimeoutMillis how long a link may take (CR-010's register value on a device)
      */
-    public DiscoveryEngine(final Radio radio, final Identity identity, final LinkSession.Nonces nonces,
+    public DiscoveryEngine(
+            final Radio radio,
+            final Identity identity,
+            final LinkSession.Nonces nonces,
             final long handshakeTimeoutMillis) {
         this(radio, identity, nonces, handshakeTimeoutMillis, new PresenceTable());
     }
@@ -154,8 +158,12 @@ public final class DiscoveryEngine {
      * @param handshakeTimeoutMillis how long a link may take (CR-010's register value on a device)
      * @param presence the presence table the feed reads
      */
-    public DiscoveryEngine(final Radio radio, final Identity identity, final LinkSession.Nonces nonces,
-            final long handshakeTimeoutMillis, final PresenceTable presence) {
+    public DiscoveryEngine(
+            final Radio radio,
+            final Identity identity,
+            final LinkSession.Nonces nonces,
+            final long handshakeTimeoutMillis,
+            final PresenceTable presence) {
         this(radio, identity, nonces, handshakeTimeoutMillis, presence, LinkSession.Refusals.NONE);
     }
 
@@ -169,8 +177,13 @@ public final class DiscoveryEngine {
      * @param presence the presence table the feed reads
      * @param refusals identities never answered or recorded (the block list)
      */
-    public DiscoveryEngine(final Radio radio, final Identity identity, final LinkSession.Nonces nonces,
-            final long handshakeTimeoutMillis, final PresenceTable presence, final LinkSession.Refusals refusals) {
+    public DiscoveryEngine(
+            final Radio radio,
+            final Identity identity,
+            final LinkSession.Nonces nonces,
+            final long handshakeTimeoutMillis,
+            final PresenceTable presence,
+            final LinkSession.Refusals refusals) {
         this.refusals = refusals;
         this.radio = radio;
         this.identity = identity;
@@ -210,14 +223,18 @@ public final class DiscoveryEngine {
      * @return false when discovery is off, the person is not on a card now (SRS-MAT-001: only a
      *     currently or recently discovered peer), this phone never reached them, or one is already waiting
      */
-    public boolean sendConsent(final String peerKey, final int messageClass, final byte[] plaintext,
-            final long nowMillis) {
-        if (!running || (messageClass != MessageClass.INTEREST_REQUEST.code()
-                && messageClass != MessageClass.INTEREST_RESPONSE.code())
+    public boolean sendConsent(
+            final String peerKey, final int messageClass, final byte[] plaintext, final long nowMillis) {
+        if (!running
+                || (messageClass != MessageClass.INTEREST_REQUEST.code()
+                        && messageClass != MessageClass.INTEREST_RESPONSE.code())
                 || presence.cards().stream().noneMatch(card -> card.peerKey().equals(peerKey))) {
             return false;
         }
-        return consent.offer(new ConsentQueue.Item(peerKey, messageClass, plaintext,
+        return consent.offer(new ConsentQueue.Item(
+                peerKey,
+                messageClass,
+                plaintext,
                 nowMillis + (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000));
     }
 
@@ -343,8 +360,14 @@ public final class DiscoveryEngine {
 
     private LinkSession session(final LinkSession.Role role, final String handle) {
         final Handshake handshake = identity.freshHandshake();
-        return new LinkSession(role, handshake.exchange(), frame -> radio.send(handle, frame), nonces,
-                handshakeTimeoutMillis, refusals, handshake.keyring());
+        return new LinkSession(
+                role,
+                handshake.exchange(),
+                frame -> radio.send(handle, frame),
+                nonces,
+                handshakeTimeoutMillis,
+                refusals,
+                handshake.keyring());
     }
 
     /**
@@ -369,8 +392,7 @@ public final class DiscoveryEngine {
      * @param nowMillis now
      */
     public void onCentralSubscribed(final String handle, final long nowMillis) {
-        if (!running || links.containsKey(handle)
-                || links.size() >= LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT) {
+        if (!running || links.containsKey(handle) || links.size() >= LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT) {
             radio.disconnect(handle);
             return;
         }

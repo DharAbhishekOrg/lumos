@@ -59,13 +59,14 @@ final class HomeAdapters {
         Matches(final Consumer<byte[]> open) {
             super(new DiffUtil.ItemCallback<>() {
                 @Override
-                public boolean areItemsTheSame(@NonNull final HomeLists.MatchRow a, @NonNull final HomeLists.MatchRow b) {
+                public boolean areItemsTheSame(
+                        @NonNull final HomeLists.MatchRow a, @NonNull final HomeLists.MatchRow b) {
                     return a.key().equals(b.key());
                 }
 
                 @Override
-                public boolean areContentsTheSame(@NonNull final HomeLists.MatchRow a,
-                        @NonNull final HomeLists.MatchRow b) {
+                public boolean areContentsTheSame(
+                        @NonNull final HomeLists.MatchRow a, @NonNull final HomeLists.MatchRow b) {
                     return a.name().equals(b.name());
                 }
             });
@@ -103,11 +104,14 @@ final class HomeAdapters {
                 }
 
                 @Override
-                public boolean areContentsTheSame(@NonNull final HomeLists.ChatRow a,
-                        @NonNull final HomeLists.ChatRow b) {
-                    return a.name().equals(b.name()) && Objects.equals(a.preview(), b.preview())
-                            && a.text().equals(b.text()) && Objects.equals(a.when(), b.when())
-                            && a.timeLabel().equals(b.timeLabel()) && a.unread() == b.unread()
+                public boolean areContentsTheSame(
+                        @NonNull final HomeLists.ChatRow a, @NonNull final HomeLists.ChatRow b) {
+                    return a.name().equals(b.name())
+                            && Objects.equals(a.preview(), b.preview())
+                            && a.text().equals(b.text())
+                            && Objects.equals(a.when(), b.when())
+                            && a.timeLabel().equals(b.timeLabel())
+                            && a.unread() == b.unread()
                             && Arrays.equals(a.matchId(), b.matchId());
                 }
             });
@@ -127,19 +131,25 @@ final class HomeAdapters {
             final Resources r = c.getResources();
             final String name = nameOf(c, row.name());
             final String preview = previewOf(c, row);
-            final String time = row.when() == HomeLists.When.YESTERDAY
-                    ? c.getString(R.string.chats_yesterday) : row.timeLabel();
+            final String time =
+                    row.when() == HomeLists.When.YESTERDAY ? c.getString(R.string.chats_yesterday) : row.timeLabel();
             ((TextView) h.itemView.findViewById(R.id.chat_name)).setText(name);
             ((TextView) h.itemView.findViewById(R.id.chat_avatar)).setText(initialOf(name));
             ((TextView) h.itemView.findViewById(R.id.chat_preview)).setText(preview);
             ((TextView) h.itemView.findViewById(R.id.chat_time)).setText(time);
             final TextView badge = h.itemView.findViewById(R.id.chat_unread);
             badge.setVisibility(row.unread() > 0 ? View.VISIBLE : View.GONE);
-            badge.setText(row.unreadCapped() ? c.getString(R.string.chats_unread_capped)
-                    : NumberFormat.getIntegerInstance(r.getConfiguration().getLocales().get(0)).format(row.unread()));
+            badge.setText(
+                    row.unreadCapped()
+                            ? c.getString(R.string.chats_unread_capped)
+                            : NumberFormat.getIntegerInstance(
+                                            r.getConfiguration().getLocales().get(0))
+                                    .format(row.unread()));
             String spoken = c.getString(R.string.chats_spoken, name, preview, time);
             if (row.unread() > 0) {
-                spoken = c.getString(R.string.chats_spoken_with_unread, spoken,
+                spoken = c.getString(
+                        R.string.chats_spoken_with_unread,
+                        spoken,
                         r.getQuantityString(R.plurals.chats_unread_spoken, row.unread(), row.unread()));
             }
             h.itemView.setContentDescription(spoken);

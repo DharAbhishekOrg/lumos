@@ -81,8 +81,7 @@ public final class DiscoveryVisibility {
 
         /** @return the register default session */
         public static Selection defaultSession() {
-            return new Selection(Mode.DEFAULT_SESSION,
-                    LumosConstants.VISIBLE_NEARBY_DURATION_SEC_DEFAULT);
+            return new Selection(Mode.DEFAULT_SESSION, LumosConstants.VISIBLE_NEARBY_DURATION_SEC_DEFAULT);
         }
 
         /**
@@ -244,11 +243,9 @@ public final class DiscoveryVisibility {
      * @param nowMillis when the user asked
      * @throws StoreException on low storage or engine failure
      */
-    public void enableAfterExplicitUserRequest(final Selection selection, final long nowMillis)
-            throws StoreException {
-        final long expiresAt = selection.mode == Mode.UNTIL_VENUE_EXIT
-                ? 0
-                : nowMillis + 1000L * selection.durationSeconds;
+    public void enableAfterExplicitUserRequest(final Selection selection, final long nowMillis) throws StoreException {
+        final long expiresAt =
+                selection.mode == Mode.UNTIL_VENUE_EXIT ? 0 : nowMillis + 1000L * selection.durationSeconds;
         write(selection.mode, "on", expiresAt, nowMillis);
     }
 
@@ -281,11 +278,10 @@ public final class DiscoveryVisibility {
         }
     }
 
-    private void write(final Mode mode, final String state, final long expiresAt,
-            final long atUtcMillis) throws StoreException {
-        final String payload = VERSION_LINE + "\n" + mode.token + "\n" + state + "\n"
-                + expiresAt + "\n" + atUtcMillis + "\n";
-        store.put(RecordKind.DISCOVERY_VISIBILITY, VISIBILITY_ID,
-                payload.getBytes(StandardCharsets.UTF_8), null);
+    private void write(final Mode mode, final String state, final long expiresAt, final long atUtcMillis)
+            throws StoreException {
+        final String payload =
+                VERSION_LINE + "\n" + mode.token + "\n" + state + "\n" + expiresAt + "\n" + atUtcMillis + "\n";
+        store.put(RecordKind.DISCOVERY_VISIBILITY, VISIBILITY_ID, payload.getBytes(StandardCharsets.UTF_8), null);
     }
 }

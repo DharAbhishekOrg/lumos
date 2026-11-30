@@ -61,93 +61,95 @@ public class SealedRecordEntity {
 
     /** The device identity table. */
     @Entity(tableName = "identity_key_record")
-    public static class IdentityKeyRecordRow extends SealedRecordEntity { }
+    public static class IdentityKeyRecordRow extends SealedRecordEntity {}
 
     /** The content-only recovery table (ADR-003). */
     @Entity(tableName = "recovery_record")
-    public static class RecoveryRecordRow extends SealedRecordEntity { }
+    public static class RecoveryRecordRow extends SealedRecordEntity {}
 
     /** The user's own profile. */
     @Entity(tableName = "local_profile")
-    public static class LocalProfileRow extends SealedRecordEntity { }
+    public static class LocalProfileRow extends SealedRecordEntity {}
 
     /** Per-field visibility policy (SRS-PRO-003). */
     @Entity(tableName = "profile_field_policy")
-    public static class ProfileFieldPolicyRow extends SealedRecordEntity { }
+    public static class ProfileFieldPolicyRow extends SealedRecordEntity {}
 
     /** Profile media metadata. */
     @Entity(tableName = "profile_media")
-    public static class ProfileMediaRow extends SealedRecordEntity { }
+    public static class ProfileMediaRow extends SealedRecordEntity {}
 
     /** Blocked peers, looked up by blind index. */
-    @Entity(tableName = "block_entry", indices = {@androidx.room.Index("lookup_tag")})
-    public static class BlockEntryRow extends SealedRecordEntity { }
+    @Entity(
+            tableName = "block_entry",
+            indices = {@androidx.room.Index("lookup_tag")})
+    public static class BlockEntryRow extends SealedRecordEntity {}
 
     /** Local diagnostic events. */
     @Entity(tableName = "diagnostic_event")
-    public static class DiagnosticEventRow extends SealedRecordEntity { }
+    public static class DiagnosticEventRow extends SealedRecordEntity {}
 
     /** Onboarding consent evidence (SRS-ONB-001, SRS-ONB-002). Schema version 2. */
     @Entity(tableName = "consent_record")
-    public static class ConsentRecordRow extends SealedRecordEntity { }
+    public static class ConsentRecordRow extends SealedRecordEntity {}
 
     /** Visible Nearby state (SRS-ONB-008). Schema version 2. */
     @Entity(tableName = "discovery_visibility")
-    public static class DiscoveryVisibilityRow extends SealedRecordEntity { }
+    public static class DiscoveryVisibilityRow extends SealedRecordEntity {}
 
     /** App Lock choice (ADR-010). Schema version 3. */
     @Entity(tableName = "app_lock")
-    public static class AppLockRow extends SealedRecordEntity { }
+    public static class AppLockRow extends SealedRecordEntity {}
 
     /** Hidden Nearby peers (SRS-NBY-012). Schema version 4. */
     @Entity(tableName = "hidden_peer")
-    public static class HiddenPeerRow extends SealedRecordEntity { }
+    public static class HiddenPeerRow extends SealedRecordEntity {}
 
     /** Per-peer interest machine state (TRS Sec. 4.2). Schema version 5. */
     @Entity(tableName = "interest_record")
-    public static class InterestRecordRow extends SealedRecordEntity { }
+    public static class InterestRecordRow extends SealedRecordEntity {}
 
     /** Established matches (SRS-MAT-005/007). Schema version 5. */
     @Entity(tableName = "match_record")
-    public static class MatchRecordRow extends SealedRecordEntity { }
+    public static class MatchRecordRow extends SealedRecordEntity {}
 
     /** The rolling-hour interest budget (SRS-MAT-011). Schema version 5. */
     @Entity(tableName = "interest_budget")
-    public static class InterestBudgetRow extends SealedRecordEntity { }
+    public static class InterestBudgetRow extends SealedRecordEntity {}
 
     /** A conversation with a matched peer. Schema version 6. */
     @Entity(tableName = "conversation")
-    public static class ConversationRow extends SealedRecordEntity { }
+    public static class ConversationRow extends SealedRecordEntity {}
 
     /** One message or applied event. Schema version 6. */
     @Entity(tableName = "chat_message")
-    public static class ChatMessageRow extends SealedRecordEntity { }
+    public static class ChatMessageRow extends SealedRecordEntity {}
 
     /** A send waiting for its transport (TRS-PAT-004). Schema version 6. */
     @Entity(tableName = "outbox_item")
-    public static class OutboxItemRow extends SealedRecordEntity { }
+    public static class OutboxItemRow extends SealedRecordEntity {}
 
     /** One conversation's Double Ratchet state. Schema version 6. */
     @Entity(tableName = "ratchet_session")
-    public static class RatchetSessionRow extends SealedRecordEntity { }
+    public static class RatchetSessionRow extends SealedRecordEntity {}
 
     /** A displayed message id, kept until it expires. Schema version 6. */
     @Entity(tableName = "message_dedup")
-    public static class MessageDedupRow extends SealedRecordEntity { }
+    public static class MessageDedupRow extends SealedRecordEntity {}
 
     /** A private prekey scalar. Schema version 6. */
     @Entity(tableName = "prekey_secret")
-    public static class PrekeySecretRow extends SealedRecordEntity { }
+    public static class PrekeySecretRow extends SealedRecordEntity {}
 
     /** This device's relay registration. Schema version 7. */
     @Entity(tableName = "relay_account")
-    public static class RelayAccountRow extends SealedRecordEntity { }
+    public static class RelayAccountRow extends SealedRecordEntity {}
 
     /** One conversation's relay route. Schema version 7. */
     @Entity(tableName = "relay_route")
-    public static class RelayRouteRow extends SealedRecordEntity { }
+    public static class RelayRouteRow extends SealedRecordEntity {}
 
     /** The person's chat settings. Schema version 8. */
     @Entity(tableName = "chat_settings")
-    public static class ChatSettingsRow extends SealedRecordEntity { }
+    public static class ChatSettingsRow extends SealedRecordEntity {}
 }
