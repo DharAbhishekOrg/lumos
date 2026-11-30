@@ -75,8 +75,7 @@ public final class IdentityKeyGenerator {
                 // The plaintext envelope's only long-lived form is the wrapped one.
                 Arrays.fill(envelope, (byte) 0);
             }
-            return new IdentityKeyRecord(ed.rawPublic(), x.rawPublic(), binding, wrapped,
-                    kek.protection());
+            return new IdentityKeyRecord(ed.rawPublic(), x.rawPublic(), binding, wrapped, kek.protection());
         } finally {
             ed.destroy();
             x.destroy();
@@ -97,8 +96,11 @@ public final class IdentityKeyGenerator {
      * @param signature the claimed binding signature
      * @return true only when the signature verifies
      */
-    public static boolean verifyBinding(final IdentityCrypto crypto, final byte[] ed25519Public,
-            final byte[] x25519Public, final byte[] signature) {
+    public static boolean verifyBinding(
+            final IdentityCrypto crypto,
+            final byte[] ed25519Public,
+            final byte[] x25519Public,
+            final byte[] signature) {
         return crypto.verifyBinding(ed25519Public, bindingMessage(x25519Public), signature);
     }
 
@@ -115,5 +117,4 @@ public final class IdentityKeyGenerator {
         System.arraycopy(x25519Public, 0, message, info.length, x25519Public.length);
         return message;
     }
-
 }

@@ -29,8 +29,11 @@ public class ConsentGateTest {
             homes += ConsentGate.MATCH_ONLY.contains(mc) ? 1 : 0;
             homes += ConsentGate.CONSENT_STAGE.contains(mc) ? 1 : 0;
             homes += ConsentGate.NOT_THIS_GATE.contains(mc) ? 1 : 0;
-            assertEquals(1, homes, mc + " must belong to exactly one gate set "
-                    + "(a new class cannot open a pre-match path by default)");
+            assertEquals(
+                    1,
+                    homes,
+                    mc + " must belong to exactly one gate set "
+                            + "(a new class cannot open a pre-match path by default)");
         }
     }
 
@@ -46,8 +49,7 @@ public class ConsentGateTest {
                 } else {
                     expected = true;
                 }
-                assertEquals(expected, ConsentGate.permits(mc, state),
-                        mc + " in " + state + " (SRS-MAT-006)");
+                assertEquals(expected, ConsentGate.permits(mc, state), mc + " in " + state + " (SRS-MAT-006)");
             }
         }
     }

@@ -69,7 +69,8 @@ final class FakeScheduler implements TaskScheduler {
                 if (t.cancelled || t.dueMillis > targetMillis) {
                     continue;
                 }
-                if (next == null || t.dueMillis < next.dueMillis
+                if (next == null
+                        || t.dueMillis < next.dueMillis
                         || (t.dueMillis == next.dueMillis && t.sequence < next.sequence)) {
                     next = t;
                 }

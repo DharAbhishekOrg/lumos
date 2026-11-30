@@ -44,13 +44,14 @@ public final class KeyRootFile {
 
     /** The file name inside the no-backup directory. */
     public static final String NAME = "lumos-key-root.bin";
+
     private static final int VERSION = 1;
     private static final int MAX_ROOT = 0xFFFF;
     private static final int CHUNK = 512;
     private static final int BYTE_MASK = 0xFF;
     private static final int SHORT_MASK = 0xFFFF;
 
-    private KeyRootFile() { }
+    private KeyRootFile() {}
 
     /**
      * What the file holds.
@@ -89,8 +90,12 @@ public final class KeyRootFile {
         if (wrapped.length == 0 || wrapped.length > MAX_ROOT) {
             throw new IOException("wrapped root has an impossible length");
         }
-        final byte[] bytes = ByteBuffer.allocate(4 + wrapped.length).put((byte) VERSION)
-                .put((byte) root.protection().ordinal()).putShort((short) wrapped.length).put(wrapped).array();
+        final byte[] bytes = ByteBuffer.allocate(4 + wrapped.length)
+                .put((byte) VERSION)
+                .put((byte) root.protection().ordinal())
+                .putShort((short) wrapped.length)
+                .put(wrapped)
+                .array();
         final File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(bytes);

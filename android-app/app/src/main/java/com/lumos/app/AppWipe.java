@@ -43,7 +43,7 @@ import java.util.Optional;
 /** Wipes this install. */
 public final class AppWipe {
 
-    private AppWipe() { }
+    private AppWipe() {}
 
     /**
      * The wipe of an install's parts, in TRS-LOC-007's order.
@@ -55,8 +55,12 @@ public final class AppWipe {
      * @param cancelWork cancels the scheduled work
      * @return the wipe, ready to execute
      */
-    public static EmergencyWipe plan(final KekStore kek, final LocalStore store, final MediaObjectStore media,
-            final File keyRoot, final KeysFirstWipe.WipeAction cancelWork) {
+    public static EmergencyWipe plan(
+            final KekStore kek,
+            final LocalStore store,
+            final MediaObjectStore media,
+            final File keyRoot,
+            final KeysFirstWipe.WipeAction cancelWork) {
         return new EmergencyWipe(kek, store, media)
                 .withKeyRoot(() -> deleteFile(keyRoot))
                 .withScheduledWork(cancelWork);
@@ -78,14 +82,19 @@ public final class AppWipe {
         try {
             final Optional<KeyRootFile.Root> root = KeyRootFile.read(keyRoot);
             if (root.isPresent()) {
-                final KekStore kek = AndroidKekStore.open(AppBoot.KEK_ALIAS, root.get().protection());
-                final LocalStore store = AppBoot.openStore(context,
-                        DataKeyHierarchy.restore(kek, root.get().wrappedRoot()), System::currentTimeMillis);
+                final KekStore kek =
+                        AndroidKekStore.open(AppBoot.KEK_ALIAS, root.get().protection());
+                final LocalStore store = AppBoot.openStore(
+                        context, DataKeyHierarchy.restore(kek, root.get().wrappedRoot()), System::currentTimeMillis);
                 final MediaObjectStore media = AppBoot.openMediaStore(context).orElse(null);
                 return plan(kek, store, media, keyRoot, () -> RelayJobs.cancelAll(context))
-                        .execute(confirmation).cryptoErasureHolds();
+                        .execute(confirmation)
+                        .cryptoErasureHolds();
             }
-        } catch (final IOException | GeneralSecurityException | StoreException | ProviderException
+        } catch (final IOException
+                | GeneralSecurityException
+                | StoreException
+                | ProviderException
                 | IllegalStateException unopenable) {
             // Fall through: wipe what is on disk without the keystore.
         }

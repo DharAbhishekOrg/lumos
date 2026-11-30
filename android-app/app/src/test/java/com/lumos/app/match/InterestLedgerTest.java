@@ -67,9 +67,13 @@ final class InterestLedgerTest {
 
             // A fresh ledger over the same store is the restart.
             final InterestLedger second = ledger(stack.store(), 0x11);
-            assertEquals(MatchMachine.State.REQUESTED_IN, second.stateOf(peer),
+            assertEquals(
+                    MatchMachine.State.REQUESTED_IN,
+                    second.stateOf(peer),
                     "the machine state is in the record, not the object");
-            assertEquals(1, stack.store().count(RecordKind.INTEREST_RECORD),
+            assertEquals(
+                    1,
+                    stack.store().count(RecordKind.INTEREST_RECORD),
                     "three state changes, one row: the upsert holds");
         }
     }
@@ -88,44 +92,47 @@ final class InterestLedgerTest {
             alice.apply(bobKey, MatchMachine.Event.REMOTE_REQUEST, NOW + 1);
             bob.apply(aliceKey, MatchMachine.Event.REMOTE_REQUEST, NOW + 1);
 
-            final InterestLedger.Outcome fromAlice =
-                    alice.apply(bobKey, MatchMachine.Event.LOCAL_ACCEPT, NOW + 2);
-            final InterestLedger.Outcome fromBob =
-                    bob.apply(aliceKey, MatchMachine.Event.REMOTE_ACCEPT, NOW + 2);
+            final InterestLedger.Outcome fromAlice = alice.apply(bobKey, MatchMachine.Event.LOCAL_ACCEPT, NOW + 2);
+            final InterestLedger.Outcome fromBob = bob.apply(aliceKey, MatchMachine.Event.REMOTE_ACCEPT, NOW + 2);
 
             assertEquals(MatchMachine.State.MATCHED, fromAlice.state());
             assertEquals(MatchMachine.State.MATCHED, fromBob.state());
             assertNotNull(fromAlice.matchIdHex());
-            assertEquals(fromAlice.matchIdHex(), fromBob.matchIdHex(),
+            assertEquals(
+                    fromAlice.matchIdHex(),
+                    fromBob.matchIdHex(),
                     "one race, one identifier, derived independently (SRS-MAT-007)");
         }
     }
 
     @Test
-    void aRateLimitedRequestNeverReachesTheMachineAndTheBudgetSurvivesRestart()
-            throws Exception {
+    void aRateLimitedRequestNeverReachesTheMachineAndTheBudgetSurvivesRestart() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
             final InterestLedger first = ledger(stack.store(), 0x11);
             final int limit = LumosConstants.INTEREST_RATE_LIMIT_PER_HOUR_DEFAULT;
             for (int i = 0; i < limit; i++) {
-                final InterestLedger.Outcome outcome = first.apply(hex(peerId(100 + i)),
-                        MatchMachine.Event.LOCAL_REQUEST, NOW + i);
-                assertEquals(MatchMachine.Effect.SEND_REQUEST, outcome.effect(),
+                final InterestLedger.Outcome outcome =
+                        first.apply(hex(peerId(100 + i)), MatchMachine.Event.LOCAL_REQUEST, NOW + i);
+                assertEquals(
+                        MatchMachine.Effect.SEND_REQUEST,
+                        outcome.effect(),
                         "send " + (i + 1) + " of " + limit + " is inside the budget");
             }
 
             final String oneMore = hex(peerId(0x33));
-            final InterestLedger.Outcome refused =
-                    first.apply(oneMore, MatchMachine.Event.LOCAL_REQUEST, NOW + limit);
+            final InterestLedger.Outcome refused = first.apply(oneMore, MatchMachine.Event.LOCAL_REQUEST, NOW + limit);
             assertTrue(refused.rateLimited(), "the budget-plus-one request is refused");
             assertEquals(MatchMachine.Effect.NONE, refused.effect());
-            assertEquals(MatchMachine.State.NONE, first.stateOf(oneMore),
+            assertEquals(
+                    MatchMachine.State.NONE,
+                    first.stateOf(oneMore),
                     "no state pretends a request was sent that was not");
 
             // The restart does not refill the budget (SRS-SAF-006).
             final InterestLedger second = ledger(stack.store(), 0x11);
-            assertTrue(second.apply(oneMore, MatchMachine.Event.LOCAL_REQUEST,
-                    NOW + limit + 1).rateLimited(),
+            assertTrue(
+                    second.apply(oneMore, MatchMachine.Event.LOCAL_REQUEST, NOW + limit + 1)
+                            .rateLimited(),
                     "killing the process must not reset the flood limit");
         }
     }
@@ -146,8 +153,7 @@ final class InterestLedgerTest {
             final String unmatched = ledger.matchRecordOf(peer);
             assertNotNull(unmatched, "the fact of the match survives (SRS-MAT-010)");
             assertTrue(unmatched.contains("\nunmatched\n"));
-            assertEquals(1, stack.store().count(RecordKind.MATCH_RECORD),
-                    "flipped, not duplicated and not deleted");
+            assertEquals(1, stack.store().count(RecordKind.MATCH_RECORD), "flipped, not duplicated and not deleted");
         }
     }
 
@@ -158,11 +164,12 @@ final class InterestLedgerTest {
             final String peer = hex(peerId(0x55));
 
             // An accept with nothing outstanding is absorbed, never trusted.
-            final InterestLedger.Outcome echo =
-                    ledger.apply(peer, MatchMachine.Event.REMOTE_ACCEPT, NOW);
+            final InterestLedger.Outcome echo = ledger.apply(peer, MatchMachine.Event.REMOTE_ACCEPT, NOW);
             assertEquals(MatchMachine.State.NONE, echo.state());
             assertNull(echo.matchIdHex());
-            assertEquals(0, stack.store().count(RecordKind.INTEREST_RECORD),
+            assertEquals(
+                    0,
+                    stack.store().count(RecordKind.INTEREST_RECORD),
                     "an absorbed event writes no row (SRS-MAT-014)");
             assertFalse(echo.rateLimited());
         }

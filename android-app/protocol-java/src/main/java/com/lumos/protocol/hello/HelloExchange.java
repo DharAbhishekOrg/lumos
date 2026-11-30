@@ -96,8 +96,7 @@ public final class HelloExchange {
      * @throws Frame.WireException when the HELLO does not authenticate
      * @throws GeneralSecurityException when the signing backend fails
      */
-    public byte[] onHello(final byte[] helloBytes)
-            throws Frame.WireException, GeneralSecurityException {
+    public byte[] onHello(final byte[] helloBytes) throws Frame.WireException, GeneralSecurityException {
         final Hello.Fields peer = Hello.parseHello(helloBytes);
         if (peer.helloVersion() == Hello.V1 && own.helloVersion() == Hello.V2) {
             // A v1 peer steps this link down: answer in v1, and the link must
@@ -154,14 +153,12 @@ public final class HelloExchange {
      */
     public Peer onAck(final byte[] ackBytes) throws Frame.WireException {
         if (outstanding == null) {
-            throw new Frame.WireException(LumosErrors.ERR_HELLO_NONCE_MISMATCH,
-                    "no outstanding hello");
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_NONCE_MISMATCH, "no outstanding hello");
         }
         final Hello.Fields f = Hello.verifyAck(outstanding, ackBytes);
         if (MessageDigest.isEqual(f.ed25519Public(), own.ed25519Public())) {
             // A mirror of our own identity is not a peer.
-            throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
-                    "own identity echoed");
+            throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID, "own identity echoed");
         }
         final byte[] sent = outstanding;
         outstanding = null;

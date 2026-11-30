@@ -66,8 +66,7 @@ public final class RecoveryRecord {
     private static final int SALT_OFFSET = PARALLELISM_OFFSET + PARALLELISM_BYTES;
 
     /** Everything the AEAD authenticates: magic, version, work factors, salt. */
-    public static final int AUTHENTICATED_HEADER_BYTES =
-            SALT_OFFSET + LumosConstants.RECOVERY_ARGON2ID_SALT_BYTES;
+    public static final int AUTHENTICATED_HEADER_BYTES = SALT_OFFSET + LumosConstants.RECOVERY_ARGON2ID_SALT_BYTES;
 
     /** Everything before the ciphertext: the authenticated header plus the nonce. */
     public static final int HEADER_BYTES = AUTHENTICATED_HEADER_BYTES + NONCE_BYTES;
@@ -121,8 +120,13 @@ public final class RecoveryRecord {
      * @return the complete record
      * @throws RecoveryException if the parameters are unacceptable or the seal fails
      */
-    public byte[] exportWith(final byte[] passphrase, final byte[] content, final byte[] salt,
-            final byte[] nonce, final RecoveryParams params) throws RecoveryException {
+    public byte[] exportWith(
+            final byte[] passphrase,
+            final byte[] content,
+            final byte[] salt,
+            final byte[] nonce,
+            final RecoveryParams params)
+            throws RecoveryException {
         if (salt.length != LumosConstants.RECOVERY_ARGON2ID_SALT_BYTES || nonce.length != NONCE_BYTES) {
             throw RecoveryException.openFailed();
         }

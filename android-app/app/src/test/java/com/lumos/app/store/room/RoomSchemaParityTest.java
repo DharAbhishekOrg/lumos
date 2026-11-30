@@ -40,16 +40,19 @@ final class RoomSchemaParityTest {
 
     /** The columns every canonical record table declares, in order. */
     private static final List<String> CANONICAL_COLUMNS = List.of(
-            LocalSchema.COLUMN_ID, LocalSchema.COLUMN_PAYLOAD, LocalSchema.COLUMN_LOOKUP_TAG,
-            LocalSchema.COLUMN_CREATED_AT, LocalSchema.COLUMN_UPDATED_AT,
+            LocalSchema.COLUMN_ID,
+            LocalSchema.COLUMN_PAYLOAD,
+            LocalSchema.COLUMN_LOOKUP_TAG,
+            LocalSchema.COLUMN_CREATED_AT,
+            LocalSchema.COLUMN_UPDATED_AT,
             LocalSchema.COLUMN_PAYLOAD_VERSION);
 
     @Test
     void roomExportedASchemaAtAll() throws Exception {
         final String json = exportedSchema();
-        assertFalse(json.isBlank(),
-                "Room's schema export is the cross-check; without it this test is vacuous");
-        assertTrue(json.contains("\"version\": " + LocalSchema.VERSION),
+        assertFalse(json.isBlank(), "Room's schema export is the cross-check; without it this test is vacuous");
+        assertTrue(
+                json.contains("\"version\": " + LocalSchema.VERSION),
                 "Room's database version must be the canonical schema version");
     }
 
@@ -62,7 +65,9 @@ final class RoomSchemaParityTest {
         }
         java.util.Collections.sort(exported);
         java.util.Collections.sort(canonical);
-        assertEquals(canonical, exported,
+        assertEquals(
+                canonical,
+                exported,
                 "Room and LocalSchema must declare the same tables; Room is the consumer, not the author");
     }
 
@@ -70,7 +75,9 @@ final class RoomSchemaParityTest {
     void everyRoomTableCarriesTheCanonicalColumnsInOrder() throws Exception {
         final String json = exportedSchema();
         for (final RecordKind kind : RecordKind.values()) {
-            assertEquals(CANONICAL_COLUMNS, columnsOf(json, kind.table()),
+            assertEquals(
+                    CANONICAL_COLUMNS,
+                    columnsOf(json, kind.table()),
                     kind.table() + ": Room's columns must match the canonical DDL exactly");
         }
     }
@@ -91,10 +98,12 @@ final class RoomSchemaParityTest {
                     LocalSchema.COLUMN_CREATED_AT + "` INTEGER",
                     LocalSchema.COLUMN_UPDATED_AT + "` INTEGER",
                     LocalSchema.COLUMN_PAYLOAD_VERSION + "` INTEGER")) {
-                assertTrue(roomSql.contains(expected),
+                assertTrue(
+                        roomSql.contains(expected),
                         kind.table() + ": Room's CREATE lacks `" + expected + "`; got " + roomSql);
             }
-            assertTrue(roomSql.contains("PRIMARY KEY(`" + LocalSchema.COLUMN_ID + "`)"),
+            assertTrue(
+                    roomSql.contains("PRIMARY KEY(`" + LocalSchema.COLUMN_ID + "`)"),
                     kind.table() + ": the identifier must be the primary key");
         }
     }
@@ -102,7 +111,8 @@ final class RoomSchemaParityTest {
     @Test
     void theBlockTableKeepsItsBlindIndex() throws Exception {
         final String json = exportedSchema();
-        assertTrue(json.contains("idx_" + RecordKind.BLOCK_ENTRY.table() + "_lookup_tag")
+        assertTrue(
+                json.contains("idx_" + RecordKind.BLOCK_ENTRY.table() + "_lookup_tag")
                         || json.contains(LocalSchema.COLUMN_LOOKUP_TAG + "\""),
                 "the block table's lookup index is what makes a blind-index query cheap");
     }
@@ -114,10 +124,12 @@ final class RoomSchemaParityTest {
      * @throws Exception if the export is missing
      */
     private static String exportedSchema() throws Exception {
-        final File file = new File("schemas/com.lumos.app.store.room.LumosRoomDatabase/"
-                + LocalSchema.VERSION + ".json");
-        assertTrue(file.isFile(), "expected Room's schema export at " + file.getAbsolutePath()
-                + "; it is written by the annotation processor and must be committed");
+        final File file =
+                new File("schemas/com.lumos.app.store.room.LumosRoomDatabase/" + LocalSchema.VERSION + ".json");
+        assertTrue(
+                file.isFile(),
+                "expected Room's schema export at " + file.getAbsolutePath()
+                        + "; it is written by the annotation processor and must be committed");
         return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
     }
 
@@ -161,8 +173,8 @@ final class RoomSchemaParityTest {
      * @return the createSql text
      */
     private static String createSqlOf(final String json, final String table) {
-        final Matcher m = Pattern.compile("\"createSql\"\\s*:\\s*\"(.*?)\"\\s*,")
-                .matcher(sectionFor(json, table));
+        final Matcher m =
+                Pattern.compile("\"createSql\"\\s*:\\s*\"(.*?)\"\\s*,").matcher(sectionFor(json, table));
         return m.find() ? m.group(1) : "";
     }
 

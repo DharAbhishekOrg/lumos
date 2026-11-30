@@ -43,8 +43,8 @@ public final class LocalProfile {
     private final List<ProfileMedia> media;
     private final Lifecycle lifecycle;
 
-    private LocalProfile(final Map<ProfileField, FieldValue> values,
-            final List<ProfileMedia> media, final Lifecycle lifecycle) {
+    private LocalProfile(
+            final Map<ProfileField, FieldValue> values, final List<ProfileMedia> media, final Lifecycle lifecycle) {
         this.values = Collections.unmodifiableMap(new EnumMap<>(values));
         this.media = Collections.unmodifiableList(new ArrayList<>(media));
         this.lifecycle = lifecycle;

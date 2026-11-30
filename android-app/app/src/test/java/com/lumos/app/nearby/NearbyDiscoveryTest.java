@@ -47,8 +47,7 @@ final class NearbyDiscoveryTest {
     private final Map<String, Phone> air = new ConcurrentHashMap<>();
     private final List<AutoCloseable> closing = new ArrayList<>();
 
-    NearbyDiscoveryTest() throws Exception {
-    }
+    NearbyDiscoveryTest() throws Exception {}
 
     /** One phone: its radio, scanner, executors, store and discovery. */
     private final class Phone implements LinkRadio, BleScanner {
@@ -72,8 +71,15 @@ final class NearbyDiscoveryTest {
             closing.add(stack);
             closing.add(links::shutdownNow);
             closing.add(storage::shutdownNow);
-            this.discovery = new NearbyDiscovery(this, this, party::freshExchange, stack.store(), links, storage,
-                    System::currentTimeMillis, () -> { });
+            this.discovery = new NearbyDiscovery(
+                    this,
+                    this,
+                    party::freshExchange,
+                    stack.store(),
+                    links,
+                    storage,
+                    System::currentTimeMillis,
+                    () -> {});
             air.put(token, this);
         }
 
@@ -83,10 +89,15 @@ final class NearbyDiscoveryTest {
 
         void block(final String peerKey) throws Exception {
             storage.submit(() -> {
-                stack.store().put(RecordKind.BLOCK_ENTRY, null, "blocked".getBytes(StandardCharsets.UTF_8),
-                        HiddenPeers.naturalKey(peerKey));
-                return null;
-            }).get();
+                        stack.store()
+                                .put(
+                                        RecordKind.BLOCK_ENTRY,
+                                        null,
+                                        "blocked".getBytes(StandardCharsets.UTF_8),
+                                        HiddenPeers.naturalKey(peerKey));
+                        return null;
+                    })
+                    .get();
         }
 
         // ---- LinkRadio, on this phone's link executor ----
@@ -162,8 +173,8 @@ final class NearbyDiscoveryTest {
             final BleScanner.Listener listener = scanner.scanning;
             for (final Phone advertiser : air.values()) {
                 if (listener != null && advertiser != scanner && advertiser.serving) {
-                    listener.onSighting(new ScanSighting(advertiser.token, null, null, -50,
-                            System.currentTimeMillis()));
+                    listener.onSighting(
+                            new ScanSighting(advertiser.token, null, null, -50, System.currentTimeMillis()));
                 }
             }
         }
@@ -239,7 +250,7 @@ final class NearbyDiscoveryTest {
             scanRound();
         }
         assertTrue(a.discovery.state().cards().isEmpty(), "a never shows the person they blocked");
-        assertTrue(b.discovery.state().cards().isEmpty(),
-                "and the blocked person never gets a card of a (SRS-SAF-002)");
+        assertTrue(
+                b.discovery.state().cards().isEmpty(), "and the blocked person never gets a card of a (SRS-SAF-002)");
     }
 }

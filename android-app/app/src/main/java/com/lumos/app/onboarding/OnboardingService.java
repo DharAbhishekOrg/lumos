@@ -88,8 +88,8 @@ public final class OnboardingService {
      * @param crypto the identity key primitives
      * @param clock the UTC clock
      */
-    public OnboardingService(final OnboardingMachine machine, final IdentityCrypto crypto,
-            final LocalStore.Clock clock) {
+    public OnboardingService(
+            final OnboardingMachine machine, final IdentityCrypto crypto, final LocalStore.Clock clock) {
         this.machine = machine;
         this.crypto = crypto;
         this.clock = clock;
@@ -148,8 +148,7 @@ public final class OnboardingService {
             throws GeneralSecurityException, StoreException, IOException {
         final ConsentRecord consent = accepted;
         if (machine.state() != OnboardingState.IDENTITY_CREATION || consent == null) {
-            throw new IllegalStateException(
-                    "identity creation runs after the gate and the documents, not before");
+            throw new IllegalStateException("identity creation runs after the gate and the documents, not before");
         }
         final KekStore kek = install.createKek();
         final DataKeyHierarchy hierarchy = DataKeyHierarchy.create(kek);

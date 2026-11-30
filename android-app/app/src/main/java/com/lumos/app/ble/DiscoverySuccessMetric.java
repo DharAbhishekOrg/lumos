@@ -71,14 +71,12 @@ public final class DiscoverySuccessMetric {
      * @return the row identifier written
      * @throws StoreException on low storage or engine failure
      */
-    public String record(final int cyclesRun, final int maxStepReached, final int peersPresent)
-            throws StoreException {
+    public String record(final int cyclesRun, final int maxStepReached, final int peersPresent) throws StoreException {
         final String payload = VERSION_LINE + "\n"
                 + "cycles=" + Math.max(0, cyclesRun) + "\n"
                 + "max_step=" + Math.max(0, maxStepReached) + "\n"
                 + "peers=" + bucket(peersPresent) + "\n"
                 + "success=" + (peersPresent > 0) + "\n";
-        return store.put(RecordKind.DIAGNOSTIC_EVENT, null,
-                payload.getBytes(StandardCharsets.UTF_8), null);
+        return store.put(RecordKind.DIAGNOSTIC_EVENT, null, payload.getBytes(StandardCharsets.UTF_8), null);
     }
 }

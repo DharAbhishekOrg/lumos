@@ -52,30 +52,24 @@ final class PostWipeRemnantScanTest {
     private static final long NOW = 1_763_500_000_000L;
 
     /** Values the privacy data map classifies as special category. */
-    private static final List<String> SPECIAL_CATEGORY = List.of(
-            "queer, and not looking to explain it",
-            "gender identity: non-binary",
-            "orientation: bisexual");
+    private static final List<String> SPECIAL_CATEGORY =
+            List.of("queer, and not looking to explain it", "gender identity: non-binary", "orientation: bisexual");
 
     @Test
-    void aCompletedWipeLeavesNoPlaintextRemnantOfAnyStoredValue(@TempDir final Path directory)
-            throws Exception {
+    void aCompletedWipeLeavesNoPlaintextRemnantOfAnyStoredValue(@TempDir final Path directory) throws Exception {
         final Path file = directory.resolve("lumos-local.db");
         final SoftwareKekStore kek = SoftwareKekStore.create();
-        final byte[] domainKey = DataKeyHierarchy.create(kek)
-                .deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
+        final byte[] domainKey = DataKeyHierarchy.create(kek).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
         final List<String> planted = plantedValues();
 
         try (JdbcSqlDatabase database = JdbcSqlDatabase.atPath(file.toString())) {
-            final LocalStore store =
-                    LocalStore.open(database, domainKey, () -> Long.MAX_VALUE, () -> NOW);
+            final LocalStore store = LocalStore.open(database, domainKey, () -> Long.MAX_VALUE, () -> NOW);
             writeEveryKind(store, planted);
             assertScannerCanActuallyFindARemnant(directory);
 
-            final EmergencyWipe.Outcome outcome =
-                    new EmergencyWipe(kek, store).execute(confirmation());
-            assertTrue(outcome.cryptoErasureHolds(),
-                    "the scan is only meaningful over a wipe whose key phase completed");
+            final EmergencyWipe.Outcome outcome = new EmergencyWipe(kek, store).execute(confirmation());
+            assertTrue(
+                    outcome.cryptoErasureHolds(), "the scan is only meaningful over a wipe whose key phase completed");
             for (final RecordKind kind : RecordKind.values()) {
                 assertEquals(0, store.count(kind), kind + " survived the wipe");
             }
@@ -85,10 +79,10 @@ final class PostWipeRemnantScanTest {
         }
 
         final byte[] onDisk = readEveryByteIn(directory);
-        assertTrue(onDisk.length > 0,
-                "the scan must have real files to search, or it proves nothing");
+        assertTrue(onDisk.length > 0, "the scan must have real files to search, or it proves nothing");
         for (final String value : planted) {
-            assertFalse(contains(onDisk, value.getBytes(StandardCharsets.UTF_8)),
+            assertFalse(
+                    contains(onDisk, value.getBytes(StandardCharsets.UTF_8)),
                     "plaintext remnant found on disk after a completed wipe: " + value);
         }
     }
@@ -113,13 +107,11 @@ final class PostWipeRemnantScanTest {
      * @param planted the values from {@link #plantedValues()}
      * @throws Exception on store failure
      */
-    private static void writeEveryKind(final LocalStore store, final List<String> planted)
-            throws Exception {
+    private static void writeEveryKind(final LocalStore store, final List<String> planted) throws Exception {
         for (final RecordKind kind : RecordKind.values()) {
             final String sentinel = "remnant-sentinel-" + kind.name().toLowerCase(Locale.ROOT);
             final byte[] payload = LocalStore.payloadOf(sentinel);
-            store.put(kind, kind.name().toLowerCase(Locale.ROOT), payload,
-                    kind.isLookedUpByTag() ? payload : null);
+            store.put(kind, kind.name().toLowerCase(Locale.ROOT), payload, kind.isLookedUpByTag() ? payload : null);
         }
         for (final String value : SPECIAL_CATEGORY) {
             store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf(value), null);
@@ -132,13 +124,11 @@ final class PostWipeRemnantScanTest {
      * @param directory the scanned tree
      * @throws IOException on a file failure
      */
-    private static void assertScannerCanActuallyFindARemnant(final Path directory)
-            throws IOException {
+    private static void assertScannerCanActuallyFindARemnant(final Path directory) throws IOException {
         final Path decoy = directory.resolve("decoy-remnant.txt");
         Files.write(decoy, SPECIAL_CATEGORY.get(0).getBytes(StandardCharsets.UTF_8));
         assertTrue(
-                contains(readEveryByteIn(directory),
-                        SPECIAL_CATEGORY.get(0).getBytes(StandardCharsets.UTF_8)),
+                contains(readEveryByteIn(directory), SPECIAL_CATEGORY.get(0).getBytes(StandardCharsets.UTF_8)),
                 "the scanner failed to find a remnant that is demonstrably there; "
                         + "its clean verdict below would be worthless");
         Files.delete(decoy);
@@ -151,8 +141,7 @@ final class PostWipeRemnantScanTest {
      * @throws Exception on challenge failure
      */
     private static DeliberateConfirmation.Confirmation confirmation() throws Exception {
-        return DeliberateConfirmation
-                .issue(DeliberateConfirmation.Action.EMERGENCY_WIPE, PHRASE, NOW)
+        return DeliberateConfirmation.issue(DeliberateConfirmation.Action.EMERGENCY_WIPE, PHRASE, NOW)
                 .confirm(PHRASE, NOW + 1);
     }
 

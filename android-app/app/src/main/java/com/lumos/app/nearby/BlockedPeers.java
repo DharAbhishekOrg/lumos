@@ -53,7 +53,10 @@ public final class BlockedPeers {
             return;
         }
         final String payload = VERSION_LINE + "\n" + atUtcMillis + "\n";
-        store.put(RecordKind.BLOCK_ENTRY, null, payload.getBytes(StandardCharsets.UTF_8),
+        store.put(
+                RecordKind.BLOCK_ENTRY,
+                null,
+                payload.getBytes(StandardCharsets.UTF_8),
                 HiddenPeers.naturalKey(peerKey));
     }
 
@@ -65,7 +68,7 @@ public final class BlockedPeers {
      * @throws StoreException on engine failure
      */
     public boolean isBlocked(final String peerKey) throws StoreException {
-        return !store.findByNaturalKey(RecordKind.BLOCK_ENTRY,
-                HiddenPeers.naturalKey(peerKey)).isEmpty();
+        return !store.findByNaturalKey(RecordKind.BLOCK_ENTRY, HiddenPeers.naturalKey(peerKey))
+                .isEmpty();
     }
 }

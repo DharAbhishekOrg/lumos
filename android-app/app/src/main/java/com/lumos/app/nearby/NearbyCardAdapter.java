@@ -68,16 +68,14 @@ public final class NearbyCardAdapter extends RecyclerView.Adapter<NearbyCardAdap
     @Override
     @NonNull
     public Holder onCreateViewHolder(@NonNull final ViewGroup parent, final int viewType) {
-        final View view = LayoutInflater.from(parent.getContext())
-                .inflate(R.layout.item_nearby_card, parent, false);
+        final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_nearby_card, parent, false);
         return new Holder(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull final Holder holder, final int position) {
         final PresenceTable.Card card = cards.get(position);
-        holder.itemView.findViewById(R.id.card_hide)
-                .setOnClickListener(view -> host.hideCard(card.peerKey()));
+        holder.itemView.findViewById(R.id.card_hide).setOnClickListener(view -> host.hideCard(card.peerKey()));
         // SRS-MAT-001: a request goes only to someone on a card now, from their card.
         final ConsentDesk.Sent sent = host.consent().sent().get(card.peerKey());
         final TextView status = holder.itemView.findViewById(R.id.card_status);

@@ -52,8 +52,10 @@ public final class WipeActivity extends AppCompatActivity {
     }
 
     private DeliberateConfirmation.Challenge issue() {
-        return DeliberateConfirmation.issue(DeliberateConfirmation.Action.EMERGENCY_WIPE,
-                getString(R.string.wipe_confirm_phrase), System.currentTimeMillis());
+        return DeliberateConfirmation.issue(
+                DeliberateConfirmation.Action.EMERGENCY_WIPE,
+                getString(R.string.wipe_confirm_phrase),
+                System.currentTimeMillis());
     }
 
     private void erase() {
@@ -76,14 +78,17 @@ public final class WipeActivity extends AppCompatActivity {
         phrase.setEnabled(false);
         status.setText(R.string.wipe_running);
         final Context app = getApplicationContext();
-        new Thread(() -> {
-            ProximityService.stop(app);
-            final boolean erased = AppWipe.execute(app, confirmation);
-            main.post(() -> {
-                status.setText(erased ? R.string.wipe_done : R.string.wipe_partial);
-                main.postDelayed(this::close, CLOSE_AFTER_MILLIS);
-            });
-        }, "lumos-wipe").start();
+        new Thread(
+                        () -> {
+                            ProximityService.stop(app);
+                            final boolean erased = AppWipe.execute(app, confirmation);
+                            main.post(() -> {
+                                status.setText(erased ? R.string.wipe_done : R.string.wipe_partial);
+                                main.postDelayed(this::close, CLOSE_AFTER_MILLIS);
+                            });
+                        },
+                        "lumos-wipe")
+                .start();
     }
 
     private void close() {

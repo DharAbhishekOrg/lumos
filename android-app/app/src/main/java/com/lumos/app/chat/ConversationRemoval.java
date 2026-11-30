@@ -41,8 +41,8 @@ public final class ConversationRemoval {
      */
     public static int remove(final LocalStore store, final byte[] matchId) throws StoreException {
         int n = 0;
-        for (final RecordKind kind : new RecordKind[] {RecordKind.CONVERSATION, RecordKind.CHAT_MESSAGE,
-            RecordKind.RATCHET_SESSION}) {
+        for (final RecordKind kind :
+                new RecordKind[] {RecordKind.CONVERSATION, RecordKind.CHAT_MESSAGE, RecordKind.RATCHET_SESSION}) {
             for (final LocalStore.Entry e : store.findEntriesByNaturalKey(kind, matchId)) {
                 store.delete(kind, e.id());
                 n++;

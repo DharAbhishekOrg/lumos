@@ -47,10 +47,12 @@ public final class RecoveryRestore {
         private final int restoredRows;
         private final List<RecoverySection> sectionsNotInTheFile;
 
-        private RestoreResult(final byte[] previousEd25519Public, final byte[] newEd25519Public,
-                final int restoredRows, final List<RecoverySection> sectionsNotInTheFile) {
-            this.previousEd25519Public =
-                    previousEd25519Public == null ? null : previousEd25519Public.clone();
+        private RestoreResult(
+                final byte[] previousEd25519Public,
+                final byte[] newEd25519Public,
+                final int restoredRows,
+                final List<RecoverySection> sectionsNotInTheFile) {
+            this.previousEd25519Public = previousEd25519Public == null ? null : previousEd25519Public.clone();
             this.newEd25519Public = newEd25519Public.clone();
             this.restoredRows = restoredRows;
             this.sectionsNotInTheFile = List.copyOf(sectionsNotInTheFile);
@@ -84,8 +86,7 @@ public final class RecoveryRestore {
          * @return true when the device's identity is not the one it had
          */
         public boolean identityIsNew() {
-            return previousEd25519Public == null
-                    || !Arrays.equals(previousEd25519Public, newEd25519Public);
+            return previousEd25519Public == null || !Arrays.equals(previousEd25519Public, newEd25519Public);
         }
 
         /**
@@ -122,8 +123,11 @@ public final class RecoveryRestore {
      * @param kek the key-encryption key the new identity is wrapped under
      * @param crypto the identity backend - libsodium on Android, JCA on the JVM
      */
-    public RecoveryRestore(final LocalStore store, final RecoveryRecord record,
-            final IdentityRepository identities, final KekStore kek,
+    public RecoveryRestore(
+            final LocalStore store,
+            final RecoveryRecord record,
+            final IdentityRepository identities,
+            final KekStore kek,
             final IdentityCrypto crypto) {
         this.store = store;
         this.record = record;
@@ -181,7 +185,10 @@ public final class RecoveryRestore {
                 rows++;
             }
         }
-        return new RestoreResult(before.map(IdentityKeyRecord::ed25519Public).orElse(null),
-                fresh.ed25519Public(), rows, bundle.unavailableSections());
+        return new RestoreResult(
+                before.map(IdentityKeyRecord::ed25519Public).orElse(null),
+                fresh.ed25519Public(),
+                rows,
+                bundle.unavailableSections());
     }
 }

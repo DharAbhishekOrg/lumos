@@ -39,8 +39,10 @@ public final class ProfilePreview {
     private final Map<ProfileField, FieldValue> visible;
     private final String primaryMediaObjectId;
 
-    private ProfilePreview(final ProfileFieldPolicy.Audience audience,
-            final Map<ProfileField, FieldValue> visible, final String primaryMediaObjectId) {
+    private ProfilePreview(
+            final ProfileFieldPolicy.Audience audience,
+            final Map<ProfileField, FieldValue> visible,
+            final String primaryMediaObjectId) {
         this.audience = audience;
         this.visible = Collections.unmodifiableMap(new EnumMap<>(visible));
         this.primaryMediaObjectId = primaryMediaObjectId;
@@ -64,8 +66,8 @@ public final class ProfilePreview {
      * @param audience who is looking
      * @return the derived preview
      */
-    public static ProfilePreview derive(final LocalProfile profile, final ProfileFieldPolicy policy,
-            final ProfileFieldPolicy.Audience audience) {
+    public static ProfilePreview derive(
+            final LocalProfile profile, final ProfileFieldPolicy policy, final ProfileFieldPolicy.Audience audience) {
         Objects.requireNonNull(profile, "profile");
         Objects.requireNonNull(policy, "policy");
 

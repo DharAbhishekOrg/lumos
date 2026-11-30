@@ -29,8 +29,7 @@ import org.junit.jupiter.api.Test;
 final class FrameLinkTest {
 
     private static final int MTU = 69;
-    private static final long TIMEOUT_MILLIS =
-            (long) LumosConstants.REASSEMBLY_TIMEOUT_SEC_BLE * 1000;
+    private static final long TIMEOUT_MILLIS = (long) LumosConstants.REASSEMBLY_TIMEOUT_SEC_BLE * 1000;
 
     private final FakeScheduler scheduler = new FakeScheduler();
     private final GattOperationQueue queue = new GattOperationQueue(scheduler, d -> d);
@@ -38,7 +37,8 @@ final class FrameLinkTest {
     private final List<byte[]> received = new ArrayList<>();
 
     private FrameLink newLink() {
-        return new FrameLink(queue,
+        return new FrameLink(
+                queue,
                 (fragment, epoch) -> {
                     wire.add(fragment.clone());
                     queue.operationCompleted(epoch, GattOperationQueue.STATUS_SUCCESS);
@@ -76,8 +76,8 @@ final class FrameLinkTest {
     @Test
     void sequentialSendsDoNotInterleaveFragments() throws Exception {
         final FrameLink sender = newLink();
-        sender.send(blob(200, 3), MTU, s -> { });
-        sender.send(blob(150, 5), MTU, s -> { });
+        sender.send(blob(200, 3), MTU, s -> {});
+        sender.send(blob(150, 5), MTU, s -> {});
 
         // Every fragment of assembly 0 must precede every fragment of 1: the
         // single-assembly receiver would treat interleaving as a restart.
@@ -97,18 +97,22 @@ final class FrameLinkTest {
     @Test
     void aTerminalWriteFailureStopsTheDoomedBlob() throws Exception {
         final int[] status = {0};
-        final FrameLink sender = new FrameLink(queue,
+        final FrameLink sender = new FrameLink(
+                queue,
                 (fragment, epoch) -> {
                     wire.add(fragment.clone());
                     // Every write fails; the retry budget burns down per write.
                     queue.operationCompleted(epoch, 133);
                 },
-                new FragmentReassembler(TIMEOUT_MILLIS), received::add);
+                new FragmentReassembler(TIMEOUT_MILLIS),
+                received::add);
         sender.send(blob(500, 3), MTU, s -> status[0] = s);
         drainRetries();
 
         assertEquals(133, status[0], "the send fails with the platform status");
-        assertEquals(LumosConstants.RETRY_BUDGET_PER_PATH_DEFAULT, wire.size(),
+        assertEquals(
+                LumosConstants.RETRY_BUDGET_PER_PATH_DEFAULT,
+                wire.size(),
                 "only the first fragment's attempts hit the wire; the rest of the blob must not");
     }
 
@@ -117,7 +121,9 @@ final class FrameLinkTest {
         final FrameLink receiver = newLink();
         receiver.onFragmentReceived(new byte[] {0x00, 0x09, 0x00, 0x00, 0x01}, 0);
         assertEquals(0, received.size());
-        assertEquals(1, receiver.drops(LumosErrors.ERR_FRAG_SEQUENCE_GAP),
+        assertEquals(
+                1,
+                receiver.drops(LumosErrors.ERR_FRAG_SEQUENCE_GAP),
                 "an unknown continuation is counted, never thrown at the radio loop");
     }
 

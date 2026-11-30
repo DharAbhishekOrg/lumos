@@ -73,11 +73,15 @@ final class ProfileRepositoryTest {
                     .with(ProfileField.GENDER_IDENTITY, FieldValue.stated("agender")));
 
             final LocalProfile read = repository.load().orElseThrow();
-            assertEquals(FieldValue.Kind.PREFER_NOT_TO_SAY,
+            assertEquals(
+                    FieldValue.Kind.PREFER_NOT_TO_SAY,
                     read.value(ProfileField.ORIENTATION).kind(),
                     "an explicit decline must survive storage as a decline, not as blank");
-            assertEquals(FieldValue.Kind.STATED, read.value(ProfileField.GENDER_IDENTITY).kind());
-            assertEquals(FieldValue.Kind.UNSET, read.value(ProfileField.INTERESTS).kind());
+            assertEquals(
+                    FieldValue.Kind.STATED,
+                    read.value(ProfileField.GENDER_IDENTITY).kind());
+            assertEquals(
+                    FieldValue.Kind.UNSET, read.value(ProfileField.INTERESTS).kind());
         }
     }
 
@@ -89,10 +93,14 @@ final class ProfileRepositoryTest {
             // Deliberately not an enumerable option: SRS-PRO-002 requires
             // self-description, which a fixed vocabulary cannot express.
             final String selfDescribed = "genderqueer / femme-leaning, ask me";
-            repository.save(LocalProfile.empty()
-                    .with(ProfileField.GENDER_IDENTITY, FieldValue.stated(selfDescribed)));
-            assertEquals(selfDescribed,
-                    repository.load().orElseThrow().value(ProfileField.GENDER_IDENTITY).text());
+            repository.save(LocalProfile.empty().with(ProfileField.GENDER_IDENTITY, FieldValue.stated(selfDescribed)));
+            assertEquals(
+                    selfDescribed,
+                    repository
+                            .load()
+                            .orElseThrow()
+                            .value(ProfileField.GENDER_IDENTITY)
+                            .text());
         }
     }
 
@@ -108,7 +116,8 @@ final class ProfileRepositoryTest {
         }
         final byte[] onDisk = Files.readAllBytes(file);
         for (final String secret : List.of("SECRET-ORIENTATION", "SECRET-BIO")) {
-            assertFalse(new String(onDisk, StandardCharsets.ISO_8859_1).contains(secret),
+            assertFalse(
+                    new String(onDisk, StandardCharsets.ISO_8859_1).contains(secret),
                     "profile content must inherit the S2 sealing: " + secret + " found on disk");
         }
     }
@@ -120,17 +129,18 @@ final class ProfileRepositoryTest {
             final ProfileRepository repository = new ProfileRepository(store);
 
             for (final ProfileField field : ProfileField.values()) {
-                assertEquals(ProfileFieldPolicy.Audience.MATCH,
+                assertEquals(
+                        ProfileFieldPolicy.Audience.MATCH,
                         repository.loadPolicy().threshold(field),
                         "an absent policy must read as the most private, never as unrestricted");
             }
 
-            repository.savePolicy(ProfileFieldPolicy.privateByDefault()
-                    .with(ProfileField.ALIAS, ProfileFieldPolicy.Audience.NEARBY));
-            assertEquals(ProfileFieldPolicy.Audience.NEARBY,
-                    repository.loadPolicy().threshold(ProfileField.ALIAS));
-            assertEquals(ProfileFieldPolicy.Audience.MATCH,
-                    repository.loadPolicy().threshold(ProfileField.BIO));
+            repository.savePolicy(
+                    ProfileFieldPolicy.privateByDefault().with(ProfileField.ALIAS, ProfileFieldPolicy.Audience.NEARBY));
+            assertEquals(
+                    ProfileFieldPolicy.Audience.NEARBY, repository.loadPolicy().threshold(ProfileField.ALIAS));
+            assertEquals(
+                    ProfileFieldPolicy.Audience.MATCH, repository.loadPolicy().threshold(ProfileField.BIO));
         }
     }
 
@@ -139,17 +149,18 @@ final class ProfileRepositoryTest {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             final LocalStore store = openStore(database);
             final ProfileRepository repository = new ProfileRepository(store);
-            final LocalProfile profile = LocalProfile.empty()
-                    .with(ProfileField.ALIAS, FieldValue.stated("Sam"));
-            final ProfileFieldPolicy policy = ProfileFieldPolicy.privateByDefault()
-                    .with(ProfileField.ALIAS, ProfileFieldPolicy.Audience.NEARBY);
+            final LocalProfile profile = LocalProfile.empty().with(ProfileField.ALIAS, FieldValue.stated("Sam"));
+            final ProfileFieldPolicy policy =
+                    ProfileFieldPolicy.privateByDefault().with(ProfileField.ALIAS, ProfileFieldPolicy.Audience.NEARBY);
             repository.save(profile);
             repository.savePolicy(policy);
 
             assertEquals(
                     ProfilePreview.derive(profile, policy, ProfileFieldPolicy.Audience.NEARBY)
                             .visibleValues(),
-                    repository.previewFor(ProfileFieldPolicy.Audience.NEARBY).orElseThrow()
+                    repository
+                            .previewFor(ProfileFieldPolicy.Audience.NEARBY)
+                            .orElseThrow()
                             .visibleValues(),
                     "the SRS-PRO-008 privacy preview must be the SAME function the sharing path uses");
         }
@@ -161,8 +172,7 @@ final class ProfileRepositoryTest {
     void anEmptyProfileIsNotShowable() {
         final LocalProfile empty = LocalProfile.empty();
         assertFalse(empty.isShowable(), "SRS-PRO-010: an empty profile may not go Visible Nearby");
-        assertEquals(List.of(ProfileField.ALIAS, ProfileField.AGE_BAND),
-                empty.missingRequiredFields());
+        assertEquals(List.of(ProfileField.ALIAS, ProfileField.AGE_BAND), empty.missingRequiredFields());
     }
 
     @Test
@@ -175,7 +185,8 @@ final class ProfileRepositoryTest {
                 profile = profile.with(field, FieldValue.preferNotToSay());
             }
         }
-        assertTrue(profile.isShowable(),
+        assertTrue(
+                profile.isShowable(),
                 "requiring Article 9 data to use the product is what prefer-not-to-say exists to prevent");
     }
 
@@ -189,13 +200,15 @@ final class ProfileRepositoryTest {
                     .with(ProfileField.AGE_BAND, FieldValue.stated("30-34"));
             assertTrue(complete.isShowable());
 
-            for (final LocalProfile.Lifecycle state : List.of(
-                    LocalProfile.Lifecycle.PAUSED, LocalProfile.Lifecycle.HIDDEN)) {
+            for (final LocalProfile.Lifecycle state :
+                    List.of(LocalProfile.Lifecycle.PAUSED, LocalProfile.Lifecycle.HIDDEN)) {
                 repository.save(complete.withLifecycle(state));
                 final LocalProfile read = repository.load().orElseThrow();
                 assertEquals(state, read.lifecycle());
                 assertFalse(read.isShowable(), state + " must suppress visibility");
-                assertEquals("Sam", read.value(ProfileField.ALIAS).text(),
+                assertEquals(
+                        "Sam",
+                        read.value(ProfileField.ALIAS).text(),
                         state + " must retain the profile intact (SRS-PRO-011)");
             }
         }
@@ -212,7 +225,9 @@ final class ProfileRepositoryTest {
             repository.deletePermanently();
 
             assertTrue(repository.load().isEmpty());
-            assertEquals(0, store.count(RecordKind.LOCAL_PROFILE),
+            assertEquals(
+                    0,
+                    store.count(RecordKind.LOCAL_PROFILE),
                     "SRS-PRO-011 deletion is deletion; a tombstone would retain what was erased");
             assertEquals(0, store.count(RecordKind.PROFILE_FIELD_POLICY));
         }
@@ -243,8 +258,8 @@ final class ProfileRepositoryTest {
      * @throws Exception on key or store failure
      */
     private static LocalStore openStore(final JdbcSqlDatabase database) throws Exception {
-        final byte[] key = DataKeyHierarchy.create(SoftwareKekStore.create())
-                .deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
+        final byte[] key =
+                DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
         return LocalStore.open(database, key, ROOMY, () -> 1_700_000_000_000L);
     }
 }

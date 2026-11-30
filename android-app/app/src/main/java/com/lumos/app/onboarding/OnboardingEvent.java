@@ -63,8 +63,7 @@ public sealed interface OnboardingEvent {
          */
         public LegalDocumentsAccepted {
             if (versions == null || versions.size() != LegalDocument.values().length) {
-                throw new IllegalArgumentException(
-                        "consent must name a version for every legal document");
+                throw new IllegalArgumentException("consent must name a version for every legal document");
             }
             final Map<LegalDocument, String> copy = new EnumMap<>(LegalDocument.class);
             copy.putAll(versions);
@@ -73,7 +72,7 @@ public sealed interface OnboardingEvent {
     }
 
     /** The local cryptographic identity now exists (SRS-ONB-006). */
-    record IdentityCreated() implements OnboardingEvent { }
+    record IdentityCreated() implements OnboardingEvent {}
 
     /**
      * Onboarding starts again from the age gate.
@@ -81,5 +80,5 @@ public sealed interface OnboardingEvent {
      * <p>The only way out of {@link OnboardingState#BLOCKED_UNDER_AGE}, and the
      * event an identity reset raises (SRS-IDN-003).
      */
-    record RestartRequested() implements OnboardingEvent { }
+    record RestartRequested() implements OnboardingEvent {}
 }

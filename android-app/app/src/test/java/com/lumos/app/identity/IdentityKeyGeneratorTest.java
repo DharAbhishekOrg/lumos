@@ -33,8 +33,12 @@ final class IdentityKeyGeneratorTest {
         final IdentityKeyRecord record = IdentityKeyGenerator.generate(new JcaIdentityCrypto(), kek);
         assertEquals(32, record.ed25519Public().length);
         assertEquals(32, record.x25519Public().length);
-        assertTrue(IdentityKeyGenerator.verifyBinding(new JcaIdentityCrypto(), 
-                record.ed25519Public(), record.x25519Public(), record.bindingSignature()),
+        assertTrue(
+                IdentityKeyGenerator.verifyBinding(
+                        new JcaIdentityCrypto(),
+                        record.ed25519Public(),
+                        record.x25519Public(),
+                        record.bindingSignature()),
                 "the ADR-008 binding must verify for a freshly generated identity");
     }
 
@@ -45,18 +49,23 @@ final class IdentityKeyGeneratorTest {
 
         final byte[] bentEd = record.ed25519Public();
         bentEd[3] ^= 0x01;
-        assertFalse(IdentityKeyGenerator.verifyBinding(new JcaIdentityCrypto(), bentEd, record.x25519Public(), record.bindingSignature()));
+        assertFalse(IdentityKeyGenerator.verifyBinding(
+                new JcaIdentityCrypto(), bentEd, record.x25519Public(), record.bindingSignature()));
 
         final byte[] bentX = record.x25519Public();
         bentX[7] ^= 0x01;
-        assertFalse(IdentityKeyGenerator.verifyBinding(new JcaIdentityCrypto(), record.ed25519Public(), bentX, record.bindingSignature()));
+        assertFalse(IdentityKeyGenerator.verifyBinding(
+                new JcaIdentityCrypto(), record.ed25519Public(), bentX, record.bindingSignature()));
 
         final byte[] bentSig = record.bindingSignature();
         bentSig[11] ^= 0x01;
-        assertFalse(IdentityKeyGenerator.verifyBinding(new JcaIdentityCrypto(), record.ed25519Public(), record.x25519Public(), bentSig));
+        assertFalse(IdentityKeyGenerator.verifyBinding(
+                new JcaIdentityCrypto(), record.ed25519Public(), record.x25519Public(), bentSig));
 
-        assertFalse(IdentityKeyGenerator.verifyBinding(new JcaIdentityCrypto(), new byte[5], record.x25519Public(),
-                record.bindingSignature()), "a malformed key is a verification failure, not an exception");
+        assertFalse(
+                IdentityKeyGenerator.verifyBinding(
+                        new JcaIdentityCrypto(), new byte[5], record.x25519Public(), record.bindingSignature()),
+                "a malformed key is a verification failure, not an exception");
     }
 
     @Test
@@ -64,7 +73,8 @@ final class IdentityKeyGeneratorTest {
         final SoftwareKekStore kek = SoftwareKekStore.create();
         final IdentityKeyRecord first = IdentityKeyGenerator.generate(new JcaIdentityCrypto(), kek);
         final IdentityKeyRecord second = IdentityKeyGenerator.generate(new JcaIdentityCrypto(), kek);
-        assertFalse(java.util.Arrays.equals(first.ed25519Public(), second.ed25519Public()),
+        assertFalse(
+                java.util.Arrays.equals(first.ed25519Public(), second.ed25519Public()),
                 "identity generation must draw from the CSPRNG, never repeat (SRS-NFR-SEC-002)");
         assertFalse(java.util.Arrays.equals(first.x25519Public(), second.x25519Public()));
     }
@@ -77,15 +87,17 @@ final class IdentityKeyGeneratorTest {
         // The envelope opens under the KEK with the right AAD, and its contents
         // are two well-formed PKCS#8 keys whose bytes appear NOWHERE in the
         // record's plaintext fields.
-        final byte[] envelope = kek.unwrap(record.wrappedPrivateKeys(),
-                IdentityKeyGenerator.ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8));
+        final byte[] envelope = kek.unwrap(
+                record.wrappedPrivateKeys(), IdentityKeyGenerator.ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8));
         final PrivateKeyEnvelope.Keys keys = PrivateKeyEnvelope.decode(envelope);
         assertTrue(keys.ed25519Pkcs8().length > 32, "PKCS#8 must be the full encoding, not a raw seed");
         assertTrue(keys.x25519Pkcs8().length > 32);
 
-        assertFalse(contains(record.wrappedPrivateKeys(), keys.ed25519Pkcs8()),
+        assertFalse(
+                contains(record.wrappedPrivateKeys(), keys.ed25519Pkcs8()),
                 "wrapped blob must not contain the plaintext Ed25519 key");
-        assertFalse(contains(record.wrappedPrivateKeys(), keys.x25519Pkcs8()),
+        assertFalse(
+                contains(record.wrappedPrivateKeys(), keys.x25519Pkcs8()),
                 "wrapped blob must not contain the plaintext X25519 key");
     }
 
@@ -94,11 +106,15 @@ final class IdentityKeyGeneratorTest {
         final SoftwareKekStore kek = SoftwareKekStore.create();
         final IdentityKeyRecord record = IdentityKeyGenerator.generate(new JcaIdentityCrypto(), kek);
         kek.destroy();
-        assertThrows(GeneralSecurityException.class,
-                () -> kek.unwrap(record.wrappedPrivateKeys(),
+        assertThrows(
+                GeneralSecurityException.class,
+                () -> kek.unwrap(
+                        record.wrappedPrivateKeys(),
                         IdentityKeyGenerator.ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8)),
                 "crypto-erasure: without the KEK the identity's private half must be unrecoverable");
-        assertEquals(KeyProtection.SOFTWARE_FALLBACK, record.protection(),
+        assertEquals(
+                KeyProtection.SOFTWARE_FALLBACK,
+                record.protection(),
                 "the record must carry the tier it was actually created under");
     }
 
@@ -109,7 +125,8 @@ final class IdentityKeyGeneratorTest {
         final byte[] mutated = record.ed25519Public();
         mutated[0] ^= 0x7F;
         assertArrayEquals(record.ed25519Public(), record.ed25519Public());
-        assertFalse(java.util.Arrays.equals(mutated, record.ed25519Public()),
+        assertFalse(
+                java.util.Arrays.equals(mutated, record.ed25519Public()),
                 "mutating a returned array must not reach the record's state");
     }
 

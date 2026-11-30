@@ -36,10 +36,8 @@ public final class MatchId {
      * @return MATCH_ID_LEN bytes
      */
     public static byte[] derive(final byte[] a, final byte[] b) {
-        if (a.length != LumosConstants.PEER_ID_LEN_DEFAULT
-                || b.length != LumosConstants.PEER_ID_LEN_DEFAULT) {
-            throw new IllegalArgumentException("peer ids must be "
-                    + LumosConstants.PEER_ID_LEN_DEFAULT + " bytes");
+        if (a.length != LumosConstants.PEER_ID_LEN_DEFAULT || b.length != LumosConstants.PEER_ID_LEN_DEFAULT) {
+            throw new IllegalArgumentException("peer ids must be " + LumosConstants.PEER_ID_LEN_DEFAULT + " bytes");
         }
         if (Arrays.equals(a, b)) {
             throw new IllegalArgumentException("a match needs two distinct peers");
@@ -48,8 +46,7 @@ public final class MatchId {
         final byte[] higher = lower == a ? b : a;
         try {
             final MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            digest.update(LumosConstants.MATCH_ID_KDF_INFO_VALUE
-                    .getBytes(StandardCharsets.UTF_8));
+            digest.update(LumosConstants.MATCH_ID_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8));
             digest.update(lower);
             digest.update(higher);
             return Arrays.copyOf(digest.digest(), LumosConstants.MATCH_ID_LEN_DEFAULT);

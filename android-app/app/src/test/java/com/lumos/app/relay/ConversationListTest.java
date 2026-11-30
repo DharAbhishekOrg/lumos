@@ -95,7 +95,8 @@ public class ConversationListTest {
 
         all = list.all();
         assertArrayEquals(talking, all.get(0).matchId(), "the chat with something said comes first");
-        assertEquals("I'm by the bar", new String(all.get(0).last().orElseThrow().body(), StandardCharsets.UTF_8));
+        assertEquals(
+                "I'm by the bar", new String(all.get(0).last().orElseThrow().body(), StandardCharsets.UTF_8));
         assertEquals(2, all.get(0).unread());
         assertArrayEquals(quiet, all.get(1).matchId());
         assertFalse(all.get(1).last().isPresent());

@@ -52,17 +52,22 @@ class AppWipeTest {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
             for (final RecordKind kind : RecordKind.values()) {
                 final byte[] payload = LocalStore.payloadOf("private-" + kind);
-                stack.store().put(kind, kind.name().toLowerCase(Locale.ROOT), payload,
-                        kind.isLookedUpByTag() ? payload : null);
+                stack.store()
+                        .put(
+                                kind,
+                                kind.name().toLowerCase(Locale.ROOT),
+                                payload,
+                                kind.isLookedUpByTag() ? payload : null);
             }
             final Path mediaDir = Files.createDirectories(dir.resolve("media"));
             final MediaObjectStore media = new MediaObjectStore(mediaDir, new byte[32]);
             media.put(new byte[] {1, 2, 3});
-            final File keyRoot = Files.write(dir.resolve("lumos-key-root.bin"), new byte[] {9}).toFile();
+            final File keyRoot = Files.write(dir.resolve("lumos-key-root.bin"), new byte[] {9})
+                    .toFile();
             final AtomicBoolean workCancelled = new AtomicBoolean();
 
-            final EmergencyWipe wipe = AppWipe.plan(stack.kek(), stack.store(), media, keyRoot,
-                    () -> workCancelled.set(true));
+            final EmergencyWipe wipe =
+                    AppWipe.plan(stack.kek(), stack.store(), media, keyRoot, () -> workCancelled.set(true));
             final EmergencyWipe.Outcome outcome = wipe.execute(confirmation());
 
             final List<String> order = new ArrayList<>();
@@ -72,12 +77,24 @@ class AppWipeTest {
                 phases.add(r.phase());
                 assertTrue(r.succeeded(), r.name() + " failed");
             }
-            assertEquals(List.of(EmergencyWipe.STAGE_KEK, EmergencyWipe.STAGE_KEY_ROOT, EmergencyWipe.STAGE_STORE_KEYS,
-                    EmergencyWipe.STAGE_LOCAL_RECORDS, EmergencyWipe.STAGE_MEDIA_OBJECTS,
-                    EmergencyWipe.STAGE_SCHEDULED_WORK), order);
-            assertEquals(List.of(KeysFirstWipe.Phase.KEY_MATERIAL, KeysFirstWipe.Phase.KEY_MATERIAL,
-                    KeysFirstWipe.Phase.KEY_MATERIAL, KeysFirstWipe.Phase.CONTENT, KeysFirstWipe.Phase.CONTENT,
-                    KeysFirstWipe.Phase.CONTENT), phases);
+            assertEquals(
+                    List.of(
+                            EmergencyWipe.STAGE_KEK,
+                            EmergencyWipe.STAGE_KEY_ROOT,
+                            EmergencyWipe.STAGE_STORE_KEYS,
+                            EmergencyWipe.STAGE_LOCAL_RECORDS,
+                            EmergencyWipe.STAGE_MEDIA_OBJECTS,
+                            EmergencyWipe.STAGE_SCHEDULED_WORK),
+                    order);
+            assertEquals(
+                    List.of(
+                            KeysFirstWipe.Phase.KEY_MATERIAL,
+                            KeysFirstWipe.Phase.KEY_MATERIAL,
+                            KeysFirstWipe.Phase.KEY_MATERIAL,
+                            KeysFirstWipe.Phase.CONTENT,
+                            KeysFirstWipe.Phase.CONTENT,
+                            KeysFirstWipe.Phase.CONTENT),
+                    phases);
 
             assertTrue(outcome.cryptoErasureHolds());
             assertTrue(stack.kek().isDestroyed(), "the KEK, and with it the key alias, is gone");
@@ -95,17 +112,25 @@ class AppWipeTest {
     @Test
     void whatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            final MediaObjectStore media = new MediaObjectStore(Files.createDirectories(dir.resolve("m")),
-                    new byte[32]);
-            final WipeCoverage coverage = AppWipe.plan(stack.kek(), stack.store(), media,
-                    dir.resolve("k").toFile(), () -> { }).coverage();
+            final MediaObjectStore media =
+                    new MediaObjectStore(Files.createDirectories(dir.resolve("m")), new byte[32]);
+            final WipeCoverage coverage = AppWipe.plan(
+                            stack.kek(), stack.store(), media, dir.resolve("k").toFile(), () -> {})
+                    .coverage();
             final StringBuilder covered = new StringBuilder();
             for (final WipeCoverage.Item item : coverage.covered()) {
                 covered.append(item.what()).append(' ');
             }
             final String all = covered.toString().toLowerCase(Locale.ROOT);
-            for (final String thing : List.of("cryptographic state", "profile", "conversations", "messages",
-                    "queued packets", "cached objects", "scheduled background work", "block list")) {
+            for (final String thing : List.of(
+                    "cryptographic state",
+                    "profile",
+                    "conversations",
+                    "messages",
+                    "queued packets",
+                    "cached objects",
+                    "scheduled background work",
+                    "block list")) {
                 assertTrue(all.contains(thing), "the covered list does not name " + thing);
             }
             assertEquals(1, coverage.notYetBuilt().size());

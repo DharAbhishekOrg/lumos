@@ -71,8 +71,7 @@ public final class WipeCoverage {
     private final List<Item> notYetBuilt;
     private final List<Item> beyondReach;
 
-    private WipeCoverage(final List<Item> covered, final List<Item> notYetBuilt,
-            final List<Item> beyondReach) {
+    private WipeCoverage(final List<Item> covered, final List<Item> notYetBuilt, final List<Item> beyondReach) {
         this.covered = Collections.unmodifiableList(covered);
         this.notYetBuilt = Collections.unmodifiableList(notYetBuilt);
         this.beyondReach = Collections.unmodifiableList(beyondReach);
@@ -87,7 +86,8 @@ public final class WipeCoverage {
         final String rows = "every row is deleted after the keys are gone";
         return new WipeCoverage(
                 List.of(
-                        new Item("app cryptographic state",
+                        new Item(
+                                "app cryptographic state",
                                 "the key-encryption key and the wrapped data key are destroyed first, so "
                                         + "everything they protected becomes unreadable at that moment"),
                         new Item("the local profile, its visibility policy and its media metadata", rows),
@@ -99,12 +99,13 @@ public final class WipeCoverage {
                         new Item("local diagnostic events", rows)),
                 List.of(new Item("venue tokens", "no venue store exists yet - WP-08")),
                 List.of(
-                        new Item("deleted rows in database free pages",
+                        new Item(
+                                "deleted rows in database free pages",
                                 "they are ciphertext and the key is already destroyed; no "
                                         + "application can overwrite them on either platform"),
-                        new Item("flash blocks the storage controller has not yet erased",
-                                "the same: unreadable, not absent, and outside any app's "
-                                        + "control")));
+                        new Item(
+                                "flash blocks the storage controller has not yet erased",
+                                "the same: unreadable, not absent, and outside any app's " + "control")));
     }
 
     /**
@@ -114,7 +115,8 @@ public final class WipeCoverage {
      * @return a new statement
      */
     public WipeCoverage withProfilePhotos() {
-        return with(new Item("cached objects: your profile photos",
+        return with(new Item(
+                "cached objects: your profile photos",
                 "the key is destroyed first, then every encrypted photo file is deleted"));
     }
 
@@ -124,8 +126,7 @@ public final class WipeCoverage {
      * @return a new statement
      */
     public WipeCoverage withScheduledWork() {
-        return with(new Item("scheduled background work",
-                "the relay check the phone would run later is cancelled"));
+        return with(new Item("scheduled background work", "the relay check the phone would run later is cancelled"));
     }
 
     private WipeCoverage with(final Item item) {

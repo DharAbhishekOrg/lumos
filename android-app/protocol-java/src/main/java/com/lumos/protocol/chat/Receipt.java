@@ -165,8 +165,13 @@ public record Receipt(byte[] id, MessageClass kind, List<byte[]> acked) {
      * @return the receipt
      * @throws Frame.WireException an authentication, replay, format or relabelling failure
      */
-    public static Receipt open(final DoubleRatchet ratchet, final RemoteText.Envelope e, final byte[] outerId,
-            final MessageClass outerClass, final long now, final DoubleRatchet.KeyProvider kp)
+    public static Receipt open(
+            final DoubleRatchet ratchet,
+            final RemoteText.Envelope e,
+            final byte[] outerId,
+            final MessageClass outerClass,
+            final long now,
+            final DoubleRatchet.KeyProvider kp)
             throws Frame.WireException {
         final Receipt r = decode(ratchet.decrypt(e.header(), e.ciphertext(), now, kp));
         if (!Arrays.equals(r.id, outerId)) {

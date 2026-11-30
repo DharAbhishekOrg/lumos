@@ -81,8 +81,12 @@ public final class VisibleNearbyController {
      *     caller hops them to the main thread and calls {@link #radioFailed}
      * @param storage runs the store's writes, in order, off the main thread
      */
-    public VisibleNearbyController(final DiscoveryVisibility visibility, final BleAdvertiser advertiser,
-            final LocalStore.Clock clock, final BleAdvertiser.Listener failures, final Executor storage) {
+    public VisibleNearbyController(
+            final DiscoveryVisibility visibility,
+            final BleAdvertiser advertiser,
+            final LocalStore.Clock clock,
+            final BleAdvertiser.Listener failures,
+            final Executor storage) {
         this.visibility = visibility;
         this.advertiser = advertiser;
         this.clock = clock;
@@ -166,8 +170,8 @@ public final class VisibleNearbyController {
         final long now = clock.nowUtcMillis();
         on = true;
         mode = selection.mode();
-        expiresAtMillis = mode == DiscoveryVisibility.Mode.UNTIL_VENUE_EXIT
-                ? 0 : now + 1000L * selection.durationSeconds();
+        expiresAtMillis =
+                mode == DiscoveryVisibility.Mode.UNTIL_VENUE_EXIT ? 0 : now + 1000L * selection.durationSeconds();
         storage.execute(() -> {
             try {
                 visibility.enableAfterExplicitUserRequest(selection, now);

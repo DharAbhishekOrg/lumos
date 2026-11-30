@@ -148,15 +148,16 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
         findViewById(R.id.conversation_back).setOnClickListener(v -> finish());
         findViewById(R.id.conversation_reply_cancel).setOnClickListener(v -> stopReply());
         SwipeToReply.attach(list, this::bubbleAt, this::startReply);
-        findViewById(R.id.conversation_safety).setOnClickListener(
-                v -> safetySheet = SafetySheet.show(this, shownName, this::endConversation));
+        findViewById(R.id.conversation_safety)
+                .setOnClickListener(v -> safetySheet = SafetySheet.show(this, shownName, this::endConversation));
         ViewCompat.setAccessibilityHeading(findViewById(R.id.conversation_name), true);
     }
 
     private void applyInsets() {
         final View root = findViewById(R.id.conversation_root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
+            final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.ime()
                     | WindowInsetsCompat.Type.displayCutout());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
@@ -205,8 +206,8 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
     private void reload(final boolean markRead) {
         final Locale locale = getResources().getConfiguration().getLocales().get(0);
         worker.execute(() -> {
-            final ConversationPresenter.Screen screen = presenter.load(System.currentTimeMillis(), ZoneId.systemDefault(),
-                    locale);
+            final ConversationPresenter.Screen screen =
+                    presenter.load(System.currentTimeMillis(), ZoneId.systemDefault(), locale);
             if (markRead && screen.open()) {
                 presenter.markRead();
             }
@@ -223,12 +224,14 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
             return;
         }
         final String name = screen.peer().displayName().isEmpty()
-                ? getString(R.string.conversation_fallback_name) : screen.peer().displayName();
+                ? getString(R.string.conversation_fallback_name)
+                : screen.peer().displayName();
         shownName = name;
         ((TextView) findViewById(R.id.conversation_name)).setText(name);
         findViewById(R.id.conversation_safety).setContentDescription(getString(R.string.safety_open, name));
         ((TextView) findViewById(R.id.conversation_avatar)).setText(name.substring(0, name.offsetByCodePoints(0, 1)));
-        ((TextView) findViewById(R.id.conversation_reach)).setText(reachText(screen.peer().reach()));
+        ((TextView) findViewById(R.id.conversation_reach))
+                .setText(reachText(screen.peer().reach()));
         findViewById(R.id.conversation_offline).setVisibility(screen.online() ? View.GONE : View.VISIBLE);
         findViewById(R.id.conversation_empty).setVisibility(screen.rows().isEmpty() ? View.VISIBLE : View.GONE);
         adapter.setPeerName(screen.peer().displayName());
@@ -257,8 +260,8 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
         send.setEnabled(false);
         worker.execute(() -> {
             final ConversationRows.Bubble answered = replyingTo;
-            final ConversationPresenter.SendResult r = answered == null ? presenter.sendText(draft)
-                    : presenter.sendReply(draft, answered);
+            final ConversationPresenter.SendResult r =
+                    answered == null ? presenter.sendText(draft) : presenter.sendReply(draft, answered);
             main.post(() -> {
                 if (r == ConversationPresenter.SendResult.SENT) {
                     composer.setText("");
@@ -321,15 +324,17 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
     /** Starts answering a message: the bar above the composer names it, and the keyboard opens. */
     void startReply(final ConversationRows.Bubble bubble) {
         replyingTo = bubble;
-        final ConversationRows.Quote asQuote = new ConversationRows.Quote(ConversationRows.QuoteKind.TEXT,
-                bubble.messageId(), bubble.outgoing(), bubble.text());
+        final ConversationRows.Quote asQuote = new ConversationRows.Quote(
+                ConversationRows.QuoteKind.TEXT, bubble.messageId(), bubble.outgoing(), bubble.text());
         final TextView text = findViewById(R.id.conversation_reply_text);
-        text.setText(getString(R.string.reply_quote_line,
-                getString(R.string.reply_banner, adapter.authorOf(this, asQuote)), bubble.text()));
+        text.setText(getString(
+                R.string.reply_quote_line,
+                getString(R.string.reply_banner, adapter.authorOf(this, asQuote)),
+                bubble.text()));
         findViewById(R.id.conversation_reply_bar).setVisibility(View.VISIBLE);
         composer.requestFocus();
-        final android.view.inputmethod.InputMethodManager ime = getSystemService(
-                android.view.inputmethod.InputMethodManager.class);
+        final android.view.inputmethod.InputMethodManager ime =
+                getSystemService(android.view.inputmethod.InputMethodManager.class);
         if (ime != null) {
             ime.showSoftInput(composer, 0);
         }
@@ -359,15 +364,18 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
                 break;
             case REACT:
                 final String[] reactions = ConversationPresenter.REACTIONS.toArray(new String[0]);
-                new MaterialAlertDialogBuilder(this).setTitle(R.string.action_react)
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.action_react)
                         .setItems(reactions, (d, which) -> background(() -> presenter.react(bubble, reactions[which])))
-                        .setNegativeButton(R.string.action_cancel, null).show();
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .show();
                 break;
             case COPY:
                 final ClipboardManager cb = getSystemService(ClipboardManager.class);
                 if (cb != null) {
                     cb.setPrimaryClip(ClipData.newPlainText(getString(R.string.action_copy), bubble.text()));
-                    Snackbar.make(list, R.string.action_copied, Snackbar.LENGTH_SHORT).show();
+                    Snackbar.make(list, R.string.action_copied, Snackbar.LENGTH_SHORT)
+                            .show();
                 }
                 break;
             case DELETE_FOR_ME:
@@ -375,18 +383,22 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
                     final boolean gone = presenter.deleteForMe(bubble);
                     main.post(() -> {
                         if (!gone) {
-                            Snackbar.make(list, R.string.action_delete_for_me_waiting, Snackbar.LENGTH_LONG).show();
+                            Snackbar.make(list, R.string.action_delete_for_me_waiting, Snackbar.LENGTH_LONG)
+                                    .show();
                         }
                         reload(false);
                     });
                 });
                 break;
             default:
-                new MaterialAlertDialogBuilder(this).setTitle(R.string.delete_for_everyone_title)
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.delete_for_everyone_title)
                         .setMessage(R.string.delete_for_everyone_body)
-                        .setPositiveButton(R.string.action_delete_for_everyone,
+                        .setPositiveButton(
+                                R.string.action_delete_for_everyone,
                                 (d, w) -> background(() -> presenter.deleteForEveryone(bubble)))
-                        .setNegativeButton(R.string.action_cancel, null).show();
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .show();
                 break;
         }
     }
@@ -403,11 +415,19 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
             final boolean ended = presenter.end(how);
             main.post(() -> {
                 if (!ended) {
-                    Snackbar.make(list, R.string.safety_failed, Snackbar.LENGTH_LONG).show();
+                    Snackbar.make(list, R.string.safety_failed, Snackbar.LENGTH_LONG)
+                            .show();
                     return;
                 }
-                Toast.makeText(getApplicationContext(), getString(how == ConversationSafety.Ending.BLOCK
-                        ? R.string.safety_blocked : R.string.safety_unmatched, name), Toast.LENGTH_LONG).show();
+                Toast.makeText(
+                                getApplicationContext(),
+                                getString(
+                                        how == ConversationSafety.Ending.BLOCK
+                                                ? R.string.safety_blocked
+                                                : R.string.safety_unmatched,
+                                        name),
+                                Toast.LENGTH_LONG)
+                        .show();
                 finish();
             });
         });

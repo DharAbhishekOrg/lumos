@@ -68,20 +68,15 @@ public final class OnboardingMachine {
             state = OnboardingState.AGE_GATE;
             return state;
         }
-        if (event instanceof OnboardingEvent.AgeDeclared declared
-                && state == OnboardingState.AGE_GATE) {
-            state = declared.decision().isAdult()
-                    ? OnboardingState.LEGAL_CONSENT
-                    : OnboardingState.BLOCKED_UNDER_AGE;
+        if (event instanceof OnboardingEvent.AgeDeclared declared && state == OnboardingState.AGE_GATE) {
+            state = declared.decision().isAdult() ? OnboardingState.LEGAL_CONSENT : OnboardingState.BLOCKED_UNDER_AGE;
             return state;
         }
-        if (event instanceof OnboardingEvent.LegalDocumentsAccepted
-                && state == OnboardingState.LEGAL_CONSENT) {
+        if (event instanceof OnboardingEvent.LegalDocumentsAccepted && state == OnboardingState.LEGAL_CONSENT) {
             state = OnboardingState.IDENTITY_CREATION;
             return state;
         }
-        if (event instanceof OnboardingEvent.IdentityCreated
-                && state == OnboardingState.IDENTITY_CREATION) {
+        if (event instanceof OnboardingEvent.IdentityCreated && state == OnboardingState.IDENTITY_CREATION) {
             state = OnboardingState.COMPLETE;
             return state;
         }

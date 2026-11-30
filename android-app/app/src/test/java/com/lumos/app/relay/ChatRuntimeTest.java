@@ -67,8 +67,8 @@ public class ChatRuntimeTest {
             file.toFile().deleteOnExit();
             final JdbcSqlDatabase db = JdbcSqlDatabase.atPath(file.toString());
             open.add(db);
-            final LocalStore store = LocalStore.open(db, keys.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                    () -> Long.MAX_VALUE, clock);
+            final LocalStore store = LocalStore.open(
+                    db, keys.deriveKey(DataKeyHierarchy.DataDomain.DATABASE), () -> Long.MAX_VALUE, clock);
             record = IdentityKeyGenerator.generate(new JcaIdentityCrypto(), kek);
             final ChatIdentity identity = ChatIdentity.unlock(record, kek, new JcaIdentityCrypto());
             open.add(identity);
@@ -87,21 +87,45 @@ public class ChatRuntimeTest {
         final MatchMachine.State matched = MatchMachine.State.MATCHED;
         asha.runtime.chat().acceptConversation(match, ravi.record.ed25519Public());
         ravi.runtime.chat().acceptConversation(match, asha.record.ed25519Public());
-        assertFalse(asha.runtime.send(match, ravi.record.ed25519Public(),
-                new RemoteText.TextEvent(TextEventKind.TEXT, null, "early".getBytes(StandardCharsets.UTF_8)))
-                .isPresent(), "no route yet: nothing is queued and no session starts");
-        ravi.runtime.exchange().take(match, matched, asha.runtime.exchange().offer(match, matched).orElseThrow());
-        asha.runtime.exchange().take(match, matched, ravi.runtime.exchange().offer(match, matched).orElseThrow());
+        assertFalse(
+                asha.runtime
+                        .send(
+                                match,
+                                ravi.record.ed25519Public(),
+                                new RemoteText.TextEvent(
+                                        TextEventKind.TEXT, null, "early".getBytes(StandardCharsets.UTF_8)))
+                        .isPresent(),
+                "no route yet: nothing is queued and no session starts");
+        ravi.runtime
+                .exchange()
+                .take(
+                        match,
+                        matched,
+                        asha.runtime.exchange().offer(match, matched).orElseThrow());
+        asha.runtime
+                .exchange()
+                .take(
+                        match,
+                        matched,
+                        ravi.runtime.exchange().offer(match, matched).orElseThrow());
         asha.runtime.sync().run();
         ravi.runtime.sync().run();
 
-        assertTrue(asha.runtime.send(match, ravi.record.ed25519Public(),
-                new RemoteText.TextEvent(TextEventKind.TEXT, null, "hi".getBytes(StandardCharsets.UTF_8)))
-                .isPresent(), "the session starts on demand from Ravi's published bundle");
+        assertTrue(
+                asha.runtime
+                        .send(
+                                match,
+                                ravi.record.ed25519Public(),
+                                new RemoteText.TextEvent(
+                                        TextEventKind.TEXT, null, "hi".getBytes(StandardCharsets.UTF_8)))
+                        .isPresent(),
+                "the session starts on demand from Ravi's published bundle");
         assertEquals(1, asha.runtime.sync().run().sent());
         assertEquals(1, ravi.runtime.sync().run().shown());
         ravi.runtime.sync().run();
         asha.runtime.sync().run();
-        assertEquals(DeliveryMachine.State.DELIVERED, asha.runtime.chat().messages(match).get(0).state());
+        assertEquals(
+                DeliveryMachine.State.DELIVERED,
+                asha.runtime.chat().messages(match).get(0).state());
     }
 }

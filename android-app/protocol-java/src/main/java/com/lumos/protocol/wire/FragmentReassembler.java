@@ -44,8 +44,8 @@ public final class FragmentReassembler {
         private final boolean restarted;
         private final boolean expiredPrevious;
 
-        private Offer(final Outcome outcome, final byte[] payload,
-                final boolean restarted, final boolean expiredPrevious) {
+        private Offer(
+                final Outcome outcome, final byte[] payload, final boolean restarted, final boolean expiredPrevious) {
             this.outcome = outcome;
             this.payload = payload;
             this.restarted = restarted;
@@ -107,8 +107,8 @@ public final class FragmentReassembler {
      */
     public Offer offer(final byte[] fragment, final long nowMillis) throws Frame.WireException {
         if (fragment.length < Fragmenter.HEADER_LEN + 1) {
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_HEADER_MALFORMED,
-                    "fragment shorter than header plus one content byte");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_HEADER_MALFORMED, "fragment shorter than header plus one content byte");
         }
         final int flags = fragment[0] & 0xFF;
         if ((flags & LumosConstants.FRAG_FLAGS_RESERVED_MASK_DEFAULT) != 0) {
@@ -137,15 +137,21 @@ public final class FragmentReassembler {
         return true;
     }
 
-    private Offer offerFirst(final int id, final int index, final int flags, final byte[] content,
-            final long nowMillis, final boolean expiredNow) throws Frame.WireException {
+    private Offer offerFirst(
+            final int id,
+            final int index,
+            final int flags,
+            final byte[] content,
+            final long nowMillis,
+            final boolean expiredNow)
+            throws Frame.WireException {
         if (index != 0) {
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_HEADER_MALFORMED,
-                    "FIRST fragment with a non-zero index");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_HEADER_MALFORMED, "FIRST fragment with a non-zero index");
         }
         if (content.length < Fragmenter.TOTAL_PREFIX_LEN + 1) {
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_HEADER_MALFORMED,
-                    "FIRST fragment without a total prefix and a content byte");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_HEADER_MALFORMED, "FIRST fragment without a total prefix and a content byte");
         }
         final long total = ((long) (content[0] & 0xFF) << 24)
                 | ((long) (content[1] & 0xFF) << 16)
@@ -156,13 +162,13 @@ public final class FragmentReassembler {
         }
         if (total > LumosConstants.FRAG_REASSEMBLY_MAX_BYTES_DEFAULT) {
             // Checked before any reassembly allocation (TRS Sec. 9.4).
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_TOTAL_TOO_LARGE,
-                    "declared total exceeds FRAG_REASSEMBLY_MAX_BYTES");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_TOTAL_TOO_LARGE, "declared total exceeds FRAG_REASSEMBLY_MAX_BYTES");
         }
         final int data = content.length - Fragmenter.TOTAL_PREFIX_LEN;
         if (data > total) {
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_LENGTH_MISMATCH,
-                    "FIRST carries more bytes than the declared total");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_LENGTH_MISMATCH, "FIRST carries more bytes than the declared total");
         }
 
         final boolean restarted = openActive;
@@ -181,8 +187,14 @@ public final class FragmentReassembler {
         return new Offer(Outcome.ACCEPTED, null, restarted, expiredNow);
     }
 
-    private Offer offerContinuation(final int id, final int index, final int flags, final byte[] content,
-            final long nowMillis, final boolean expiredNow) throws Frame.WireException {
+    private Offer offerContinuation(
+            final int id,
+            final int index,
+            final int flags,
+            final byte[] content,
+            final long nowMillis,
+            final boolean expiredNow)
+            throws Frame.WireException {
         if (!openActive || id != openId) {
             if (completedValid && id == completedId) {
                 // A straggler of the completed assembly: a reconnect epoch
@@ -190,11 +202,11 @@ public final class FragmentReassembler {
                 return new Offer(Outcome.DUPLICATE, null, false, expiredNow);
             }
             if (expiredValid && id == expiredId) {
-                throw new Frame.WireException(LumosErrors.ERR_FRAG_REASSEMBLY_TIMEOUT,
-                        "continuation of an assembly that aged out");
+                throw new Frame.WireException(
+                        LumosErrors.ERR_FRAG_REASSEMBLY_TIMEOUT, "continuation of an assembly that aged out");
             }
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_SEQUENCE_GAP,
-                    "continuation of an assembly this receiver does not have");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_SEQUENCE_GAP, "continuation of an assembly this receiver does not have");
         }
 
         if (index < openNext) {
@@ -204,13 +216,11 @@ public final class FragmentReassembler {
         }
         if (index > openNext) {
             drop();
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_SEQUENCE_GAP,
-                    "a fragment index was skipped");
+            throw new Frame.WireException(LumosErrors.ERR_FRAG_SEQUENCE_GAP, "a fragment index was skipped");
         }
         if (openFilled + content.length > openTotal) {
             drop();
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_LENGTH_MISMATCH,
-                    "content overruns the declared total");
+            throw new Frame.WireException(LumosErrors.ERR_FRAG_LENGTH_MISMATCH, "content overruns the declared total");
         }
         System.arraycopy(content, 0, openBuf, openFilled, content.length);
         openFilled += content.length;
@@ -226,8 +236,8 @@ public final class FragmentReassembler {
     private Offer complete(final boolean restarted, final boolean expiredNow) throws Frame.WireException {
         if (openFilled != openTotal) {
             drop();
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_LENGTH_MISMATCH,
-                    "LAST completed short of the declared total");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_LENGTH_MISMATCH, "LAST completed short of the declared total");
         }
         final byte[] payload = openBuf;
         completedValid = true;

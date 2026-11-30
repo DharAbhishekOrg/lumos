@@ -77,9 +77,10 @@ public final class ProfilePhotoStripInstrumentedTest {
 
     /** An in-memory profile store. */
     private static final class Memory implements ProfileSource {
-        final AtomicReference<Editing> stored = new AtomicReference<>(new Editing(LocalProfile.empty()
-                .with(ProfileField.ALIAS, FieldValue.stated("Asha"))
-                .with(ProfileField.AGE_BAND, FieldValue.stated("25–34")),
+        final AtomicReference<Editing> stored = new AtomicReference<>(new Editing(
+                LocalProfile.empty()
+                        .with(ProfileField.ALIAS, FieldValue.stated("Asha"))
+                        .with(ProfileField.AGE_BAND, FieldValue.stated("25–34")),
                 ProfileFieldPolicy.privateByDefault()));
 
         @Override
@@ -164,12 +165,11 @@ public final class ProfilePhotoStripInstrumentedTest {
         HomeActivity.setProfileSource(memory);
         HomeActivity.setProfilePhotos(new ProfilePhotos(new BitmapReencoder(), vault, memory));
         final ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class);
-        sc.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs))
-                .setSelectedItemId(R.id.tab_profile));
+        sc.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_profile));
         waitFor(() -> {
             final boolean[] ready = new boolean[1];
-            sc.onActivity(a -> ready[0] = a.photoStrip() != null
-                    && ((ViewGroup) a.findViewById(R.id.profile_fields)).getChildCount() > 0);
+            sc.onActivity(a -> ready[0] =
+                    a.photoStrip() != null && ((ViewGroup) a.findViewById(R.id.profile_fields)).getChildCount() > 0);
             return ready[0];
         });
         return sc;
@@ -192,8 +192,8 @@ public final class ProfilePhotoStripInstrumentedTest {
     @Test
     public void photosShowWithTheirPlaceAndTheFirstIsTheMainOne() throws Exception {
         try (ActivityScenario<HomeActivity> sc = openProfileTab()) {
-            sc.onActivity(a -> assertEquals(View.VISIBLE,
-                    a.findViewById(R.id.profile_photos_section).getVisibility()));
+            sc.onActivity(a -> assertEquals(
+                    View.VISIBLE, a.findViewById(R.id.profile_photos_section).getVisibility()));
             final ProfilePhotoStrip strip = strip(sc);
 
             strip.addPicked(jpeg(Color.RED));
@@ -203,9 +203,11 @@ public final class ProfilePhotoStripInstrumentedTest {
 
             sc.onActivity(a -> {
                 final ViewGroup photos = a.findViewById(R.id.profile_photos);
-                assertEquals(a.getString(R.string.profile_photo_main_description, 1, 2),
+                assertEquals(
+                        a.getString(R.string.profile_photo_main_description, 1, 2),
                         photos.getChildAt(0).getContentDescription().toString());
-                assertEquals(a.getString(R.string.profile_photo_description, 2, 2),
+                assertEquals(
+                        a.getString(R.string.profile_photo_description, 2, 2),
                         photos.getChildAt(1).getContentDescription().toString());
             });
             assertEquals(2, vault.objects.size());
@@ -238,15 +240,18 @@ public final class ProfilePhotoStripInstrumentedTest {
             strip(sc).addPicked(jpeg(Color.BLUE));
             waitFor(() -> thumbs(sc) == 1);
             sc.onActivity(a -> {
-                final ProfilePanel shown = new ProfilePanel(a.findViewById(R.id.profile_page), memory,
-                        Runnable::run);
+                final ProfilePanel shown = new ProfilePanel(a.findViewById(R.id.profile_page), memory, Runnable::run);
                 shown.show(memory.stored.get());
                 final String photo = a.getString(R.string.profile_preview_photo);
                 assertTrue(shown.previewText(ProfileFieldPolicy.Audience.MATCH).contains(photo));
-                assertFalse(shown.previewText(ProfileFieldPolicy.Audience.NEARBY).contains(photo));
-                assertFalse(shown.previewText(ProfileFieldPolicy.Audience.REQUESTER).contains(photo));
-                assertTrue(((android.widget.TextView) a.findViewById(R.id.profile_photos_audience)).getText()
-                        .toString().contains(a.getString(R.string.profile_audience_match)));
+                assertFalse(
+                        shown.previewText(ProfileFieldPolicy.Audience.NEARBY).contains(photo));
+                assertFalse(
+                        shown.previewText(ProfileFieldPolicy.Audience.REQUESTER).contains(photo));
+                assertTrue(((android.widget.TextView) a.findViewById(R.id.profile_photos_audience))
+                        .getText()
+                        .toString()
+                        .contains(a.getString(R.string.profile_audience_match)));
             });
         }
     }

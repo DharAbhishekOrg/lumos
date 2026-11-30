@@ -68,8 +68,10 @@ public final class LibsodiumRecoveryCrypto implements RecoveryCrypto {
         // casts below safe: memory is at most 1 GiB and iterations at most 64.
         final byte[] key = new byte[LumosConstants.RECOVERY_ARGON2ID_KEY_BYTES];
         final boolean ok = sodium.cryptoPwHash(
-                key, key.length,
-                passphrase, passphrase.length,
+                key,
+                key.length,
+                passphrase,
+                passphrase.length,
                 salt,
                 params.iterations(),
                 new NativeLong(params.memoryKib() * BYTES_PER_KIB),
@@ -89,10 +91,7 @@ public final class LibsodiumRecoveryCrypto implements RecoveryCrypto {
         final byte[] sealed = new byte[plaintext.length + AEAD.CHACHA20POLY1305_IETF_ABYTES];
         final long[] sealedLength = new long[1];
         final boolean ok = sodium.cryptoAeadChaCha20Poly1305IetfEncrypt(
-                sealed, sealedLength,
-                plaintext, plaintext.length,
-                aad, aad.length,
-                null, nonce, key);
+                sealed, sealedLength, plaintext, plaintext.length, aad, aad.length, null, nonce, key);
         if (!ok || sealedLength[0] != sealed.length) {
             throw RecoveryException.openFailed();
         }
@@ -113,11 +112,7 @@ public final class LibsodiumRecoveryCrypto implements RecoveryCrypto {
         final byte[] scratch = new byte[Math.max(plaintextLength, 1)];
         final long[] plaintextWritten = new long[1];
         final boolean ok = sodium.cryptoAeadChaCha20Poly1305IetfDecrypt(
-                scratch, plaintextWritten,
-                null,
-                ciphertext, ciphertext.length,
-                aad, aad.length,
-                nonce, key);
+                scratch, plaintextWritten, null, ciphertext, ciphertext.length, aad, aad.length, nonce, key);
         if (!ok || plaintextWritten[0] != plaintextLength) {
             Arrays.fill(scratch, (byte) 0);
             throw RecoveryException.openFailed();

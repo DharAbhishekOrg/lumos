@@ -44,7 +44,9 @@ public class DeliveryConformanceTest {
             final JsonObject c = Vectors.obj(e);
             final DeliveryMachine.State state = stateNamed(Vectors.str(c, "state"));
             assertNotNull(state, "unknown state " + Vectors.str(c, "state"));
-            assertEquals(Vectors.str(c, "tick"), DeliveryMachine.tickOf(state).vectorName(),
+            assertEquals(
+                    Vectors.str(c, "tick"),
+                    DeliveryMachine.tickOf(state).vectorName(),
                     Vectors.str(c, "state") + ": tick");
         }
     }
@@ -64,10 +66,14 @@ public class DeliveryConformanceTest {
                         DeliveryMachine.eventsByName().get(Vectors.str(step, "event"));
                 assertNotNull(event, name + " step " + i + ": unknown event");
                 state = DeliveryMachine.step(state, event);
-                assertEquals(Vectors.str(step, "expect_state"),
-                        DeliveryMachine.stateNames().get(state), name + " step " + i + ": state");
-                assertEquals(Vectors.str(step, "expect_tick"),
-                        DeliveryMachine.tickOf(state).vectorName(), name + " step " + i + ": tick");
+                assertEquals(
+                        Vectors.str(step, "expect_state"),
+                        DeliveryMachine.stateNames().get(state),
+                        name + " step " + i + ": state");
+                assertEquals(
+                        Vectors.str(step, "expect_tick"),
+                        DeliveryMachine.tickOf(state).vectorName(),
+                        name + " step " + i + ": tick");
                 i++;
             }
         }
@@ -79,7 +85,8 @@ public class DeliveryConformanceTest {
         for (final JsonElement e : Vectors.arr(root, "receipt_policy")) {
             final JsonObject c = Vectors.obj(e);
             final DeliveryMachine.Receipts r = DeliveryMachine.receiptsToSend(
-                    c.get("read_receipts_enabled").getAsBoolean(), c.get("opened").getAsBoolean());
+                    c.get("read_receipts_enabled").getAsBoolean(),
+                    c.get("opened").getAsBoolean());
             assertEquals(c.get("send_delivery").getAsBoolean(), r.delivery(), "delivery receipt");
             assertEquals(c.get("send_read").getAsBoolean(), r.read(), "read receipt");
         }
@@ -90,14 +97,12 @@ public class DeliveryConformanceTest {
         for (final DeliveryMachine.State s : DeliveryMachine.State.values()) {
             for (final DeliveryMachine.Event e : DeliveryMachine.Event.values()) {
                 final DeliveryMachine.State next = DeliveryMachine.step(s, e);
-                final boolean entered = next != s
-                        && (next == DeliveryMachine.State.DELIVERED
-                        || next == DeliveryMachine.State.READ);
+                final boolean entered =
+                        next != s && (next == DeliveryMachine.State.DELIVERED || next == DeliveryMachine.State.READ);
                 if (entered) {
-                    assertTrue(e == DeliveryMachine.Event.DELIVERY_RECEIPT
-                            || e == DeliveryMachine.Event.READ_RECEIPT,
-                            s + " + " + e + " reached " + next
-                                    + " without a recipient receipt (EDP WP-05 guardrail)");
+                    assertTrue(
+                            e == DeliveryMachine.Event.DELIVERY_RECEIPT || e == DeliveryMachine.Event.READ_RECEIPT,
+                            s + " + " + e + " reached " + next + " without a recipient receipt (EDP WP-05 guardrail)");
                 }
             }
         }

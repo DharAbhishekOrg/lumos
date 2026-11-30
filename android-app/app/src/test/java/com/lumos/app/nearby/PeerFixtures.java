@@ -37,8 +37,7 @@ public final class PeerFixtures {
         private final PrivateKey edPrivate;
         private final byte[] idScalar;
 
-        Party(final KeyPairGenerator generator, final int index, final int capabilityBits)
-                throws Exception {
+        Party(final KeyPairGenerator generator, final int index, final int capabilityBits) throws Exception {
             final KeyPair pair = generator.generateKeyPair();
             this.edPrivate = pair.getPrivate();
             final byte[] spki = pair.getPublic().getEncoded();
@@ -48,14 +47,18 @@ public final class PeerFixtures {
             this.idScalar = scalar.clone();
             final byte[] xPublic = LumosCrypto.x25519PublicFromPrivate(scalar);
             final byte[] binding = sign(LumosCrypto.concat(
-                    LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE
-                            .getBytes(StandardCharsets.UTF_8),
-                    xPublic));
+                    LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE.getBytes(StandardCharsets.UTF_8), xPublic));
             final byte[] eid = new byte[Hello.EID_LEN];
             eid[0] = (byte) index;
             eid[1] = (byte) (index >> 8);
-            this.fields = new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED,
-                    capabilityBits, 0L, eid, edPublic, xPublic, binding,
+            this.fields = new Hello.Fields(
+                    LumosConstants.PROTOCOL_VERSION_ENCODED,
+                    capabilityBits,
+                    0L,
+                    eid,
+                    edPublic,
+                    xPublic,
+                    binding,
                     new byte[Hello.NONCE_LEN]);
         }
 
@@ -137,8 +140,7 @@ public final class PeerFixtures {
      * @return the card's peer key
      * @throws Exception on any protocol refusal, which is a test failure
      */
-    public String authenticate(final PresenceTable table, final Party peer, final long nowMillis)
-            throws Exception {
+    public String authenticate(final PresenceTable table, final Party peer, final long nowMillis) throws Exception {
         final byte[] nonce = new byte[Hello.NONCE_LEN];
         nonceCounter++;
         nonce[0] = (byte) nonceCounter;

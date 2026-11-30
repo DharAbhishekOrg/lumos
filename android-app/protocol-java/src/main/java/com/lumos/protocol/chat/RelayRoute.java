@@ -31,6 +31,7 @@ public record RelayRoute(byte[] routingId, byte[] capability) {
     public static final int CAPABILITY_SIZE = 32;
     /** The encoded size. */
     public static final int SIZE = 1 + ROUTING_ID_SIZE + CAPABILITY_SIZE;
+
     private static final int VERSION = 1;
 
     /**

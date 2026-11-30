@@ -114,8 +114,8 @@ public final class Adv {
      * @return the 32-byte K_adv
      */
     public static byte[] deriveKAdv(final byte[] advSecret) {
-        return LumosCrypto.hkdf(advSecret, ZERO_SALT,
-                LumosConstants.ADV_KEY_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8), 32);
+        return LumosCrypto.hkdf(
+                advSecret, ZERO_SALT, LumosConstants.ADV_KEY_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8), 32);
     }
 
     /**
@@ -127,8 +127,8 @@ public final class Adv {
      * @return the 12-byte EID
      */
     public static byte[] deriveEid(final byte[] kAdv, final long epoch) {
-        final byte[] info = LumosCrypto.concat(
-                LumosConstants.ADV_EID_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8), be64(epoch));
+        final byte[] info =
+                LumosCrypto.concat(LumosConstants.ADV_EID_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8), be64(epoch));
         return LumosCrypto.hkdf(kAdv, ZERO_SALT, info, EID_LEN);
     }
 
@@ -143,11 +143,15 @@ public final class Adv {
      * @param epoch the rotation epoch
      * @return the 4-byte tag
      */
-    public static byte[] authTag(final byte[] kAdv, final int version, final int modeFlags,
-            final byte[] eid, final long epoch) {
-        final byte[] mac = LumosCrypto.hmacSha256(kAdv, LumosCrypto.concat(
-                LumosConstants.ADV_AUTH_TAG_INFO_VALUE.getBytes(StandardCharsets.UTF_8),
-                new byte[] {(byte) version, (byte) modeFlags}, eid, be64(epoch)));
+    public static byte[] authTag(
+            final byte[] kAdv, final int version, final int modeFlags, final byte[] eid, final long epoch) {
+        final byte[] mac = LumosCrypto.hmacSha256(
+                kAdv,
+                LumosCrypto.concat(
+                        LumosConstants.ADV_AUTH_TAG_INFO_VALUE.getBytes(StandardCharsets.UTF_8),
+                        new byte[] {(byte) version, (byte) modeFlags},
+                        eid,
+                        be64(epoch)));
         return Arrays.copyOf(mac, AUTH_TAG_LEN);
     }
 
@@ -160,15 +164,14 @@ public final class Adv {
      * @return the adv_v1 bytes
      * @throws Frame.WireException when a reserved mode flag is set
      */
-    public static byte[] build(final byte[] kAdv, final int modeFlags, final long epoch)
-            throws Frame.WireException {
+    public static byte[] build(final byte[] kAdv, final int modeFlags, final long epoch) throws Frame.WireException {
         if ((modeFlags & MODE_FLAG_RESERVED_MASK) != 0) {
             throw new Frame.WireException(LumosErrors.ERR_ADV_AUTH_TAG_MISMATCH, "reserved mode flag");
         }
         final byte[] eid = deriveEid(kAdv, epoch);
         final int version = 1;
-        return LumosCrypto.concat(new byte[] {(byte) version, (byte) modeFlags}, eid,
-                authTag(kAdv, version, modeFlags, eid, epoch));
+        return LumosCrypto.concat(
+                new byte[] {(byte) version, (byte) modeFlags}, eid, authTag(kAdv, version, modeFlags, eid, epoch));
     }
 
     /**
@@ -193,7 +196,9 @@ public final class Adv {
         if ((modeFlags & MODE_FLAG_RESERVED_MASK) != 0) {
             throw new Frame.WireException(LumosErrors.ERR_ADV_AUTH_TAG_MISMATCH, "reserved mode flag");
         }
-        return new Payload(version, modeFlags,
+        return new Payload(
+                version,
+                modeFlags,
                 Arrays.copyOfRange(b, 2, 2 + EID_LEN),
                 Arrays.copyOfRange(b, 2 + EID_LEN, TOTAL_LEN));
     }
@@ -209,8 +214,7 @@ public final class Adv {
      * @return the verified payload
      * @throws Frame.WireException when the structure or the tag is wrong
      */
-    public static Payload verify(final byte[] kAdv, final byte[] b, final long epoch)
-            throws Frame.WireException {
+    public static Payload verify(final byte[] kAdv, final byte[] b, final long epoch) throws Frame.WireException {
         final Payload p = parse(b);
         final byte[] want = authTag(kAdv, p.version(), p.modeFlags(), p.eid, epoch);
         if (!MessageDigest.isEqual(want, p.authTag)) {

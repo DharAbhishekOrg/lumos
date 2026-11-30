@@ -35,16 +35,13 @@ public final class RescanLadder {
     /** Builds a ladder, refusing register values outside their own bounds. */
     public RescanLadder() {
         if (LumosConstants.RESCAN_LADDER_STEP_PCT < LumosConstants.RESCAN_LADDER_STEP_PCT_MIN
-                || LumosConstants.RESCAN_LADDER_STEP_PCT
-                        > LumosConstants.RESCAN_LADDER_STEP_PCT_MAX
+                || LumosConstants.RESCAN_LADDER_STEP_PCT > LumosConstants.RESCAN_LADDER_STEP_PCT_MAX
                 || LumosConstants.RESCAN_LADDER_TRIGGER_EMPTY_CYCLES
                         < LumosConstants.RESCAN_LADDER_TRIGGER_EMPTY_CYCLES_MIN
                 || LumosConstants.RESCAN_LADDER_TRIGGER_EMPTY_CYCLES
                         > LumosConstants.RESCAN_LADDER_TRIGGER_EMPTY_CYCLES_MAX
-                || LumosConstants.RESCAN_LADDER_MAX_STEPS
-                        < LumosConstants.RESCAN_LADDER_MAX_STEPS_MIN
-                || LumosConstants.RESCAN_LADDER_MAX_STEPS
-                        > LumosConstants.RESCAN_LADDER_MAX_STEPS_MAX) {
+                || LumosConstants.RESCAN_LADDER_MAX_STEPS < LumosConstants.RESCAN_LADDER_MAX_STEPS_MIN
+                || LumosConstants.RESCAN_LADDER_MAX_STEPS > LumosConstants.RESCAN_LADDER_MAX_STEPS_MAX) {
             throw new IllegalStateException("rescan ladder outside the register bounds");
         }
     }
@@ -130,8 +127,8 @@ public final class RescanLadder {
      * @return the on-window in milliseconds
      */
     public int onMillis(final ScanDutyCycle.Mode mode) {
-        return mode.onMillis()
-                * (100 + step * LumosConstants.RESCAN_LADDER_STEP_PCT) / 100;
+        // lumoslint:allow-literal - 100 is the percent base of step_pct, not a protocol value.
+        return mode.onMillis() * (100 + step * LumosConstants.RESCAN_LADDER_STEP_PCT) / 100;
     }
 
     /**

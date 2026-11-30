@@ -63,9 +63,13 @@ public final class RecoveryBundleCodec {
         }
         for (final RecoverySection section : RecoverySection.values()) {
             for (final RecoveryBundle.Item item : bundle.items(section)) {
-                out.append("row\t").append(section.label()).append('\t')
-                        .append(item.id()).append('\t')
-                        .append(encoder.encodeToString(item.content())).append('\n');
+                out.append("row\t")
+                        .append(section.label())
+                        .append('\t')
+                        .append(item.id())
+                        .append('\t')
+                        .append(encoder.encodeToString(item.content()))
+                        .append('\n');
             }
         }
         return out.toString().getBytes(StandardCharsets.UTF_8);
@@ -85,8 +89,7 @@ public final class RecoveryBundleCodec {
             throw new IllegalArgumentException("recovery bundle is not " + VERSION_LINE);
         }
         final Base64.Decoder decoder = Base64.getDecoder();
-        final Map<RecoverySection, List<RecoveryBundle.Item>> sections =
-                new EnumMap<>(RecoverySection.class);
+        final Map<RecoverySection, List<RecoveryBundle.Item>> sections = new EnumMap<>(RecoverySection.class);
         long exportedAt = 0;
         for (int i = 1; i < lines.length; i++) {
             if (lines[i].isEmpty()) {
@@ -108,8 +111,7 @@ public final class RecoveryBundleCodec {
                             .add(new RecoveryBundle.Item(parts[2], decoder.decode(parts[3])));
                     break;
                 default:
-                    throw new IllegalArgumentException(
-                            "unknown recovery bundle line '" + parts[0] + "'");
+                    throw new IllegalArgumentException("unknown recovery bundle line '" + parts[0] + "'");
             }
         }
         return new RecoveryBundle(exportedAt, sections);

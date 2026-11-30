@@ -18,6 +18,7 @@ plugins {
     `java-library`
     checkstyle
     alias(libs.plugins.spotbugs)
+    alias(libs.plugins.spotless)
 }
 
 java {
@@ -118,5 +119,17 @@ tasks.test {
     testLogging {
         events("passed", "skipped", "failed")
         showStandardStreams = false
+    }
+}
+
+// ---- TRS-CICD-001: the Java format gate ------------------------------------
+// palantir-java-format through Spotless, checked by `spotlessCheck` in the
+// static-analysis job. Only this module's own sources: generated code under
+// protocol/gen is byte-compared with its generator and must never be
+// reformatted.
+spotless {
+    java {
+        target("src/**/*.java")
+        palantirJavaFormat(libs.versions.palantirJavaFormat.get())
     }
 }

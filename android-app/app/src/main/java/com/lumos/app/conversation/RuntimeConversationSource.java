@@ -67,8 +67,8 @@ public final class RuntimeConversationSource implements ConversationSource {
 
     @Override
     public PeerSummary peer(final byte[] matchId) {
-        final PeerSummary.Reach reach = BuildConfig.RELAY_BASE_URL.isEmpty()
-                ? PeerSummary.Reach.WAITS_UNTIL_NEARBY : PeerSummary.Reach.REMOTE;
+        final PeerSummary.Reach reach =
+                BuildConfig.RELAY_BASE_URL.isEmpty() ? PeerSummary.Reach.WAITS_UNTIL_NEARBY : PeerSummary.Reach.REMOTE;
         return new PeerSummary("", reach);
     }
 
@@ -108,7 +108,8 @@ public final class RuntimeConversationSource implements ConversationSource {
             return SendOutcome.NOT_READY;
         } catch (final Frame.WireException e) {
             final Optional<ChatRuntime> rt = runtime();
-            return rt.isPresent() && rt.get().identityChanged(matchId) ? SendOutcome.IDENTITY_CHANGED
+            return rt.isPresent() && rt.get().identityChanged(matchId)
+                    ? SendOutcome.IDENTITY_CHANGED
                     : SendOutcome.FAILED;
         } catch (final StoreException | GeneralSecurityException e) {
             return SendOutcome.FAILED;
@@ -129,7 +130,8 @@ public final class RuntimeConversationSource implements ConversationSource {
     public void markRead(final byte[] matchId) {
         try {
             final Optional<ChatRuntime> rt = runtime();
-            if (rt.isPresent() && rt.get().chat().markRead(matchId, rt.get().settings().readReceipts()) > 0) {
+            if (rt.isPresent()
+                    && rt.get().chat().markRead(matchId, rt.get().settings().readReceipts()) > 0) {
                 kick(app);
             }
         } catch (final StoreException e) {

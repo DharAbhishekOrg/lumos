@@ -97,8 +97,7 @@ public final class JdbcSqlDatabase implements SqlDatabase {
     }
 
     @Override
-    public List<Map<String, Object>> query(final String sql, final List<Object> arguments)
-            throws StoreException {
+    public List<Map<String, Object>> query(final String sql, final List<Object> arguments) throws StoreException {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, arguments);
             try (ResultSet results = statement.executeQuery()) {
@@ -136,8 +135,7 @@ public final class JdbcSqlDatabase implements SqlDatabase {
      * @param arguments the values
      * @throws SQLException on a driver failure
      */
-    private static void bind(final PreparedStatement statement, final List<Object> arguments)
-            throws SQLException {
+    private static void bind(final PreparedStatement statement, final List<Object> arguments) throws SQLException {
         for (int i = 0; i < arguments.size(); i++) {
             statement.setObject(i + 1, arguments.get(i));
         }
@@ -174,7 +172,8 @@ public final class JdbcSqlDatabase implements SqlDatabase {
             try {
                 final T result = body.run();
                 if (rollbackOnly) {
-                    throw new StoreException(StoreException.Reason.ENGINE,
+                    throw new StoreException(
+                            StoreException.Reason.ENGINE,
                             "a nested transaction failed; the whole transaction is rolled back");
                 }
                 connection.commit();
@@ -191,7 +190,6 @@ public final class JdbcSqlDatabase implements SqlDatabase {
             throw new StoreException(StoreException.Reason.ENGINE, "transaction failed", e);
         }
     }
-
 
     @Override
     public void close() throws StoreException {

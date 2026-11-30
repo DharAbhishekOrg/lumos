@@ -39,8 +39,7 @@ final class DiscoveryEngineTest {
     private long now = 1_000_000;
     private int nonce;
 
-    DiscoveryEngineTest() throws Exception {
-    }
+    DiscoveryEngineTest() throws Exception {}
 
     /** The radio between phones. */
     private final class Air {
@@ -87,13 +86,17 @@ final class DiscoveryEngineTest {
             this.token = token;
             final PeerFixtures.Party party = fixtures.peer(index, 1);
             this.identity = Hello.parseHello(party.freshExchange().start(new byte[Hello.NONCE_LEN]));
-            this.engine = new DiscoveryEngine(this, party::freshExchange, () -> {
-                final byte[] n = new byte[Hello.NONCE_LEN];
-                nonce++;
-                n[0] = (byte) nonce;
-                n[1] = (byte) (nonce >> 8);
-                return n;
-            }, TIMEOUT);
+            this.engine = new DiscoveryEngine(
+                    this,
+                    party::freshExchange,
+                    () -> {
+                        final byte[] n = new byte[Hello.NONCE_LEN];
+                        nonce++;
+                        n[0] = (byte) nonce;
+                        n[1] = (byte) (nonce >> 8);
+                        return n;
+                    },
+                    TIMEOUT);
             air.byToken.put(token, this);
             engine.start();
         }
@@ -180,7 +183,8 @@ final class DiscoveryEngineTest {
         for (final Phone p : venue) {
             assertEquals(11, p.engine.cards().size(), "every phone shows every other, once each");
         }
-        assertTrue(air.maxLinksSeen <= LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT,
+        assertTrue(
+                air.maxLinksSeen <= LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT,
                 "no phone ever held more links than the register budget: " + air.maxLinksSeen);
     }
 

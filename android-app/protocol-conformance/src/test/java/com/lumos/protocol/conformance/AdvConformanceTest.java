@@ -41,20 +41,21 @@ public class AdvConformanceTest {
         for (final JsonElement e : Vectors.arr(root, "schedule")) {
             final JsonObject c = Vectors.obj(e);
             final long epoch = Vectors.l(c, "epoch");
-            assertEquals(epoch, Adv.epoch(Vectors.l(c, "unix_seconds"), rotation),
-                    "epoch arithmetic");
+            assertEquals(epoch, Adv.epoch(Vectors.l(c, "unix_seconds"), rotation), "epoch arithmetic");
 
             assertArrayEquals(Vectors.hex(c, "eid_hex"), Adv.deriveEid(kAdv, epoch), "eid");
-            assertEquals(Vectors.str(c, "adv_v1_hex"),
+            assertEquals(
+                    Vectors.str(c, "adv_v1_hex"),
                     Vectors.toHex(Adv.build(kAdv, Vectors.i(c, "mode_flags"), epoch)),
                     "adv_v1 must build to the committed bytes");
 
             final Adv.Payload verified = Adv.verify(kAdv, Vectors.hex(c, "adv_v1_hex"), epoch);
             assertArrayEquals(Vectors.hex(c, "eid_hex"), verified.eid(), "verified eid");
             assertArrayEquals(Vectors.hex(c, "auth_tag_hex"), verified.authTag(), "verified tag");
-            assertEquals(Vectors.str(c, "scan_response_hex"),
-                    Vectors.toHex(Adv.buildScanResponse(
-                            Vectors.i(root, "capability_bits"), Vectors.l(root, "venue_hint"))),
+            assertEquals(
+                    Vectors.str(c, "scan_response_hex"),
+                    Vectors.toHex(
+                            Adv.buildScanResponse(Vectors.i(root, "capability_bits"), Vectors.l(root, "venue_hint"))),
                     "scan response");
         }
     }

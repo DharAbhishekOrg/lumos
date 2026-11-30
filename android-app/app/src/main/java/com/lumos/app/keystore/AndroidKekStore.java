@@ -101,7 +101,7 @@ public final class AndroidKekStore implements KekStore {
      */
     private static void generateKek(final String alias, final boolean strongBox) throws GeneralSecurityException {
         final KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(
-                alias, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                        alias, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setKeySize(KEY_BITS);

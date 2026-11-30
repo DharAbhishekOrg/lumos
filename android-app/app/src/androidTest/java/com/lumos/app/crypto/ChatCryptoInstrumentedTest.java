@@ -57,8 +57,10 @@ public class ChatCryptoInstrumentedTest {
 
     @Test
     public void theAppInstalledTheLibsodiumBackend() {
-        assertTrue("LumosApplication must install libsodium before any protocol code runs, found "
-                + LumosCrypto.backend().getClass().getName(), LumosCrypto.backend() instanceof LibsodiumCryptoBackend);
+        assertTrue(
+                "LumosApplication must install libsodium before any protocol code runs, found "
+                        + LumosCrypto.backend().getClass().getName(),
+                LumosCrypto.backend() instanceof LibsodiumCryptoBackend);
     }
 
     @Test
@@ -99,22 +101,28 @@ public class ChatCryptoInstrumentedTest {
             final JSONObject c = positive.getJSONObject(i);
             final byte[] key = ChatVectors.hex(c, "derived_key_hex");
             final byte[] nonce = ChatVectors.hex(c, "nonce_hex");
-            final byte[] ct = LumosCrypto.aeadSeal(key, nonce, ChatVectors.hex(c, "plaintext_hex"),
-                    ChatVectors.hex(c, "aad_hex"));
+            final byte[] ct = LumosCrypto.aeadSeal(
+                    key, nonce, ChatVectors.hex(c, "plaintext_hex"), ChatVectors.hex(c, "aad_hex"));
             assertEquals(c.getString("ciphertext_hex"), ChatVectors.toHex(ct));
-            assertArrayEquals(ChatVectors.hex(c, "plaintext_hex"),
+            assertArrayEquals(
+                    ChatVectors.hex(c, "plaintext_hex"),
                     LumosCrypto.aeadOpen(key, nonce, ct, ChatVectors.hex(c, "aad_hex")));
         }
         final JSONArray tamper = root.getJSONArray("tamper");
         assertTrue(tamper.length() > 0);
         for (int i = 0; i < tamper.length(); i++) {
             final JSONObject c = tamper.getJSONObject(i);
-            final byte[] okm = LumosCrypto.hkdf(ChatVectors.hex(c, "message_key_hex"), ZERO_SALT,
+            final byte[] okm = LumosCrypto.hkdf(
+                    ChatVectors.hex(c, "message_key_hex"),
+                    ZERO_SALT,
                     LumosConstants.RATCHET_MESSAGE_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8),
                     LumosCrypto.AEAD_KEY_SIZE + LumosCrypto.AEAD_NONCE_SIZE);
             try {
-                LumosCrypto.aeadOpen(LumosCrypto.prefix(okm, LumosCrypto.AEAD_KEY_SIZE), ChatVectors.hex(c, "nonce_hex"),
-                        ChatVectors.hex(c, "ciphertext_hex"), ChatVectors.hex(c, "aad_hex"));
+                LumosCrypto.aeadOpen(
+                        LumosCrypto.prefix(okm, LumosCrypto.AEAD_KEY_SIZE),
+                        ChatVectors.hex(c, "nonce_hex"),
+                        ChatVectors.hex(c, "ciphertext_hex"),
+                        ChatVectors.hex(c, "aad_hex"));
                 fail("tamper case " + c.getString("name") + " authenticated");
             } catch (final GeneralSecurityException expected) {
                 assertEquals("ERR_CRYPTO_AEAD_AUTH_FAILED", c.getString("expected_error"));
@@ -129,19 +137,27 @@ public class ChatCryptoInstrumentedTest {
         final JSONArray positive = root.getJSONArray("positive");
         for (int i = 0; i < positive.length(); i++) {
             final JSONObject c = positive.getJSONObject(i);
-            assertEquals(c.getString("x_public_hex"),
-                    ChatVectors.toHex(LumosCrypto.x25519PublicFromPrivate(ChatVectors.hex(c, "testonly_x_scalar_hex"))));
-            assertTrue(c.getString("name"), LumosCrypto.ed25519Verify(ChatVectors.hex(c, "ed_public_hex"),
-                    LumosCrypto.concat(info, ChatVectors.hex(c, "x_public_hex")),
-                    ChatVectors.hex(c, "binding_signature_hex")));
+            assertEquals(
+                    c.getString("x_public_hex"),
+                    ChatVectors.toHex(
+                            LumosCrypto.x25519PublicFromPrivate(ChatVectors.hex(c, "testonly_x_scalar_hex"))));
+            assertTrue(
+                    c.getString("name"),
+                    LumosCrypto.ed25519Verify(
+                            ChatVectors.hex(c, "ed_public_hex"),
+                            LumosCrypto.concat(info, ChatVectors.hex(c, "x_public_hex")),
+                            ChatVectors.hex(c, "binding_signature_hex")));
         }
         final JSONArray negative = root.getJSONArray("negative");
         assertTrue(negative.length() > 0);
         for (int i = 0; i < negative.length(); i++) {
             final JSONObject c = negative.getJSONObject(i);
-            assertFalse(c.getString("name"), LumosCrypto.ed25519Verify(ChatVectors.hex(c, "ed_public_hex"),
-                    LumosCrypto.concat(info, ChatVectors.hex(c, "x_public_hex")),
-                    ChatVectors.hex(c, "binding_signature_hex")));
+            assertFalse(
+                    c.getString("name"),
+                    LumosCrypto.ed25519Verify(
+                            ChatVectors.hex(c, "ed_public_hex"),
+                            LumosCrypto.concat(info, ChatVectors.hex(c, "x_public_hex")),
+                            ChatVectors.hex(c, "binding_signature_hex")));
         }
     }
 
@@ -154,22 +170,33 @@ public class ChatCryptoInstrumentedTest {
         for (int i = 0; i < cases.length(); i++) {
             final JSONObject c = cases.getJSONObject(i);
             final boolean withOpk = c.getBoolean("with_one_time_prekey");
-            final X3dh.Bundle bundle = new X3dh.Bundle(ChatVectors.hex(c, "responder_identity_ed_pub_hex"),
-                    ChatVectors.hex(c, "responder_identity_dh_pub_hex"), ChatVectors.hex(c, "identity_dh_sig_hex"),
-                    c.getLong("signed_prekey_id"), ChatVectors.hex(c, "responder_signed_prekey_pub_hex"),
-                    ChatVectors.hex(c, "signed_prekey_sig_hex"), withOpk ? c.getLong("one_time_prekey_id") : 0,
+            final X3dh.Bundle bundle = new X3dh.Bundle(
+                    ChatVectors.hex(c, "responder_identity_ed_pub_hex"),
+                    ChatVectors.hex(c, "responder_identity_dh_pub_hex"),
+                    ChatVectors.hex(c, "identity_dh_sig_hex"),
+                    c.getLong("signed_prekey_id"),
+                    ChatVectors.hex(c, "responder_signed_prekey_pub_hex"),
+                    ChatVectors.hex(c, "signed_prekey_sig_hex"),
+                    withOpk ? c.getLong("one_time_prekey_id") : 0,
                     withOpk ? ChatVectors.hex(c, "responder_one_time_prekey_pub_hex") : null);
-            final X3dh.Result init = X3dh.initiate(ChatVectors.hex(c, "initiator_identity_ed_pub_hex"),
+            final X3dh.Result init = X3dh.initiate(
+                    ChatVectors.hex(c, "initiator_identity_ed_pub_hex"),
                     ChatVectors.hex(c, "testonly_initiator_identity_dh_priv_hex"),
-                    ChatVectors.hex(c, "testonly_initiator_ephemeral_priv_hex"), bundle, matchId);
+                    ChatVectors.hex(c, "testonly_initiator_ephemeral_priv_hex"),
+                    bundle,
+                    matchId);
             assertEquals(c.getString("name"), c.getString("shared_secret_hex"), ChatVectors.toHex(init.sk()));
             assertEquals(c.getString("transcript_ad_hex"), ChatVectors.toHex(init.ad()));
-            final X3dh.Result resp = X3dh.respond(ChatVectors.hex(c, "responder_identity_ed_pub_hex"),
+            final X3dh.Result resp = X3dh.respond(
+                    ChatVectors.hex(c, "responder_identity_ed_pub_hex"),
                     ChatVectors.hex(c, "testonly_responder_identity_dh_priv_hex"),
-                    ChatVectors.hex(c, "testonly_responder_signed_prekey_priv_hex"), c.getLong("signed_prekey_id"),
+                    ChatVectors.hex(c, "testonly_responder_signed_prekey_priv_hex"),
+                    c.getLong("signed_prekey_id"),
                     withOpk ? ChatVectors.hex(c, "testonly_responder_one_time_prekey_priv_hex") : null,
-                    withOpk ? c.getLong("one_time_prekey_id") : 0, ChatVectors.hex(c, "initiator_identity_ed_pub_hex"),
-                    ChatVectors.hex(c, "initiator_identity_dh_pub_hex"), ChatVectors.hex(c, "initiator_ephemeral_pub_hex"),
+                    withOpk ? c.getLong("one_time_prekey_id") : 0,
+                    ChatVectors.hex(c, "initiator_identity_ed_pub_hex"),
+                    ChatVectors.hex(c, "initiator_identity_dh_pub_hex"),
+                    ChatVectors.hex(c, "initiator_ephemeral_pub_hex"),
                     matchId);
             assertArrayEquals("the responder agrees", init.sk(), resp.sk());
         }
@@ -177,10 +204,15 @@ public class ChatCryptoInstrumentedTest {
         for (int i = 0; i < negatives.length(); i++) {
             final JSONObject c = negatives.getJSONObject(i);
             try {
-                X3dh.verifyBundle(new X3dh.Bundle(ChatVectors.hex(c, "responder_identity_ed_pub_hex"),
-                        ChatVectors.hex(c, "responder_identity_dh_pub_hex"), ChatVectors.hex(c, "identity_dh_sig_hex"),
-                        c.getLong("signed_prekey_id"), ChatVectors.hex(c, "responder_signed_prekey_pub_hex"),
-                        ChatVectors.hex(c, "signed_prekey_sig_hex"), 0, null));
+                X3dh.verifyBundle(new X3dh.Bundle(
+                        ChatVectors.hex(c, "responder_identity_ed_pub_hex"),
+                        ChatVectors.hex(c, "responder_identity_dh_pub_hex"),
+                        ChatVectors.hex(c, "identity_dh_sig_hex"),
+                        c.getLong("signed_prekey_id"),
+                        ChatVectors.hex(c, "responder_signed_prekey_pub_hex"),
+                        ChatVectors.hex(c, "signed_prekey_sig_hex"),
+                        0,
+                        null));
                 fail("negative bundle " + c.getString("name") + " verified");
             } catch (final Frame.WireException e) {
                 assertEquals(c.getString("expected_error"), e.code());
@@ -193,8 +225,12 @@ public class ChatCryptoInstrumentedTest {
         final byte[] ad = ChatVectors.hex(root, "associated_data_hex");
         final byte[] respPriv = ChatVectors.hex(root, "testonly_responder_ratchet_priv_hex");
         return new DoubleRatchet[] {
-            DoubleRatchet.initiator(sk, ad, LumosCrypto.x25519PublicFromPrivate(respPriv),
-                    ChatVectors.hex(root, "testonly_initiator_ratchet_priv_hex"), DoubleRatchet.Bounds.defaults()),
+            DoubleRatchet.initiator(
+                    sk,
+                    ad,
+                    LumosCrypto.x25519PublicFromPrivate(respPriv),
+                    ChatVectors.hex(root, "testonly_initiator_ratchet_priv_hex"),
+                    DoubleRatchet.Bounds.defaults()),
             DoubleRatchet.responder(sk, ad, respPriv, DoubleRatchet.Bounds.defaults()),
         };
     }
@@ -208,14 +244,20 @@ public class ChatCryptoInstrumentedTest {
         for (int s = 0; s < sequences.length(); s++) {
             final JSONObject seq = sequences.getJSONObject(s);
             final DoubleRatchet[] p = ratchetPair(root);
-            final DoubleRatchet.KeyProvider kpA = ChatVectors.recorded(root.getJSONArray("testonly_initiator_dh_turn_privs_hex"));
-            final DoubleRatchet.KeyProvider kpB = ChatVectors.recorded(root.getJSONArray("testonly_responder_dh_turn_privs_hex"));
+            final DoubleRatchet.KeyProvider kpA =
+                    ChatVectors.recorded(root.getJSONArray("testonly_initiator_dh_turn_privs_hex"));
+            final DoubleRatchet.KeyProvider kpB =
+                    ChatVectors.recorded(root.getJSONArray("testonly_responder_dh_turn_privs_hex"));
             final JSONArray messages = seq.getJSONArray("messages");
             for (int m = 0; m < messages.length(); m++) {
                 final JSONObject msg = messages.getJSONObject(m);
                 final boolean toBob = "a2b".equals(msg.getString("direction"));
-                final byte[] pt = (toBob ? p[1] : p[0]).decrypt(DoubleRatchet.Header.parse(ChatVectors.hex(msg, "header_hex")),
-                        ChatVectors.hex(msg, "ciphertext_hex"), now, toBob ? kpB : kpA);
+                final byte[] pt = (toBob ? p[1] : p[0])
+                        .decrypt(
+                                DoubleRatchet.Header.parse(ChatVectors.hex(msg, "header_hex")),
+                                ChatVectors.hex(msg, "ciphertext_hex"),
+                                now,
+                                toBob ? kpB : kpA);
                 assertEquals(seq.getString("name"), msg.getString("plaintext_hex"), ChatVectors.toHex(pt));
             }
         }
@@ -228,7 +270,10 @@ public class ChatCryptoInstrumentedTest {
                 last = p[0].encrypt(new byte[] {'x'}, now);
             }
             try {
-                p[1].decrypt(last.header(), last.ciphertext(), now,
+                p[1].decrypt(
+                        last.header(),
+                        last.ciphertext(),
+                        now,
                         ChatVectors.recorded(root.getJSONArray("testonly_responder_dh_turn_privs_hex")));
                 fail(neg.getString("name") + " decrypted");
             } catch (final Frame.WireException e) {
@@ -245,18 +290,33 @@ public class ChatCryptoInstrumentedTest {
         final byte[] matchId = ChatVectors.hex(s, "match_id_hex");
         final long now = s.getLong("now");
         final byte[] aliceEd = ChatVectors.hex(a, "identity_ed_pub_hex");
-        final RemoteSession.Identity alice = new RemoteSession.Identity(aliceEd,
-                ChatVectors.hex(a, "testonly_identity_dh_priv_hex"), ChatVectors.hex(a, "identity_dh_sig_hex"));
-        final RemoteSession.Identity bob = new RemoteSession.Identity(ChatVectors.hex(b, "identity_ed_pub_hex"),
-                ChatVectors.hex(b, "testonly_identity_dh_priv_hex"), ChatVectors.hex(b, "identity_dh_sig_hex"));
-        final X3dh.Bundle bundle = new X3dh.Bundle(ChatVectors.hex(b, "identity_ed_pub_hex"),
-                ChatVectors.hex(b, "identity_dh_pub_hex"), ChatVectors.hex(b, "identity_dh_sig_hex"), b.getLong("spk_id"),
-                ChatVectors.hex(b, "spk_pub_hex"), ChatVectors.hex(b, "spk_sig_hex"), b.getLong("opk_id"),
+        final RemoteSession.Identity alice = new RemoteSession.Identity(
+                aliceEd,
+                ChatVectors.hex(a, "testonly_identity_dh_priv_hex"),
+                ChatVectors.hex(a, "identity_dh_sig_hex"));
+        final RemoteSession.Identity bob = new RemoteSession.Identity(
+                ChatVectors.hex(b, "identity_ed_pub_hex"),
+                ChatVectors.hex(b, "testonly_identity_dh_priv_hex"),
+                ChatVectors.hex(b, "identity_dh_sig_hex"));
+        final X3dh.Bundle bundle = new X3dh.Bundle(
+                ChatVectors.hex(b, "identity_ed_pub_hex"),
+                ChatVectors.hex(b, "identity_dh_pub_hex"),
+                ChatVectors.hex(b, "identity_dh_sig_hex"),
+                b.getLong("spk_id"),
+                ChatVectors.hex(b, "spk_pub_hex"),
+                ChatVectors.hex(b, "spk_sig_hex"),
+                b.getLong("opk_id"),
                 ChatVectors.hex(b, "opk_pub_hex"));
-        final DoubleRatchet.KeyProvider aliceKeys = ChatVectors.recorded(a.getJSONArray("testonly_ratchet_turn_privs_hex"));
-        final DoubleRatchet.KeyProvider bobKeys = ChatVectors.recorded(b.getJSONArray("testonly_ratchet_turn_privs_hex"));
-        final RemoteSession.Started started = RemoteSession.initiate(alice, bundle, matchId,
-                ChatVectors.hex(a, "testonly_ephemeral_priv_hex"), ChatVectors.hex(a, "testonly_first_ratchet_priv_hex"));
+        final DoubleRatchet.KeyProvider aliceKeys =
+                ChatVectors.recorded(a.getJSONArray("testonly_ratchet_turn_privs_hex"));
+        final DoubleRatchet.KeyProvider bobKeys =
+                ChatVectors.recorded(b.getJSONArray("testonly_ratchet_turn_privs_hex"));
+        final RemoteSession.Started started = RemoteSession.initiate(
+                alice,
+                bundle,
+                matchId,
+                ChatVectors.hex(a, "testonly_ephemeral_priv_hex"),
+                ChatVectors.hex(a, "testonly_first_ratchet_priv_hex"));
         DoubleRatchet bobState = null;
         boolean heardBack = false;
         final JSONArray steps = s.getJSONArray("steps");
@@ -270,9 +330,11 @@ public class ChatCryptoInstrumentedTest {
             final byte[] plaintext = ChatVectors.hex(m, "plaintext_hex");
             if ("seal".equals(step.getString("op"))) {
                 final RemoteText.Plaintext p = RemoteText.decodePlaintext(plaintext);
-                final byte[] sealed = byBob ? RemoteSession.seal(bobState, p, null, now)
+                final byte[] sealed = byBob
+                        ? RemoteSession.seal(bobState, p, null, now)
                         : RemoteSession.seal(started.ratchet(), p, heardBack ? null : started.prekey(), now);
-                assertEquals("seal must reproduce the Go envelope", ChatVectors.toHex(envelope), ChatVectors.toHex(sealed));
+                assertEquals(
+                        "seal must reproduce the Go envelope", ChatVectors.toHex(envelope), ChatVectors.toHex(sealed));
                 continue;
             }
             final RemoteText.Envelope e = RemoteText.decodeEnvelope(envelope);
@@ -281,9 +343,14 @@ public class ChatCryptoInstrumentedTest {
             if (byBob) {
                 if (bobState == null) {
                     assertNotNull(e.prekey());
-                    bobState = RemoteSession.respond(bob, new RemoteSession.ResponderKeys(
-                            ChatVectors.hex(b, "testonly_spk_priv_hex"), b.getLong("spk_id"),
-                            ChatVectors.hex(b, "testonly_opk_priv_hex"), b.getLong("opk_id")), aliceEd, e.prekey(), matchId);
+                    bobState = RemoteSession.respond(
+                            bob,
+                            new RemoteSession.ResponderKeys(
+                                    ChatVectors.hex(b, "testonly_spk_priv_hex"), b.getLong("spk_id"),
+                                    ChatVectors.hex(b, "testonly_opk_priv_hex"), b.getLong("opk_id")),
+                            aliceEd,
+                            e.prekey(),
+                            matchId);
                 }
                 got = RemoteSession.open(bobState, e, outerId, now, bobKeys);
             } else {
@@ -307,10 +374,17 @@ public class ChatCryptoInstrumentedTest {
             }
             return sig;
         };
-        return new HelloExchange(signer, new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED,
-                p.getInt("capability_bits"), p.getLong("venue_hint"), ChatVectors.hex(p, "eid_hex"),
-                ChatVectors.hex(p, "ed_public_hex"), ChatVectors.hex(p, "x_public_hex"),
-                ChatVectors.hex(p, "binding_sig_hex"), new byte[Hello.NONCE_LEN]));
+        return new HelloExchange(
+                signer,
+                new Hello.Fields(
+                        LumosConstants.PROTOCOL_VERSION_ENCODED,
+                        p.getInt("capability_bits"),
+                        p.getLong("venue_hint"),
+                        ChatVectors.hex(p, "eid_hex"),
+                        ChatVectors.hex(p, "ed_public_hex"),
+                        ChatVectors.hex(p, "x_public_hex"),
+                        ChatVectors.hex(p, "binding_sig_hex"),
+                        new byte[Hello.NONCE_LEN]));
     }
 
     @Test
@@ -325,13 +399,15 @@ public class ChatCryptoInstrumentedTest {
         assertEquals(ex.getString("initiator_hello_hex"), ChatVectors.toHex(iHello));
         final byte[] rAck = responder.onHello(iHello);
         assertEquals(ex.getString("responder_ack_hex"), ChatVectors.toHex(rAck));
-        assertEquals(root.getJSONObject("responder").getString("peer_id_hex"),
+        assertEquals(
+                root.getJSONObject("responder").getString("peer_id_hex"),
                 ChatVectors.toHex(initiator.onAck(rAck).id()));
         final byte[] rHello = responder.start(ChatVectors.hex(ex, "responder_nonce_hex"));
         assertEquals(ex.getString("responder_hello_hex"), ChatVectors.toHex(rHello));
         final byte[] iAck = initiator.onHello(rHello);
         assertEquals(ex.getString("initiator_ack_hex"), ChatVectors.toHex(iAck));
-        assertEquals(root.getJSONObject("initiator").getString("peer_id_hex"),
+        assertEquals(
+                root.getJSONObject("initiator").getString("peer_id_hex"),
                 ChatVectors.toHex(responder.onAck(iAck).id()));
 
         final JSONArray negatives = root.getJSONArray("negatives");
@@ -348,9 +424,18 @@ public class ChatCryptoInstrumentedTest {
                         Hello.verifyAck(ChatVectors.hex(c, "own_hello_hex"), payload);
                         break;
                     case "ack_without_outstanding":
-                        new HelloExchange(message -> new byte[64], new Hello.Fields(
-                                LumosConstants.PROTOCOL_VERSION_ENCODED, 0, 0L, new byte[Hello.EID_LEN], new byte[32],
-                                new byte[32], new byte[64], new byte[Hello.NONCE_LEN])).onAck(payload);
+                        new HelloExchange(
+                                        message -> new byte[64],
+                                        new Hello.Fields(
+                                                LumosConstants.PROTOCOL_VERSION_ENCODED,
+                                                0,
+                                                0L,
+                                                new byte[Hello.EID_LEN],
+                                                new byte[32],
+                                                new byte[32],
+                                                new byte[64],
+                                                new byte[Hello.NONCE_LEN]))
+                                .onAck(payload);
                         break;
                     default:
                         fail(c.getString("name") + ": unknown mode");

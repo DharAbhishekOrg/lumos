@@ -24,8 +24,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
 import android.text.InputFilter;
+import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -48,8 +48,10 @@ public final class ProfilePanel {
     static final List<ProfileField> EDITED = ProfileFields.EDITED;
 
     /** The audiences a person can choose today, least to most private. */
-    static final List<ProfileFieldPolicy.Audience> CHOOSABLE = List.of(ProfileFieldPolicy.Audience.NEARBY,
-            ProfileFieldPolicy.Audience.REQUESTER, ProfileFieldPolicy.Audience.MATCH);
+    static final List<ProfileFieldPolicy.Audience> CHOOSABLE = List.of(
+            ProfileFieldPolicy.Audience.NEARBY,
+            ProfileFieldPolicy.Audience.REQUESTER,
+            ProfileFieldPolicy.Audience.MATCH);
 
     /** Longest answer for a one-line field. */
     static final int SHORT_MAX_CHARS = ProfileFields.SHORT_MAX_CHARS;
@@ -74,15 +76,17 @@ public final class ProfilePanel {
         this.context = root.getContext();
         this.source = source;
         this.worker = worker;
-        root.findViewById(R.id.profile_preview_nearby).setOnClickListener(
-                v -> preview(ProfileFieldPolicy.Audience.NEARBY, R.string.profile_preview_as_nearby));
-        root.findViewById(R.id.profile_preview_requester).setOnClickListener(
-                v -> preview(ProfileFieldPolicy.Audience.REQUESTER, R.string.profile_preview_as_requester));
-        root.findViewById(R.id.profile_preview_match).setOnClickListener(
-                v -> preview(ProfileFieldPolicy.Audience.MATCH, R.string.profile_preview_as_match));
+        root.findViewById(R.id.profile_preview_nearby)
+                .setOnClickListener(
+                        v -> preview(ProfileFieldPolicy.Audience.NEARBY, R.string.profile_preview_as_nearby));
+        root.findViewById(R.id.profile_preview_requester)
+                .setOnClickListener(
+                        v -> preview(ProfileFieldPolicy.Audience.REQUESTER, R.string.profile_preview_as_requester));
+        root.findViewById(R.id.profile_preview_match)
+                .setOnClickListener(v -> preview(ProfileFieldPolicy.Audience.MATCH, R.string.profile_preview_as_match));
         ((TextView) root.findViewById(R.id.profile_build)).setText(BuildProvenance.summary());
-        root.findViewById(R.id.profile_wipe).setOnClickListener(
-                v -> context.startActivity(new Intent(context, WipeActivity.class)));
+        root.findViewById(R.id.profile_wipe)
+                .setOnClickListener(v -> context.startActivity(new Intent(context, WipeActivity.class)));
     }
 
     /** Reads the stored profile and draws it. Main thread. */
@@ -138,12 +142,14 @@ public final class ProfilePanel {
             final View row = inflater.inflate(R.layout.item_profile_field, fields, false);
             final String label = context.getString(labelOf(field));
             ((TextView) row.findViewById(R.id.profile_field_label)).setText(label);
-            ((TextView) row.findViewById(R.id.profile_field_value)).setText(shown(editing.profile().value(field)));
+            ((TextView) row.findViewById(R.id.profile_field_value))
+                    .setText(shown(editing.profile().value(field)));
             final TextView audience = row.findViewById(R.id.profile_field_audience);
-            audience.setText(context.getString(R.string.profile_audience_label,
+            audience.setText(context.getString(
+                    R.string.profile_audience_label,
                     context.getString(audienceName(editing.policy().threshold(field)))));
-            audience.setContentDescription(audience.getText() + ". "
-                    + context.getString(R.string.profile_audience_change, label));
+            audience.setContentDescription(
+                    audience.getText() + ". " + context.getString(R.string.profile_audience_change, label));
             row.findViewById(R.id.profile_field_edit).setOnClickListener(v -> edit(field));
             audience.setOnClickListener(v -> chooseAudience(field));
             fields.addView(row);
@@ -190,7 +196,8 @@ public final class ProfilePanel {
         input.setHint(hintOf(field));
         input.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.lumos_space_12));
         final boolean longText = field == ProfileField.BIO || field == ProfileField.INTERESTS;
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        input.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | (longText ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
         input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(longText ? LONG_MAX_CHARS : SHORT_MAX_CHARS)});
         if (now.kind() == FieldValue.Kind.STATED) {
@@ -199,12 +206,14 @@ public final class ProfilePanel {
         final MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle(labelOf(field))
                 .setView(input)
-                .setPositiveButton(R.string.profile_save,
-                        (d, which) -> setValue(field, FieldValue.stated(input.getText().toString())))
+                .setPositiveButton(
+                        R.string.profile_save,
+                        (d, which) -> setValue(
+                                field, FieldValue.stated(input.getText().toString())))
                 .setNegativeButton(R.string.profile_cancel, null);
         if (!field.isRequiredForCompleteness()) {
-            dialog.setNeutralButton(R.string.profile_decline,
-                    (d, which) -> setValue(field, FieldValue.preferNotToSay()));
+            dialog.setNeutralButton(
+                    R.string.profile_decline, (d, which) -> setValue(field, FieldValue.preferNotToSay()));
         }
         dialog.show();
     }
@@ -245,8 +254,9 @@ public final class ProfilePanel {
                 checked = i;
             }
         }
-        final String label = context.getString(labelOf(field)).toLowerCase(context.getResources()
-                .getConfiguration().getLocales().get(0));
+        final String label = context.getString(labelOf(field))
+                .toLowerCase(
+                        context.getResources().getConfiguration().getLocales().get(0));
         new MaterialAlertDialogBuilder(context)
                 .setTitle(context.getString(R.string.profile_audience_title, label))
                 .setSingleChoiceItems(names, checked, (d, which) -> {
@@ -318,19 +328,25 @@ public final class ProfilePanel {
      *     "nothing yet" sentence
      */
     String previewText(final ProfileFieldPolicy.Audience audience) {
-        final Map<ProfileField, FieldValue> visible =
-                ProfilePreview.derive(current.profile(), current.policy(), audience).visibleValues();
+        final Map<ProfileField, FieldValue> visible = ProfilePreview.derive(
+                        current.profile(), current.policy(), audience)
+                .visibleValues();
         final StringBuilder text = new StringBuilder();
         for (final ProfileField field : EDITED) {
             final FieldValue value = visible.get(field);
             if (value != null && value.kind() == FieldValue.Kind.STATED) {
-                text.append(context.getString(labelOf(field))).append(": ").append(value.text()).append('\n');
+                text.append(context.getString(labelOf(field)))
+                        .append(": ")
+                        .append(value.text())
+                        .append('\n');
             }
         }
         if (ProfilePreview.derive(current.profile(), current.policy(), audience).primaryMediaObjectId() != null) {
             text.append(context.getString(R.string.profile_preview_photo)).append('\n');
         }
-        return text.length() == 0 ? context.getString(R.string.profile_preview_nothing) : text.toString().trim();
+        return text.length() == 0
+                ? context.getString(R.string.profile_preview_nothing)
+                : text.toString().trim();
     }
 
     /**

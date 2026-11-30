@@ -81,8 +81,8 @@ final class OnboardingServiceTest {
             if (failOpen) {
                 throw new StoreException(StoreException.Reason.ENGINE, "scripted");
             }
-            return LocalStore.open(database, keys.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                    () -> Long.MAX_VALUE, () -> NOW);
+            return LocalStore.open(
+                    database, keys.deriveKey(DataKeyHierarchy.DataDomain.DATABASE), () -> Long.MAX_VALUE, () -> NOW);
         }
     };
 
@@ -107,8 +107,11 @@ final class OnboardingServiceTest {
     /** Reopens the store the way a boot does: from the key root file and the KEK. */
     private LocalStore relaunch() throws Exception {
         final KeyRootFile.Root root = KeyRootFile.read(rootFile().toFile()).orElseThrow();
-        return LocalStore.open(database, DataKeyHierarchy.restore(kek, root.wrappedRoot())
-                .deriveKey(DataKeyHierarchy.DataDomain.DATABASE), () -> Long.MAX_VALUE, () -> NOW);
+        return LocalStore.open(
+                database,
+                DataKeyHierarchy.restore(kek, root.wrappedRoot()).deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
+                () -> Long.MAX_VALUE,
+                () -> NOW);
     }
 
     @Test
@@ -125,25 +128,34 @@ final class OnboardingServiceTest {
         final LocalStore store = relaunch();
         final IdentityKeyRecord identity = new IdentityRepository(store).load().orElseThrow();
         assertEquals(32, identity.ed25519Public().length);
-        assertTrue(IdentityKeyGenerator.verifyBinding(new JcaIdentityCrypto(), identity.ed25519Public(),
-                identity.x25519Public(), identity.bindingSignature()),
+        assertTrue(
+                IdentityKeyGenerator.verifyBinding(
+                        new JcaIdentityCrypto(),
+                        identity.ed25519Public(),
+                        identity.x25519Public(),
+                        identity.bindingSignature()),
                 "the ADR-008 binding must verify on the identity onboarding created");
         final ConsentRecord consent = new ConsentRepository(store).load().orElseThrow();
         assertEquals(shipped.versions(), consent.acceptedVersions(), "what is recorded is what was displayed");
         assertEquals(NOW, consent.affirmedAtUtcMillis());
         assertEquals(AgeGate.minimumAgeYears(), consent.minimumAgeYears());
         assertFalse(new ConsentRepository(store).needsConsent(shipped));
-        assertEquals(kek.protection(), KeyRootFile.read(rootFile().toFile()).orElseThrow().protection());
+        assertEquals(
+                kek.protection(),
+                KeyRootFile.read(rootFile().toFile()).orElseThrow().protection());
     }
 
     @Test
     void aRefusedUserGetsNoKeyNoRootAndNoStore() throws Exception {
         final OnboardingService service = service();
         assertSame(OnboardingState.BLOCKED_UNDER_AGE, service.declareAge(CHILD, TODAY));
-        assertSame(OnboardingState.BLOCKED_UNDER_AGE,
+        assertSame(
+                OnboardingState.BLOCKED_UNDER_AGE,
                 service.acceptDocuments(LegalDocuments.load(RepoFiles.shippedDocuments())),
                 "the documents cannot rescue a refused user");
-        assertThrows(IllegalStateException.class, () -> service.createIdentity(install),
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.createIdentity(install),
                 "no key material is generated for someone the gate refused");
         assertNull(kek, "no KEK was made");
         assertFalse(Files.exists(rootFile()), "no key root was written");
@@ -180,8 +192,8 @@ final class OnboardingServiceTest {
         service.machine().on(new OnboardingEvent.RestartRequested());
         assertThrows(IllegalStateException.class, () -> service.createIdentity(install));
         assertSame(OnboardingState.BLOCKED_UNDER_AGE, service.declareAge(CHILD, TODAY));
-        assertThrows(IllegalStateException.class, () -> service.createIdentity(install),
-                "a minor re-entry gets no key");
+        assertThrows(
+                IllegalStateException.class, () -> service.createIdentity(install), "a minor re-entry gets no key");
         assertNull(kek);
     }
 
@@ -202,18 +214,24 @@ final class OnboardingServiceTest {
         service.declareAge(ADULT, TODAY);
         service.acceptDocuments(LegalDocuments.load(RepoFiles.shippedDocuments()));
         final LocalStore store = service.createIdentity(install);
-        assertFalse(new DiscoveryVisibility(store).isVisibleNearby(NOW),
+        assertFalse(
+                new DiscoveryVisibility(store).isVisibleNearby(NOW),
                 "SRS-ONB-008: finishing onboarding is an installation, and an "
                         + "installation does not make anybody discoverable");
     }
 
     @Test
     void theOnboardingPathTouchesNoNetworkOrAccountApi() throws Exception {
-        final Path source = RepoFiles.repoRoot()
-                .resolve("android-app/app/src/main/java/com/lumos/app/onboarding");
+        final Path source = RepoFiles.repoRoot().resolve("android-app/app/src/main/java/com/lumos/app/onboarding");
         final List<String> forbidden = List.of(
-                "java.net", "okhttp", "retrofit", "android.accounts",
-                "com.google.android.gms.auth", "firebase", "javax.net", "java.rmi");
+                "java.net",
+                "okhttp",
+                "retrofit",
+                "android.accounts",
+                "com.google.android.gms.auth",
+                "firebase",
+                "javax.net",
+                "java.rmi");
         try (java.util.stream.Stream<Path> files = Files.list(source)) {
             for (final Path file : files.toList()) {
                 final String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
@@ -223,7 +241,8 @@ final class OnboardingServiceTest {
                     }
                     final String imported = line.toLowerCase(Locale.ROOT);
                     for (final String banned : forbidden) {
-                        assertFalse(imported.contains(banned),
+                        assertFalse(
+                                imported.contains(banned),
                                 file.getFileName() + " imports " + banned + "; SRS-ONB-006 "
                                         + "onboarding is offline and account-free, and threat "
                                         + "model LT-34 is about exactly this line existing");

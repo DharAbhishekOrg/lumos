@@ -77,7 +77,8 @@ final class ConsentQueue {
      * @return false when this phone cannot reach the person, or one is already waiting for them
      */
     boolean offer(final Item item) {
-        if (!tokenByPeer.containsKey(item.peerKey()) || waiting.containsKey(item.peerKey())
+        if (!tokenByPeer.containsKey(item.peerKey())
+                || waiting.containsKey(item.peerKey())
                 || inFlight.values().stream().anyMatch(i -> i.peerKey().equals(item.peerKey()))) {
             return false;
         }
@@ -125,7 +126,7 @@ final class ConsentQueue {
      */
     List<Item> expire(final long nowMillis) {
         final List<Item> gone = new ArrayList<>();
-        for (final Iterator<Item> it = waiting.values().iterator(); it.hasNext();) {
+        for (final Iterator<Item> it = waiting.values().iterator(); it.hasNext(); ) {
             final Item item = it.next();
             if (item.deadlineMillis() <= nowMillis) {
                 gone.add(item);

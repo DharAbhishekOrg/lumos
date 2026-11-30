@@ -37,9 +37,11 @@ final class StoreWipeTest {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             final SoftwareKekStore kek = SoftwareKekStore.create();
             final DataKeyHierarchy hierarchy = DataKeyHierarchy.create(kek);
-            final LocalStore store = LocalStore.open(database,
+            final LocalStore store = LocalStore.open(
+                    database,
                     hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                    () -> Long.MAX_VALUE, () -> 0L);
+                    () -> Long.MAX_VALUE,
+                    () -> 0L);
             store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("private"), null);
 
             final List<String> order = new java.util.ArrayList<>();
@@ -58,7 +60,9 @@ final class StoreWipeTest {
                     })
                     .execute();
 
-            assertEquals(List.of("store-keys", "kek", "rows"), order,
+            assertEquals(
+                    List.of("store-keys", "kek", "rows"),
+                    order,
                     "both key stages must precede the content stage whatever the registration order");
             assertTrue(report.fullyClean());
             assertEquals(0, store.count(RecordKind.LOCAL_PROFILE));
@@ -70,11 +74,12 @@ final class StoreWipeTest {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
             final SoftwareKekStore kek = SoftwareKekStore.create();
             final DataKeyHierarchy hierarchy = DataKeyHierarchy.create(kek);
-            final LocalStore store = LocalStore.open(database,
+            final LocalStore store = LocalStore.open(
+                    database,
                     hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                    () -> Long.MAX_VALUE, () -> 0L);
-            final String id = store.put(RecordKind.LOCAL_PROFILE, null,
-                    LocalStore.payloadOf("private"), null);
+                    () -> Long.MAX_VALUE,
+                    () -> 0L);
+            final String id = store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf("private"), null);
 
             final KeysFirstWipe.WipeReport report = new KeysFirstWipe()
                     .registerKeyMaterial("local-store keys", store::destroyKeys)
@@ -87,9 +92,13 @@ final class StoreWipeTest {
             assertFalse(report.fullyClean(), "the interrupted content stage must be reported");
             assertTrue(report.allKeyMaterialDestroyed(), "the key phase completed, so erasure holds");
 
-            assertEquals(1, store.count(RecordKind.LOCAL_PROFILE),
+            assertEquals(
+                    1,
+                    store.count(RecordKind.LOCAL_PROFILE),
                     "the row is still physically present - that is the point of the test");
-            assertThrows(StoreException.class, () -> store.get(RecordKind.LOCAL_PROFILE, id),
+            assertThrows(
+                    StoreException.class,
+                    () -> store.get(RecordKind.LOCAL_PROFILE, id),
                     "and it is ciphertext without a key, which is what makes the interruption survivable");
         }
     }
@@ -97,16 +106,17 @@ final class StoreWipeTest {
     @Test
     void everyRecordKindIsClearedByTheContentStage() throws Exception {
         try (JdbcSqlDatabase database = JdbcSqlDatabase.inMemory()) {
-            final LocalStore store = LocalStore.open(database, freshKey(),
-                    () -> Long.MAX_VALUE, () -> 0L);
+            final LocalStore store = LocalStore.open(database, freshKey(), () -> Long.MAX_VALUE, () -> 0L);
             for (final RecordKind kind : RecordKind.values()) {
-                final byte[] natural = kind.isLookedUpByTag()
-                        ? "peer".getBytes(java.nio.charset.StandardCharsets.UTF_8) : null;
+                final byte[] natural =
+                        kind.isLookedUpByTag() ? "peer".getBytes(java.nio.charset.StandardCharsets.UTF_8) : null;
                 store.put(kind, null, LocalStore.payloadOf("x"), natural);
             }
             store.deleteEverything();
             for (final RecordKind kind : RecordKind.values()) {
-                assertEquals(0, store.count(kind),
+                assertEquals(
+                        0,
+                        store.count(kind),
                         kind + " must be cleared; a table missed here is data the user asked to destroy");
             }
         }
@@ -119,7 +129,6 @@ final class StoreWipeTest {
      * @throws GeneralSecurityException on key failure
      */
     private static byte[] freshKey() throws GeneralSecurityException {
-        return DataKeyHierarchy.create(SoftwareKekStore.create())
-                .deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
+        return DataKeyHierarchy.create(SoftwareKekStore.create()).deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
     }
 }

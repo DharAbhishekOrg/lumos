@@ -89,7 +89,7 @@ public final class ConversationList {
     public List<Summary> all() throws StoreException {
         final List<Summary> out = new ArrayList<>();
         for (final LocalStore.Entry e : store.allOf(RecordKind.CONVERSATION)) {
-            final byte[] matchId = ChatRecords.Conversation.decode(e.content()).matchId();
+            final byte[] matchId = MatchRecords.Conversation.decode(e.content()).matchId();
             final List<ChatRecords.Message> messages = chat.messages(matchId);
             int unread = 0;
             for (final ChatRecords.Message m : messages) {
@@ -97,11 +97,12 @@ public final class ConversationList {
                     unread++;
                 }
             }
-            final Optional<ChatRecords.Message> last = messages.isEmpty()
-                    ? Optional.empty() : Optional.of(messages.get(messages.size() - 1));
+            final Optional<ChatRecords.Message> last =
+                    messages.isEmpty() ? Optional.empty() : Optional.of(messages.get(messages.size() - 1));
             out.add(new Summary(matchId, last, unread));
         }
-        out.sort(Comparator.comparingLong(Summary::lastActivityMillis).reversed()
+        out.sort(Comparator.comparingLong(Summary::lastActivityMillis)
+                .reversed()
                 .thenComparing(s -> ChatRecords.rowId(s.matchId())));
         return out;
     }

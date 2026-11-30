@@ -78,14 +78,18 @@ public class RemoteTextConformanceTest {
         final JsonObject root = Vectors.load(FILE);
         for (final JsonElement el : Vectors.arr(root, "text_event_negatives")) {
             final JsonObject c = Vectors.obj(el);
-            final Frame.WireException e = assertThrows(Frame.WireException.class,
-                    () -> RemoteText.decodeEvent(Vectors.hex(c, "encoded_hex")), Vectors.str(c, "name"));
+            final Frame.WireException e = assertThrows(
+                    Frame.WireException.class,
+                    () -> RemoteText.decodeEvent(Vectors.hex(c, "encoded_hex")),
+                    Vectors.str(c, "name"));
             assertEquals(Vectors.str(c, "expected_error"), e.code(), Vectors.str(c, "name"));
         }
         for (final JsonElement el : Vectors.arr(root, "envelope_negatives")) {
             final JsonObject c = Vectors.obj(el);
-            final Frame.WireException e = assertThrows(Frame.WireException.class,
-                    () -> RemoteText.decodeEnvelope(Vectors.hex(c, "encoded_hex")), Vectors.str(c, "name"));
+            final Frame.WireException e = assertThrows(
+                    Frame.WireException.class,
+                    () -> RemoteText.decodeEnvelope(Vectors.hex(c, "encoded_hex")),
+                    Vectors.str(c, "name"));
             assertEquals(Vectors.str(c, "expected_error"), e.code(), Vectors.str(c, "name"));
         }
     }
@@ -98,19 +102,30 @@ public class RemoteTextConformanceTest {
         final byte[] matchId = Vectors.hex(s, "match_id_hex");
         final long now = Vectors.l(s, "now");
         final byte[] aliceEd = Vectors.hex(a, "identity_ed_pub_hex");
-        final RemoteSession.Identity alice = new RemoteSession.Identity(aliceEd,
-                Vectors.hex(a, "testonly_identity_dh_priv_hex"), Vectors.hex(a, "identity_dh_sig_hex"));
-        final RemoteSession.Identity bob = new RemoteSession.Identity(Vectors.hex(b, "identity_ed_pub_hex"),
-                Vectors.hex(b, "testonly_identity_dh_priv_hex"), Vectors.hex(b, "identity_dh_sig_hex"));
-        final X3dh.Bundle bundle = new X3dh.Bundle(Vectors.hex(b, "identity_ed_pub_hex"),
-                Vectors.hex(b, "identity_dh_pub_hex"), Vectors.hex(b, "identity_dh_sig_hex"), Vectors.l(b, "spk_id"),
-                Vectors.hex(b, "spk_pub_hex"), Vectors.hex(b, "spk_sig_hex"), Vectors.l(b, "opk_id"),
+        final RemoteSession.Identity alice = new RemoteSession.Identity(
+                aliceEd, Vectors.hex(a, "testonly_identity_dh_priv_hex"), Vectors.hex(a, "identity_dh_sig_hex"));
+        final RemoteSession.Identity bob = new RemoteSession.Identity(
+                Vectors.hex(b, "identity_ed_pub_hex"),
+                Vectors.hex(b, "testonly_identity_dh_priv_hex"),
+                Vectors.hex(b, "identity_dh_sig_hex"));
+        final X3dh.Bundle bundle = new X3dh.Bundle(
+                Vectors.hex(b, "identity_ed_pub_hex"),
+                Vectors.hex(b, "identity_dh_pub_hex"),
+                Vectors.hex(b, "identity_dh_sig_hex"),
+                Vectors.l(b, "spk_id"),
+                Vectors.hex(b, "spk_pub_hex"),
+                Vectors.hex(b, "spk_sig_hex"),
+                Vectors.l(b, "opk_id"),
                 Vectors.hex(b, "opk_pub_hex"));
         final DoubleRatchet.KeyProvider aliceKeys = recorded(a);
         final DoubleRatchet.KeyProvider bobKeys = recorded(b);
 
-        final RemoteSession.Started started = RemoteSession.initiate(alice, bundle, matchId,
-                Vectors.hex(a, "testonly_ephemeral_priv_hex"), Vectors.hex(a, "testonly_first_ratchet_priv_hex"));
+        final RemoteSession.Started started = RemoteSession.initiate(
+                alice,
+                bundle,
+                matchId,
+                Vectors.hex(a, "testonly_ephemeral_priv_hex"),
+                Vectors.hex(a, "testonly_first_ratchet_priv_hex"));
         DoubleRatchet bobState = null;
         boolean heardBack = false;
         final Set<Integer> kinds = new HashSet<>();
@@ -135,9 +150,14 @@ public class RemoteTextConformanceTest {
             if (byBob) {
                 if (bobState == null) {
                     assertNotNull(e.prekey(), "first contact is a PREKEY envelope");
-                    bobState = RemoteSession.respond(bob, new RemoteSession.ResponderKeys(
-                            Vectors.hex(b, "testonly_spk_priv_hex"), Vectors.l(b, "spk_id"),
-                            Vectors.hex(b, "testonly_opk_priv_hex"), Vectors.l(b, "opk_id")), aliceEd, e.prekey(), matchId);
+                    bobState = RemoteSession.respond(
+                            bob,
+                            new RemoteSession.ResponderKeys(
+                                    Vectors.hex(b, "testonly_spk_priv_hex"), Vectors.l(b, "spk_id"),
+                                    Vectors.hex(b, "testonly_opk_priv_hex"), Vectors.l(b, "opk_id")),
+                            aliceEd,
+                            e.prekey(),
+                            matchId);
                 }
                 got = RemoteSession.open(bobState, e, outerId, now, bobKeys);
             } else {
@@ -146,7 +166,9 @@ public class RemoteTextConformanceTest {
             }
             assertArrayEquals(plaintext, got.encode(), "open must yield the Go plaintext");
         }
-        assertEquals(TextEventKind.values().length, kinds.size(),
+        assertEquals(
+                TextEventKind.values().length,
+                kinds.size(),
                 "the session exercises every event kind (REPLY since CR-009)");
     }
 
@@ -157,20 +179,29 @@ public class RemoteTextConformanceTest {
         final JsonObject b = Vectors.obj(s.get("bob"));
         final JsonObject first = Vectors.obj(Vectors.arr(s, "messages").get(0));
         final RemoteText.Envelope e = RemoteText.decodeEnvelope(Vectors.hex(first, "envelope_hex"));
-        final RemoteSession.Identity bob = new RemoteSession.Identity(Vectors.hex(b, "identity_ed_pub_hex"),
-                Vectors.hex(b, "testonly_identity_dh_priv_hex"), Vectors.hex(b, "identity_dh_sig_hex"));
-        final RemoteSession.ResponderKeys keys = new RemoteSession.ResponderKeys(Vectors.hex(b, "testonly_spk_priv_hex"),
-                Vectors.l(b, "spk_id"), Vectors.hex(b, "testonly_opk_priv_hex"), Vectors.l(b, "opk_id"));
+        final RemoteSession.Identity bob = new RemoteSession.Identity(
+                Vectors.hex(b, "identity_ed_pub_hex"),
+                Vectors.hex(b, "testonly_identity_dh_priv_hex"),
+                Vectors.hex(b, "identity_dh_sig_hex"));
+        final RemoteSession.ResponderKeys keys = new RemoteSession.ResponderKeys(
+                Vectors.hex(b, "testonly_spk_priv_hex"),
+                Vectors.l(b, "spk_id"),
+                Vectors.hex(b, "testonly_opk_priv_hex"),
+                Vectors.l(b, "opk_id"));
         final byte[] matchId = Vectors.hex(s, "match_id_hex");
 
         // Someone other than the matched peer: Bob's own identity stands in for a stranger.
-        final Frame.WireException stranger = assertThrows(Frame.WireException.class,
+        final Frame.WireException stranger = assertThrows(
+                Frame.WireException.class,
                 () -> RemoteSession.respond(bob, keys, Vectors.hex(b, "identity_ed_pub_hex"), e.prekey(), matchId));
         assertEquals("ERR_CRYPTO_PREKEY_SIGNATURE_INVALID", stranger.code());
 
-        final DoubleRatchet state = RemoteSession.respond(bob, keys, Vectors.hex(a, "identity_ed_pub_hex"), e.prekey(), matchId);
-        final byte[] wrongId = Vectors.hex(Vectors.obj(Vectors.arr(s, "messages").get(1)), "message_id_hex");
-        final Frame.WireException relabelled = assertThrows(Frame.WireException.class,
+        final DoubleRatchet state =
+                RemoteSession.respond(bob, keys, Vectors.hex(a, "identity_ed_pub_hex"), e.prekey(), matchId);
+        final byte[] wrongId =
+                Vectors.hex(Vectors.obj(Vectors.arr(s, "messages").get(1)), "message_id_hex");
+        final Frame.WireException relabelled = assertThrows(
+                Frame.WireException.class,
                 () -> RemoteSession.open(state, e, wrongId, Vectors.l(s, "now"), recorded(b)));
         assertEquals("ERR_PAYLOAD_MALFORMED", relabelled.code());
         assertTrue(true);

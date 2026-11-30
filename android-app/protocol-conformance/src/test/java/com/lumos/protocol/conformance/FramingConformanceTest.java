@@ -57,8 +57,7 @@ final class FramingConformanceTest {
 
             if (!decodeOnly) {
                 final byte[] encoded = Frame.encode(h, payload);
-                assertEquals(Vectors.str(c, "frame_hex"), Vectors.toHex(encoded),
-                        "encoded bytes differ for " + name);
+                assertEquals(Vectors.str(c, "frame_hex"), Vectors.toHex(encoded), "encoded bytes differ for " + name);
                 covered.add(h.type);
                 cases++;
             }
@@ -82,7 +81,8 @@ final class FramingConformanceTest {
 
         assertTrue(cases > 0, "no positive framing cases");
         for (final MessageClass mc : MessageClass.values()) {
-            assertTrue(covered.contains(mc.code()),
+            assertTrue(
+                    covered.contains(mc.code()),
                     "message class " + mc + " has no positive roundtrip vector (TRS-PROTO-014)");
         }
     }
@@ -118,12 +118,12 @@ final class FramingConformanceTest {
             final JsonObject c = Vectors.obj(el);
             final String code = Vectors.str(c, "code");
             assertTrue(LumosErrors.known(code), code + " missing from the generated Java registry");
-            assertEquals(Vectors.i(c, "numeric"), LumosErrors.NUMERIC.get(code).intValue(),
-                    "numeric drift for " + code);
+            assertEquals(
+                    Vectors.i(c, "numeric"), LumosErrors.NUMERIC.get(code).intValue(), "numeric drift for " + code);
             cases++;
         }
-        assertEquals(LumosErrors.NUMERIC.size(), cases,
-                "the generated registry and the committed snapshot differ in size");
+        assertEquals(
+                LumosErrors.NUMERIC.size(), cases, "the generated registry and the committed snapshot differ in size");
     }
 
     @Test

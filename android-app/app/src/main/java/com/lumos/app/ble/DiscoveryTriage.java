@@ -53,8 +53,12 @@ public final class DiscoveryTriage {
         private final int rssiDbm;
         private final long lastSeenMillis;
 
-        private Candidate(final String key, final String linkToken, final boolean hinted,
-                final int rssiDbm, final long lastSeenMillis) {
+        private Candidate(
+                final String key,
+                final String linkToken,
+                final boolean hinted,
+                final int rssiDbm,
+                final long lastSeenMillis) {
             this.key = key;
             this.linkToken = linkToken;
             this.hinted = hinted;
@@ -126,11 +130,8 @@ public final class DiscoveryTriage {
             }
         }
         final Candidate existing = candidates.get(key);
-        final int rssi = existing == null
-                ? sighting.rssiDbm()
-                : Math.max(existing.rssiDbm(), sighting.rssiDbm());
-        final Candidate merged =
-                new Candidate(key, sighting.linkToken(), hinted, rssi, sighting.atMillis());
+        final int rssi = existing == null ? sighting.rssiDbm() : Math.max(existing.rssiDbm(), sighting.rssiDbm());
+        final Candidate merged = new Candidate(key, sighting.linkToken(), hinted, rssi, sighting.atMillis());
         candidates.put(key, merged);
         return merged;
     }
@@ -174,8 +175,7 @@ public final class DiscoveryTriage {
      * @return the next candidates to connect, possibly empty
      */
     public List<Candidate> nextConnects(final int activeLinks) {
-        final int budget =
-                Math.max(0, LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT - activeLinks);
+        final int budget = Math.max(0, LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT - activeLinks);
         final List<Candidate> ordered = candidates();
         return ordered.subList(0, Math.min(budget, ordered.size()));
     }

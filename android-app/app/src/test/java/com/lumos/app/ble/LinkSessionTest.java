@@ -43,8 +43,7 @@ final class LinkSessionTest {
     private final PeerFixtures.Party bob = fixtures.peer(2, 3);
     private int nonce;
 
-    LinkSessionTest() throws Exception {
-    }
+    LinkSessionTest() throws Exception {}
 
     private LinkSession.Nonces nonces() {
         return () -> {
@@ -58,6 +57,7 @@ final class LinkSessionTest {
 
     /** Frames each side has sent and the other has not yet heard. */
     private final Deque<byte[]> toPeripheral = new ArrayDeque<>();
+
     private final Deque<byte[]> toCentral = new ArrayDeque<>();
 
     private LinkSession central(final PeerFixtures.Party who) {
@@ -113,8 +113,8 @@ final class LinkSessionTest {
 
         // Bob (peripheral) blocked Alice: her HELLO gets no ACK.
         final LinkSession c = central(alice);
-        final LinkSession p = new LinkSession(LinkSession.Role.PERIPHERAL, bob.freshExchange(), toCentral::add,
-                nonces(), TIMEOUT, aliceKey::equals);
+        final LinkSession p = new LinkSession(
+                LinkSession.Role.PERIPHERAL, bob.freshExchange(), toCentral::add, nonces(), TIMEOUT, aliceKey::equals);
         c.open(T0);
         pump(c, p, T0);
         assertEquals(LinkSession.State.FAILED, p.state());
@@ -126,8 +126,8 @@ final class LinkSessionTest {
         assertTrue(c.timedOut());
 
         // Alice (central) blocked Bob: his HELLO and his ACK both end the link.
-        final LinkSession c2 = new LinkSession(LinkSession.Role.CENTRAL, alice.freshExchange(), toPeripheral::add,
-                nonces(), TIMEOUT, bobKey::equals);
+        final LinkSession c2 = new LinkSession(
+                LinkSession.Role.CENTRAL, alice.freshExchange(), toPeripheral::add, nonces(), TIMEOUT, bobKey::equals);
         final LinkSession p2 = peripheral(bob);
         p2.open(T0);
         c2.open(T0);
@@ -137,8 +137,13 @@ final class LinkSessionTest {
         assertNotEquals(LinkSession.State.DONE, p2.state());
 
         // Nobody else is refused.
-        final LinkSession c3 = new LinkSession(LinkSession.Role.CENTRAL, alice.freshExchange(), toPeripheral::add,
-                nonces(), TIMEOUT, "someone-else"::equals);
+        final LinkSession c3 = new LinkSession(
+                LinkSession.Role.CENTRAL,
+                alice.freshExchange(),
+                toPeripheral::add,
+                nonces(),
+                TIMEOUT,
+                "someone-else"::equals);
         final LinkSession p3 = peripheral(bob);
         c3.open(T0);
         pump(c3, p3, T0);
@@ -195,7 +200,9 @@ final class LinkSessionTest {
         final byte[] otherHello = alice.freshExchange().start(new byte[Hello.NONCE_LEN]);
         c.onFrame(frame(MessageClass.HELLO_ACK, bob.freshExchange().onHello(otherHello)), T0);
         assertEquals(LinkSession.State.FAILED, c.state(), "a replayed ACK answers a hello we did not send");
-        assertEquals(LumosErrors.ERR_HELLO_SIGNATURE_INVALID, c.failure(),
+        assertEquals(
+                LumosErrors.ERR_HELLO_SIGNATURE_INVALID,
+                c.failure(),
                 "its signature covers that other hello, so it cannot verify against ours");
         assertNull(c.peer());
     }

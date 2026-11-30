@@ -59,10 +59,8 @@ public class EmergencyWipeInstrumentedTest {
     private static final String KEK_ALIAS = "lumos-at019-wipe-kek";
 
     /** Values the privacy data map classifies as special category. */
-    private static final List<String> SPECIAL_CATEGORY = List.of(
-            "queer, and not looking to explain it",
-            "gender identity: non-binary",
-            "orientation: bisexual");
+    private static final List<String> SPECIAL_CATEGORY =
+            List.of("queer, and not looking to explain it", "gender identity: non-binary", "orientation: bisexual");
 
     private LumosRoomDatabase room;
     private RoomSqlDatabase seam;
@@ -76,9 +74,11 @@ public class EmergencyWipeInstrumentedTest {
         room = LumosRoomDatabase.open(context);
         seam = RoomSqlDatabase.wrapping(room);
         kek = AndroidKekStore.create(KEK_ALIAS);
-        store = LocalStore.open(seam,
+        store = LocalStore.open(
+                seam,
                 DataKeyHierarchy.create(kek).deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                () -> Long.MAX_VALUE, () -> NOW);
+                () -> Long.MAX_VALUE,
+                () -> NOW);
     }
 
     @After
@@ -101,20 +101,18 @@ public class EmergencyWipeInstrumentedTest {
         for (final RecordKind kind : RecordKind.values()) {
             final String sentinel = "remnant-sentinel-" + kind.name().toLowerCase(Locale.ROOT);
             final byte[] payload = LocalStore.payloadOf(sentinel);
-            store.put(kind, kind.name().toLowerCase(Locale.ROOT), payload,
-                    kind.isLookedUpByTag() ? payload : null);
+            store.put(kind, kind.name().toLowerCase(Locale.ROOT), payload, kind.isLookedUpByTag() ? payload : null);
         }
         for (final String value : SPECIAL_CATEGORY) {
             store.put(RecordKind.LOCAL_PROFILE, null, LocalStore.payloadOf(value), null);
         }
         assertScannerCanActuallyFindARemnant(databaseDirectory);
 
-        final EmergencyWipe.Outcome outcome =
-                new EmergencyWipe(kek, store).execute(confirmation());
+        final EmergencyWipe.Outcome outcome = new EmergencyWipe(kek, store).execute(confirmation());
 
-        assertTrue("the key phase must complete for crypto-erasure to hold",
-                outcome.cryptoErasureHolds());
-        assertTrue("every stage must report clean on an uninterrupted wipe",
+        assertTrue("the key phase must complete for crypto-erasure to hold", outcome.cryptoErasureHolds());
+        assertTrue(
+                "every stage must report clean on an uninterrupted wipe",
                 outcome.report().fullyClean());
         for (final RecordKind kind : RecordKind.values()) {
             assertEquals(kind + " survived the wipe on device", 0, store.count(kind));
@@ -128,10 +126,10 @@ public class EmergencyWipeInstrumentedTest {
         seam.query("PRAGMA wal_checkpoint(TRUNCATE)", java.util.List.of());
 
         final byte[] onDisk = readEveryByteIn(databaseDirectory);
-        assertTrue("the scan must have real files to search, or it proves nothing",
-                onDisk.length > 0);
+        assertTrue("the scan must have real files to search, or it proves nothing", onDisk.length > 0);
         for (final String value : planted) {
-            assertFalse("plaintext remnant on device after a completed wipe: " + value,
+            assertFalse(
+                    "plaintext remnant on device after a completed wipe: " + value,
                     contains(onDisk, value.getBytes(StandardCharsets.UTF_8)));
         }
     }
@@ -155,17 +153,18 @@ public class EmergencyWipeInstrumentedTest {
      * @param directory the scanned tree
      * @throws IOException on a file failure
      */
-    private static void assertScannerCanActuallyFindARemnant(final File directory)
-            throws IOException {
+    private static void assertScannerCanActuallyFindARemnant(final File directory) throws IOException {
         final File decoy = new File(directory, "decoy-remnant.txt");
         try (FileOutputStream out = new FileOutputStream(decoy)) {
             out.write(SPECIAL_CATEGORY.get(0).getBytes(StandardCharsets.UTF_8));
         }
-        final boolean found = contains(readEveryByteIn(directory),
-                SPECIAL_CATEGORY.get(0).getBytes(StandardCharsets.UTF_8));
+        final boolean found =
+                contains(readEveryByteIn(directory), SPECIAL_CATEGORY.get(0).getBytes(StandardCharsets.UTF_8));
         final boolean deleted = decoy.delete();
-        assertTrue("the scanner failed to find a remnant that is demonstrably there; "
-                + "its clean verdict below would be worthless", found);
+        assertTrue(
+                "the scanner failed to find a remnant that is demonstrably there; "
+                        + "its clean verdict below would be worthless",
+                found);
         assertTrue("the decoy must not itself become a remnant", deleted);
     }
 
@@ -176,8 +175,7 @@ public class EmergencyWipeInstrumentedTest {
      * @throws Exception on challenge failure
      */
     private static DeliberateConfirmation.Confirmation confirmation() throws Exception {
-        return DeliberateConfirmation
-                .issue(DeliberateConfirmation.Action.EMERGENCY_WIPE, PHRASE, NOW)
+        return DeliberateConfirmation.issue(DeliberateConfirmation.Action.EMERGENCY_WIPE, PHRASE, NOW)
                 .confirm(PHRASE, NOW + 1);
     }
 

@@ -80,8 +80,7 @@ public final class ProfileRepository {
      * @throws StoreException on low storage or engine failure
      */
     public void savePolicy(final ProfileFieldPolicy policy) throws StoreException {
-        store.put(RecordKind.PROFILE_FIELD_POLICY, POLICY_ID,
-                ProfileCodec.encodePolicy(policy), null);
+        store.put(RecordKind.PROFILE_FIELD_POLICY, POLICY_ID, ProfileCodec.encodePolicy(policy), null);
     }
 
     /**
@@ -111,8 +110,7 @@ public final class ProfileRepository {
      * @return the preview, or empty when no profile exists
      * @throws StoreException on engine failure
      */
-    public Optional<ProfilePreview> previewFor(final ProfileFieldPolicy.Audience audience)
-            throws StoreException {
+    public Optional<ProfilePreview> previewFor(final ProfileFieldPolicy.Audience audience) throws StoreException {
         final Optional<LocalProfile> profile = load();
         if (profile.isEmpty()) {
             return Optional.empty();

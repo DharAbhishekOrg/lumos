@@ -16,10 +16,10 @@
 package com.lumos.app.conversation;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.graphics.drawable.Drawable;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.content.res.AppCompatResources;
@@ -55,13 +55,14 @@ final class MessageAdapter extends ListAdapter<ConversationRows.Row, RecyclerVie
     MessageAdapter(final Listener listener) {
         super(new DiffUtil.ItemCallback<>() {
             @Override
-            public boolean areItemsTheSame(@NonNull final ConversationRows.Row a, @NonNull final ConversationRows.Row b) {
+            public boolean areItemsTheSame(
+                    @NonNull final ConversationRows.Row a, @NonNull final ConversationRows.Row b) {
                 return a.key().equals(b.key());
             }
 
             @Override
-            public boolean areContentsTheSame(@NonNull final ConversationRows.Row a,
-                    @NonNull final ConversationRows.Row b) {
+            public boolean areContentsTheSame(
+                    @NonNull final ConversationRows.Row a, @NonNull final ConversationRows.Row b) {
                 return Objects.equals(describe(a), describe(b));
             }
         });
@@ -72,8 +73,16 @@ final class MessageAdapter extends ListAdapter<ConversationRows.Row, RecyclerVie
     private static Object describe(final ConversationRows.Row r) {
         if (r instanceof ConversationRows.Bubble b) {
             final ConversationRows.Quote q = b.quote();
-            return java.util.List.of(b.text(), b.deleted(), b.edited(), b.timeLabel(), b.state(), b.myReaction(),
-                    b.peerReaction(), b.position(), q == null ? "" : q.kind() + "|" + q.fromMe() + "|" + q.text());
+            return java.util.List.of(
+                    b.text(),
+                    b.deleted(),
+                    b.edited(),
+                    b.timeLabel(),
+                    b.state(),
+                    b.myReaction(),
+                    b.peerReaction(),
+                    b.position(),
+                    q == null ? "" : q.kind() + "|" + q.fromMe() + "|" + q.text());
         }
         return r;
     }
@@ -95,9 +104,10 @@ final class MessageAdapter extends ListAdapter<ConversationRows.Row, RecyclerVie
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent, final int type) {
         final LayoutInflater in = LayoutInflater.from(parent.getContext());
-        final int layout = type == DAY ? R.layout.item_day_divider
+        final int layout = type == DAY
+                ? R.layout.item_day_divider
                 : type == MINE ? R.layout.item_message_out : R.layout.item_message_in;
-        return new RecyclerView.ViewHolder(in.inflate(layout, parent, false)) { };
+        return new RecyclerView.ViewHolder(in.inflate(layout, parent, false)) {};
     }
 
     @Override
@@ -106,9 +116,12 @@ final class MessageAdapter extends ListAdapter<ConversationRows.Row, RecyclerVie
         if (r instanceof ConversationRows.DayDivider d) {
             final TextView label = holder.itemView.findViewById(R.id.day_label);
             ViewCompat.setAccessibilityHeading(label, true);
-            label.setText(d.day() == ConversationRows.Day.TODAY ? label.getContext().getString(R.string.conversation_day_today)
-                    : d.day() == ConversationRows.Day.YESTERDAY
-                            ? label.getContext().getString(R.string.conversation_day_yesterday) : d.dateLabel());
+            label.setText(
+                    d.day() == ConversationRows.Day.TODAY
+                            ? label.getContext().getString(R.string.conversation_day_today)
+                            : d.day() == ConversationRows.Day.YESTERDAY
+                                    ? label.getContext().getString(R.string.conversation_day_yesterday)
+                                    : d.dateLabel());
             return;
         }
         if (r instanceof ConversationRows.Bubble b) {
@@ -122,10 +135,13 @@ final class MessageAdapter extends ListAdapter<ConversationRows.Row, RecyclerVie
         final TextView meta = row.findViewById(R.id.message_meta);
         final boolean tail = b.showsMeta();
 
-        text.setBackgroundResource(b.outgoing() ? (tail ? R.drawable.bg_bubble_out : R.drawable.bg_bubble_out_run)
-                : (tail ? R.drawable.bg_bubble_in : R.drawable.bg_bubble_in_run));
+        text.setBackgroundResource(
+                b.outgoing()
+                        ? (tail ? R.drawable.bg_bubble_out : R.drawable.bg_bubble_out_run)
+                        : (tail ? R.drawable.bg_bubble_in : R.drawable.bg_bubble_in_run));
         final String shown = b.deleted()
-                ? row.getContext().getString(b.outgoing() ? R.string.message_deleted_by_you : R.string.message_deleted_by_them)
+                ? row.getContext()
+                        .getString(b.outgoing() ? R.string.message_deleted_by_you : R.string.message_deleted_by_them)
                 : b.text();
         text.setText(shown);
         text.setAlpha(b.deleted() ? 0.8f : 1f);
@@ -136,14 +152,14 @@ final class MessageAdapter extends ListAdapter<ConversationRows.Row, RecyclerVie
         reactions.setText(reacts);
 
         meta.setVisibility(tail ? View.VISIBLE : View.GONE);
-        meta.setText(b.edited() ? row.getContext().getString(R.string.message_time_edited, b.timeLabel())
-                : b.timeLabel());
+        meta.setText(
+                b.edited() ? row.getContext().getString(R.string.message_time_edited, b.timeLabel()) : b.timeLabel());
         bindTick(meta, b);
 
         final String quoted = bindQuote(row, b);
         final String sentence = spoken(row, b, shown, reacts);
-        row.setContentDescription(quoted.isEmpty() ? sentence
-                : row.getContext().getString(R.string.reply_spoken, quoted, sentence));
+        row.setContentDescription(
+                quoted.isEmpty() ? sentence : row.getContext().getString(R.string.reply_spoken, quoted, sentence));
         row.setOnLongClickListener(v -> {
             listener.onAction(b, null);
             return true;
@@ -210,12 +226,24 @@ final class MessageAdapter extends ListAdapter<ConversationRows.Row, RecyclerVie
 
     private String spoken(final View row, final ConversationRows.Bubble b, final String shown, final String reacts) {
         final String sentence = b.outgoing()
-                ? row.getContext().getString(R.string.message_spoken_mine, b.timeLabel(), shown,
-                        row.getContext().getString(DeliveryTickStyle.of(b.state()).labelRes()))
-                : row.getContext().getString(R.string.message_spoken_theirs,
-                        peerName.isEmpty() ? row.getContext().getString(R.string.conversation_fallback_name) : peerName,
-                        b.timeLabel(), shown);
-        return reacts.isEmpty() ? sentence
+                ? row.getContext()
+                        .getString(
+                                R.string.message_spoken_mine,
+                                b.timeLabel(),
+                                shown,
+                                row.getContext()
+                                        .getString(
+                                                DeliveryTickStyle.of(b.state()).labelRes()))
+                : row.getContext()
+                        .getString(
+                                R.string.message_spoken_theirs,
+                                peerName.isEmpty()
+                                        ? row.getContext().getString(R.string.conversation_fallback_name)
+                                        : peerName,
+                                b.timeLabel(),
+                                shown);
+        return reacts.isEmpty()
+                ? sentence
                 : row.getContext().getString(R.string.message_spoken_with_reactions, sentence, reacts);
     }
 

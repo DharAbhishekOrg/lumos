@@ -41,6 +41,7 @@ public final class RelayAccount {
 
     /** The single row's id. */
     static final String ROW = "self";
+
     private static final int FORMAT = 1;
     private static final int ENCODED = 1 + RelayClient.ROUTING_ID_SIZE + RelayClient.KEY_SIZE;
 
@@ -72,8 +73,8 @@ public final class RelayAccount {
      * @return the message
      */
     static byte[] authMessage(final byte[] challenge, final byte[] devicePub) {
-        return LumosCrypto.concat(LumosConstants.DEVICE_AUTH_SIGNING_INFO_VALUE.getBytes(StandardCharsets.UTF_8),
-                challenge, devicePub);
+        return LumosCrypto.concat(
+                LumosConstants.DEVICE_AUTH_SIGNING_INFO_VALUE.getBytes(StandardCharsets.UTF_8), challenge, devicePub);
     }
 
     /**

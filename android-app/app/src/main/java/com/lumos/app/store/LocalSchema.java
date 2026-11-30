@@ -123,27 +123,27 @@ public final class LocalSchema {
             RecordKind.DIAGNOSTIC_EVENT);
 
     /** The record kinds version 2 added (WP-02 slice S4c). */
-    private static final List<RecordKind> VERSION_2_KINDS = List.of(
-            RecordKind.CONSENT_RECORD,
-            RecordKind.DISCOVERY_VISIBILITY);
+    private static final List<RecordKind> VERSION_2_KINDS =
+            List.of(RecordKind.CONSENT_RECORD, RecordKind.DISCOVERY_VISIBILITY);
 
     /** The record kinds version 3 added (WP-03 slice S5b). */
-    private static final List<RecordKind> VERSION_3_KINDS = List.of(
-            RecordKind.APP_LOCK);
+    private static final List<RecordKind> VERSION_3_KINDS = List.of(RecordKind.APP_LOCK);
 
     /** The record kinds version 4 added (WP-04 slice S1a). */
-    private static final List<RecordKind> VERSION_4_KINDS = List.of(
-            RecordKind.HIDDEN_PEER);
+    private static final List<RecordKind> VERSION_4_KINDS = List.of(RecordKind.HIDDEN_PEER);
 
     /** The record kinds version 5 added (WP-04 slice S3). */
-    private static final List<RecordKind> VERSION_5_KINDS = List.of(
-            RecordKind.INTEREST_RECORD, RecordKind.MATCH_RECORD,
-            RecordKind.INTEREST_BUDGET);
+    private static final List<RecordKind> VERSION_5_KINDS =
+            List.of(RecordKind.INTEREST_RECORD, RecordKind.MATCH_RECORD, RecordKind.INTEREST_BUDGET);
 
     /** The record kinds version 6 added (WP-05 S7b). */
     private static final List<RecordKind> VERSION_6_KINDS = List.of(
-            RecordKind.CONVERSATION, RecordKind.CHAT_MESSAGE, RecordKind.OUTBOX_ITEM,
-            RecordKind.RATCHET_SESSION, RecordKind.MESSAGE_DEDUP, RecordKind.PREKEY_SECRET);
+            RecordKind.CONVERSATION,
+            RecordKind.CHAT_MESSAGE,
+            RecordKind.OUTBOX_ITEM,
+            RecordKind.RATCHET_SESSION,
+            RecordKind.MESSAGE_DEDUP,
+            RecordKind.PREKEY_SECRET);
 
     /** The record kinds version 7 added (WP-05 S7c). */
     private static final List<RecordKind> VERSION_7_KINDS = List.of(RecordKind.RELAY_ACCOUNT, RecordKind.RELAY_ROUTE);

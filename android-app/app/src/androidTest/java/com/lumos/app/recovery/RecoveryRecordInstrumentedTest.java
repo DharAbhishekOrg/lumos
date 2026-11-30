@@ -70,30 +70,36 @@ public class RecoveryRecordInstrumentedTest {
         final JSONObject format = vectors.getJSONObject("format");
         assertEquals("format_version", format.getInt("format_version"), RecoveryRecord.FORMAT_VERSION);
         assertEquals("header_bytes", format.getInt("header_bytes"), RecoveryRecord.HEADER_BYTES);
-        assertEquals("authenticated_header_bytes",
-                format.getInt("authenticated_header_bytes"), RecoveryRecord.AUTHENTICATED_HEADER_BYTES);
+        assertEquals(
+                "authenticated_header_bytes",
+                format.getInt("authenticated_header_bytes"),
+                RecoveryRecord.AUTHENTICATED_HEADER_BYTES);
         assertEquals("nonce_bytes", format.getInt("nonce_bytes"), RecoveryRecord.NONCE_BYTES);
-        assertEquals("salt_bytes",
-                format.getInt("salt_bytes"), LumosConstants.RECOVERY_ARGON2ID_SALT_BYTES);
-        assertEquals("key_bytes",
-                format.getInt("key_bytes"), LumosConstants.RECOVERY_ARGON2ID_KEY_BYTES);
+        assertEquals("salt_bytes", format.getInt("salt_bytes"), LumosConstants.RECOVERY_ARGON2ID_SALT_BYTES);
+        assertEquals("key_bytes", format.getInt("key_bytes"), LumosConstants.RECOVERY_ARGON2ID_KEY_BYTES);
     }
 
     @Test
     public void theAcceptedBoundsMatchTheVectorFile() throws Exception {
         final JSONObject limits = vectors.getJSONObject("limits");
-        assertEquals("max_acceptable_memory_kib",
-                limits.getLong("max_acceptable_memory_kib"), RecoveryParams.MAX_ACCEPTABLE_MEMORY_KIB);
-        assertEquals("max_acceptable_iterations",
-                limits.getLong("max_acceptable_iterations"), RecoveryParams.MAX_ACCEPTABLE_ITERATIONS);
-        assertEquals("supported_parallelism",
-                limits.getInt("supported_parallelism"), RecoveryParams.SUPPORTED_PARALLELISM);
+        assertEquals(
+                "max_acceptable_memory_kib",
+                limits.getLong("max_acceptable_memory_kib"),
+                RecoveryParams.MAX_ACCEPTABLE_MEMORY_KIB);
+        assertEquals(
+                "max_acceptable_iterations",
+                limits.getLong("max_acceptable_iterations"),
+                RecoveryParams.MAX_ACCEPTABLE_ITERATIONS);
+        assertEquals(
+                "supported_parallelism", limits.getInt("supported_parallelism"), RecoveryParams.SUPPORTED_PARALLELISM);
         // CR-001 made RECOVERY_ARGON2ID.parallelism a fixed constant with no
         // bounds, so there is exactly one number to agree with. If the register
         // ever moves it, defaults start producing records validate() itself
         // refuses, and this is what says so.
-        assertEquals("the register's parallelism is no longer the supported lane count",
-                RecoveryParams.SUPPORTED_PARALLELISM, LumosConstants.RECOVERY_ARGON2ID_PARALLELISM);
+        assertEquals(
+                "the register's parallelism is no longer the supported lane count",
+                RecoveryParams.SUPPORTED_PARALLELISM,
+                LumosConstants.RECOVERY_ARGON2ID_PARALLELISM);
     }
 
     /**
@@ -113,8 +119,10 @@ public class RecoveryRecordInstrumentedTest {
                     RecoveryVectors.hex(c, "passphrase_hex"),
                     RecoveryVectors.hex(c, "salt_hex"),
                     paramsOf(c.getJSONObject("params")));
-            assertEquals("derived key for " + c.getString("name"),
-                    c.getString("derived_key_hex"), RecoveryVectors.toHex(derived));
+            assertEquals(
+                    "derived key for " + c.getString("name"),
+                    c.getString("derived_key_hex"),
+                    RecoveryVectors.toHex(derived));
         }
     }
 
@@ -135,19 +143,20 @@ public class RecoveryRecordInstrumentedTest {
             final byte[] expected = RecoveryVectors.hex(c, "record_hex");
             final byte[] content = RecoveryVectors.hex(c, "content_hex");
 
-            assertArrayEquals("opened content for " + name,
-                    content, record.open(passphrase, expected));
+            assertArrayEquals("opened content for " + name, content, record.open(passphrase, expected));
 
-            final byte[] resealed = record.exportWith(passphrase, content,
-                    RecoveryVectors.hex(c, "salt_hex"), RecoveryVectors.hex(c, "nonce_hex"),
+            final byte[] resealed = record.exportWith(
+                    passphrase,
+                    content,
+                    RecoveryVectors.hex(c, "salt_hex"),
+                    RecoveryVectors.hex(c, "nonce_hex"),
                     paramsOf(c.getJSONObject("params")));
-            assertEquals("re-sealed record for " + name,
-                    c.getString("record_hex"), RecoveryVectors.toHex(resealed));
+            assertEquals("re-sealed record for " + name, c.getString("record_hex"), RecoveryVectors.toHex(resealed));
 
-            assertEquals("authenticated header for " + name,
+            assertEquals(
+                    "authenticated header for " + name,
                     c.getString("authenticated_header_hex"),
-                    RecoveryVectors.toHex(Arrays.copyOf(
-                            resealed, RecoveryRecord.AUTHENTICATED_HEADER_BYTES)));
+                    RecoveryVectors.toHex(Arrays.copyOf(resealed, RecoveryRecord.AUTHENTICATED_HEADER_BYTES)));
         }
     }
 
@@ -165,8 +174,7 @@ public class RecoveryRecordInstrumentedTest {
             families.add(c.getString("family"));
             final String name = c.getString("name");
             try {
-                record.open(RecoveryVectors.hex(c, "passphrase_hex"),
-                        RecoveryVectors.hex(c, "record_hex"));
+                record.open(RecoveryVectors.hex(c, "passphrase_hex"), RecoveryVectors.hex(c, "record_hex"));
                 fail("the record was ACCEPTED: " + name);
             } catch (RecoveryException e) {
                 assertEquals("error code for " + name, c.getString("expected_error"), e.code());
@@ -195,15 +203,13 @@ public class RecoveryRecordInstrumentedTest {
                 continue;
             }
             try {
-                record.open(RecoveryVectors.hex(c, "passphrase_hex"),
-                        RecoveryVectors.hex(c, "record_hex"));
+                record.open(RecoveryVectors.hex(c, "passphrase_hex"), RecoveryVectors.hex(c, "record_hex"));
                 fail("the record was ACCEPTED: " + c.getString("name"));
             } catch (RecoveryException e) {
                 messages.add(e.getMessage());
             }
         }
-        assertEquals("opening failures are distinguishable by their message: " + messages,
-                1, messages.size());
+        assertEquals("opening failures are distinguishable by their message: " + messages, 1, messages.size());
     }
 
     /**
@@ -218,10 +224,8 @@ public class RecoveryRecordInstrumentedTest {
         final byte[] content = "TESTONLY-instrumented-content-alias-and-block-list".getBytes("UTF-8");
         final byte[] exported = record.export(passphrase, content);
 
-        assertEquals("the exported record does not contain the passphrase",
-                -1, indexOf(exported, passphrase));
-        assertEquals("the exported record does not contain the plaintext content",
-                -1, indexOf(exported, content));
+        assertEquals("the exported record does not contain the passphrase", -1, indexOf(exported, passphrase));
+        assertEquals("the exported record does not contain the plaintext content", -1, indexOf(exported, content));
         assertArrayEquals("and it still opens", content, record.open(passphrase, exported));
     }
 
@@ -234,7 +238,8 @@ public class RecoveryRecordInstrumentedTest {
     public void twoExportsOfTheSameContentDiffer() throws Exception {
         final byte[] passphrase = "TESTONLY-instrumented-passphrase".getBytes("UTF-8");
         final byte[] content = "TESTONLY-same-content-twice".getBytes("UTF-8");
-        assertNotEquals("two exports must not be byte-identical",
+        assertNotEquals(
+                "two exports must not be byte-identical",
                 RecoveryVectors.toHex(record.export(passphrase, content)),
                 RecoveryVectors.toHex(record.export(passphrase, content)));
     }
@@ -246,9 +251,7 @@ public class RecoveryRecordInstrumentedTest {
      */
     private static RecoveryParams paramsOf(final JSONObject params) throws JSONException {
         return new RecoveryParams(
-                params.getLong("memory_kib"),
-                params.getLong("iterations"),
-                params.getInt("parallelism"));
+                params.getLong("memory_kib"), params.getLong("iterations"), params.getInt("parallelism"));
     }
 
     /**

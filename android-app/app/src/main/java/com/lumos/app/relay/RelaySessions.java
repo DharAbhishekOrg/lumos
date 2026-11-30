@@ -41,8 +41,12 @@ public final class RelaySessions {
     private final SecureRandom random;
     private final Set<String> identityChanged = ConcurrentHashMap.newKeySet();
 
-    private RelaySessions(final ChatStore chat, final RelayRoutes routes, final RelayAccount account,
-            final RelayClient anonymous, final SecureRandom random) {
+    private RelaySessions(
+            final ChatStore chat,
+            final RelayRoutes routes,
+            final RelayAccount account,
+            final RelayClient anonymous,
+            final SecureRandom random) {
         this.chat = chat;
         this.routes = routes;
         this.account = account;
@@ -60,8 +64,12 @@ public final class RelaySessions {
      * @param random the platform CSPRNG
      * @return the starter
      */
-    public static RelaySessions over(final ChatStore chat, final RelayRoutes routes, final RelayAccount account,
-            final RelayClient anonymous, final SecureRandom random) {
+    public static RelaySessions over(
+            final ChatStore chat,
+            final RelayRoutes routes,
+            final RelayAccount account,
+            final RelayClient anonymous,
+            final SecureRandom random) {
         return new RelaySessions(chat, routes, account, anonymous, random);
     }
 
@@ -87,7 +95,8 @@ public final class RelaySessions {
             return false;
         }
         final RelayTypes.Registration reg = account.ensure(anonymous);
-        final Optional<X3dh.Bundle> bundle = anonymous.as(reg.credential()).claim(route.get().peerRoutingId());
+        final Optional<X3dh.Bundle> bundle =
+                anonymous.as(reg.credential()).claim(route.get().peerRoutingId());
         if (!bundle.isPresent()) {
             return false;
         }
@@ -96,8 +105,8 @@ public final class RelaySessions {
             // match with a different long-term identity. Prior trust is never
             // reused: no session starts, and the screen asks for re-verification.
             identityChanged.add(hex(matchId));
-            throw new Frame.WireException(LumosErrors.ERR_CRYPTO_PREKEY_SIGNATURE_INVALID,
-                    "the match's identity changed");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_CRYPTO_PREKEY_SIGNATURE_INVALID, "the match's identity changed");
         }
         identityChanged.remove(hex(matchId));
         final byte[] ephemeral = scalar();

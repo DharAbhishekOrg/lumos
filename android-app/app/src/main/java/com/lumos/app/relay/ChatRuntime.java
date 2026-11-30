@@ -44,8 +44,13 @@ public final class ChatRuntime {
     private final ConversationList list;
     private final ChatSettings settings;
 
-    private ChatRuntime(final ChatStore chat, final RelaySync sync, final RelaySessions sessions,
-            final RouteExchange exchange, final ConversationSafety safety, final ConversationList list,
+    private ChatRuntime(
+            final ChatStore chat,
+            final RelaySync sync,
+            final RelaySessions sessions,
+            final RouteExchange exchange,
+            final ConversationSafety safety,
+            final ConversationList list,
             final ChatSettings settings) {
         this.chat = chat;
         this.sync = sync;
@@ -67,8 +72,13 @@ public final class ChatRuntime {
      * @param random the platform CSPRNG
      * @return the runtime
      */
-    public static ChatRuntime assemble(final LocalStore store, final ChatIdentity identity, final IdentityCrypto crypto,
-            final HttpTransport transport, final LocalStore.Clock clock, final SecureRandom random) {
+    public static ChatRuntime assemble(
+            final LocalStore store,
+            final ChatIdentity identity,
+            final IdentityCrypto crypto,
+            final HttpTransport transport,
+            final LocalStore.Clock clock,
+            final SecureRandom random) {
         final ChatStore chat = ChatStore.over(store, identity.identity(), clock, () -> {
             final byte[] b = new byte[RelayClient.KEY_SIZE];
             random.nextBytes(b);
@@ -78,9 +88,13 @@ public final class ChatRuntime {
         final RelayAccount account = RelayAccount.over(store, crypto);
         final PrekeyPublisher prekeys = PrekeyPublisher.over(store, chat, identity.identity(), identity::sign, random);
         final RelayClient anonymous = RelayClient.anonymous(transport);
-        return new ChatRuntime(chat, RelaySync.over(chat, routes, account, prekeys, anonymous, clock),
-                RelaySessions.over(chat, routes, account, anonymous, random), RouteExchange.over(routes, account),
-                ConversationSafety.over(store, chat, routes, clock), ConversationList.over(store, chat),
+        return new ChatRuntime(
+                chat,
+                RelaySync.over(chat, routes, account, prekeys, anonymous, clock),
+                RelaySessions.over(chat, routes, account, anonymous, random),
+                RouteExchange.over(routes, account),
+                ConversationSafety.over(store, chat, routes, clock),
+                ConversationList.over(store, chat),
                 new ChatSettings(store));
     }
 

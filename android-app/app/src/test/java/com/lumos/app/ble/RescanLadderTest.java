@@ -69,8 +69,7 @@ final class RescanLadderTest {
     void theLadderIsCappedAtMaxSteps() {
         arm();
         emptyCycles(TRIGGER * (MAX_STEPS + 3));
-        assertEquals(MAX_STEPS, ladder.step(),
-                "escalation is bounded by the register, however long the drought");
+        assertEquals(MAX_STEPS, ladder.step(), "escalation is bounded by the register, however long the drought");
         assertEquals(MAX_STEPS, ladder.maxStepReached());
     }
 
@@ -81,8 +80,7 @@ final class RescanLadderTest {
         assertTrue(ladder.step() > 0);
         ladder.cycleCompleted(1);
         assertEquals(0, ladder.step(), "discovery working means no more leaning in");
-        assertEquals(MAX_STEPS, ladder.maxStepReached(),
-                "the session high-water mark survives for the metric");
+        assertEquals(MAX_STEPS, ladder.maxStepReached(), "the session high-water mark survives for the metric");
     }
 
     @Test
@@ -111,10 +109,12 @@ final class RescanLadderTest {
         for (int step = 1; step <= MAX_STEPS; step++) {
             emptyCycles(TRIGGER);
             assertEquals(step, ladder.step());
-            assertEquals(baseOn * (100 + step * STEP_PCT) / 100, ladder.onMillis(mode),
+            assertEquals(
+                    baseOn * (100 + step * STEP_PCT) / 100,
+                    ladder.onMillis(mode),
                     "each step adds step_pct percent of the BASE window, linearly");
-            assertEquals(baseOff, ladder.offMillis(mode),
-                    "escalation spends more radio, never less rest between failures");
+            assertEquals(
+                    baseOff, ladder.offMillis(mode), "escalation spends more radio, never less rest between failures");
         }
     }
 

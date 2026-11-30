@@ -96,10 +96,11 @@ public class IdentityGenerationInstrumentedTest {
             assertTrue(name, sodium.cryptoScalarMultBase(xPublic, scalar));
             assertArrayEquals(name + ": x_public", unhex(c.getString("x_public_hex")), xPublic);
 
-            final byte[] signature =
-                    crypto.signBinding(RawKeys.ed25519PrivatePkcs8(seed), message);
-            assertArrayEquals(name + ": the libsodium signature must equal the committed bytes",
-                    unhex(c.getString("binding_signature_hex")), signature);
+            final byte[] signature = crypto.signBinding(RawKeys.ed25519PrivatePkcs8(seed), message);
+            assertArrayEquals(
+                    name + ": the libsodium signature must equal the committed bytes",
+                    unhex(c.getString("binding_signature_hex")),
+                    signature);
             assertTrue(name, crypto.verifyBinding(edPublic, message, signature));
         }
 
@@ -112,46 +113,44 @@ public class IdentityGenerationInstrumentedTest {
             final byte[] message = new byte[info.length + xPublic.length];
             System.arraycopy(info, 0, message, 0, info.length);
             System.arraycopy(xPublic, 0, message, info.length, xPublic.length);
-            assertFalse(c.getString("name") + ": a forged or transplanted binding verified",
-                    crypto.verifyBinding(unhex(c.getString("ed_public_hex")), message,
-                            unhex(c.getString("binding_signature_hex"))));
+            assertFalse(
+                    c.getString("name") + ": a forged or transplanted binding verified",
+                    crypto.verifyBinding(
+                            unhex(c.getString("ed_public_hex")), message, unhex(c.getString("binding_signature_hex"))));
         }
     }
 
     @Test
-    public void generationRunsOnThisRuntimeUnderTheRealKeystore()
-            throws GeneralSecurityException {
+    public void generationRunsOnThisRuntimeUnderTheRealKeystore() throws GeneralSecurityException {
         final LibsodiumIdentityCrypto crypto = LibsodiumIdentityCrypto.load();
         kek = AndroidKekStore.create(KEK_ALIAS);
 
         final IdentityKeyRecord record = IdentityKeyGenerator.generate(crypto, kek);
         assertEquals(32, record.ed25519Public().length);
         assertEquals(32, record.x25519Public().length);
-        assertTrue("the ADR-008 binding must verify on the identity generated here",
-                IdentityKeyGenerator.verifyBinding(crypto, record.ed25519Public(),
-                        record.x25519Public(), record.bindingSignature()));
+        assertTrue(
+                "the ADR-008 binding must verify on the identity generated here",
+                IdentityKeyGenerator.verifyBinding(
+                        crypto, record.ed25519Public(), record.x25519Public(), record.bindingSignature()));
 
         // The wrapped envelope must open under the same KEK and contain exactly
         // the private halves of the publics in the record.
-        final byte[] envelope = kek.unwrap(record.wrappedPrivateKeys(),
-                ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8));
+        final byte[] envelope = kek.unwrap(record.wrappedPrivateKeys(), ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8));
         try {
             final PrivateKeyEnvelope.Keys keys = PrivateKeyEnvelope.decode(envelope);
-            final byte[] seed = RawKeys.rawPrivateFromPkcs8(keys.ed25519Pkcs8(),
-                    RawKeys.ED25519_PKCS8_PREFIX);
-            final byte[] scalar = RawKeys.rawPrivateFromPkcs8(keys.x25519Pkcs8(),
-                    RawKeys.X25519_PKCS8_PREFIX);
+            final byte[] seed = RawKeys.rawPrivateFromPkcs8(keys.ed25519Pkcs8(), RawKeys.ED25519_PKCS8_PREFIX);
+            final byte[] scalar = RawKeys.rawPrivateFromPkcs8(keys.x25519Pkcs8(), RawKeys.X25519_PKCS8_PREFIX);
             final LazySodiumAndroid sodium = new LazySodiumAndroid(new SodiumAndroid());
             final byte[] edPublic = new byte[32];
             final byte[] secret = new byte[64];
             assertTrue(sodium.cryptoSignSeedKeypair(edPublic, secret, seed));
             Arrays.fill(secret, (byte) 0);
-            assertArrayEquals("the enveloped Ed25519 private must match the record's public",
-                    record.ed25519Public(), edPublic);
+            assertArrayEquals(
+                    "the enveloped Ed25519 private must match the record's public", record.ed25519Public(), edPublic);
             final byte[] xPublic = new byte[32];
             assertTrue(sodium.cryptoScalarMultBase(xPublic, scalar));
-            assertArrayEquals("the enveloped X25519 private must match the record's public",
-                    record.x25519Public(), xPublic);
+            assertArrayEquals(
+                    "the enveloped X25519 private must match the record's public", record.x25519Public(), xPublic);
             Arrays.fill(seed, (byte) 0);
             Arrays.fill(scalar, (byte) 0);
         } finally {
@@ -161,8 +160,7 @@ public class IdentityGenerationInstrumentedTest {
         // Crypto-erasure: destroying the KEK makes the envelope unopenable.
         kek.destroy();
         try {
-            kek.unwrap(record.wrappedPrivateKeys(),
-                    ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8));
+            kek.unwrap(record.wrappedPrivateKeys(), ENVELOPE_AAD.getBytes(StandardCharsets.UTF_8));
             fail("a destroyed KEK must not unwrap the identity envelope");
         } catch (final GeneralSecurityException expected) {
             // The crypto-erasure guarantee holding.
@@ -170,12 +168,10 @@ public class IdentityGenerationInstrumentedTest {
     }
 
     @Test
-    public void whereThisRuntimeHasJcaEd25519ItAgreesWithLibsodium()
-            throws GeneralSecurityException {
+    public void whereThisRuntimeHasJcaEd25519ItAgreesWithLibsodium() throws GeneralSecurityException {
         final LibsodiumIdentityCrypto crypto = LibsodiumIdentityCrypto.load();
         final IdentityCrypto.KeyMaterial ed = crypto.generateEd25519();
-        final byte[] message = ("test-binding-" + System.nanoTime())
-                .getBytes(StandardCharsets.UTF_8);
+        final byte[] message = ("test-binding-" + System.nanoTime()).getBytes(StandardCharsets.UTF_8);
         final byte[] signature = crypto.signBinding(ed.pkcs8(), message);
         ed.destroy();
 
@@ -187,12 +183,14 @@ public class IdentityGenerationInstrumentedTest {
             jcaPresent = false;
         }
         if (jcaPresent) {
-            assertTrue("a libsodium signature must verify under this runtime's JCA",
+            assertTrue(
+                    "a libsodium signature must verify under this runtime's JCA",
                     new JcaIdentityCrypto().verifyBinding(ed.rawPublic(), message, signature));
         } else {
             // The API 26-32 half of the capability boundary: libsodium must be
             // self-sufficient because there is no JCA to agree with.
-            assertTrue("libsodium must verify its own signature where the JCA is absent",
+            assertTrue(
+                    "libsodium must verify its own signature where the JCA is absent",
                     crypto.verifyBinding(ed.rawPublic(), message, signature));
         }
     }
@@ -208,8 +206,10 @@ public class IdentityGenerationInstrumentedTest {
      * @throws JSONException on malformed JSON
      */
     private static JSONObject vectors() throws IOException, JSONException {
-        try (InputStream in = InstrumentationRegistry.getInstrumentation().getContext()
-                .getAssets().open("crypto/identity_binding.json")) {
+        try (InputStream in = InstrumentationRegistry.getInstrumentation()
+                .getContext()
+                .getAssets()
+                .open("crypto/identity_binding.json")) {
             final ByteArrayOutputStream out = new ByteArrayOutputStream();
             final byte[] chunk = new byte[8192];
             int read = in.read(chunk);

@@ -29,16 +29,29 @@ class ConversationRowsTest {
 
     private static final ZoneId KOLKATA = ZoneId.of("Asia/Kolkata");
     private static final byte[] MATCH = new byte[16];
-    private static final long NOW = ZonedDateTime.of(2026, 11, 24, 21, 30, 0, 0, KOLKATA).toInstant().toEpochMilli();
+    private static final long NOW =
+            ZonedDateTime.of(2026, 11, 24, 21, 30, 0, 0, KOLKATA).toInstant().toEpochMilli();
 
     private static long at(final int day, final int hour, final int minute) {
-        return ZonedDateTime.of(2026, 11, day, hour, minute, 0, 0, KOLKATA).toInstant().toEpochMilli();
+        return ZonedDateTime.of(2026, 11, day, hour, minute, 0, 0, KOLKATA)
+                .toInstant()
+                .toEpochMilli();
     }
 
     private static ChatRecords.Message msg(final boolean mine, final String text, final long when, final long seq) {
-        return new ChatRecords.Message(ChatRecords.newMessageId(), MATCH, mine, text.getBytes(StandardCharsets.UTF_8),
-                when, seq, mine ? DeliveryMachine.State.READ : DeliveryMachine.State.DELIVERED, false, false,
-                new byte[0], new byte[0], new byte[0]);
+        return new ChatRecords.Message(
+                ChatRecords.newMessageId(),
+                MATCH,
+                mine,
+                text.getBytes(StandardCharsets.UTF_8),
+                when,
+                seq,
+                mine ? DeliveryMachine.State.READ : DeliveryMachine.State.DELIVERED,
+                false,
+                false,
+                new byte[0],
+                new byte[0],
+                new byte[0]);
     }
 
     private static List<ConversationRows.Bubble> bubbles(final List<ConversationRows.Row> rows) {
@@ -53,11 +66,15 @@ class ConversationRowsTest {
 
     @Test
     void daysAreTheLocalDaysWithTodayAndYesterdayInWords() {
-        final List<ConversationRows.Row> rows = ConversationRows.build(List.of(
-                msg(false, "Sunday", at(22, 18, 0), 1),
-                msg(true, "Monday", at(23, 9, 0), 2),
-                // 00:10 local on the 24th is still the 23rd in UTC: it must read as Today.
-                msg(false, "Just after midnight", at(24, 0, 10), 3)), NOW, KOLKATA, Locale.UK);
+        final List<ConversationRows.Row> rows = ConversationRows.build(
+                List.of(
+                        msg(false, "Sunday", at(22, 18, 0), 1),
+                        msg(true, "Monday", at(23, 9, 0), 2),
+                        // 00:10 local on the 24th is still the 23rd in UTC: it must read as Today.
+                        msg(false, "Just after midnight", at(24, 0, 10), 3)),
+                NOW,
+                KOLKATA,
+                Locale.UK);
         final List<ConversationRows.DayDivider> days = new ArrayList<>();
         for (final ConversationRows.Row r : rows) {
             if (r instanceof ConversationRows.DayDivider d) {
@@ -74,13 +91,17 @@ class ConversationRowsTest {
 
     @Test
     void runsBreakOnANewSenderALongPauseOrMidnight() {
-        final List<ConversationRows.Bubble> b = bubbles(ConversationRows.build(List.of(
-                msg(true, "a", at(23, 23, 57), 1),
-                msg(true, "b", at(23, 23, 58), 2),
-                msg(true, "c", at(24, 0, 0), 3),
-                msg(false, "d", at(24, 0, 1), 4),
-                msg(false, "e", at(24, 0, 2), 5),
-                msg(false, "f", at(24, 0, 9), 6)), NOW, KOLKATA, Locale.UK));
+        final List<ConversationRows.Bubble> b = bubbles(ConversationRows.build(
+                List.of(
+                        msg(true, "a", at(23, 23, 57), 1),
+                        msg(true, "b", at(23, 23, 58), 2),
+                        msg(true, "c", at(24, 0, 0), 3),
+                        msg(false, "d", at(24, 0, 1), 4),
+                        msg(false, "e", at(24, 0, 2), 5),
+                        msg(false, "f", at(24, 0, 9), 6)),
+                NOW,
+                KOLKATA,
+                Locale.UK));
         assertEquals(ConversationRows.RunPosition.FIRST, b.get(0).position());
         assertEquals(ConversationRows.RunPosition.LAST, b.get(1).position(), "midnight ends the run");
         assertEquals(ConversationRows.RunPosition.SINGLE, b.get(2).position());
@@ -95,15 +116,17 @@ class ConversationRowsTest {
     void aDeletedMessageKeepsItsPlaceWithoutItsTextAndReactionsAndTimesCarryThrough() {
         final ChatRecords.Message kept = msg(false, "kept", at(24, 20, 0), 1);
         final ChatRecords.Message gone = msg(true, "secret", at(24, 20, 1), 2).withDeleted();
-        final ChatRecords.Message reacted = msg(true, "hello", at(24, 20, 30), 3).withReaction(false,
-                "❤️".getBytes(StandardCharsets.UTF_8));
-        final List<ConversationRows.Bubble> b = bubbles(ConversationRows.build(List.of(kept, gone, reacted), NOW,
-                KOLKATA, Locale.US));
+        final ChatRecords.Message reacted =
+                msg(true, "hello", at(24, 20, 30), 3).withReaction(false, "❤️".getBytes(StandardCharsets.UTF_8));
+        final List<ConversationRows.Bubble> b =
+                bubbles(ConversationRows.build(List.of(kept, gone, reacted), NOW, KOLKATA, Locale.US));
         assertEquals(3, b.size(), "deleting for everyone never removes the row");
         assertTrue(b.get(1).deleted());
         assertEquals("", b.get(1).text(), "the deleted text is not carried to the screen");
         assertEquals("❤️", b.get(2).peerReaction());
-        assertEquals("8:30 PM", b.get(2).timeLabel().replace('\u202f', ' '),
+        assertEquals(
+                "8:30 PM",
+                b.get(2).timeLabel().replace('\u202f', ' '),
                 "times are local and in the person's format (JDK 20+ uses a narrow space before PM)");
         assertEquals(DeliveryMachine.State.READ, b.get(2).state());
         assertEquals(ChatRecords.rowId(reacted.messageId()), b.get(2).key(), "keys are the store's row ids");
@@ -115,8 +138,19 @@ class ConversationRowsTest {
     }
 
     private static ChatRecords.Message reply(final boolean mine, final String text, final byte[] to, final long seq) {
-        return new ChatRecords.Message(ChatRecords.newMessageId(), MATCH, mine, text.getBytes(StandardCharsets.UTF_8),
-                at(24, 10, (int) seq), seq, DeliveryMachine.State.DELIVERED, false, false, new byte[0], new byte[0], to);
+        return new ChatRecords.Message(
+                ChatRecords.newMessageId(),
+                MATCH,
+                mine,
+                text.getBytes(StandardCharsets.UTF_8),
+                at(24, 10, (int) seq),
+                seq,
+                DeliveryMachine.State.DELIVERED,
+                false,
+                false,
+                new byte[0],
+                new byte[0],
+                to);
     }
 
     @Test
@@ -124,11 +158,18 @@ class ConversationRowsTest {
         final ChatRecords.Message theirs = msg(false, "Coffee on Saturday?", at(24, 10, 0), 1);
         final ChatRecords.Message mine = msg(true, "Or Sunday?", at(24, 10, 1), 2);
         final ChatRecords.Message gone = msg(true, "", at(24, 10, 2), 3).withDeleted();
-        final List<ConversationRows.Bubble> b = bubbles(ConversationRows.build(List.of(theirs, mine, gone,
-                reply(true, "Saturday!", theirs.messageId(), 4),
-                reply(false, "Sunday is better", mine.messageId(), 5),
-                reply(false, "what did you say?", gone.messageId(), 6),
-                reply(false, "about that...", ChatRecords.newMessageId(), 7)), NOW, KOLKATA, Locale.UK));
+        final List<ConversationRows.Bubble> b = bubbles(ConversationRows.build(
+                List.of(
+                        theirs,
+                        mine,
+                        gone,
+                        reply(true, "Saturday!", theirs.messageId(), 4),
+                        reply(false, "Sunday is better", mine.messageId(), 5),
+                        reply(false, "what did you say?", gone.messageId(), 6),
+                        reply(false, "about that...", ChatRecords.newMessageId(), 7)),
+                NOW,
+                KOLKATA,
+                Locale.UK));
 
         assertEquals(null, b.get(0).quote(), "a message that answers nothing has no quote");
         final ConversationRows.Quote toTheirs = b.get(3).quote();
@@ -136,18 +177,26 @@ class ConversationRowsTest {
         assertEquals("Coffee on Saturday?", toTheirs.text());
         assertFalse(toTheirs.fromMe());
         assertTrue(b.get(4).quote().fromMe(), "the peer answering my message quotes me");
-        assertEquals(ConversationRows.QuoteKind.DELETED, b.get(5).quote().kind(),
+        assertEquals(
+                ConversationRows.QuoteKind.DELETED,
+                b.get(5).quote().kind(),
                 "deleted for everyone: the quote says so, and keeps none of the words");
         assertEquals("", b.get(5).quote().text());
-        assertEquals(ConversationRows.QuoteKind.UNAVAILABLE, b.get(6).quote().kind(),
+        assertEquals(
+                ConversationRows.QuoteKind.UNAVAILABLE,
+                b.get(6).quote().kind(),
                 "never had it, deleted it for myself, or it belongs to another chat");
     }
 
     @Test
     void aDeletedReplyShowsNoQuote() {
         final ChatRecords.Message asked = msg(false, "Hi", at(24, 9, 0), 1);
-        final ChatRecords.Message answered = reply(true, "Hey", asked.messageId(), 2).withDeleted();
-        assertEquals(null, bubbles(ConversationRows.build(List.of(asked, answered), NOW, KOLKATA, Locale.UK)).get(1)
-                .quote());
+        final ChatRecords.Message answered =
+                reply(true, "Hey", asked.messageId(), 2).withDeleted();
+        assertEquals(
+                null,
+                bubbles(ConversationRows.build(List.of(asked, answered), NOW, KOLKATA, Locale.UK))
+                        .get(1)
+                        .quote());
     }
 }

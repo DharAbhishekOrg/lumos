@@ -69,8 +69,8 @@ public final class OnboardingActivityInstrumentedTest {
         wipeInstall();
         final LumosApplication app = (LumosApplication) context;
         NearbyActivity.setHost(app.host());
-        homeMonitor = new Instrumentation.ActivityMonitor(HomeActivity.class.getName(),
-                new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null), true);
+        homeMonitor = new Instrumentation.ActivityMonitor(
+                HomeActivity.class.getName(), new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null), true);
         InstrumentationRegistry.getInstrumentation().addMonitor(homeMonitor);
     }
 
@@ -94,8 +94,8 @@ public final class OnboardingActivityInstrumentedTest {
     private static String title(final ActivityScenario<OnboardingActivity> scenario) {
         final AtomicReference<String> text = new AtomicReference<>("");
         if (scenario.getState() != Lifecycle.State.DESTROYED) {
-            scenario.onActivity(a -> text.set(((TextView) a.findViewById(R.id.onboarding_title)).getText()
-                    .toString()));
+            scenario.onActivity(a -> text.set(
+                    ((TextView) a.findViewById(R.id.onboarding_title)).getText().toString()));
         }
         return text.get();
     }
@@ -123,10 +123,15 @@ public final class OnboardingActivityInstrumentedTest {
             assertEquals(context.getString(R.string.consent_title), title(scenario));
             scenario.onActivity(a -> {
                 for (final int id : new int[] {R.id.doc_terms, R.id.doc_privacy, R.id.doc_community, R.id.doc_radio}) {
-                    assertEquals("every document is offered", View.VISIBLE, a.findViewById(id).getVisibility());
+                    assertEquals(
+                            "every document is offered",
+                            View.VISIBLE,
+                            a.findViewById(id).getVisibility());
                 }
             });
-            assertFalse("nothing is written before the last step", AppBoot.keyRootFile(context).exists());
+            assertFalse(
+                    "nothing is written before the last step",
+                    AppBoot.keyRootFile(context).exists());
             scenario.onActivity(a -> a.findViewById(R.id.onboarding_action).performClick());
 
             assertEquals(context.getString(R.string.identity_title), title(scenario));
@@ -135,10 +140,15 @@ public final class OnboardingActivityInstrumentedTest {
         }
 
         final LocalStore store = AppBoot.openOnboarded(context).orElseThrow();
-        assertTrue("consent is stored with the identity", new ConsentRepository(store).load().isPresent());
-        assertFalse("SRS-ONB-008: onboarding makes nobody discoverable",
+        assertTrue(
+                "consent is stored with the identity",
+                new ConsentRepository(store).load().isPresent());
+        assertFalse(
+                "SRS-ONB-008: onboarding makes nobody discoverable",
                 new DiscoveryVisibility(store).isVisibleNearby(System.currentTimeMillis()));
-        assertTrue("entry is open after onboarding", ((LumosApplication) context).host().entryAllowed());
+        assertTrue(
+                "entry is open after onboarding",
+                ((LumosApplication) context).host().entryAllowed());
 
         try (ActivityScenario<OnboardingActivity> again = ActivityScenario.launch(OnboardingActivity.class)) {
             waitFor(() -> homeMonitor.getHits() == 2);

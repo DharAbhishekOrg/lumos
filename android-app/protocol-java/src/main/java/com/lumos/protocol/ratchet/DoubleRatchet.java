@@ -24,6 +24,13 @@
 
 package com.lumos.protocol.ratchet;
 
+import static com.lumos.protocol.ratchet.RatchetBytes.append;
+import static com.lumos.protocol.ratchet.RatchetBytes.hex;
+import static com.lumos.protocol.ratchet.RatchetBytes.present;
+import static com.lumos.protocol.ratchet.RatchetBytes.readKey;
+import static com.lumos.protocol.ratchet.RatchetBytes.unhex;
+import static com.lumos.protocol.ratchet.RatchetBytes.writeOptional;
+
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.LumosErrors;
 import com.lumos.protocol.wire.Frame;
@@ -76,7 +83,11 @@ public final class DoubleRatchet {
 
         /** @return the canonical dh(32) | pn(4,BE) | n(4,BE) layout */
         public byte[] bytes() {
-            return ByteBuffer.allocate(HEADER_SIZE).put(dh).putInt((int) pn).putInt((int) n).array();
+            return ByteBuffer.allocate(HEADER_SIZE)
+                    .put(dh)
+                    .putInt((int) pn)
+                    .putInt((int) n)
+                    .array();
         }
 
         /**
@@ -149,8 +160,7 @@ public final class DoubleRatchet {
             return new Bounds(
                     maxSkip == 0 ? LumosConstants.MAX_SKIP_PER_CHAIN_DEFAULT : maxSkip,
                     skippedCap == 0 ? LumosConstants.SKIPPED_KEYS_PER_SESSION_CAP_DEFAULT : skippedCap,
-                    skippedTtlSec == 0
-                            ? LumosConstants.SKIPPED_KEY_TTL_DAYS_DEFAULT * SECONDS_PER_DAY : skippedTtlSec);
+                    skippedTtlSec == 0 ? LumosConstants.SKIPPED_KEY_TTL_DAYS_DEFAULT * SECONDS_PER_DAY : skippedTtlSec);
         }
     }
 
@@ -160,7 +170,7 @@ public final class DoubleRatchet {
      * @param mk the message key, zeroed when used or pruned
      * @param storedAt when it was stored, caller's clock
      */
-    private record Skipped(byte[] mk, long storedAt) { }
+    private record Skipped(byte[] mk, long storedAt) {}
 
     private byte[] dhsPriv;
     private byte[] dhsPub;
@@ -177,6 +187,7 @@ public final class DoubleRatchet {
 
     /** The exported state's format version. */
     private static final int STATE_FORMAT = 1;
+
     private static final int U32 = 4;
     private static final long U32_MASK = 0xFFFFFFFFL;
 
@@ -200,8 +211,13 @@ public final class DoubleRatchet {
      * @return the initiator state, ready to encrypt
      * @throws Frame.WireException ERR_CRYPTO_AEAD_AUTH_FAILED if the agreement fails
      */
-    public static DoubleRatchet initiator(final byte[] sk, final byte[] ad, final byte[] remoteRatchetPub,
-            final byte[] ownRatchetPriv, final Bounds bounds) throws Frame.WireException {
+    public static DoubleRatchet initiator(
+            final byte[] sk,
+            final byte[] ad,
+            final byte[] remoteRatchetPub,
+            final byte[] ownRatchetPriv,
+            final Bounds bounds)
+            throws Frame.WireException {
         try {
             final DoubleRatchet s = new DoubleRatchet(sk, ad, ownRatchetPriv, bounds);
             s.dhr = remoteRatchetPub.clone();
@@ -224,8 +240,9 @@ public final class DoubleRatchet {
      * @return the responder state, ready to decrypt the first message
      * @throws Frame.WireException ERR_CRYPTO_AEAD_AUTH_FAILED on a malformed scalar
      */
-    public static DoubleRatchet responder(final byte[] sk, final byte[] ad, final byte[] ownRatchetPriv,
-            final Bounds bounds) throws Frame.WireException {
+    public static DoubleRatchet responder(
+            final byte[] sk, final byte[] ad, final byte[] ownRatchetPriv, final Bounds bounds)
+            throws Frame.WireException {
         try {
             return new DoubleRatchet(sk, ad, ownRatchetPriv, bounds);
         } catch (GeneralSecurityException e) {
@@ -303,40 +320,28 @@ public final class DoubleRatchet {
         append(out, rk);
         writeOptional(out, cks);
         writeOptional(out, ckr);
-        append(out, ByteBuffer.allocate(3 * U32).putInt((int) ns).putInt((int) nr).putInt((int) pn).array());
+        append(
+                out,
+                ByteBuffer.allocate(3 * U32)
+                        .putInt((int) ns)
+                        .putInt((int) nr)
+                        .putInt((int) pn)
+                        .array());
         append(out, ByteBuffer.allocate(2).putShort((short) ad.length).array());
         append(out, ad);
         append(out, ByteBuffer.allocate(U32).putInt(skip.size()).array());
         for (final Map.Entry<String, Skipped> e : skip.entrySet()) {
             final int colon = e.getKey().indexOf(':');
             append(out, unhex(e.getKey().substring(0, colon)));
-            append(out, ByteBuffer.allocate(U32 + KEY_LEN + Long.BYTES)
-                    .putInt((int) Long.parseLong(e.getKey().substring(colon + 1)))
-                    .put(e.getValue().mk()).putLong(e.getValue().storedAt()).array());
+            append(
+                    out,
+                    ByteBuffer.allocate(U32 + KEY_LEN + Long.BYTES)
+                            .putInt((int) Long.parseLong(e.getKey().substring(colon + 1)))
+                            .put(e.getValue().mk())
+                            .putLong(e.getValue().storedAt())
+                            .array());
         }
         return out.toByteArray();
-    }
-
-    private static void writeOptional(final ByteArrayOutputStream out, final byte[] key) {
-        out.write(key == null ? 0 : 1);
-        if (key != null) {
-            append(out, key);
-        }
-    }
-
-    private static byte[] readKey(final ByteBuffer in) {
-        final byte[] k = new byte[KEY_LEN];
-        in.get(k);
-        return k;
-    }
-
-    /** Reads the presence flag of an optional key: true when the key follows. */
-    private static boolean present(final ByteBuffer in) throws Frame.WireException {
-        final int flag = in.get();
-        if (flag != 0 && flag != 1) {
-            throw new Frame.WireException(LumosErrors.ERR_PAYLOAD_MALFORMED, "bad ratchet state flag");
-        }
-        return flag == 1;
     }
 
     /**
@@ -397,8 +402,8 @@ public final class DoubleRatchet {
         }
         while (nr < until) {
             if (skip.size() >= bounds.skippedCap()) {
-                throw new Frame.WireException(LumosErrors.ERR_CRYPTO_SKIPPED_KEY_CAP,
-                        "session skipped-key cap reached");
+                throw new Frame.WireException(
+                        LumosErrors.ERR_CRYPTO_SKIPPED_KEY_CAP, "session skipped-key cap reached");
             }
             final byte[][] step = kdfCk(ckr);
             Arrays.fill(ckr, (byte) 0);
@@ -445,8 +450,8 @@ public final class DoubleRatchet {
 
     /** KDF_RK: HKDF-SHA-256(salt=rk, ikm=dh_out) into (rk', ck). */
     private static byte[][] kdfRk(final byte[] rk, final byte[] dhOut) {
-        final byte[] okm = LumosCrypto.hkdf(dhOut, rk,
-                LumosConstants.RATCHET_ROOT_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8), 2 * KEY_LEN);
+        final byte[] okm = LumosCrypto.hkdf(
+                dhOut, rk, LumosConstants.RATCHET_ROOT_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8), 2 * KEY_LEN);
         Arrays.fill(dhOut, (byte) 0);
         final byte[][] out = {Arrays.copyOfRange(okm, 0, KEY_LEN), Arrays.copyOfRange(okm, KEY_LEN, 2 * KEY_LEN)};
         Arrays.fill(okm, (byte) 0);
@@ -464,9 +469,11 @@ public final class DoubleRatchet {
     private byte[] seal(final byte[] mk, final Header h, final byte[] plaintext) throws Frame.WireException {
         final byte[] okm = expandMessageKey(mk);
         try {
-            return LumosCrypto.aeadSeal(Arrays.copyOfRange(okm, 0, KEY_LEN),
+            return LumosCrypto.aeadSeal(
+                    Arrays.copyOfRange(okm, 0, KEY_LEN),
                     Arrays.copyOfRange(okm, KEY_LEN, KEY_LEN + LumosCrypto.AEAD_NONCE_SIZE),
-                    plaintext, LumosCrypto.concat(ad, h.bytes()));
+                    plaintext,
+                    LumosCrypto.concat(ad, h.bytes()));
         } catch (GeneralSecurityException e) {
             throw new Frame.WireException(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, "seal failed");
         } finally {
@@ -477,9 +484,11 @@ public final class DoubleRatchet {
     private byte[] open(final byte[] mk, final Header h, final byte[] ciphertext) throws Frame.WireException {
         final byte[] okm = expandMessageKey(mk);
         try {
-            return LumosCrypto.aeadOpen(Arrays.copyOfRange(okm, 0, KEY_LEN),
+            return LumosCrypto.aeadOpen(
+                    Arrays.copyOfRange(okm, 0, KEY_LEN),
                     Arrays.copyOfRange(okm, KEY_LEN, KEY_LEN + LumosCrypto.AEAD_NONCE_SIZE),
-                    ciphertext, LumosCrypto.concat(ad, h.bytes()));
+                    ciphertext,
+                    LumosCrypto.concat(ad, h.bytes()));
         } catch (GeneralSecurityException e) {
             throw new Frame.WireException(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, "open failed");
         } finally {
@@ -489,39 +498,13 @@ public final class DoubleRatchet {
 
     /** The register's message-key expansion: HKDF(mk, zero salt, msg info) into key || nonce. */
     private static byte[] expandMessageKey(final byte[] mk) {
-        final byte[] okm = LumosCrypto.hkdf(mk, new byte[KEY_LEN],
+        final byte[] okm = LumosCrypto.hkdf(
+                mk,
+                new byte[KEY_LEN],
                 LumosConstants.RATCHET_MESSAGE_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8),
                 LumosCrypto.AEAD_KEY_SIZE + LumosCrypto.AEAD_NONCE_SIZE);
         Arrays.fill(mk, (byte) 0);
         return okm;
-    }
-
-    private static final char[] HEX = "0123456789abcdef".toCharArray();
-
-    /**
-     * Appends bytes. ByteArrayOutputStream.writeBytes is API 33 and this code
-     * runs on Android from minSdk 26; write(b, 0, n) is the same on every level.
-     */
-    private static void append(final ByteArrayOutputStream out, final byte[] b) {
-        out.write(b, 0, b.length);
-    }
-
-    /** Lower-case hex, by hand: java.util.HexFormat is API 34 on Android. */
-    private static String hex(final byte[] b) {
-        final char[] out = new char[2 * b.length];
-        for (int i = 0; i < b.length; i++) {
-            out[2 * i] = HEX[(b[i] >> 4) & 0xF];
-            out[2 * i + 1] = HEX[b[i] & 0xF];
-        }
-        return new String(out);
-    }
-
-    private static byte[] unhex(final String s) {
-        final byte[] out = new byte[s.length() / 2];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = (byte) Integer.parseInt(s.substring(2 * i, 2 * i + 2), 16);
-        }
-        return out;
     }
 
     private static String skipKey(final byte[] dh, final long n) {

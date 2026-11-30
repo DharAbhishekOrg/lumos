@@ -47,7 +47,7 @@ public final class JcaCryptoBackend implements CryptoBackend {
     private static final int SIGN_BIT = 0x80;
     private static final byte[] BASE_POINT = basePoint();
 
-    private JcaCryptoBackend() { }
+    private JcaCryptoBackend() {}
 
     private static byte[] basePoint() {
         final byte[] b = new byte[KEY_SIZE];
@@ -62,8 +62,8 @@ public final class JcaCryptoBackend implements CryptoBackend {
         // RFC 7748 masks the top bit of the final byte before use.
         final byte[] le = raw.clone();
         le[KEY_SIZE - 1] &= TOP_BIT_CLEAR;
-        final XECPublicKeySpec spec = new XECPublicKeySpec(NamedParameterSpec.X25519,
-                new BigInteger(1, LumosCrypto.reversed(le)));
+        final XECPublicKeySpec spec =
+                new XECPublicKeySpec(NamedParameterSpec.X25519, new BigInteger(1, LumosCrypto.reversed(le)));
         return KeyFactory.getInstance("XDH").generatePublic(spec);
     }
 
@@ -71,8 +71,8 @@ public final class JcaCryptoBackend implements CryptoBackend {
         if (raw.length != KEY_SIZE) {
             throw new GeneralSecurityException("X25519 private key must be 32 bytes");
         }
-        return KeyFactory.getInstance("XDH").generatePrivate(
-                new XECPrivateKeySpec(NamedParameterSpec.X25519, raw.clone()));
+        return KeyFactory.getInstance("XDH")
+                .generatePrivate(new XECPrivateKeySpec(NamedParameterSpec.X25519, raw.clone()));
     }
 
     @Override

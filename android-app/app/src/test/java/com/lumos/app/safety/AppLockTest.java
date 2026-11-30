@@ -40,8 +40,7 @@ final class AppLockTest {
 
         @Override
         public Result confirm(final Purpose purpose) {
-            assertEquals(Purpose.APP_UNLOCK, purpose,
-                    "the app lock asks for APP_UNLOCK and nothing grander");
+            assertEquals(Purpose.APP_UNLOCK, purpose, "the app lock asks for APP_UNLOCK and nothing grander");
             asked++;
             return answer;
         }
@@ -53,8 +52,7 @@ final class AppLockTest {
             final AppLock lock = new AppLock(stack.store(), new ScriptedPrompt());
             assertFalse(lock.isEnabled(), "a protection the user has not added is off");
             lock.onAppBackgrounded();
-            assertFalse(lock.requiresUnlock(),
-                    "with the lock off, leaving the app locks nothing");
+            assertFalse(lock.requiresUnlock(), "with the lock off, leaving the app locks nothing");
         }
     }
 
@@ -76,8 +74,7 @@ final class AppLockTest {
 
             prompt.answer = DeviceAuth.Result.UNAVAILABLE;
             assertEquals(DeviceAuth.Result.UNAVAILABLE, lock.unlock());
-            assertTrue(lock.requiresUnlock(),
-                    "no device credential is reported, never treated as a pass");
+            assertTrue(lock.requiresUnlock(), "no device credential is reported, never treated as a pass");
 
             prompt.answer = DeviceAuth.Result.CONFIRMED;
             assertEquals(DeviceAuth.Result.CONFIRMED, lock.unlock());
@@ -94,8 +91,7 @@ final class AppLockTest {
 
             prompt.answer = DeviceAuth.Result.NOT_CONFIRMED;
             assertFalse(lock.disableAfterDeviceAuth(NOW + 1));
-            assertTrue(lock.isEnabled(),
-                    "whoever cannot pass the lock cannot remove it either");
+            assertTrue(lock.isEnabled(), "whoever cannot pass the lock cannot remove it either");
 
             prompt.answer = DeviceAuth.Result.UNAVAILABLE;
             assertFalse(lock.disableAfterDeviceAuth(NOW + 2));
@@ -129,10 +125,12 @@ final class AppLockTest {
             final AppLock lock = new AppLock(stack.store(), new ScriptedPrompt());
             lock.enableAfterExplicitUserRequest(NOW);
 
-            final byte[] raw = stack.store()
-                    .get(RecordKind.APP_LOCK, AppLock.APP_LOCK_ID).orElseThrow();
+            final byte[] raw =
+                    stack.store().get(RecordKind.APP_LOCK, AppLock.APP_LOCK_ID).orElseThrow();
             final String payload = new String(raw, StandardCharsets.UTF_8);
-            assertEquals("lumos-app-lock/1\non\n" + NOW + "\n", payload,
+            assertEquals(
+                    "lumos-app-lock/1\non\n" + NOW + "\n",
+                    payload,
                     "the whole record: a version line, on|off, and when - no PIN, no "
                             + "hash, no secret; unlocking belongs to the platform prompt");
         }
@@ -141,9 +139,14 @@ final class AppLockTest {
     @Test
     void anUnknownPayloadVersionReadsAsNotEnabled() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            stack.store().put(RecordKind.APP_LOCK, AppLock.APP_LOCK_ID,
-                    "lumos-app-lock/999\non\n0\n".getBytes(StandardCharsets.UTF_8), null);
-            assertFalse(new AppLock(stack.store(), new ScriptedPrompt()).isEnabled(),
+            stack.store()
+                    .put(
+                            RecordKind.APP_LOCK,
+                            AppLock.APP_LOCK_ID,
+                            "lumos-app-lock/999\non\n0\n".getBytes(StandardCharsets.UTF_8),
+                            null);
+            assertFalse(
+                    new AppLock(stack.store(), new ScriptedPrompt()).isEnabled(),
                     "a record this build cannot read is not a record saying 'on'");
         }
     }

@@ -37,8 +37,7 @@ final class IdentityResetTest {
     private static final long NOW = 1_755_561_600_000L;
 
     private static DeliberateConfirmation.Confirmation resetConfirmation() throws Exception {
-        return DeliberateConfirmation
-                .issue(DeliberateConfirmation.Action.IDENTITY_RESET, PHRASE, NOW)
+        return DeliberateConfirmation.issue(DeliberateConfirmation.Action.IDENTITY_RESET, PHRASE, NOW)
                 .confirm(PHRASE, NOW + 1);
     }
 
@@ -55,11 +54,13 @@ final class IdentityResetTest {
             assertTrue(result.identityIsNew());
             assertArrayEquals(before.ed25519Public(), result.previousEd25519Public());
             assertFalse(Arrays.equals(before.ed25519Public(), result.newEd25519Public()));
-            assertFalse(Arrays.equals(before.x25519Public(),
-                    identities.load().orElseThrow().x25519Public()),
+            assertFalse(
+                    Arrays.equals(
+                            before.x25519Public(),
+                            identities.load().orElseThrow().x25519Public()),
                     "both halves of the ADR-008 identity are new, not only the signing key");
-            assertFalse(Arrays.equals(before.wrappedPrivateKeys(),
-                    identities.load().orElseThrow().wrappedPrivateKeys()));
+            assertFalse(Arrays.equals(
+                    before.wrappedPrivateKeys(), identities.load().orElseThrow().wrappedPrivateKeys()));
         }
     }
 
@@ -71,8 +72,9 @@ final class IdentityResetTest {
             new IdentityReset(identities, stack.kek(), new JcaIdentityCrypto()).reset(resetConfirmation());
 
             final IdentityKeyRecord now = identities.load().orElseThrow();
-            assertTrue(IdentityKeyGenerator.verifyBinding(new JcaIdentityCrypto(), now.ed25519Public(),
-                    now.x25519Public(), now.bindingSignature()),
+            assertTrue(
+                    IdentityKeyGenerator.verifyBinding(
+                            new JcaIdentityCrypto(), now.ed25519Public(), now.x25519Public(), now.bindingSignature()),
                     "a reset that produced an unbound identity would fail closed at the "
                             + "first handshake, which is a worse way to find out");
         }
@@ -84,7 +86,8 @@ final class IdentityResetTest {
             final IdentityRepository identities = new IdentityRepository(stack.store());
             identities.replace(IdentityKeyGenerator.generate(new JcaIdentityCrypto(), stack.kek()));
             new IdentityReset(identities, stack.kek(), new JcaIdentityCrypto()).reset(resetConfirmation());
-            assertTrue(1 == stack.store().count(RecordKind.IDENTITY_KEY_RECORD),
+            assertTrue(
+                    1 == stack.store().count(RecordKind.IDENTITY_KEY_RECORD),
                     "the row is replaced, not appended to; a second identity row would "
                             + "leave the old wrapped envelope openable");
         }
@@ -95,19 +98,19 @@ final class IdentityResetTest {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
             final IdentityRepository identities = new IdentityRepository(stack.store());
             identities.replace(IdentityKeyGenerator.generate(new JcaIdentityCrypto(), stack.kek()));
-            stack.store().put(RecordKind.LOCAL_PROFILE, "self",
-                    LocalStore.payloadOf("my profile"), null);
+            stack.store().put(RecordKind.LOCAL_PROFILE, "self", LocalStore.payloadOf("my profile"), null);
             final byte[] blocked = LocalStore.payloadOf("peer");
             stack.store().put(RecordKind.BLOCK_ENTRY, "b1", blocked, blocked);
 
             new IdentityReset(identities, stack.kek(), new JcaIdentityCrypto()).reset(resetConfirmation());
 
-            assertTrue(stack.store().get(RecordKind.LOCAL_PROFILE, "self").isPresent(),
+            assertTrue(
+                    stack.store().get(RecordKind.LOCAL_PROFILE, "self").isPresent(),
                     "the user asked to stop being this person, not to lose their profile");
-            assertTrue(1 == stack.store().count(RecordKind.BLOCK_ENTRY),
+            assertTrue(
+                    1 == stack.store().count(RecordKind.BLOCK_ENTRY),
                     "and resetting an identity must never unblock anybody");
-            assertFalse(stack.kek().isDestroyed(),
-                    "the KEK stays, because the content the user is keeping needs it");
+            assertFalse(stack.kek().isDestroyed(), "the KEK stays, because the content the user is keeping needs it");
         }
     }
 
@@ -127,12 +130,11 @@ final class IdentityResetTest {
     @Test
     void aWipeConfirmationCannotBeSpentOnAReset() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            final DeliberateConfirmation.Confirmation forWipe = DeliberateConfirmation
-                    .issue(DeliberateConfirmation.Action.EMERGENCY_WIPE, "erase everything", NOW)
+            final DeliberateConfirmation.Confirmation forWipe = DeliberateConfirmation.issue(
+                            DeliberateConfirmation.Action.EMERGENCY_WIPE, "erase everything", NOW)
                     .confirm("erase everything", NOW + 1);
             final IdentityReset reset =
-                    new IdentityReset(new IdentityRepository(stack.store()), stack.kek(),
-                            new JcaIdentityCrypto());
+                    new IdentityReset(new IdentityRepository(stack.store()), stack.kek(), new JcaIdentityCrypto());
             assertThrows(IllegalArgumentException.class, () -> reset.reset(forWipe));
         }
     }
@@ -147,15 +149,16 @@ final class IdentityResetTest {
                     new IdentityReset(identities, stack.kek(), new JcaIdentityCrypto()).consequences();
             final String lost = String.join(" ", consequences.lost()).toLowerCase(Locale.ROOT);
             final String kept = String.join(" ", consequences.kept()).toLowerCase(Locale.ROOT);
-            final String residual =
-                    String.join(" ", consequences.residual()).toLowerCase(Locale.ROOT);
+            final String residual = String.join(" ", consequences.residual()).toLowerCase(Locale.ROOT);
 
             // SRS-IDN-003 names both, in those words.
             assertTrue(lost.contains("match"), "matches");
             assertTrue(lost.contains("conversation"), "conversation continuity");
-            assertTrue(kept.contains("profile") && kept.contains("block list"),
+            assertTrue(
+                    kept.contains("profile") && kept.contains("block list"),
                     "and what stays, so a reset is not mistaken for a wipe");
-            assertTrue(residual.contains("storage"),
+            assertTrue(
+                    residual.contains("storage"),
                     "the limit is stated rather than glossed - the old keys are "
                             + "overwritten, not shredded, and the copy says so");
         }
@@ -164,11 +167,12 @@ final class IdentityResetTest {
     @Test
     void theWarningIsHonestOnADeviceWithNoIdentityYet() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            final IdentityReset.Consequences consequences =
-                    new IdentityReset(new IdentityRepository(stack.store()), stack.kek(),
-                            new JcaIdentityCrypto()).consequences();
+            final IdentityReset.Consequences consequences = new IdentityReset(
+                            new IdentityRepository(stack.store()), stack.kek(), new JcaIdentityCrypto())
+                    .consequences();
             final String lost = String.join(" ", consequences.lost()).toLowerCase(Locale.ROOT);
-            assertFalse(lost.contains("any match you already have"),
+            assertFalse(
+                    lost.contains("any match you already have"),
                     "a device with no identity has no matches, and telling someone they "
                             + "are about to lose things they do not have is not a warning");
         }

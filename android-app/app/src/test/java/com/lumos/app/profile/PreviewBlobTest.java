@@ -79,11 +79,19 @@ final class PreviewBlobTest {
 
     @Test
     void aPeersPreviewReadsBackAsTheStatedFieldsOnly() throws Exception {
-        final Map<ProfileField, String> shown =
-                PreviewBlob.decode(GOLDEN.getBytes(StandardCharsets.UTF_8));
+        final Map<ProfileField, String> shown = PreviewBlob.decode(GOLDEN.getBytes(StandardCharsets.UTF_8));
 
-        assertEquals(Map.of(ProfileField.ALIAS, "Asha", ProfileField.AGE_BAND, "25–34",
-                ProfileField.PRONOUNS, "she/her", ProfileField.BIO, "Line one\nthen 100%\tdone"), shown);
+        assertEquals(
+                Map.of(
+                        ProfileField.ALIAS,
+                        "Asha",
+                        ProfileField.AGE_BAND,
+                        "25–34",
+                        ProfileField.PRONOUNS,
+                        "she/her",
+                        ProfileField.BIO,
+                        "Line one\nthen 100%\tdone"),
+                shown);
     }
 
     @Test
@@ -92,8 +100,8 @@ final class PreviewBlobTest {
         LocalProfile full = LocalProfile.empty();
         ProfileFieldPolicy everyone = ProfileFieldPolicy.privateByDefault();
         for (final ProfileField field : ProfileFields.EDITED) {
-            full = full.with(field, FieldValue.stated(bigEmoji.repeat(ProfileFields.limitOf(field)
-                    / bigEmoji.length())));
+            full = full.with(
+                    field, FieldValue.stated(bigEmoji.repeat(ProfileFields.limitOf(field) / bigEmoji.length())));
             everyone = everyone.with(field, ProfileFieldPolicy.Audience.NEARBY);
         }
 
@@ -104,8 +112,10 @@ final class PreviewBlobTest {
         assertFalse(encoded.leftOut().contains(ProfileField.ALIAS));
         assertFalse(encoded.leftOut().contains(ProfileField.AGE_BAND));
         final byte[] request = InterestWire.encodeRequest(encoded.blob());
-        assertTrue(request.length + com.lumos.protocol.link.LinkCipher.TAG_LEN
-                <= LumosConstants.QR_BOOTSTRAP_MAX_BYTES_DEFAULT, "fits once sealed on the link");
+        assertTrue(
+                request.length + com.lumos.protocol.link.LinkCipher.TAG_LEN
+                        <= LumosConstants.QR_BOOTSTRAP_MAX_BYTES_DEFAULT,
+                "fits once sealed on the link");
         final Map<ProfileField, String> shown = PreviewBlob.decode(encoded.blob());
         for (final ProfileField left : encoded.leftOut()) {
             assertFalse(shown.containsKey(left));
@@ -113,8 +123,10 @@ final class PreviewBlobTest {
     }
 
     private static void refused(final String blob) {
-        assertThrows(PreviewBlob.RejectedException.class,
-                () -> PreviewBlob.decode(blob.getBytes(StandardCharsets.UTF_8)), blob);
+        assertThrows(
+                PreviewBlob.RejectedException.class,
+                () -> PreviewBlob.decode(blob.getBytes(StandardCharsets.UTF_8)),
+                blob);
     }
 
     @Test
@@ -131,18 +143,18 @@ final class PreviewBlobTest {
         refused(head + "field\tALIAS\tSTATED\t   \n");
         refused(head + "field\tALIAS\tSTATED\t%41\n");
         refused(head + "field\tALIAS\tSTATED\t%\n");
-        refused(head + "field\tALIAS\tSTATED\t" + "x".repeat(PreviewBlob.scalarLimitOf(ProfileField.ALIAS) + 1)
-                + "\n");
+        refused(head + "field\tALIAS\tSTATED\t" + "x".repeat(PreviewBlob.scalarLimitOf(ProfileField.ALIAS) + 1) + "\n");
         refused(head + "x".repeat(PreviewBlob.MAX_BYTES));
-        assertThrows(PreviewBlob.RejectedException.class,
+        assertThrows(
+                PreviewBlob.RejectedException.class,
                 () -> PreviewBlob.decode(new byte[] {'l', 'u', (byte) 0xC3, (byte) 0x28}));
     }
 
     @Test
     void aPreferNotToSayFromAnOlderPeerShowsNothing() throws Exception {
-        final Map<ProfileField, String> shown = PreviewBlob.decode(("lumos-profile/1\n"
-                + "field\tORIENTATION\tPREFER_NOT_TO_SAY\t\nfield\tALIAS\tSTATED\tRavi\n")
-                .getBytes(StandardCharsets.UTF_8));
+        final Map<ProfileField, String> shown = PreviewBlob.decode(
+                ("lumos-profile/1\n" + "field\tORIENTATION\tPREFER_NOT_TO_SAY\t\nfield\tALIAS\tSTATED\tRavi\n")
+                        .getBytes(StandardCharsets.UTF_8));
         assertEquals(Map.of(ProfileField.ALIAS, "Ravi"), shown);
     }
 

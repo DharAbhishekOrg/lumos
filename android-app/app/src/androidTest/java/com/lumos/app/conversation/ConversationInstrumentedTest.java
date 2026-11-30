@@ -107,10 +107,21 @@ public final class ConversationInstrumentedTest {
         }
     }
 
-    private static ChatRecords.Message message(final boolean mine, final String text, final long at,
-            final DeliveryMachine.State state) {
-        return new ChatRecords.Message(ChatRecords.newMessageId(), MATCH, mine, text.getBytes(StandardCharsets.UTF_8),
-                at, at, state, false, false, new byte[0], new byte[0], new byte[0]);
+    private static ChatRecords.Message message(
+            final boolean mine, final String text, final long at, final DeliveryMachine.State state) {
+        return new ChatRecords.Message(
+                ChatRecords.newMessageId(),
+                MATCH,
+                mine,
+                text.getBytes(StandardCharsets.UTF_8),
+                at,
+                at,
+                state,
+                false,
+                false,
+                new byte[0],
+                new byte[0],
+                new byte[0]);
     }
 
     private static void waitFor(final BooleanSupplier condition) throws InterruptedException {
@@ -130,7 +141,8 @@ public final class ConversationInstrumentedTest {
     public void thePersonAndAScreenReaderGetTheWholeConversation() throws Exception {
         final Scripted s = new Scripted();
         final long now = System.currentTimeMillis();
-        s.messages.add(message(false, "Was that you laughing at the drummer?", now - 60_000, DeliveryMachine.State.DELIVERED));
+        s.messages.add(
+                message(false, "Was that you laughing at the drummer?", now - 60_000, DeliveryMachine.State.DELIVERED));
         s.messages.add(message(true, "Guilty.", now, DeliveryMachine.State.READ));
         ConversationActivity.setSource(s);
         try (ActivityScenario<ConversationActivity> sc = ActivityScenario.launch(ConversationActivity.intent(
@@ -140,17 +152,27 @@ public final class ConversationInstrumentedTest {
                 final boolean[] ready = new boolean[1];
                 sc.onActivity(a -> {
                     final RecyclerView rv = a.findViewById(R.id.conversation_messages);
-                    ready[0] = rv.getAdapter() != null && rv.getAdapter().getItemCount() == 3 && rv.getChildCount() == 3;
+                    ready[0] =
+                            rv.getAdapter() != null && rv.getAdapter().getItemCount() == 3 && rv.getChildCount() == 3;
                     list.clear();
                     list.add(rv);
                 });
                 return ready[0];
             });
             sc.onActivity(a -> {
-                assertEquals("Aanya", ((TextView) a.findViewById(R.id.conversation_name)).getText().toString());
-                assertEquals(a.getString(R.string.conversation_reach_remote),
-                        ((TextView) a.findViewById(R.id.conversation_reach)).getText().toString());
-                assertEquals("offline is an inline banner", View.VISIBLE,
+                assertEquals(
+                        "Aanya",
+                        ((TextView) a.findViewById(R.id.conversation_name))
+                                .getText()
+                                .toString());
+                assertEquals(
+                        a.getString(R.string.conversation_reach_remote),
+                        ((TextView) a.findViewById(R.id.conversation_reach))
+                                .getText()
+                                .toString());
+                assertEquals(
+                        "offline is an inline banner",
+                        View.VISIBLE,
                         a.findViewById(R.id.conversation_offline).getVisibility());
                 final RecyclerView rv = list.get(0);
                 assertEquals(a.getString(R.string.conversation_day_today), ((TextView) rv.getChildAt(0)).getText());
@@ -167,12 +189,16 @@ public final class ConversationInstrumentedTest {
                 }
                 // SRS-RMT-010: reply, react, copy, delete for me and (own)
                 // delete for everyone, reachable without a long-press.
-                for (final int action : new int[] {R.string.action_reply, R.string.action_react,
-                        R.string.action_copy, R.string.action_delete_for_me, R.string.action_delete_for_everyone}) {
+                for (final int action : new int[] {
+                    R.string.action_reply,
+                    R.string.action_react,
+                    R.string.action_copy,
+                    R.string.action_delete_for_me,
+                    R.string.action_delete_for_everyone
+                }) {
                     assertTrue(labels.toString(), labels.contains(a.getString(action)));
                 }
-                assertTrue("the time is spoken with the message", mine.startsWith("You, ")
-                        && mine.contains(":"));
+                assertTrue("the time is spoken with the message", mine.startsWith("You, ") && mine.contains(":"));
             });
         }
     }
@@ -180,13 +206,20 @@ public final class ConversationInstrumentedTest {
     /** The spoken label each state must end with, in DeliveryMachine order. */
     private static int labelOf(final DeliveryMachine.State state) {
         switch (state) {
-            case QUEUED: return R.string.delivery_queued;
-            case SENDING: return R.string.delivery_sending;
-            case SENT: return R.string.delivery_sent;
-            case DELIVERED: return R.string.delivery_delivered;
-            case READ: return R.string.delivery_read;
-            case FAILED: return R.string.delivery_failed;
-            default: return R.string.delivery_local_only_waiting;
+            case QUEUED:
+                return R.string.delivery_queued;
+            case SENDING:
+                return R.string.delivery_sending;
+            case SENT:
+                return R.string.delivery_sent;
+            case DELIVERED:
+                return R.string.delivery_delivered;
+            case READ:
+                return R.string.delivery_read;
+            case FAILED:
+                return R.string.delivery_failed;
+            default:
+                return R.string.delivery_local_only_waiting;
         }
     }
 
@@ -210,7 +243,8 @@ public final class ConversationInstrumentedTest {
             sc.onActivity(a -> {
                 final RecyclerView rv = a.findViewById(R.id.conversation_messages);
                 for (int i = 0; i < states.length; i++) {
-                    final String said = rv.getChildAt(i + 1).getContentDescription().toString();
+                    final String said =
+                            rv.getChildAt(i + 1).getContentDescription().toString();
                     assertTrue(states[i] + ": " + said, said.endsWith(a.getString(labelOf(states[i]))));
                 }
             });
@@ -218,16 +252,31 @@ public final class ConversationInstrumentedTest {
             // The sent one is delivered while the screen is open.
             final int sent = DeliveryMachine.State.SENT.ordinal();
             final ChatRecords.Message was = s.messages.get(sent);
-            s.messages.set(sent, new ChatRecords.Message(was.messageId(), MATCH, true, was.body(),
-                    was.createdAtMillis(), was.sequence(), DeliveryMachine.State.DELIVERED, false, false, new byte[0],
-                    new byte[0], new byte[0]));
+            s.messages.set(
+                    sent,
+                    new ChatRecords.Message(
+                            was.messageId(),
+                            MATCH,
+                            true,
+                            was.body(),
+                            was.createdAtMillis(),
+                            was.sequence(),
+                            DeliveryMachine.State.DELIVERED,
+                            false,
+                            false,
+                            new byte[0],
+                            new byte[0],
+                            new byte[0]));
             final boolean[] redrawn = new boolean[1];
             for (int i = 0; i < 100 && !redrawn[0]; i++) {
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
                 sc.onActivity(a -> {
                     final RecyclerView rv = a.findViewById(R.id.conversation_messages);
-                    redrawn[0] = rv.getChildCount() > sent + 1 && rv.getChildAt(sent + 1).getContentDescription()
-                            .toString().endsWith(a.getString(R.string.delivery_delivered));
+                    redrawn[0] = rv.getChildCount() > sent + 1
+                            && rv.getChildAt(sent + 1)
+                                    .getContentDescription()
+                                    .toString()
+                                    .endsWith(a.getString(R.string.delivery_delivered));
                 });
                 Thread.sleep(100);
             }
@@ -235,14 +284,18 @@ public final class ConversationInstrumentedTest {
         }
     }
 
-    private static boolean lastBubbleEndsWith(final ActivityScenario<ConversationActivity> sc, final int rows,
-            final int label) {
+    private static boolean lastBubbleEndsWith(
+            final ActivityScenario<ConversationActivity> sc, final int rows, final int label) {
         final boolean[] ok = new boolean[1];
         sc.onActivity(a -> {
             final RecyclerView rv = a.findViewById(R.id.conversation_messages);
-            ok[0] = rv.getAdapter() != null && rv.getChildCount() == rows && rv.getChildAt(rows - 1)
-                    .getContentDescription() != null
-                    && rv.getChildAt(rows - 1).getContentDescription().toString().endsWith(a.getString(label));
+            ok[0] = rv.getAdapter() != null
+                    && rv.getChildCount() == rows
+                    && rv.getChildAt(rows - 1).getContentDescription() != null
+                    && rv.getChildAt(rows - 1)
+                            .getContentDescription()
+                            .toString()
+                            .endsWith(a.getString(label));
         });
         return ok[0];
     }
@@ -255,8 +308,11 @@ public final class ConversationInstrumentedTest {
         try (ActivityScenario<ConversationActivity> sc = ActivityScenario.launch(ConversationActivity.intent(
                 InstrumentationRegistry.getInstrumentation().getTargetContext(), MATCH))) {
             sc.onActivity(a -> {
-                assertFalse("nothing to send yet", a.findViewById(R.id.composer_send).isEnabled());
-                assertEquals(View.VISIBLE, a.findViewById(R.id.conversation_empty).getVisibility());
+                assertFalse(
+                        "nothing to send yet",
+                        a.findViewById(R.id.composer_send).isEnabled());
+                assertEquals(
+                        View.VISIBLE, a.findViewById(R.id.conversation_empty).getVisibility());
                 ((EditText) a.findViewById(R.id.composer_text)).setText("  Window seat?  ");
                 assertTrue(a.findViewById(R.id.composer_send).isEnabled());
                 a.findViewById(R.id.composer_send).performClick();
@@ -266,7 +322,10 @@ public final class ConversationInstrumentedTest {
             assertEquals("Window seat?", new String(s.sent.get(0).body(), StandardCharsets.UTF_8));
             waitFor(() -> {
                 final boolean[] cleared = new boolean[1];
-                sc.onActivity(a -> cleared[0] = ((EditText) a.findViewById(R.id.composer_text)).getText().length() == 0);
+                sc.onActivity(a -> cleared[0] = ((EditText) a.findViewById(R.id.composer_text))
+                                .getText()
+                                .length()
+                        == 0);
                 return cleared[0];
             });
         }
@@ -280,23 +339,33 @@ public final class ConversationInstrumentedTest {
                 InstrumentationRegistry.getInstrumentation().getTargetContext(), MATCH))) {
             waitFor(() -> {
                 final boolean[] named = new boolean[1];
-                sc.onActivity(a -> named[0] = "Aanya".contentEquals(
-                        ((TextView) a.findViewById(R.id.conversation_name)).getText()));
+                sc.onActivity(a -> named[0] =
+                        "Aanya".contentEquals(((TextView) a.findViewById(R.id.conversation_name)).getText()));
                 return named[0];
             });
             sc.onActivity(a -> {
                 final View shield = a.findViewById(R.id.conversation_safety);
-                assertEquals(a.getString(R.string.safety_open, "Aanya"), shield.getContentDescription().toString());
-                assertTrue("a 48dp target", shield.getHeight() >= Math.round(48 * a.getResources().getDisplayMetrics().density));
+                assertEquals(
+                        a.getString(R.string.safety_open, "Aanya"),
+                        shield.getContentDescription().toString());
+                assertTrue(
+                        "a 48dp target",
+                        shield.getHeight() >= Math.round(48 * a.getResources().getDisplayMetrics().density));
                 shield.performClick();
                 final SafetySheet sheet = a.safetySheet();
                 assertTrue(sheet.sheet().isShowing());
-                assertEquals("Safety with Aanya",
-                        ((TextView) sheet.sheet().findViewById(R.id.safety_title)).getText().toString());
-                final String note = ((TextView) sheet.sheet().findViewById(R.id.safety_note)).getText().toString();
+                assertEquals(
+                        "Safety with Aanya",
+                        ((TextView) sheet.sheet().findViewById(R.id.safety_title))
+                                .getText()
+                                .toString());
+                final String note = ((TextView) sheet.sheet().findViewById(R.id.safety_note))
+                        .getText()
+                        .toString();
                 assertTrue(note, note.contains("not told"));
                 sheet.sheet().findViewById(R.id.safety_unmatch).performClick();
-                assertFalse("the sheet gives way to the confirmation", sheet.sheet().isShowing());
+                assertFalse(
+                        "the sheet gives way to the confirmation", sheet.sheet().isShowing());
                 sheet.confirmation().getButton(DialogInterface.BUTTON_NEGATIVE).performClick();
             });
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -318,15 +387,19 @@ public final class ConversationInstrumentedTest {
     @Test
     public void leavingTheConversationBlanksItsAppSwitcherThumbnail() {
         // ADR-011 ruling 1 below API 33 (the CI emulator is API 30): FLAG_SECURE only while leaving.
-        Assume.assumeTrue("API 33+ uses setRecentsScreenshotEnabled, which has no getter",
+        Assume.assumeTrue(
+                "API 33+ uses setRecentsScreenshotEnabled, which has no getter",
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU);
         ConversationActivity.setSource(new Scripted());
         try (ActivityScenario<ConversationActivity> sc = ActivityScenario.launch(ConversationActivity.intent(
                 InstrumentationRegistry.getInstrumentation().getTargetContext(), MATCH))) {
-            sc.onActivity(a -> assertEquals("screenshots in the chat are never blocked (evidence)", 0,
+            sc.onActivity(a -> assertEquals(
+                    "screenshots in the chat are never blocked (evidence)",
+                    0,
                     a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE));
             sc.moveToState(Lifecycle.State.STARTED);
-            sc.onActivity(a -> assertTrue("the thumbnail taken on the way out is blank",
+            sc.onActivity(a -> assertTrue(
+                    "the thumbnail taken on the way out is blank",
                     (a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0));
         }
     }
@@ -336,12 +409,22 @@ public final class ConversationInstrumentedTest {
     public void aReplyShowsItsQuoteAndReplyingSendsOnlyTheAnsweredId() throws Exception {
         final Scripted s = new Scripted();
         final long now = System.currentTimeMillis();
-        final ChatRecords.Message asked = message(false, "Coffee on Saturday?", now - 120_000,
-                DeliveryMachine.State.DELIVERED);
+        final ChatRecords.Message asked =
+                message(false, "Coffee on Saturday?", now - 120_000, DeliveryMachine.State.DELIVERED);
         s.messages.add(asked);
-        s.messages.add(new ChatRecords.Message(ChatRecords.newMessageId(), MATCH, true,
-                "Saturday!".getBytes(StandardCharsets.UTF_8), now - 60_000, now - 60_000, DeliveryMachine.State.READ,
-                false, false, new byte[0], new byte[0], asked.messageId()));
+        s.messages.add(new ChatRecords.Message(
+                ChatRecords.newMessageId(),
+                MATCH,
+                true,
+                "Saturday!".getBytes(StandardCharsets.UTF_8),
+                now - 60_000,
+                now - 60_000,
+                DeliveryMachine.State.READ,
+                false,
+                false,
+                new byte[0],
+                new byte[0],
+                asked.messageId()));
         ConversationActivity.setSource(s);
         try (ActivityScenario<ConversationActivity> sc = ActivityScenario.launch(ConversationActivity.intent(
                 InstrumentationRegistry.getInstrumentation().getTargetContext(), MATCH))) {
@@ -360,20 +443,28 @@ public final class ConversationInstrumentedTest {
                 assertEquals("Aanya: Coffee on Saturday?", quote.getText().toString());
                 final String spoken = rv.getChildAt(2).getContentDescription().toString();
                 assertTrue(spoken, spoken.startsWith("In reply to Aanya: Coffee on Saturday?. You, "));
-                assertEquals("a message that answers nothing has no quote", View.GONE,
+                assertEquals(
+                        "a message that answers nothing has no quote",
+                        View.GONE,
                         rv.getChildAt(1).findViewById(R.id.message_quote).getVisibility());
 
                 // Reply from the screen reader's action list, as the long-press menu does.
                 final View theirs = rv.getChildAt(1);
                 final AccessibilityNodeInfo node = theirs.createAccessibilityNodeInfo();
                 for (final AccessibilityNodeInfo.AccessibilityAction act : node.getActionList()) {
-                    if (act.getLabel() != null && a.getString(R.string.action_reply).contentEquals(act.getLabel())) {
+                    if (act.getLabel() != null
+                            && a.getString(R.string.action_reply).contentEquals(act.getLabel())) {
                         theirs.performAccessibilityAction(act.getId(), null);
                     }
                 }
-                assertEquals(View.VISIBLE, a.findViewById(R.id.conversation_reply_bar).getVisibility());
-                assertEquals("Replying to Aanya: Coffee on Saturday?",
-                        ((TextView) a.findViewById(R.id.conversation_reply_text)).getText().toString());
+                assertEquals(
+                        View.VISIBLE,
+                        a.findViewById(R.id.conversation_reply_bar).getVisibility());
+                assertEquals(
+                        "Replying to Aanya: Coffee on Saturday?",
+                        ((TextView) a.findViewById(R.id.conversation_reply_text))
+                                .getText()
+                                .toString());
                 ((EditText) a.findViewById(R.id.composer_text)).setText("Make it Sunday");
                 a.findViewById(R.id.composer_send).performClick();
             });
@@ -384,8 +475,9 @@ public final class ConversationInstrumentedTest {
             assertEquals("Make it Sunday", new String(sent.body(), StandardCharsets.UTF_8));
             waitFor(() -> {
                 final boolean[] closed = new boolean[1];
-                sc.onActivity(a -> closed[0] = a.findViewById(R.id.conversation_reply_bar).getVisibility() == View.GONE
-                        && a.replyingTo() == null);
+                sc.onActivity(a ->
+                        closed[0] = a.findViewById(R.id.conversation_reply_bar).getVisibility() == View.GONE
+                                && a.replyingTo() == null);
                 return closed[0];
             });
         }

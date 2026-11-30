@@ -53,7 +53,8 @@ public interface StorageCapacity {
     default void requireRoomToWrite() throws StoreException {
         final long usable = usableSpaceBytes();
         if (usable < WRITE_FLOOR_BYTES) {
-            throw new StoreException(StoreException.Reason.LOW_STORAGE,
+            throw new StoreException(
+                    StoreException.Reason.LOW_STORAGE,
                     "refusing to write: " + usable + " bytes free, floor is " + WRITE_FLOOR_BYTES);
         }
     }

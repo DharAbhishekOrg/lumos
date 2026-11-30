@@ -32,8 +32,12 @@ public final class ScanSighting {
      * @param rssiDbm received signal strength
      * @param atMillis the sighting time on the caller's clock
      */
-    public ScanSighting(final String linkToken, final byte[] serviceData,
-            final byte[] scanResponse, final int rssiDbm, final long atMillis) {
+    public ScanSighting(
+            final String linkToken,
+            final byte[] serviceData,
+            final byte[] scanResponse,
+            final int rssiDbm,
+            final long atMillis) {
         this.linkToken = linkToken;
         this.serviceData = serviceData == null ? null : serviceData.clone();
         this.scanResponse = scanResponse == null ? null : scanResponse.clone();

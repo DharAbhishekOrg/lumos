@@ -36,6 +36,13 @@ junit = "5.11.3"
 checkstyle = "13.11.0"
 spotbugs = "4.10.3"
 spotbugsPlugin = "6.5.10"
+# TRS-CICD-001 format gate for Java (owner's review, 2026-11-30): Spotless runs
+# palantir-java-format in check mode. Both Apache-2.0, build-time only. Palantir
+# was chosen over google-java-format because it keeps the code's existing
+# 4-space indent and 120-column lines; google's 100 columns would re-wrap about
+# 1,400 more lines for no reader's benefit.
+spotless = "8.12.0"
+palantirJavaFormat = "2.103.0"
 # sqlite-jdbc, Apache-2.0, TEST SCOPE ONLY. The persistence layer runs against a
 # narrow SqlDatabase seam; on a device that seam is android.database.sqlite,
 # which no JVM unit test can load. This driver puts a REAL SQLite engine behind
@@ -120,6 +127,7 @@ jna = "5.17.0"
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
 spotbugs = { id = "com.github.spotbugs", version.ref = "spotbugsPlugin" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

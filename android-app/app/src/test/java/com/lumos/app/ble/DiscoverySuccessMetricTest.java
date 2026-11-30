@@ -27,12 +27,11 @@ import org.junit.jupiter.api.Test;
 /** DiscoverySuccessMetric privacy grammar and buckets. */
 final class DiscoverySuccessMetricTest {
 
-    private static final Pattern GRAMMAR = Pattern.compile(
-            "^lumos-discovery-metric/1\n"
-                    + "cycles=\\d+\n"
-                    + "max_step=\\d+\n"
-                    + "peers=(none|one|few|some|many)\n"
-                    + "success=(true|false)\n$");
+    private static final Pattern GRAMMAR = Pattern.compile("^lumos-discovery-metric/1\n"
+            + "cycles=\\d+\n"
+            + "max_step=\\d+\n"
+            + "peers=(none|one|few|some|many)\n"
+            + "success=(true|false)\n$");
 
     @Test
     void theWholePayloadMatchesTheClosedGrammar() throws Exception {
@@ -42,9 +41,9 @@ final class DiscoverySuccessMetricTest {
             for (final int[] s : sessions) {
                 final String id = metric.record(s[0], s[1], s[2]);
                 final String payload = new String(
-                        stack.store().get(RecordKind.DIAGNOSTIC_EVENT, id).orElseThrow(),
-                        StandardCharsets.UTF_8);
-                assertTrue(GRAMMAR.matcher(payload).matches(),
+                        stack.store().get(RecordKind.DIAGNOSTIC_EVENT, id).orElseThrow(), StandardCharsets.UTF_8);
+                assertTrue(
+                        GRAMMAR.matcher(payload).matches(),
                         "every byte of the record comes from the closed grammar: " + payload);
             }
         }
@@ -59,8 +58,7 @@ final class DiscoverySuccessMetricTest {
         assertEquals("some", DiscoverySuccessMetric.bucket(6));
         assertEquals("some", DiscoverySuccessMetric.bucket(20));
         assertEquals("many", DiscoverySuccessMetric.bucket(21));
-        assertEquals("many", DiscoverySuccessMetric.bucket(500),
-                "a packed venue and a festival look the same on disk");
+        assertEquals("many", DiscoverySuccessMetric.bucket(500), "a packed venue and a festival look the same on disk");
     }
 
     @Test
@@ -71,15 +69,15 @@ final class DiscoverySuccessMetricTest {
             final String empty = metric.record(30, 3, 0);
             final String found = metric.record(1, 0, 1);
             final String emptyPayload = new String(
-                    stack.store().get(RecordKind.DIAGNOSTIC_EVENT, empty).orElseThrow(),
-                    StandardCharsets.UTF_8);
+                    stack.store().get(RecordKind.DIAGNOSTIC_EVENT, empty).orElseThrow(), StandardCharsets.UTF_8);
             final String foundPayload = new String(
-                    stack.store().get(RecordKind.DIAGNOSTIC_EVENT, found).orElseThrow(),
-                    StandardCharsets.UTF_8);
+                    stack.store().get(RecordKind.DIAGNOSTIC_EVENT, found).orElseThrow(), StandardCharsets.UTF_8);
 
-            assertTrue(emptyPayload.contains("success=false"),
+            assertTrue(
+                    emptyPayload.contains("success=false"),
                     "thirty cycles of trying is still a false negative to measure");
-            assertTrue(foundPayload.contains("success=true"),
+            assertTrue(
+                    foundPayload.contains("success=true"),
                     "one peer on the first cycle is the success the field rate counts");
         }
     }

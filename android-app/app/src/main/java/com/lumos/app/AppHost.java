@@ -53,9 +53,9 @@ import com.lumos.app.nearby.NearbyDiscovery;
 import com.lumos.app.nearby.NearbyHost;
 import com.lumos.app.nearby.VisibleNearbyController;
 import com.lumos.app.onboarding.DiscoveryVisibility;
-import com.lumos.app.profile.ProfileRepository;
 import com.lumos.app.profile.PreviewBlob;
 import com.lumos.app.profile.ProfilePhotos;
+import com.lumos.app.profile.ProfileRepository;
 import com.lumos.app.profile.ProfileSource;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
@@ -110,7 +110,8 @@ public final class AppHost implements NearbyHost {
         final BluetoothManager bluetooth = context.getSystemService(BluetoothManager.class);
         final BluetoothAdapter adapter = bluetooth == null ? null : bluetooth.getAdapter();
         final DiscoveringAdvertiser radio = new DiscoveringAdvertiser(new AndroidBleAdvertiser(adapter));
-        final VisibleNearbyController controller = new VisibleNearbyController(new DiscoveryVisibility(store),
+        final VisibleNearbyController controller = new VisibleNearbyController(
+                new DiscoveryVisibility(store),
                 radio,
                 System::currentTimeMillis,
                 failure -> main.post(() -> {
@@ -119,7 +120,8 @@ public final class AppHost implements NearbyHost {
                         current.radioFailed(failure);
                         changed();
                     }
-                }), storage);
+                }),
+                storage);
         profiles = new ProfileSource.Stored(new ProfileRepository(store));
         this.storage = storage;
         storage.execute(() -> {
@@ -138,8 +140,13 @@ public final class AppHost implements NearbyHost {
                 };
                 final NearbyDiscovery live = new NearbyDiscovery(
                         new AndroidGattLink(context, bluetooth, links, retries, System::currentTimeMillis),
-                        new AndroidBleScanner(adapter, System::currentTimeMillis), identity.get(), store, links,
-                        storage, System::currentTimeMillis, () -> main.post(this::changed));
+                        new AndroidBleScanner(adapter, System::currentTimeMillis),
+                        identity.get(),
+                        store,
+                        links,
+                        storage,
+                        System::currentTimeMillis,
+                        () -> main.post(this::changed));
                 final ConsentDesk desk = consentDesk(store, live);
                 if (desk != null) {
                     live.attachConsent(desk);
@@ -171,9 +178,15 @@ public final class AppHost implements NearbyHost {
         }
         final ProfileSource source = profiles;
         return new ConsentDesk(
-                new InterestLedger(store, new PersistedBudget(store), Hello.peerId(own.get().ed25519Public())),
-                () -> source.load().map(e -> PreviewBlob.encode(e.profile(), e.policy()).blob()).orElse(new byte[0]),
-                live::sendConsent, () -> main.post(this::changed));
+                new InterestLedger(
+                        store,
+                        new PersistedBudget(store),
+                        Hello.peerId(own.get().ed25519Public())),
+                () -> source.load()
+                        .map(e -> PreviewBlob.encode(e.profile(), e.policy()).blob())
+                        .orElse(new byte[0]),
+                live::sendConsent,
+                () -> main.post(this::changed));
     }
 
     private void changed() {
@@ -221,8 +234,8 @@ public final class AppHost implements NearbyHost {
         try {
             final Optional<MediaObjectStore> media = AppBoot.openMediaStore(context);
             if (media.isPresent()) {
-                final ProfilePhotos opened = new ProfilePhotos(new BitmapReencoder(),
-                        ProfilePhotos.vaultOf(media.get()), profiles);
+                final ProfilePhotos opened =
+                        new ProfilePhotos(new BitmapReencoder(), ProfilePhotos.vaultOf(media.get()), profiles);
                 // A crash between a photo's two steps can leave an encrypted
                 // object nobody references; clear it before the tab shows.
                 opened.sweep();
@@ -244,7 +257,8 @@ public final class AppHost implements NearbyHost {
         }
         store.execute(() -> {
             // Unreadable reads as not showable: fail closed (SRS-PRO-010).
-            final boolean showable = source.load().map(e -> e.profile().isShowable()).orElse(false);
+            final boolean showable =
+                    source.load().map(e -> e.profile().isShowable()).orElse(false);
             main.post(() -> answer.accept(showable));
         });
     }

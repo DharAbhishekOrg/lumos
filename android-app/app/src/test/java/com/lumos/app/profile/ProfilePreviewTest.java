@@ -38,8 +38,7 @@ final class ProfilePreviewTest {
         for (final ProfileField field : ProfileField.values()) {
             profile = profile.with(field, FieldValue.stated("value of " + field));
         }
-        return profile.withMedia(java.util.List.of(
-                new ProfileMedia("object-1", "image/jpeg", 640, 480, 1024)));
+        return profile.withMedia(java.util.List.of(new ProfileMedia("object-1", "image/jpeg", 640, 480, 1024)));
     }
 
     @Test
@@ -60,11 +59,15 @@ final class ProfilePreviewTest {
             // MEDIA is carried as an object identifier, not as a value.
             admitted.remove(ProfileField.MEDIA);
 
-            assertEquals(admitted, EnumSet.copyOf(preview.visibleValues().keySet()),
+            assertEquals(
+                    admitted,
+                    EnumSet.copyOf(preview.visibleValues().keySet()),
                     audience + ": the preview's fields must equal the policy's visible set");
 
             final boolean mediaAdmitted = policy.isVisibleTo(ProfileField.MEDIA, audience);
-            assertEquals(mediaAdmitted, preview.primaryMediaObjectId() != null,
+            assertEquals(
+                    mediaAdmitted,
+                    preview.primaryMediaObjectId() != null,
                     audience + ": media presence must follow the policy");
         }
     }
@@ -77,7 +80,8 @@ final class ProfilePreviewTest {
         for (final ProfileFieldPolicy.Audience audience : ProfileFieldPolicy.Audience.values()) {
             final ProfilePreview preview = ProfilePreview.derive(profile, policy, audience);
             for (final ProfileField exposed : preview.visibleValues().keySet()) {
-                assertTrue(policy.isVisibleTo(exposed, audience),
+                assertTrue(
+                        policy.isVisibleTo(exposed, audience),
                         audience + " was shown " + exposed + ", which the policy hides");
             }
         }
@@ -86,42 +90,40 @@ final class ProfilePreviewTest {
     @Test
     void theDefaultPolicyShowsANearbyStrangerNothing() {
         final ProfilePreview preview = ProfilePreview.derive(
-                fullyStatedProfile(), ProfileFieldPolicy.privateByDefault(),
-                ProfileFieldPolicy.Audience.NEARBY);
-        assertTrue(preview.isEmpty(),
-                "a field with no explicit policy must default to the most private audience");
+                fullyStatedProfile(), ProfileFieldPolicy.privateByDefault(), ProfileFieldPolicy.Audience.NEARBY);
+        assertTrue(preview.isEmpty(), "a field with no explicit policy must default to the most private audience");
     }
 
     @Test
     void tighteningThePolicyChangesTheNextPreviewImmediately() {
         final LocalProfile profile = fullyStatedProfile();
-        final ProfileFieldPolicy open = ProfileFieldPolicy.privateByDefault()
-                .with(ProfileField.BIO, ProfileFieldPolicy.Audience.NEARBY);
-        final ProfilePreview before = ProfilePreview.derive(profile, open,
-                ProfileFieldPolicy.Audience.NEARBY);
+        final ProfileFieldPolicy open =
+                ProfileFieldPolicy.privateByDefault().with(ProfileField.BIO, ProfileFieldPolicy.Audience.NEARBY);
+        final ProfilePreview before = ProfilePreview.derive(profile, open, ProfileFieldPolicy.Audience.NEARBY);
         assertTrue(before.visibleValues().containsKey(ProfileField.BIO));
 
-        final ProfileFieldPolicy tightened = open.with(ProfileField.BIO,
-                ProfileFieldPolicy.Audience.MATCH);
-        final ProfilePreview after = ProfilePreview.derive(profile, tightened,
-                ProfileFieldPolicy.Audience.NEARBY);
-        assertFalse(after.visibleValues().containsKey(ProfileField.BIO),
+        final ProfileFieldPolicy tightened = open.with(ProfileField.BIO, ProfileFieldPolicy.Audience.MATCH);
+        final ProfilePreview after = ProfilePreview.derive(profile, tightened, ProfileFieldPolicy.Audience.NEARBY);
+        assertFalse(
+                after.visibleValues().containsKey(ProfileField.BIO),
                 "a derived preview cannot lag the policy; a stored one would");
         assertNotEquals(before.visibleValues(), after.visibleValues());
     }
 
     @Test
     void editingTheProfileChangesTheNextPreviewImmediately() {
-        final ProfileFieldPolicy policy = ProfileFieldPolicy.privateByDefault()
-                .with(ProfileField.ALIAS, ProfileFieldPolicy.Audience.NEARBY);
+        final ProfileFieldPolicy policy =
+                ProfileFieldPolicy.privateByDefault().with(ProfileField.ALIAS, ProfileFieldPolicy.Audience.NEARBY);
         final LocalProfile before = fullyStatedProfile();
         final LocalProfile after = before.with(ProfileField.ALIAS, FieldValue.stated("renamed"));
 
         assertNotEquals(
                 ProfilePreview.derive(before, policy, ProfileFieldPolicy.Audience.NEARBY)
-                        .visibleValues().get(ProfileField.ALIAS),
+                        .visibleValues()
+                        .get(ProfileField.ALIAS),
                 ProfilePreview.derive(after, policy, ProfileFieldPolicy.Audience.NEARBY)
-                        .visibleValues().get(ProfileField.ALIAS),
+                        .visibleValues()
+                        .get(ProfileField.ALIAS),
                 "a derived preview cannot lag the profile either");
     }
 
@@ -130,39 +132,40 @@ final class ProfilePreviewTest {
         final ProfileFieldPolicy policy = ProfileFieldPolicy.privateByDefault()
                 .with(ProfileField.ORIENTATION, ProfileFieldPolicy.Audience.NEARBY)
                 .with(ProfileField.GENDER_IDENTITY, ProfileFieldPolicy.Audience.NEARBY);
-        final LocalProfile profile = LocalProfile.empty()
-                .with(ProfileField.ORIENTATION, FieldValue.preferNotToSay());
+        final LocalProfile profile = LocalProfile.empty().with(ProfileField.ORIENTATION, FieldValue.preferNotToSay());
 
-        final ProfilePreview preview = ProfilePreview.derive(profile, policy,
-                ProfileFieldPolicy.Audience.NEARBY);
-        assertEquals(FieldValue.preferNotToSay(),
+        final ProfilePreview preview = ProfilePreview.derive(profile, policy, ProfileFieldPolicy.Audience.NEARBY);
+        assertEquals(
+                FieldValue.preferNotToSay(),
                 preview.visibleValues().get(ProfileField.ORIENTATION),
                 "an explicit decline is an answer (SRS-PRO-002) and must be shown as one");
-        assertFalse(preview.visibleValues().containsKey(ProfileField.GENDER_IDENTITY),
+        assertFalse(
+                preview.visibleValues().containsKey(ProfileField.GENDER_IDENTITY),
                 "an unanswered field must not advertise its own absence");
     }
 
     @Test
     void thePreviewCarriesAnObjectIdentifierAndNeverImageBytes() {
-        final ProfileFieldPolicy policy = ProfileFieldPolicy.privateByDefault()
-                .with(ProfileField.MEDIA, ProfileFieldPolicy.Audience.NEARBY);
-        final ProfilePreview preview = ProfilePreview.derive(fullyStatedProfile(), policy,
-                ProfileFieldPolicy.Audience.NEARBY);
+        final ProfileFieldPolicy policy =
+                ProfileFieldPolicy.privateByDefault().with(ProfileField.MEDIA, ProfileFieldPolicy.Audience.NEARBY);
+        final ProfilePreview preview =
+                ProfilePreview.derive(fullyStatedProfile(), policy, ProfileFieldPolicy.Audience.NEARBY);
 
         assertEquals("object-1", preview.primaryMediaObjectId());
         // SRS-PRO-007 / SRS-NFR-PRI-002: a photo may not ride in an
         // advertisement. The type has nowhere to put one, and this asserts the
         // value side stays free of it too.
-        assertFalse(preview.visibleValues().containsKey(ProfileField.MEDIA),
+        assertFalse(
+                preview.visibleValues().containsKey(ProfileField.MEDIA),
                 "media must never be a preview VALUE; only an identifier");
     }
 
     @Test
     void aProfileWithNoMediaExposesNoIdentifier() {
-        final ProfileFieldPolicy policy = ProfileFieldPolicy.privateByDefault()
-                .with(ProfileField.MEDIA, ProfileFieldPolicy.Audience.NEARBY);
-        assertNull(ProfilePreview.derive(LocalProfile.empty(), policy,
-                ProfileFieldPolicy.Audience.NEARBY).primaryMediaObjectId());
+        final ProfileFieldPolicy policy =
+                ProfileFieldPolicy.privateByDefault().with(ProfileField.MEDIA, ProfileFieldPolicy.Audience.NEARBY);
+        assertNull(ProfilePreview.derive(LocalProfile.empty(), policy, ProfileFieldPolicy.Audience.NEARBY)
+                .primaryMediaObjectId());
     }
 
     @Test
@@ -170,9 +173,10 @@ final class ProfilePreviewTest {
         // Guards the tests above: if a field were somehow unreachable by any
         // audience, the equivalence assertions would pass vacuously for it.
         final ProfileFieldPolicy everythingVisible = openToNearby();
-        final Set<ProfileField> visible = everythingVisible.visibleFields(
-                ProfileFieldPolicy.Audience.NEARBY);
-        assertEquals(EnumSet.allOf(ProfileField.class), EnumSet.copyOf(visible),
+        final Set<ProfileField> visible = everythingVisible.visibleFields(ProfileFieldPolicy.Audience.NEARBY);
+        assertEquals(
+                EnumSet.allOf(ProfileField.class),
+                EnumSet.copyOf(visible),
                 "every declared field must be expressible in the policy");
     }
 

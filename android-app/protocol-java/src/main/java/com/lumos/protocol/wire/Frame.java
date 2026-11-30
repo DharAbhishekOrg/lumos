@@ -148,8 +148,7 @@ public final class Frame {
     public static byte[] encode(final Header h, final byte[] payload) throws WireException {
         final MessageClass mc = MessageClass.fromCode(h.type);
         if (mc == null) {
-            throw new WireException(LumosErrors.ERR_FRAME_UNKNOWN_TYPE,
-                    "cannot encode unknown message class");
+            throw new WireException(LumosErrors.ERR_FRAME_UNKNOWN_TYPE, "cannot encode unknown message class");
         }
         final Long max = MessageClassLimits.maxPayloadBytes(mc);
         if (max == null) {

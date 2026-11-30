@@ -43,10 +43,8 @@ import org.junit.jupiter.api.Test;
 final class MutualConsentFlowTest {
 
     private static final long NOW = 1_755_561_600_000L;
-    private static final byte[] ASHA_PREVIEW =
-            "lumos-profile/1\nalias=Asha\n".getBytes(StandardCharsets.UTF_8);
-    private static final byte[] RAVI_PREVIEW =
-            "lumos-profile/1\nalias=Ravi\n".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] ASHA_PREVIEW = "lumos-profile/1\nalias=Asha\n".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] RAVI_PREVIEW = "lumos-profile/1\nalias=Ravi\n".getBytes(StandardCharsets.UTF_8);
 
     /** One person: their store, ledger, session and inbox. */
     private static final class Person implements AutoCloseable {
@@ -57,8 +55,7 @@ final class MutualConsentFlowTest {
 
         Person(final int seed) throws Exception {
             this.stack = Fixtures.openInMemory();
-            this.ledger = new InterestLedger(stack.store(),
-                    new PersistedBudget(stack.store()), id(seed));
+            this.ledger = new InterestLedger(stack.store(), new PersistedBudget(stack.store()), id(seed));
         }
 
         void talkTo(final int peerSeed, final byte[] preview) {
@@ -113,13 +110,16 @@ final class MutualConsentFlowTest {
 
     @Test
     void aDeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch() throws Exception {
-        try (Person asha = new Person(0x11); Person ravi = new Person(0x22)) {
+        try (Person asha = new Person(0x11);
+                Person ravi = new Person(0x22)) {
             asha.talkTo(0x22, ASHA_PREVIEW);
             ravi.talkTo(0x11, RAVI_PREVIEW);
 
             asha.session.local(MatchMachine.Event.LOCAL_REQUEST, NOW);
             assertEquals(1, deliver(asha, ravi), "one request frame on the air");
-            assertArrayEquals(ASHA_PREVIEW, ravi.session.lastReceivedPreview(),
+            assertArrayEquals(
+                    ASHA_PREVIEW,
+                    ravi.session.lastReceivedPreview(),
                     "the request carries exactly the requester-stage preview (SRS-MAT-002)");
 
             // Pre-match: nothing conversational leaves either side...
@@ -128,8 +128,9 @@ final class MutualConsentFlowTest {
             assertFalse(ravi.session.sendConversation(MessageClass.PROFILE_FULL, new byte[1]));
             assertTrue(asha.sent.isEmpty() && ravi.sent.isEmpty());
             // ...and nothing conversational lands, even forged (SRS-MAT-006).
-            for (final MessageClass mc : new MessageClass[] {MessageClass.TEXT_MESSAGE,
-                MessageClass.PROFILE_FULL, MessageClass.OBJECT_CHUNK, MessageClass.VOICE_META}) {
+            for (final MessageClass mc : new MessageClass[] {
+                MessageClass.TEXT_MESSAGE, MessageClass.PROFILE_FULL, MessageClass.OBJECT_CHUNK, MessageClass.VOICE_META
+            }) {
                 final InterestSession.Inbound in = ravi.session.onFrame(forged(mc), NOW);
                 assertFalse(in.delivered(), mc + " must not land before a match");
                 assertEquals(LumosErrors.ERR_MATCH_NOT_MATCHED, in.refusalCode());
@@ -138,21 +139,23 @@ final class MutualConsentFlowTest {
             // Ravi declines: the outbox stays EMPTY - there is no frame to send.
             ravi.session.local(MatchMachine.Event.LOCAL_DECLINE, NOW + 1);
             assertTrue(ravi.sent.isEmpty(), "a decline transmits nothing (SRS-MAT-004)");
-            assertEquals(MatchMachine.State.REQUESTED_OUT, asha.ledger.stateOf(hex(id(0x22))),
+            assertEquals(
+                    MatchMachine.State.REQUESTED_OUT,
+                    asha.ledger.stateOf(hex(id(0x22))),
                     "Asha's view after a decline is identical to no answer yet");
         }
     }
 
     @Test
     void mutualAcceptanceOpensTheDoorWithOneIdentifierAndOneToken() throws Exception {
-        try (Person asha = new Person(0x11); Person ravi = new Person(0x22)) {
+        try (Person asha = new Person(0x11);
+                Person ravi = new Person(0x22)) {
             asha.talkTo(0x22, ASHA_PREVIEW);
             ravi.talkTo(0x11, RAVI_PREVIEW);
 
             asha.session.local(MatchMachine.Event.LOCAL_REQUEST, NOW);
             deliver(asha, ravi);
-            final InterestLedger.Outcome ravis =
-                    ravi.session.local(MatchMachine.Event.LOCAL_ACCEPT, NOW + 1);
+            final InterestLedger.Outcome ravis = ravi.session.local(MatchMachine.Event.LOCAL_ACCEPT, NOW + 1);
             assertEquals(1, ravi.sent.size(), "an acceptance is one frame");
             final byte[] acceptFrame = ravi.sent.peek().clone();
             deliver(ravi, asha);
@@ -162,7 +165,8 @@ final class MutualConsentFlowTest {
 
             final String ashaRecord = asha.ledger.matchRecordOf(hex(id(0x22)));
             assertNotNull(ashaRecord);
-            assertTrue(ashaRecord.contains(ravis.matchIdHex()),
+            assertTrue(
+                    ashaRecord.contains(ravis.matchIdHex()),
                     "both stores hold the same match identifier (SRS-MAT-007)");
             final MatchToken token = MatchToken.derive(hexBytes(ravis.matchIdHex()));
             assertNotNull(token.colorName(), "both screens can show the same token (SRS-MAT-008)");
@@ -173,23 +177,25 @@ final class MutualConsentFlowTest {
 
             // A replayed acceptance absorbs: still one match, still matched.
             assertTrue(asha.session.onFrame(acceptFrame, NOW + 3).delivered());
-            assertEquals(1, asha.stack.store().count(
-                    com.lumos.app.store.RecordKind.MATCH_RECORD), "SRS-MAT-014");
+            assertEquals(1, asha.stack.store().count(com.lumos.app.store.RecordKind.MATCH_RECORD), "SRS-MAT-014");
 
             // An unmatch is visible, and it closes the door again.
             asha.session.local(MatchMachine.Event.LOCAL_UNMATCH, NOW + 4);
             deliver(asha, ravi);
             assertEquals(MatchMachine.State.UNMATCHED, ravi.ledger.stateOf(hex(id(0x11))));
-            assertFalse(ravi.session.sendConversation(MessageClass.TEXT_MESSAGE, new byte[1]),
+            assertFalse(
+                    ravi.session.sendConversation(MessageClass.TEXT_MESSAGE, new byte[1]),
                     "after an unmatch the conversation path is shut (SRS-MAT-009)");
-            assertFalse(ravi.session.onFrame(forged(MessageClass.TEXT_MESSAGE), NOW + 5)
+            assertFalse(ravi.session
+                    .onFrame(forged(MessageClass.TEXT_MESSAGE), NOW + 5)
                     .delivered());
         }
     }
 
     @Test
     void theAcceptAcceptRaceOverTheWireYieldsOneMatch() throws Exception {
-        try (Person asha = new Person(0x11); Person ravi = new Person(0x22)) {
+        try (Person asha = new Person(0x11);
+                Person ravi = new Person(0x22)) {
             asha.talkTo(0x22, ASHA_PREVIEW);
             ravi.talkTo(0x11, RAVI_PREVIEW);
 

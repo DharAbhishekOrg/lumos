@@ -49,14 +49,19 @@ final class PresenceTableTest {
             // The ADR-008 binding needs an X25519 key; its exact value is
             // irrelevant to presence, so a fixed scalar's public is fine, but
             // the BINDING must be real - parseHello verifies it.
-            final byte[] xPublic =
-                    com.lumos.protocol.wire.LumosCrypto.x25519PublicFromPrivate(fixedScalar());
+            final byte[] xPublic = com.lumos.protocol.wire.LumosCrypto.x25519PublicFromPrivate(fixedScalar());
             final byte[] binding = sign(com.lumos.protocol.wire.LumosCrypto.concat(
-                    LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE
-                            .getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                     xPublic));
-            this.fields = new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED, 1, 0L,
-                    eid, edPublic, xPublic, binding, new byte[Hello.NONCE_LEN]);
+            this.fields = new Hello.Fields(
+                    LumosConstants.PROTOCOL_VERSION_ENCODED,
+                    1,
+                    0L,
+                    eid,
+                    edPublic,
+                    xPublic,
+                    binding,
+                    new byte[Hello.NONCE_LEN]);
             this.exchange = new HelloExchange(this::sign, fields);
         }
 
@@ -104,7 +109,9 @@ final class PresenceTableTest {
         table.record(peer, 1000);
 
         assertEquals(1, table.size());
-        assertEquals(1, table.cards().get(0).capabilityBits(),
+        assertEquals(
+                1,
+                table.cards().get(0).capabilityBits(),
                 "the card carries the AUTHENTICATED capabilities, not hinted ones");
     }
 
@@ -156,12 +163,15 @@ final class PresenceTableTest {
     }
 
     /** Builds Bob's ACK under a rotated EID, signed by his real identity. */
-    private static byte[] rotatedAck(final Party bob, final byte[] eid, final byte[] hello)
-            throws Exception {
+    private static byte[] rotatedAck(final Party bob, final byte[] eid, final byte[] hello) throws Exception {
         final Hello.Fields rotated = new Hello.Fields(
-                bob.fields.protocolVersion(), bob.fields.capabilityBits(),
-                bob.fields.venueHint(), eid, bob.fields.ed25519Public(),
-                bob.fields.x25519Public(), bob.fields.bindingSignature(),
+                bob.fields.protocolVersion(),
+                bob.fields.capabilityBits(),
+                bob.fields.venueHint(),
+                eid,
+                bob.fields.ed25519Public(),
+                bob.fields.x25519Public(),
+                bob.fields.bindingSignature(),
                 new byte[Hello.NONCE_LEN]);
         return Hello.buildAck(rotated, hello, bob::sign);
     }

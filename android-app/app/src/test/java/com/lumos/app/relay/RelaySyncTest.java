@@ -90,10 +90,14 @@ public class RelaySyncTest {
         initiator.chat.acceptConversation(match, responder.edPub);
         responder.chat.acceptConversation(match, initiator.edPub);
         final MatchMachine.State matched = MatchMachine.State.MATCHED;
-        assertEquals(RouteExchange.Taken.STORED, responder.exchange.take(match, matched,
-                initiator.exchange.offer(match, matched).orElseThrow()));
-        assertEquals(RouteExchange.Taken.STORED, initiator.exchange.take(match, matched,
-                responder.exchange.offer(match, matched).orElseThrow()));
+        assertEquals(
+                RouteExchange.Taken.STORED,
+                responder.exchange.take(
+                        match, matched, initiator.exchange.offer(match, matched).orElseThrow()));
+        assertEquals(
+                RouteExchange.Taken.STORED,
+                initiator.exchange.take(
+                        match, matched, responder.exchange.offer(match, matched).orElseThrow()));
         assertNull(initiator.sync.run().stoppedBy());
         assertNull(responder.sync.run().stoppedBy());
         assertTrue(initiator.sessions.start(match, responder.edPub));
@@ -112,7 +116,9 @@ public class RelaySyncTest {
         final RelaySync.Report sent = alice.sync.run();
         assertEquals(1, sent.sent());
         assertTrue(alice.chat.pendingOutbox().isEmpty(), "the relay took it, so the outbox is done");
-        assertEquals(DeliveryMachine.State.SENT, alice.chat.messages(match).get(0).state(),
+        assertEquals(
+                DeliveryMachine.State.SENT,
+                alice.chat.messages(match).get(0).state(),
                 "the relay taking it is one tick, never delivered (owner ruling 2026-11-21)");
 
         final int bobSecrets = bob.store.count(RecordKind.PREKEY_SECRET);
@@ -261,9 +267,13 @@ public class RelaySyncTest {
         assertNull(bob.sync.run().stoppedBy(), "the next pass registers again");
         final byte[] newRoute = bob.routingId();
         assertFalse(java.util.Arrays.equals(oldRoute, newRoute), "a new registration is a new mailbox");
-        assertEquals(com.lumos.protocol.LumosConstants.ONE_TIME_PREKEYS_UPLOADED_DEFAULT,
-                relay.oneTimeLeft(newRoute), "prekeys were published again under it");
-        assertArrayEquals(newRoute, bob.routes.forMatch(match).orElseThrow().allowedFor(),
+        assertEquals(
+                com.lumos.protocol.LumosConstants.ONE_TIME_PREKEYS_UPLOADED_DEFAULT,
+                relay.oneTimeLeft(newRoute),
+                "prekeys were published again under it");
+        assertArrayEquals(
+                newRoute,
+                bob.routes.forMatch(match).orElseThrow().allowedFor(),
                 "and every conversation's proof was allowed again");
     }
 
@@ -304,12 +314,17 @@ public class RelaySyncTest {
         final byte[] match = match(alice, bob);
         final byte[] id = alice.chat.send(match, text("this one is refused"));
         // Another envelope already holds this id at the relay: the replay rule refuses ours for good.
-        relay.inject(bob.routingId(), id, bob.routes.forMatch(match).orElseThrow().proof(),
-                MessageClass.TEXT_MESSAGE.code(), random(40));
+        relay.inject(
+                bob.routingId(),
+                id,
+                bob.routes.forMatch(match).orElseThrow().proof(),
+                MessageClass.TEXT_MESSAGE.code(),
+                random(40));
 
         final RelaySync.Report r = alice.sync.run();
         assertEquals(1, r.failed());
-        assertEquals(DeliveryMachine.State.FAILED, alice.chat.messages(match).get(0).state(), "the red mark");
+        assertEquals(
+                DeliveryMachine.State.FAILED, alice.chat.messages(match).get(0).state(), "the red mark");
         assertTrue(alice.chat.pendingOutbox().isEmpty());
 
         alice.chat.send(match, text("this one goes"));
@@ -332,7 +347,9 @@ public class RelaySyncTest {
         assertFalse(alice.sessions.start(match, bob.edPub), "an unknown routing id has no bundle");
 
         alice.routes.setPeer(match, bob.routingId(), random(32));
-        assertThrows(Frame.WireException.class, () -> alice.sessions.start(match, carol.edPub),
+        assertThrows(
+                Frame.WireException.class,
+                () -> alice.sessions.start(match, carol.edPub),
                 "a bundle that is not the pinned peer's is refused");
         assertFalse(alice.chat.hasSession(match));
         assertTrue(alice.sessions.start(match, bob.edPub));

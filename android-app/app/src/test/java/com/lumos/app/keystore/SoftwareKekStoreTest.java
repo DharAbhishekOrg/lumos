@@ -14,8 +14,8 @@
 
 package com.lumos.app.keystore;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -44,7 +44,9 @@ final class SoftwareKekStoreTest {
     @Test
     void protectionTierIsHonest() throws GeneralSecurityException {
         final SoftwareKekStore kek = SoftwareKekStore.create();
-        assertEquals(KeyProtection.SOFTWARE_FALLBACK, kek.protection(),
+        assertEquals(
+                KeyProtection.SOFTWARE_FALLBACK,
+                kek.protection(),
                 "the software tier must never report itself as hardware (threat model LT-05)");
         assertFalse(kek.protection().isHardwareBacked());
     }
@@ -54,7 +56,8 @@ final class SoftwareKekStoreTest {
         final SoftwareKekStore kek = SoftwareKekStore.create();
         final byte[] first = kek.wrap(DATA_KEY, AAD);
         final byte[] second = kek.wrap(DATA_KEY, AAD);
-        assertFalse(java.util.Arrays.equals(first, second),
+        assertFalse(
+                java.util.Arrays.equals(first, second),
                 "a repeated IV under one key is the GCM failure mode TRS-CRY-011 forbids");
     }
 
@@ -64,7 +67,8 @@ final class SoftwareKekStoreTest {
         final byte[] wrapped = kek.wrap(DATA_KEY, AAD);
         for (int i = 0; i + DATA_KEY.length <= wrapped.length; i++) {
             final byte[] window = java.util.Arrays.copyOfRange(wrapped, i, i + DATA_KEY.length);
-            assertFalse(java.util.Arrays.equals(window, DATA_KEY),
+            assertFalse(
+                    java.util.Arrays.equals(window, DATA_KEY),
                     "plaintext key bytes must not appear anywhere in the wrapped blob");
         }
     }
@@ -78,7 +82,9 @@ final class SoftwareKekStoreTest {
         for (final int at : offsets) {
             final byte[] bent = wrapped.clone();
             bent[at] ^= 0x01;
-            assertThrows(GeneralSecurityException.class, () -> kek.unwrap(bent, AAD),
+            assertThrows(
+                    GeneralSecurityException.class,
+                    () -> kek.unwrap(bent, AAD),
                     "tampered byte at offset " + at + " must be rejected");
         }
     }
@@ -88,10 +94,13 @@ final class SoftwareKekStoreTest {
         final SoftwareKekStore kek = SoftwareKekStore.create();
         final byte[] wrapped = kek.wrap(DATA_KEY, AAD);
         final byte[] otherAad = "lumos/local/other/v1".getBytes(StandardCharsets.UTF_8);
-        final GeneralSecurityException e = assertThrows(GeneralSecurityException.class,
-                () -> kek.unwrap(wrapped, otherAad));
+        final GeneralSecurityException e =
+                assertThrows(GeneralSecurityException.class, () -> kek.unwrap(wrapped, otherAad));
         // TRS-CRY-013: the failure must not disclose which check failed.
-        assertFalse(String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT).contains("aad"),
+        assertFalse(
+                String.valueOf(e.getMessage())
+                        .toLowerCase(java.util.Locale.ROOT)
+                        .contains("aad"),
                 "the error must not name the AAD as the failing input");
     }
 
@@ -101,7 +110,9 @@ final class SoftwareKekStoreTest {
         final byte[] wrapped = kek.wrap(DATA_KEY, AAD);
         kek.destroy();
         assertTrue(kek.isDestroyed());
-        assertThrows(GeneralSecurityException.class, () -> kek.unwrap(wrapped, AAD),
+        assertThrows(
+                GeneralSecurityException.class,
+                () -> kek.unwrap(wrapped, AAD),
                 "crypto-erasure: a destroyed KEK must make every blob it wrapped unopenable");
         assertThrows(GeneralSecurityException.class, () -> kek.wrap(DATA_KEY, AAD));
     }
@@ -112,7 +123,9 @@ final class SoftwareKekStoreTest {
         final byte[] wrapped = kek.wrap(DATA_KEY, AAD);
         final byte[] future = wrapped.clone();
         future[0] = 2;
-        assertThrows(GeneralSecurityException.class, () -> kek.unwrap(future, AAD),
+        assertThrows(
+                GeneralSecurityException.class,
+                () -> kek.unwrap(future, AAD),
                 "an unknown wrap-format version is refused, never guessed at");
     }
 }

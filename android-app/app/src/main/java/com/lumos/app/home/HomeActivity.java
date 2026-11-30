@@ -144,12 +144,14 @@ public final class HomeActivity extends AppCompatActivity {
         setContentView(R.layout.activity_home);
         applyInsets();
         nearby = new NearbyPanel(findViewById(R.id.nearby_panel), host);
-        final ProfileSource profiles = profileOverride != null ? profileOverride : app.host().profiles();
+        final ProfileSource profiles =
+                profileOverride != null ? profileOverride : app.host().profiles();
         if (profiles != null) {
             profile = new ProfilePanel(findViewById(R.id.profile_page), profiles, worker);
             // The media store opens after boot; the strip asks for it each time.
             final Supplier<ProfilePhotos> photos = profileOverride != null
-                    ? () -> photosOverride : () -> app.host().photos();
+                    ? () -> photosOverride
+                    : () -> app.host().photos();
             photoStrip = new ProfilePhotoStrip(findViewById(R.id.profile_page), photos, worker, profile);
             // The system photo picker: one picture handed over, no storage permission.
             photoPicker = registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
@@ -158,7 +160,8 @@ public final class HomeActivity extends AppCompatActivity {
                 }
             });
             photoStrip.setPicker(() -> photoPicker.launch(new PickVisualMediaRequest.Builder()
-                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build()));
+                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                    .build()));
             profile.attachPhotos(photoStrip);
         }
         // SRS-ONB-004: the Bluetooth permission is asked when the person turns
@@ -191,8 +194,8 @@ public final class HomeActivity extends AppCompatActivity {
             show(item.getItemId());
             return true;
         });
-        final int tab = savedInstanceState == null ? R.id.tab_nearby
-                : savedInstanceState.getInt(STATE_TAB, R.id.tab_nearby);
+        final int tab =
+                savedInstanceState == null ? R.id.tab_nearby : savedInstanceState.getInt(STATE_TAB, R.id.tab_nearby);
         tabs.setSelectedItemId(tab);
         show(tab);
     }
@@ -206,8 +209,8 @@ public final class HomeActivity extends AppCompatActivity {
     private void applyInsets() {
         final View root = findViewById(R.id.home_root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                    | WindowInsetsCompat.Type.displayCutout());
+            final Insets bars =
+                    insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
@@ -245,8 +248,9 @@ public final class HomeActivity extends AppCompatActivity {
      * @param tab the tab being shown
      */
     private void drawVisibleBar(final int tab) {
-        findViewById(R.id.home_visible_bar).setVisibility(
-                host != null && host.advertisingActive() && tab != R.id.tab_nearby ? View.VISIBLE : View.GONE);
+        findViewById(R.id.home_visible_bar)
+                .setVisibility(
+                        host != null && host.advertisingActive() && tab != R.id.tab_nearby ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -294,8 +298,8 @@ public final class HomeActivity extends AppCompatActivity {
     private void reload() {
         final Locale locale = getResources().getConfiguration().getLocales().get(0);
         worker.execute(() -> {
-            final HomeLists.Lists lists = HomeLists.build(source.conversations(), System.currentTimeMillis(),
-                    ZoneId.systemDefault(), locale);
+            final HomeLists.Lists lists =
+                    HomeLists.build(source.conversations(), System.currentTimeMillis(), ZoneId.systemDefault(), locale);
             final Optional<Boolean> receipts = source.readReceipts();
             main.post(() -> {
                 draw(lists);

@@ -97,14 +97,18 @@ class StagingCrossStackTest {
         initiator.chat.acceptConversation(match, responder.edPub);
         responder.chat.acceptConversation(match, initiator.edPub);
         final MatchMachine.State matched = MatchMachine.State.MATCHED;
-        assertEquals(RouteExchange.Taken.STORED, responder.exchange.take(match, matched,
-                initiator.exchange.offer(match, matched).orElseThrow()));
-        assertEquals(RouteExchange.Taken.STORED, initiator.exchange.take(match, matched,
-                responder.exchange.offer(match, matched).orElseThrow()));
+        assertEquals(
+                RouteExchange.Taken.STORED,
+                responder.exchange.take(
+                        match, matched, initiator.exchange.offer(match, matched).orElseThrow()));
+        assertEquals(
+                RouteExchange.Taken.STORED,
+                initiator.exchange.take(
+                        match, matched, responder.exchange.offer(match, matched).orElseThrow()));
         assertNull(initiator.sync.run().stoppedBy(), "allows the peer's proof at the real relay");
         assertNull(responder.sync.run().stoppedBy());
-        assertTrue(initiator.sessions.start(match, responder.edPub),
-                "X3DH from the bundle the real registry handed out");
+        assertTrue(
+                initiator.sessions.start(match, responder.edPub), "X3DH from the bundle the real registry handed out");
         return match;
     }
 
@@ -115,17 +119,21 @@ class StagingCrossStackTest {
         final byte[] match = match(asha, ravi);
         asha.chat.send(match, text("Made it home. Thanks for tonight!"));
         assertEquals(1, asha.sync.run().sent());
-        assertEquals(DeliveryMachine.State.SENT, asha.chat.messages(match).get(0).state(), "one tick from the relay");
+        assertEquals(
+                DeliveryMachine.State.SENT, asha.chat.messages(match).get(0).state(), "one tick from the relay");
         assertEquals(1, ravi.sync.run().shown());
         assertEquals(List.of("Made it home. Thanks for tonight!"), bodies(ravi, match));
         ravi.sync.run(); // the delivered receipt goes back
         asha.sync.run();
-        assertEquals(DeliveryMachine.State.DELIVERED, asha.chat.messages(match).get(0).state(),
+        assertEquals(
+                DeliveryMachine.State.DELIVERED,
+                asha.chat.messages(match).get(0).state(),
                 "two ticks, only from Ravi's receipt");
         ravi.chat.markRead(match, true);
         ravi.sync.run();
         asha.sync.run();
-        assertEquals(DeliveryMachine.State.READ, asha.chat.messages(match).get(0).state(), "blue, from the read receipt");
+        assertEquals(
+                DeliveryMachine.State.READ, asha.chat.messages(match).get(0).state(), "blue, from the read receipt");
         ravi.chat.send(match, text("Me too. Same café Saturday?"));
         ravi.sync.run();
         assertEquals(1, asha.sync.run().shown(), "the reply opens on the responder's ratchet turn");
@@ -171,7 +179,9 @@ class StagingCrossStackTest {
         asha.chat.send(match, text("first"));
         asha.sync.run();
         assertEquals(1, ravi.sync.run().shown(), "the first message opens with the claimed key");
-        assertEquals(held - 1, ravi.store.count(RecordKind.PREKEY_SECRET),
+        assertEquals(
+                held - 1,
+                ravi.store.count(RecordKind.PREKEY_SECRET),
                 "exactly that one private half is deleted (TRS-CRY-005)");
     }
 }

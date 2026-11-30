@@ -55,7 +55,7 @@ public final class ProfilePhotoStrip {
     private final Executor worker;
     private final ProfilePanel panel;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private Runnable picker = () -> { };
+    private Runnable picker = () -> {};
 
     /**
      * @param root the panel_profile view
@@ -63,16 +63,16 @@ public final class ProfilePhotoStrip {
      * @param worker the store's executor
      * @param panel the panel that owns the profile on screen
      */
-    public ProfilePhotoStrip(final View root, final Supplier<ProfilePhotos> photos, final Executor worker,
-            final ProfilePanel panel) {
+    public ProfilePhotoStrip(
+            final View root, final Supplier<ProfilePhotos> photos, final Executor worker, final ProfilePanel panel) {
         this.root = root;
         this.context = root.getContext();
         this.photos = photos;
         this.worker = worker;
         this.panel = panel;
         root.findViewById(R.id.profile_photo_add).setOnClickListener(v -> askToAdd());
-        root.findViewById(R.id.profile_photos_audience).setOnClickListener(
-                v -> panel.chooseAudience(ProfileField.MEDIA));
+        root.findViewById(R.id.profile_photos_audience)
+                .setOnClickListener(v -> panel.chooseAudience(ProfileField.MEDIA));
     }
 
     /**
@@ -170,14 +170,15 @@ public final class ProfilePhotoStrip {
             strip.addView(thumb);
             loadThumb(thumb, objectId);
         }
-        ((TextView) root.findViewById(R.id.profile_photos_hint)).setText(media.isEmpty()
-                ? R.string.profile_photos_none : R.string.profile_photos_hint);
+        ((TextView) root.findViewById(R.id.profile_photos_hint))
+                .setText(media.isEmpty() ? R.string.profile_photos_none : R.string.profile_photos_hint);
         final TextView audience = root.findViewById(R.id.profile_photos_audience);
         final String name = context.getString(ProfilePanel.labelOf(ProfileField.MEDIA));
-        audience.setText(context.getString(R.string.profile_audience_label,
+        audience.setText(context.getString(
+                R.string.profile_audience_label,
                 context.getString(ProfilePanel.audienceName(editing.policy().threshold(ProfileField.MEDIA)))));
-        audience.setContentDescription(audience.getText() + ". "
-                + context.getString(R.string.profile_audience_change, name));
+        audience.setContentDescription(
+                audience.getText() + ". " + context.getString(R.string.profile_audience_change, name));
     }
 
     private String describe(final int place, final int count) {
@@ -227,7 +228,9 @@ public final class ProfilePhotoStrip {
         actions.add(() -> confirmRemove(objectId));
         new MaterialAlertDialogBuilder(context)
                 .setTitle(describe(place, count))
-                .setItems(labels.toArray(new String[0]), (d, which) -> actions.get(which).run())
+                .setItems(
+                        labels.toArray(new String[0]),
+                        (d, which) -> actions.get(which).run())
                 .setNegativeButton(R.string.profile_cancel, null)
                 .show();
     }

@@ -69,8 +69,11 @@ final class ConsentDeskTest {
                     .with(ProfileField.AGE_BAND, ProfileFieldPolicy.Audience.REQUESTER)
                     .with(ProfileField.BIO, bioAudience);
             final byte[] preview = PreviewBlob.encode(profile, policy).blob();
-            desk = new ConsentDesk(new InterestLedger(stack.store(), new PersistedBudget(stack.store()), id),
-                    () -> preview, this::carry, () -> { });
+            desk = new ConsentDesk(
+                    new InterestLedger(stack.store(), new PersistedBudget(stack.store()), id),
+                    () -> preview,
+                    this::carry,
+                    () -> {});
         }
 
         private boolean carry(final String to, final int messageClass, final byte[] payload) {
@@ -115,7 +118,8 @@ final class ConsentDeskTest {
         assertEquals(1, waiting.size());
         assertEquals("Asha", waiting.get(0).fields().get(ProfileField.ALIAS));
         assertEquals("25–34", waiting.get(0).fields().get(ProfileField.AGE_BAND));
-        assertNull(waiting.get(0).fields().get(ProfileField.BIO),
+        assertNull(
+                waiting.get(0).fields().get(ProfileField.BIO),
                 "her bio is for matches only, so it never crossed (SRS-MAT-002)");
 
         ravi.desk.interested(asha.me, NOW + 1);
@@ -141,7 +145,9 @@ final class ConsentDeskTest {
         ravi.desk.notNow(asha.me, NOW + 1);
         assertTrue(ravi.sentClasses.isEmpty(), "a decline transmits nothing (SRS-MAT-004)");
         assertTrue(ravi.desk.snapshot().incoming().isEmpty());
-        assertEquals(ConsentDesk.Sent.DELIVERED, asha.desk.snapshot().sent().get(ravi.me),
+        assertEquals(
+                ConsentDesk.Sent.DELIVERED,
+                asha.desk.snapshot().sent().get(ravi.me),
                 "Asha's screen is exactly as before");
         assertNull(asha.desk.snapshot().moment());
     }

@@ -33,7 +33,9 @@ final class AgeGateTest {
 
     @Test
     void theMinimumComesFromTheRegisterAndIsEighteen() {
-        assertEquals(LumosConstants.ADULT_AGE_MINIMUM_YEARS, AgeGate.minimumAgeYears(),
+        assertEquals(
+                LumosConstants.ADULT_AGE_MINIMUM_YEARS,
+                AgeGate.minimumAgeYears(),
                 "the gate must read the register, not a literal");
         // SRS-NFR-LEG-007 states the global floor. Transcribed by hand here on
         // purpose: reading it back from the same constant the code reads would
@@ -44,13 +46,13 @@ final class AgeGateTest {
     @Test
     void theDayBeforeAnEighteenthBirthdayIsRefused() {
         final LocalDate birthday = TODAY.minusYears(18).plusDays(1);
-        assertFalse(AgeGate.evaluate(birthday, TODAY).isAdult(),
-                "one day short of eighteen is not eighteen");
+        assertFalse(AgeGate.evaluate(birthday, TODAY).isAdult(), "one day short of eighteen is not eighteen");
     }
 
     @Test
     void anEighteenthBirthdayItselfIsAccepted() {
-        assertTrue(AgeGate.evaluate(TODAY.minusYears(18), TODAY).isAdult(),
+        assertTrue(
+                AgeGate.evaluate(TODAY.minusYears(18), TODAY).isAdult(),
                 "the gate opens on the birthday, not the day after");
     }
 
@@ -64,7 +66,8 @@ final class AgeGateTest {
         // accident. That is also the stricter side of the ambiguity (SRS Sec.
         // 2.4): it admits nobody a day early.
         final LocalDate leapling = LocalDate.of(2008, 2, 29);
-        assertFalse(AgeGate.evaluate(leapling, LocalDate.of(2026, 2, 28)).isAdult(),
+        assertFalse(
+                AgeGate.evaluate(leapling, LocalDate.of(2026, 2, 28)).isAdult(),
                 "28 February is one day short by java.time's reckoning");
         assertTrue(AgeGate.evaluate(leapling, LocalDate.of(2026, 3, 1)).isAdult());
         // And on a leap year the birthday itself works normally.
@@ -73,7 +76,8 @@ final class AgeGateTest {
 
     @Test
     void aDateInTheFutureIsNotAnAdult() {
-        assertFalse(AgeGate.evaluate(TODAY.plusDays(1), TODAY).isAdult(),
+        assertFalse(
+                AgeGate.evaluate(TODAY.plusDays(1), TODAY).isAdult(),
                 "a clock skew or a typo must fail closed, not produce a negative age");
     }
 
@@ -87,7 +91,9 @@ final class AgeGateTest {
     void theDecisionRecordsWhatItWasJudgedAgainst() {
         final AgeGate.Decision decision = AgeGate.evaluate(TODAY.minusYears(30), TODAY);
         assertTrue(decision.isAdult());
-        assertEquals(AgeGate.minimumAgeYears(), decision.minimumAgeYears(),
+        assertEquals(
+                AgeGate.minimumAgeYears(),
+                decision.minimumAgeYears(),
                 "a consent record made under a future stricter minimum must be "
                         + "distinguishable from one made under this one");
     }
@@ -105,7 +111,9 @@ final class AgeGateTest {
             }
         }
         java.util.Collections.sort(methods);
-        assertEquals(java.util.List.of("isAdult", "minimumAgeYears"), methods,
+        assertEquals(
+                java.util.List.of("isAdult", "minimumAgeYears"),
+                methods,
                 "the gate's verdict may expose the answer and the rule, nothing more");
         assertTrue(decision.isAdult());
     }

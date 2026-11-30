@@ -37,8 +37,7 @@ final class RepoFiles {
     static Path repoRoot() {
         final String root = System.getProperty("lumos.repoRoot");
         if (root == null || root.isBlank()) {
-            throw new IllegalStateException(
-                    "lumos.repoRoot is not set; the build must pass it to the test task");
+            throw new IllegalStateException("lumos.repoRoot is not set; the build must pass it to the test task");
         }
         return Paths.get(root);
     }
@@ -52,8 +51,7 @@ final class RepoFiles {
      * @return the document source
      */
     static LegalDocuments.Source shippedDocuments() {
-        return document -> open(repoRoot().resolve("docs").resolve("legal")
-                .resolve(document.assetName()));
+        return document -> open(repoRoot().resolve("docs").resolve("legal").resolve(document.assetName()));
     }
 
     /**

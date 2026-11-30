@@ -113,8 +113,9 @@ public class NearbyRouteSwapTest {
         asha.device.sync.run();
         ravi.device.sync.run();
         assertTrue(asha.device.sessions.start(matchId, ravi.device.edPub));
-        asha.device.chat.send(matchId, new RemoteText.TextEvent(TextEventKind.TEXT, null,
-                "Made it home".getBytes(StandardCharsets.UTF_8)));
+        asha.device.chat.send(
+                matchId,
+                new RemoteText.TextEvent(TextEventKind.TEXT, null, "Made it home".getBytes(StandardCharsets.UTF_8)));
         assertEquals(1, asha.device.sync.run().sent());
         assertEquals(1, ravi.device.sync.run().shown());
     }
@@ -124,7 +125,10 @@ public class NearbyRouteSwapTest {
         final byte[] matchId = id(0x5B);
         final Person asha = new Person(0x11, 0x22, matchId);
         final Person mallory = new Person(0x22, 0x11, matchId);
-        final byte[] route = mallory.device.exchange.offer(matchId, MatchMachine.State.MATCHED).orElseThrow();
+        final byte[] route = mallory.device
+                .exchange
+                .offer(matchId, MatchMachine.State.MATCHED)
+                .orElseThrow();
         final com.lumos.protocol.wire.Frame.Header h = new com.lumos.protocol.wire.Frame.Header();
         h.type = com.lumos.protocol.MessageClass.RELAY_ROUTE.code();
         h.sequence = 7;

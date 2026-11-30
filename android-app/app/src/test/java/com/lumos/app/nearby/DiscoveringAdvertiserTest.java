@@ -71,8 +71,8 @@ class DiscoveringAdvertiserTest {
         stack = Fixtures.openInMemory(clock);
         final DiscoveringAdvertiser advertiser = new DiscoveringAdvertiser(radio);
         advertiser.attach(discovery);
-        controller = new VisibleNearbyController(new DiscoveryVisibility(stack.store()), advertiser, clock, f -> { },
-                Runnable::run);
+        controller = new VisibleNearbyController(
+                new DiscoveryVisibility(stack.store()), advertiser, clock, f -> {}, Runnable::run);
         controller.load();
     }
 

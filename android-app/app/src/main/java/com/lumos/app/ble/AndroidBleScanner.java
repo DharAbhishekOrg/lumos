@@ -31,8 +31,7 @@ import java.util.function.LongSupplier;
 public final class AndroidBleScanner implements BleScanner {
 
     /** The Lumos service UUID from the register. */
-    public static final ParcelUuid SERVICE_UUID =
-            ParcelUuid.fromString(LumosConstants.SERVICE_UUID);
+    public static final ParcelUuid SERVICE_UUID = ParcelUuid.fromString(LumosConstants.SERVICE_UUID);
 
     private final BluetoothAdapter adapter;
     private final LongSupplier millisClock;
@@ -50,8 +49,7 @@ public final class AndroidBleScanner implements BleScanner {
 
     @Override
     public void start(final Listener listener) {
-        final BluetoothLeScanner scanner =
-                adapter == null ? null : adapter.getBluetoothLeScanner();
+        final BluetoothLeScanner scanner = adapter == null ? null : adapter.getBluetoothLeScanner();
         if (scanner == null) {
             listener.onScanFailed(BlePermissions.ScanFailure.ADAPTER_UNAVAILABLE);
             return;
@@ -69,7 +67,9 @@ public final class AndroidBleScanner implements BleScanner {
         };
         try {
             scanner.startScan(
-                    List.of(new ScanFilter.Builder().setServiceUuid(SERVICE_UUID).build()),
+                    List.of(new ScanFilter.Builder()
+                            .setServiceUuid(SERVICE_UUID)
+                            .build()),
                     new ScanSettings.Builder()
                             .setScanMode(ScanSettings.SCAN_MODE_BALANCED)
                             .build(),
@@ -89,8 +89,7 @@ public final class AndroidBleScanner implements BleScanner {
         if (active == null) {
             return;
         }
-        final BluetoothLeScanner scanner =
-                adapter == null ? null : adapter.getBluetoothLeScanner();
+        final BluetoothLeScanner scanner = adapter == null ? null : adapter.getBluetoothLeScanner();
         final ScanCallback callback = active;
         active = null;
         if (scanner == null) {
@@ -104,9 +103,8 @@ public final class AndroidBleScanner implements BleScanner {
     }
 
     private ScanSighting sighting(final ScanResult result) {
-        final byte[] serviceData = result.getScanRecord() == null
-                ? null
-                : result.getScanRecord().getServiceData(SERVICE_UUID);
+        final byte[] serviceData =
+                result.getScanRecord() == null ? null : result.getScanRecord().getServiceData(SERVICE_UUID);
         // The scan-response capability/venue bytes are consumed by the venue
         // features of later WP-03 slices; discovery and HELLO need none of
         // them (TRS-PROTO-017), so this adapter does not surface them yet.
@@ -115,10 +113,6 @@ public final class AndroidBleScanner implements BleScanner {
         // code; a 6- or 24-byte blob here simply fails the 18-byte structural
         // parse and is counted as a discard, never mistaken for a hint.
         return new ScanSighting(
-                result.getDevice().getAddress(),
-                serviceData,
-                null,
-                result.getRssi(),
-                millisClock.getAsLong());
+                result.getDevice().getAddress(), serviceData, null, result.getRssi(), millisClock.getAsLong());
     }
 }

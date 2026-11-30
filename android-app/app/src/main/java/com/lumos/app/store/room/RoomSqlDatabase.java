@@ -72,8 +72,7 @@ public final class RoomSqlDatabase implements SqlDatabase {
     }
 
     @Override
-    public List<Map<String, Object>> query(final String sql, final List<Object> arguments)
-            throws StoreException {
+    public List<Map<String, Object>> query(final String sql, final List<Object> arguments) throws StoreException {
         try (Cursor cursor = writable().query(sql, arguments.toArray())) {
             final List<Map<String, Object>> rows = new ArrayList<>();
             while (cursor.moveToNext()) {

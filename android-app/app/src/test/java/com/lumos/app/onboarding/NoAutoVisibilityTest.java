@@ -50,7 +50,8 @@ final class NoAutoVisibilityTest {
     @Test
     void afterInstallationNothingIsBroadcast() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            assertFalse(new DiscoveryVisibility(stack.store()).isVisibleNearby(NOW),
+            assertFalse(
+                    new DiscoveryVisibility(stack.store()).isVisibleNearby(NOW),
                     "a device that has never been told otherwise is not discoverable");
         }
     }
@@ -62,53 +63,55 @@ final class NoAutoVisibilityTest {
             for (final String sql : LocalSchema.migrationToVersion1()) {
                 database.execute(sql);
             }
-            database.execute("INSERT INTO " + LocalSchema.TABLE_META + " ("
-                    + LocalSchema.META_KEY + ", " + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+            database.execute(
+                    "INSERT INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                            + LocalSchema.META_VALUE + ") VALUES (?, ?)",
                     List.of(LocalSchema.META_SCHEMA_VERSION, "1"));
 
             final SoftwareKekStore kek = SoftwareKekStore.create();
             final DataKeyHierarchy hierarchy = DataKeyHierarchy.create(kek);
-            final LocalStore store = LocalStore.open(database,
+            final LocalStore store = LocalStore.open(
+                    database,
                     hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                    () -> Long.MAX_VALUE, () -> NOW);
+                    () -> Long.MAX_VALUE,
+                    () -> NOW);
 
-            assertEquals(0, store.count(RecordKind.DISCOVERY_VISIBILITY),
+            assertEquals(
+                    0,
+                    store.count(RecordKind.DISCOVERY_VISIBILITY),
                     "the migration creates the table and writes no row into it");
-            assertFalse(new DiscoveryVisibility(store).isVisibleNearby(NOW),
+            assertFalse(
+                    new DiscoveryVisibility(store).isVisibleNearby(NOW),
                     "updating the app must not make anyone discoverable");
         }
     }
 
     @Test
-    void afterARebootTheStoredAnswerIsWhatTheUserLastChose(@TempDir final Path directory)
-            throws Exception {
+    void afterARebootTheStoredAnswerIsWhatTheUserLastChose(@TempDir final Path directory) throws Exception {
         final String file = directory.resolve("lumos.db").toString();
         final SoftwareKekStore kek = SoftwareKekStore.create();
         final DataKeyHierarchy hierarchy = DataKeyHierarchy.create(kek);
         final byte[] databaseKey = hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE);
 
         try (JdbcSqlDatabase database = JdbcSqlDatabase.atPath(file)) {
-            final LocalStore store = LocalStore.open(database, databaseKey,
-                    () -> Long.MAX_VALUE, () -> NOW);
+            final LocalStore store = LocalStore.open(database, databaseKey, () -> Long.MAX_VALUE, () -> NOW);
             assertFalse(new DiscoveryVisibility(store).isVisibleNearby(NOW));
         }
 
         // Reboot: the process is gone and the file is all that is left.
         try (JdbcSqlDatabase reopened = JdbcSqlDatabase.atPath(file)) {
-            final LocalStore store = LocalStore.open(reopened, databaseKey,
-                    () -> Long.MAX_VALUE, () -> NOW);
+            final LocalStore store = LocalStore.open(reopened, databaseKey, () -> Long.MAX_VALUE, () -> NOW);
             final DiscoveryVisibility visibility = new DiscoveryVisibility(store);
             assertFalse(visibility.isVisibleNearby(NOW), "off survives a restart as off");
 
-            visibility.enableAfterExplicitUserRequest(
-                    DiscoveryVisibility.Selection.defaultSession(), NOW);
+            visibility.enableAfterExplicitUserRequest(DiscoveryVisibility.Selection.defaultSession(), NOW);
             assertTrue(visibility.isVisibleNearby(NOW));
         }
 
         try (JdbcSqlDatabase reopened = JdbcSqlDatabase.atPath(file)) {
-            final LocalStore store = LocalStore.open(reopened, databaseKey,
-                    () -> Long.MAX_VALUE, () -> NOW);
-            assertTrue(new DiscoveryVisibility(store).isVisibleNearby(NOW),
+            final LocalStore store = LocalStore.open(reopened, databaseKey, () -> Long.MAX_VALUE, () -> NOW);
+            assertTrue(
+                    new DiscoveryVisibility(store).isVisibleNearby(NOW),
                     "and on survives a restart as on, inside its window - a reboot is "
                             + "not a reason to change what the user chose, in either direction");
         }
@@ -128,8 +131,8 @@ final class NoAutoVisibilityTest {
             mutators.add(method.getName());
         }
         java.util.Collections.sort(mutators);
-        assertEquals(List.of("disable", "enableAfterExplicitUserRequest", "endOnVenueExit",
-                        "indicator", "isVisibleNearby"),
+        assertEquals(
+                List.of("disable", "enableAfterExplicitUserRequest", "endOnVenueExit", "indicator", "isVisibleNearby"),
                 mutators,
                 "exactly one method may turn Visible Nearby on, and its name says who "
                         + "must have asked; endOnVenueExit and disable only turn it OFF, "
@@ -141,10 +144,14 @@ final class NoAutoVisibilityTest {
     @Test
     void anUnreadableRecordReadsAsOff() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            stack.store().put(RecordKind.DISCOVERY_VISIBILITY, DiscoveryVisibility.VISIBILITY_ID,
-                    "lumos-visibility/99\ndefault\non\n0\n0\n".getBytes(StandardCharsets.UTF_8),
-                    null);
-            assertFalse(new DiscoveryVisibility(stack.store()).isVisibleNearby(NOW),
+            stack.store()
+                    .put(
+                            RecordKind.DISCOVERY_VISIBILITY,
+                            DiscoveryVisibility.VISIBILITY_ID,
+                            "lumos-visibility/99\ndefault\non\n0\n0\n".getBytes(StandardCharsets.UTF_8),
+                            null);
+            assertFalse(
+                    new DiscoveryVisibility(stack.store()).isVisibleNearby(NOW),
                     "a record from a format this build does not know fails towards off");
         }
     }
@@ -155,9 +162,14 @@ final class NoAutoVisibilityTest {
         // that was visible under the WP-02 format comes back NOT visible, and
         // the person chooses again with a duration (SRS-NBY-001).
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
-            stack.store().put(RecordKind.DISCOVERY_VISIBILITY, DiscoveryVisibility.VISIBILITY_ID,
-                    "lumos-visibility/1\non\n0\n".getBytes(StandardCharsets.UTF_8), null);
-            assertFalse(new DiscoveryVisibility(stack.store()).isVisibleNearby(NOW),
+            stack.store()
+                    .put(
+                            RecordKind.DISCOVERY_VISIBILITY,
+                            DiscoveryVisibility.VISIBILITY_ID,
+                            "lumos-visibility/1\non\n0\n".getBytes(StandardCharsets.UTF_8),
+                            null);
+            assertFalse(
+                    new DiscoveryVisibility(stack.store()).isVisibleNearby(NOW),
                     "visibility must not carry across an app update's format change");
         }
     }
@@ -166,8 +178,7 @@ final class NoAutoVisibilityTest {
     void turningItOffTakesEffectImmediately() throws Exception {
         try (Fixtures.Stack stack = Fixtures.openInMemory()) {
             final DiscoveryVisibility visibility = new DiscoveryVisibility(stack.store());
-            visibility.enableAfterExplicitUserRequest(
-                    DiscoveryVisibility.Selection.defaultSession(), NOW);
+            visibility.enableAfterExplicitUserRequest(DiscoveryVisibility.Selection.defaultSession(), NOW);
             assertTrue(visibility.isVisibleNearby(NOW));
             visibility.disable(NOW + 1);
             assertFalse(visibility.isVisibleNearby(NOW + 1));

@@ -33,16 +33,18 @@ final class KekStoreContractTest {
         for (final Method m : KekStore.class.getDeclaredMethods()) {
             methods.add(m.getName());
         }
-        final Set<String> expected = new TreeSet<>(
-                Set.of("protection", "wrap", "unwrap", "destroy", "isDestroyed"));
-        assertEquals(expected, methods,
+        final Set<String> expected = new TreeSet<>(Set.of("protection", "wrap", "unwrap", "destroy", "isDestroyed"));
+        assertEquals(
+                expected,
+                methods,
                 "KekStore is the TRS-ARCH-005 boundary; adding a method means editing this test in review");
     }
 
     @Test
     void noMethodReturnsKeyMaterialTypes() {
         for (final Method m : KekStore.class.getDeclaredMethods()) {
-            assertFalse(Key.class.isAssignableFrom(m.getReturnType()),
+            assertFalse(
+                    Key.class.isAssignableFrom(m.getReturnType()),
                     m.getName() + " must not return a key object; the KEK never crosses the boundary");
         }
     }
@@ -53,7 +55,8 @@ final class KekStoreContractTest {
             if (m.getDeclaringClass() == Object.class) {
                 continue;
             }
-            assertFalse(Key.class.isAssignableFrom(m.getReturnType()),
+            assertFalse(
+                    Key.class.isAssignableFrom(m.getReturnType()),
                     m.getName() + " must not surface the KEK past the interface");
         }
     }

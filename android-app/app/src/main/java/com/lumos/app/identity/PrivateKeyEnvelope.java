@@ -68,13 +68,12 @@ public final class PrivateKeyEnvelope {
      * @return the envelope; the caller wraps it under the KEK and zeroes this copy
      * @throws GeneralSecurityException if either key exceeds the length prefix
      */
-    public static byte[] encode(final byte[] ed25519Pkcs8, final byte[] x25519Pkcs8)
-            throws GeneralSecurityException {
+    public static byte[] encode(final byte[] ed25519Pkcs8, final byte[] x25519Pkcs8) throws GeneralSecurityException {
         if (ed25519Pkcs8.length > MAX_KEY_BYTES || x25519Pkcs8.length > MAX_KEY_BYTES) {
             throw new GeneralSecurityException("private key encoding too large");
         }
-        final byte[] out = new byte[1 + LENGTH_PREFIX_BYTES + ed25519Pkcs8.length
-                + LENGTH_PREFIX_BYTES + x25519Pkcs8.length];
+        final byte[] out =
+                new byte[1 + LENGTH_PREFIX_BYTES + ed25519Pkcs8.length + LENGTH_PREFIX_BYTES + x25519Pkcs8.length];
         int at = 0;
         out[at] = VERSION;
         at += 1;

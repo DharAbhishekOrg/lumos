@@ -72,20 +72,23 @@ final class ConsentViews {
             if (e.getKey() == ProfileField.ALIAS || e.getKey() == ProfileField.AGE_BAND) {
                 continue;
             }
-            out.append('\n').append(root.getContext().getString(ProfilePanel.labelOf(e.getKey())))
-                    .append(": ").append(e.getValue());
+            out.append('\n')
+                    .append(root.getContext().getString(ProfilePanel.labelOf(e.getKey())))
+                    .append(": ")
+                    .append(e.getValue());
         }
         return out.toString();
     }
 
     private void show(final ConsentDesk.Moment moment) {
-        final String name = moment.name().isEmpty() ? root.getContext().getString(R.string.match_someone)
-                : moment.name();
+        final String name =
+                moment.name().isEmpty() ? root.getContext().getString(R.string.match_someone) : moment.name();
         final String token = String.join(" ", moment.token().emoji());
         new MaterialAlertDialogBuilder(root.getContext())
                 .setTitle(R.string.match_title)
-                .setMessage(root.getContext().getString(R.string.match_body, name, token,
-                        moment.token().colorName()))
+                .setMessage(root.getContext()
+                        .getString(
+                                R.string.match_body, name, token, moment.token().colorName()))
                 .setPositiveButton(R.string.match_ok, (d, w) -> host.momentShown())
                 .setOnCancelListener(d -> host.momentShown())
                 .show();

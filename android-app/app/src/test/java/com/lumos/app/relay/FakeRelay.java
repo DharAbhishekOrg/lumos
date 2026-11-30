@@ -58,7 +58,11 @@ final class FakeRelay implements HttpTransport {
     }
 
     /** A scripted fault. */
-    enum Fault { OFFLINE, DIE_BEFORE, DIE_AFTER }
+    enum Fault {
+        OFFLINE,
+        DIE_BEFORE,
+        DIE_AFTER
+    }
 
     static final long TTL_SECONDS = 7L * 24 * 3600;
     private static final SecureRandom RNG = new SecureRandom();
@@ -73,6 +77,7 @@ final class FakeRelay implements HttpTransport {
     private final Map<String, Set<String>> proofs = new HashMap<>();
     /** recipient -> id -> envelope, insertion (oldest-first) order. */
     private final Map<String, LinkedHashMap<String, JsonObject>> mailboxes = new HashMap<>();
+
     private final Map<String, Integer> quotas = new HashMap<>();
     private final Deque<String[]> faults = new ArrayDeque<>();
     private long rateLimitRetryAfter = -1;
@@ -113,7 +118,9 @@ final class FakeRelay implements HttpTransport {
     }
 
     int waiting(final byte[] recipient) {
-        return mailboxes.getOrDefault(Hex.encode(recipient), new LinkedHashMap<>()).size();
+        return mailboxes
+                .getOrDefault(Hex.encode(recipient), new LinkedHashMap<>())
+                .size();
     }
 
     int storedEver() {
@@ -133,7 +140,11 @@ final class FakeRelay implements HttpTransport {
     }
 
     /** Sends one envelope as a hostile or broken sender would, bypassing every client check. */
-    void inject(final byte[] recipient, final byte[] messageId, final byte[] senderProof, final int cls,
+    void inject(
+            final byte[] recipient,
+            final byte[] messageId,
+            final byte[] senderProof,
+            final int cls,
             final byte[] payload) {
         final JsonObject e = new JsonObject();
         e.addProperty("message_id", Hex.encode(messageId));
@@ -142,7 +153,9 @@ final class FakeRelay implements HttpTransport {
         e.addProperty("created_at", now());
         e.addProperty("expires_at", now() + TTL_SECONDS);
         e.addProperty("payload", Base64.getEncoder().encodeToString(payload));
-        mailboxes.computeIfAbsent(Hex.encode(recipient), k -> new LinkedHashMap<>()).put(Hex.encode(messageId), e);
+        mailboxes
+                .computeIfAbsent(Hex.encode(recipient), k -> new LinkedHashMap<>())
+                .put(Hex.encode(messageId), e);
     }
 
     private long now() {
@@ -231,7 +244,8 @@ final class FakeRelay implements HttpTransport {
 
     private Response mailboxRoutes(final String device, final String route, final String path, final JsonObject in) {
         if ("PUT /v1/mailbox/capabilities".equals(route)) {
-            proofs.computeIfAbsent(device, k -> new HashSet<>()).add(in.get("proof").getAsString());
+            proofs.computeIfAbsent(device, k -> new HashSet<>())
+                    .add(in.get("proof").getAsString());
             return empty(204);
         }
         if (route.startsWith("DELETE /v1/mailbox/capabilities/")) {
@@ -262,7 +276,9 @@ final class FakeRelay implements HttpTransport {
         final byte[] key = unhex(in.get("device_key").getAsString());
         final byte[] msg = LumosCrypto.concat(
                 LumosConstants.DEVICE_AUTH_SIGNING_INFO_VALUE.getBytes(StandardCharsets.UTF_8), unhex(ch), key);
-        if (!challenges.remove(ch) || !LumosCrypto.ed25519Verify(key, msg, unhex(in.get("signature").getAsString()))) {
+        if (!challenges.remove(ch)
+                || !LumosCrypto.ed25519Verify(
+                        key, msg, unhex(in.get("signature").getAsString()))) {
             return code(401, "ERR_AUTH_REJECTED");
         }
         final byte[] rid = new byte[16];
@@ -321,7 +337,8 @@ final class FakeRelay implements HttpTransport {
             return new Response(429, "{\"code\":\"ERR_RELAY_RATE_LIMITED\"}", after);
         }
         final String recipient = in.get("recipient").getAsString();
-        final String proof = Hex.encode(LumosCrypto.sha256(unhex(in.get("capability").getAsString())));
+        final String proof =
+                Hex.encode(LumosCrypto.sha256(unhex(in.get("capability").getAsString())));
         if (!proofs.getOrDefault(recipient, new HashSet<>()).contains(proof)) {
             return empty(202);
         }
@@ -329,8 +346,11 @@ final class FakeRelay implements HttpTransport {
         final String id = in.get("message_id").getAsString();
         final JsonObject existing = box.get(id);
         if (existing != null) {
-            return existing.get("payload").getAsString().equals(in.get("payload").getAsString())
-                    ? empty(202) : code(400, "ERR_CRYPTO_REPLAY");
+            return existing.get("payload")
+                            .getAsString()
+                            .equals(in.get("payload").getAsString())
+                    ? empty(202)
+                    : code(400, "ERR_CRYPTO_REPLAY");
         }
         if (box.size() >= quotas.getOrDefault(recipient, Integer.MAX_VALUE)) {
             return code(400, "ERR_RELAY_MAILBOX_FULL");
@@ -349,7 +369,8 @@ final class FakeRelay implements HttpTransport {
 
     private Response fetch(final String device, final int limit) {
         final JsonArray out = new JsonArray();
-        for (final JsonObject e : mailboxes.getOrDefault(device, new LinkedHashMap<>()).values()) {
+        for (final JsonObject e :
+                mailboxes.getOrDefault(device, new LinkedHashMap<>()).values()) {
             if (out.size() == limit) {
                 break;
             }

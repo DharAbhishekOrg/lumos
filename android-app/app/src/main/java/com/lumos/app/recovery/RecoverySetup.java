@@ -50,8 +50,7 @@ public final class RecoverySetup {
      * @param record the S4b record format, over its crypto seam
      * @param clock the UTC clock
      */
-    public RecoverySetup(final LocalStore store, final RecoveryRecord record,
-            final LocalStore.Clock clock) {
+    public RecoverySetup(final LocalStore store, final RecoveryRecord record, final LocalStore.Clock clock) {
         this.store = store;
         this.record = record;
         this.clock = clock;
@@ -69,8 +68,7 @@ public final class RecoverySetup {
      * @throws StoreException on engine failure or an unopenable row
      */
     public RecoveryBundle assemble() throws StoreException {
-        final Map<RecoverySection, List<RecoveryBundle.Item>> sections =
-                new EnumMap<>(RecoverySection.class);
+        final Map<RecoverySection, List<RecoveryBundle.Item>> sections = new EnumMap<>(RecoverySection.class);
         for (final RecoverySection section : RecoverySection.values()) {
             if (!section.isAvailable()) {
                 continue;

@@ -87,8 +87,7 @@ public final class LegalDocuments {
      * @return the declared version
      * @throws IOException if it cannot be read or declares no version
      */
-    private static String versionOf(final Source source, final LegalDocument document)
-            throws IOException {
+    private static String versionOf(final Source source, final LegalDocument document) throws IOException {
         final String text;
         try (InputStream in = source.open(document)) {
             text = new String(readFully(in), StandardCharsets.UTF_8);

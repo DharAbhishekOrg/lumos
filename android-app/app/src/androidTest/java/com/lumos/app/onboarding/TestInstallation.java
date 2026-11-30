@@ -58,7 +58,10 @@ final class TestInstallation implements OnboardingService.Installation {
 
     @Override
     public LocalStore openStore(final DataKeyHierarchy keys) throws StoreException, GeneralSecurityException {
-        return LocalStore.open(RoomSqlDatabase.wrapping(room), keys.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                () -> Long.MAX_VALUE, () -> now);
+        return LocalStore.open(
+                RoomSqlDatabase.wrapping(room),
+                keys.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
+                () -> Long.MAX_VALUE,
+                () -> now);
     }
 }

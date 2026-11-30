@@ -50,8 +50,9 @@ public class LinkConformanceTest {
         final byte[] ephPublic;
 
         Party(final JsonObject p) throws java.security.GeneralSecurityException {
-            final PrivateKey edPriv = KeyFactory.getInstance("Ed25519").generatePrivate(
-                    new EdECPrivateKeySpec(NamedParameterSpec.ED25519, Vectors.hex(p, "testonly_ed_seed_hex")));
+            final PrivateKey edPriv = KeyFactory.getInstance("Ed25519")
+                    .generatePrivate(
+                            new EdECPrivateKeySpec(NamedParameterSpec.ED25519, Vectors.hex(p, "testonly_ed_seed_hex")));
             final Hello.Signer signer = message -> {
                 final Signature s = Signature.getInstance("Ed25519");
                 s.initSign(edPriv);
@@ -62,10 +63,16 @@ public class LinkConformanceTest {
             ephScalar = Vectors.hex(p, "testonly_eph_scalar_hex");
             ephPublic = LumosCrypto.x25519PublicFromPrivate(ephScalar);
             assertEquals(Vectors.str(p, "eph_public_hex"), Vectors.toHex(ephPublic));
-            final Hello.Fields fields = new Hello.Fields(LumosConstants.PROTOCOL_VERSION_ENCODED,
-                    Vectors.i(p, "capability_bits"), Vectors.l(p, "venue_hint"), Vectors.hex(p, "eid_hex"),
-                    Vectors.hex(p, "ed_public_hex"), Vectors.hex(p, "x_public_hex"),
-                    Vectors.hex(p, "binding_sig_hex"), new byte[Hello.NONCE_LEN]).asV2(ephPublic);
+            final Hello.Fields fields = new Hello.Fields(
+                            LumosConstants.PROTOCOL_VERSION_ENCODED,
+                            Vectors.i(p, "capability_bits"),
+                            Vectors.l(p, "venue_hint"),
+                            Vectors.hex(p, "eid_hex"),
+                            Vectors.hex(p, "ed_public_hex"),
+                            Vectors.hex(p, "x_public_hex"),
+                            Vectors.hex(p, "binding_sig_hex"),
+                            new byte[Hello.NONCE_LEN])
+                    .asV2(ephPublic);
             exchange = new HelloExchange(signer, fields);
         }
 
@@ -103,8 +110,13 @@ public class LinkConformanceTest {
         final byte[] iAck = ini.exchange.onHello(rHello);
         assertEquals(Vectors.str(ex, "initiator_ack_hex"), Vectors.toHex(iAck));
         final HelloExchange.Peer rPeer = res.exchange.onAck(iAck);
-        return new Link(ini, res, new LinkKeys.Side(iPeer.helloBytes(), iAck, rPeer.id()),
-                new LinkKeys.Side(rPeer.helloBytes(), rAck, iPeer.id()), iHello, rHello);
+        return new Link(
+                ini,
+                res,
+                new LinkKeys.Side(iPeer.helloBytes(), iAck, rPeer.id()),
+                new LinkKeys.Side(rPeer.helloBytes(), rAck, iPeer.id()),
+                iHello,
+                rHello);
     }
 
     @Test
@@ -121,8 +133,12 @@ public class LinkConformanceTest {
         assertEquals(initiatorLower ? highToLow : lowToHigh, Vectors.toHex(iKeys.recv()));
         assertArrayEquals(iKeys.send(), rKeys.recv());
         assertArrayEquals(iKeys.recv(), rKeys.send());
-        assertEquals(Vectors.str(keys, "transcript_hex"), Vectors.toHex(initiatorLower
-                ? LinkKeys.transcript(link.iSide(), link.rSide()) : LinkKeys.transcript(link.rSide(), link.iSide())));
+        assertEquals(
+                Vectors.str(keys, "transcript_hex"),
+                Vectors.toHex(
+                        initiatorLower
+                                ? LinkKeys.transcript(link.iSide(), link.rSide())
+                                : LinkKeys.transcript(link.rSide(), link.iSide())));
 
         final LinkCipher.Sealer iSeal = new LinkCipher.Sealer(iKeys.send());
         final LinkCipher.Sealer rSeal = new LinkCipher.Sealer(rKeys.send());
@@ -150,42 +166,55 @@ public class LinkConformanceTest {
             final JsonObject n = e.getAsJsonObject();
             final String name = Vectors.str(n, "name");
             final String expected = Vectors.str(n, "expected_error");
-            final Frame.WireException thrown = assertThrows(Frame.WireException.class, () -> {
-                switch (Vectors.str(n, "mode")) {
-                    case "derive" -> {
-                        byte[] ownHello = link.iSide().hello();
-                        byte[] ownAck = link.iSide().ack();
-                        byte[] peerAck = link.rSide().ack();
-                        byte[] answered = link.rHello();
-                        if (n.has("peer_ack_hex")) {
-                            peerAck = Vectors.hex(n, "peer_ack_hex");
+            final Frame.WireException thrown = assertThrows(
+                    Frame.WireException.class,
+                    () -> {
+                        switch (Vectors.str(n, "mode")) {
+                            case "derive" -> {
+                                byte[] ownHello = link.iSide().hello();
+                                byte[] ownAck = link.iSide().ack();
+                                byte[] peerAck = link.rSide().ack();
+                                byte[] answered = link.rHello();
+                                if (n.has("peer_ack_hex")) {
+                                    peerAck = Vectors.hex(n, "peer_ack_hex");
+                                }
+                                if (n.has("peer_hello_answered_hex")) {
+                                    answered = Vectors.hex(n, "peer_hello_answered_hex");
+                                }
+                                if (n.has("own_hello_hex")) {
+                                    ownHello = Vectors.hex(n, "own_hello_hex");
+                                }
+                                if (n.has("own_ack_hex")) {
+                                    ownAck = Vectors.hex(n, "own_ack_hex");
+                                }
+                                LinkKeys.derive(
+                                        new LinkKeys.Side(
+                                                ownHello, ownAck, link.iSide().peerId()),
+                                        new LinkKeys.Side(
+                                                n.has("peer_hello_answered_hex")
+                                                        ? answered
+                                                        : link.rSide().hello(),
+                                                peerAck,
+                                                link.rSide().peerId()),
+                                        answered,
+                                        link.ini().identity(),
+                                        link.ini().ephemeral(),
+                                        link.ini().ephPublic);
+                            }
+                            case "open" -> new LinkCipher.Opener(rKeys.recv()).open(Vectors.hex(n, "frame_hex"));
+                            case "open_after" -> {
+                                final LinkCipher.Opener o = new LinkCipher.Opener(rKeys.recv());
+                                for (final JsonElement b : n.getAsJsonArray("before_hex")) {
+                                    o.open(Vectors.hexToBytes(b.getAsString()));
+                                }
+                                o.open(Vectors.hex(n, "frame_hex"));
+                            }
+                            case "verify_ack" ->
+                                Hello.verifyAck(Vectors.hex(n, "own_hello_hex"), Vectors.hex(n, "payload_hex"));
+                            default -> fail(name + ": unknown mode");
                         }
-                        if (n.has("peer_hello_answered_hex")) {
-                            answered = Vectors.hex(n, "peer_hello_answered_hex");
-                        }
-                        if (n.has("own_hello_hex")) {
-                            ownHello = Vectors.hex(n, "own_hello_hex");
-                        }
-                        if (n.has("own_ack_hex")) {
-                            ownAck = Vectors.hex(n, "own_ack_hex");
-                        }
-                        LinkKeys.derive(new LinkKeys.Side(ownHello, ownAck, link.iSide().peerId()),
-                                new LinkKeys.Side(n.has("peer_hello_answered_hex") ? answered : link.rSide().hello(),
-                                        peerAck, link.rSide().peerId()),
-                                answered, link.ini().identity(), link.ini().ephemeral(), link.ini().ephPublic);
-                    }
-                    case "open" -> new LinkCipher.Opener(rKeys.recv()).open(Vectors.hex(n, "frame_hex"));
-                    case "open_after" -> {
-                        final LinkCipher.Opener o = new LinkCipher.Opener(rKeys.recv());
-                        for (final JsonElement b : n.getAsJsonArray("before_hex")) {
-                            o.open(Vectors.hexToBytes(b.getAsString()));
-                        }
-                        o.open(Vectors.hex(n, "frame_hex"));
-                    }
-                    case "verify_ack" -> Hello.verifyAck(Vectors.hex(n, "own_hello_hex"), Vectors.hex(n, "payload_hex"));
-                    default -> fail(name + ": unknown mode");
-                }
-            }, name);
+                    },
+                    name);
             assertEquals(expected, thrown.code(), name);
             ran++;
         }
@@ -202,7 +231,8 @@ public class LinkConformanceTest {
         assertEquals(Vectors.str(sd, "ack_hex"), Vectors.toHex(ack));
         assertTrue(ini.exchange.restart());
         assertFalse(ini.exchange.restart(), "reported once");
-        assertEquals(Vectors.str(sd, "restart_hello_hex"),
+        assertEquals(
+                Vectors.str(sd, "restart_hello_hex"),
                 Vectors.toHex(ini.exchange.start(Vectors.hex(sd, "restart_nonce_hex"))));
         assertEquals(Hello.V1, ini.exchange.version());
     }

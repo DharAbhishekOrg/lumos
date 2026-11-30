@@ -63,14 +63,14 @@ public final class InterestSession {
      * @param refusalCode the stable code when refused, otherwise null
      * @param state the peer's state after the frame
      */
-    public record Inbound(boolean delivered, String refusalCode, MatchMachine.State state) { }
+    public record Inbound(boolean delivered, String refusalCode, MatchMachine.State state) {}
 
     private final InterestLedger ledger;
     private final String peerKey;
     private final byte[] requestStagePreview;
     private final Outbox outbox;
 
-    private ConversationSink conversation = (cls, payload, state) -> { };
+    private ConversationSink conversation = (cls, payload, state) -> {};
     private long sequence;
     private byte[] lastReceivedPreview = new byte[0];
 
@@ -82,8 +82,8 @@ public final class InterestSession {
      * @param requestStagePreview this user's REQUESTER-audience preview blob
      * @param outbox where outbound frames go
      */
-    public InterestSession(final InterestLedger ledger, final String peerKey,
-            final byte[] requestStagePreview, final Outbox outbox) {
+    public InterestSession(
+            final InterestLedger ledger, final String peerKey, final byte[] requestStagePreview, final Outbox outbox) {
         this.ledger = ledger;
         this.peerKey = peerKey;
         this.requestStagePreview = requestStagePreview.clone();
@@ -105,16 +105,13 @@ public final class InterestSession {
         final InterestLedger.Outcome outcome = ledger.apply(peerKey, event, nowMillis);
         switch (outcome.effect()) {
             case SEND_REQUEST:
-                emit(MessageClass.INTEREST_REQUEST,
-                        InterestWire.encodeRequest(requestStagePreview));
+                emit(MessageClass.INTEREST_REQUEST, InterestWire.encodeRequest(requestStagePreview));
                 break;
             case ACCEPT_AND_ESTABLISH:
-                emit(MessageClass.INTEREST_RESPONSE,
-                        InterestWire.encodeResponse(InterestWire.Verdict.ACCEPT));
+                emit(MessageClass.INTEREST_RESPONSE, InterestWire.encodeResponse(InterestWire.Verdict.ACCEPT));
                 break;
             case SEND_UNMATCH:
-                emit(MessageClass.INTEREST_RESPONSE,
-                        InterestWire.encodeResponse(InterestWire.Verdict.UNMATCH));
+                emit(MessageClass.INTEREST_RESPONSE, InterestWire.encodeResponse(InterestWire.Verdict.UNMATCH));
                 break;
             default:
                 // NONE and MATCH_ESTABLISHED transmit nothing. Declines and
@@ -164,14 +161,19 @@ public final class InterestSession {
         try {
             if (mc == MessageClass.INTEREST_REQUEST) {
                 lastReceivedPreview = InterestWire.decodeRequest(frame.payload());
-                return new Inbound(true, null, ledger.apply(peerKey,
-                        MatchMachine.Event.REMOTE_REQUEST, nowMillis).state());
+                return new Inbound(
+                        true,
+                        null,
+                        ledger.apply(peerKey, MatchMachine.Event.REMOTE_REQUEST, nowMillis)
+                                .state());
             }
             if (mc == MessageClass.INTEREST_RESPONSE) {
                 final InterestWire.Verdict verdict = InterestWire.decodeResponse(frame.payload());
                 final MatchMachine.Event event = verdict == InterestWire.Verdict.ACCEPT
-                        ? MatchMachine.Event.REMOTE_ACCEPT : MatchMachine.Event.REMOTE_UNMATCH;
-                return new Inbound(true, null, ledger.apply(peerKey, event, nowMillis).state());
+                        ? MatchMachine.Event.REMOTE_ACCEPT
+                        : MatchMachine.Event.REMOTE_UNMATCH;
+                return new Inbound(
+                        true, null, ledger.apply(peerKey, event, nowMillis).state());
             }
         } catch (final InterestWire.WireException e) {
             return new Inbound(false, e.code(), ledger.stateOf(peerKey));
@@ -208,8 +210,7 @@ public final class InterestSession {
         return lastReceivedPreview.clone();
     }
 
-    private void emit(final MessageClass messageClass, final byte[] payload)
-            throws Frame.WireException {
+    private void emit(final MessageClass messageClass, final byte[] payload) throws Frame.WireException {
         final Frame.Header header = new Frame.Header();
         header.type = messageClass.code();
         header.sequence = ++sequence;

@@ -70,8 +70,8 @@ public final class ProfilePanelInstrumentedTest {
 
     /** An in-memory profile store. */
     private static final class Memory implements ProfileSource {
-        final AtomicReference<Editing> stored = new AtomicReference<>(
-                new Editing(LocalProfile.empty(), ProfileFieldPolicy.privateByDefault()));
+        final AtomicReference<Editing> stored =
+                new AtomicReference<>(new Editing(LocalProfile.empty(), ProfileFieldPolicy.privateByDefault()));
 
         @Override
         public Optional<Editing> load() {
@@ -101,8 +101,8 @@ public final class ProfilePanelInstrumentedTest {
         assertTrue("condition not met in time", condition.getAsBoolean());
     }
 
-    private static boolean check(final ActivityScenario<HomeActivity> sc,
-            final java.util.function.Predicate<HomeActivity> test) {
+    private static boolean check(
+            final ActivityScenario<HomeActivity> sc, final java.util.function.Predicate<HomeActivity> test) {
         final boolean[] ok = new boolean[1];
         sc.onActivity(a -> ok[0] = test.test(a));
         return ok[0];
@@ -112,10 +112,10 @@ public final class ProfilePanelInstrumentedTest {
         NearbyActivity.setHost(new OpenHost());
         HomeActivity.setProfileSource(memory);
         final ActivityScenario<HomeActivity> sc = ActivityScenario.launch(HomeActivity.class);
-        sc.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs))
-                .setSelectedItemId(R.id.tab_profile));
-        waitFor(() -> check(sc, a -> ((ViewGroup) a.findViewById(R.id.profile_fields)).getChildCount()
-                == ProfilePanel.EDITED.size()));
+        sc.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(R.id.tab_profile));
+        waitFor(() -> check(
+                sc,
+                a -> ((ViewGroup) a.findViewById(R.id.profile_fields)).getChildCount() == ProfilePanel.EDITED.size()));
         return sc;
     }
 
@@ -138,19 +138,27 @@ public final class ProfilePanelInstrumentedTest {
                 assertEquals(View.VISIBLE, a.findViewById(R.id.profile_page).getVisibility());
                 final TextView status = a.findViewById(R.id.profile_status);
                 assertEquals(View.VISIBLE, status.getVisibility());
-                assertEquals(a.getString(R.string.profile_incomplete), status.getText().toString());
+                assertEquals(
+                        a.getString(R.string.profile_incomplete),
+                        status.getText().toString());
                 final ViewGroup fields = a.findViewById(R.id.profile_fields);
-                final String onlyMatches = a.getString(R.string.profile_audience_label,
-                        a.getString(R.string.profile_audience_match));
+                final String onlyMatches =
+                        a.getString(R.string.profile_audience_label, a.getString(R.string.profile_audience_match));
                 for (int i = 0; i < fields.getChildCount(); i++) {
                     final View row = fields.getChildAt(i);
                     final TextView audience = row.findViewById(R.id.profile_field_audience);
-                    assertEquals("private by default", onlyMatches, audience.getText().toString());
-                    assertTrue("the audience line says what tapping does",
+                    assertEquals(
+                            "private by default",
+                            onlyMatches,
+                            audience.getText().toString());
+                    assertTrue(
+                            "the audience line says what tapping does",
                             audience.getContentDescription().toString().startsWith(onlyMatches));
                     final float density = a.getResources().getDisplayMetrics().density;
-                    assertTrue("48dp targets", row.findViewById(R.id.profile_field_edit).getHeight() >= 48 * density - 1
-                            && audience.getHeight() >= 48 * density - 1);
+                    assertTrue(
+                            "48dp targets",
+                            row.findViewById(R.id.profile_field_edit).getHeight() >= 48 * density - 1
+                                    && audience.getHeight() >= 48 * density - 1);
                 }
             });
         }
@@ -174,7 +182,9 @@ public final class ProfilePanelInstrumentedTest {
                 final TextView orientation = ((ViewGroup) a.findViewById(R.id.profile_fields))
                         .getChildAt(ProfilePanel.EDITED.indexOf(ProfileField.ORIENTATION))
                         .findViewById(R.id.profile_field_value);
-                assertEquals(a.getString(R.string.profile_value_declined), orientation.getText().toString());
+                assertEquals(
+                        a.getString(R.string.profile_value_declined),
+                        orientation.getText().toString());
             });
         }
     }
@@ -202,10 +212,12 @@ public final class ProfilePanelInstrumentedTest {
 
                 final String match = panel.previewText(ProfileFieldPolicy.Audience.MATCH);
                 assertTrue(match.contains("Queer"));
-                assertFalse("a decline is never shown as a value",
+                assertFalse(
+                        "a decline is never shown as a value",
                         match.contains(a.getString(R.string.profile_value_declined)));
             });
-            assertEquals(ProfileFieldPolicy.Audience.NEARBY,
+            assertEquals(
+                    ProfileFieldPolicy.Audience.NEARBY,
                     memory.stored.get().policy().threshold(ProfileField.ALIAS));
         }
     }

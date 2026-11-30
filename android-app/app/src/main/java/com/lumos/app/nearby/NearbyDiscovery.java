@@ -99,9 +99,15 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
      * @param clock the millisecond clock
      * @param changed called after the feed state changes, on the store's executor
      */
-    public NearbyDiscovery(final LinkRadio link, final BleScanner scanner, final DiscoveryEngine.Identity identity,
-            final LocalStore store, final ScheduledExecutorService linkExecutor, final Executor storage,
-            final LongSupplier clock, final Runnable changed) {
+    public NearbyDiscovery(
+            final LinkRadio link,
+            final BleScanner scanner,
+            final DiscoveryEngine.Identity identity,
+            final LocalStore store,
+            final ScheduledExecutorService linkExecutor,
+            final Executor storage,
+            final LongSupplier clock,
+            final Runnable changed) {
         this.link = link;
         this.scanner = scanner;
         this.store = store;
@@ -110,8 +116,12 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
         this.clock = clock;
         this.changed = changed;
         this.blocked = new BlockedPeers(store);
-        this.engine = new DiscoveryEngine(link, identity, this::nonce,
-                (long) LumosConstants.HELLO_HANDSHAKE_TIMEOUT_SEC_DEFAULT * 1000, new PresenceTable(),
+        this.engine = new DiscoveryEngine(
+                link,
+                identity,
+                this::nonce,
+                (long) LumosConstants.HELLO_HANDSHAKE_TIMEOUT_SEC_DEFAULT * 1000,
+                new PresenceTable(),
                 this::refuses);
         engine.setOnFound((peer, now) -> storage.execute(() -> {
             feedPresence.record(peer, now);
@@ -130,7 +140,11 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
         latest = FeedState.scanningEmpty();
         storage.execute(() -> {
             feedPresence.clear();
-            feed = new NearbyFeedController(feedPresence, new HiddenPeers(store), blocked, new RescanLadder(),
+            feed = new NearbyFeedController(
+                    feedPresence,
+                    new HiddenPeers(store),
+                    blocked,
+                    new RescanLadder(),
                     new DiscoverySuccessMetric(store));
             feed.viewStarted();
             feed.visibilityChanged(true);
@@ -156,17 +170,21 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                 }
             });
         });
-        ticker = linkExecutor.scheduleWithFixedDelay(() -> {
-            final long now = clock.getAsLong();
-            engine.tick(now);
-            storage.execute(() -> {
-                final ConsentDesk consent = desk;
-                if (consent != null) {
-                    consent.ageOut(now);
-                }
-                publish();
-            });
-        }, TICK_MILLIS, TICK_MILLIS, TimeUnit.MILLISECONDS);
+        ticker = linkExecutor.scheduleWithFixedDelay(
+                () -> {
+                    final long now = clock.getAsLong();
+                    engine.tick(now);
+                    storage.execute(() -> {
+                        final ConsentDesk consent = desk;
+                        if (consent != null) {
+                            consent.ageOut(now);
+                        }
+                        publish();
+                    });
+                },
+                TICK_MILLIS,
+                TICK_MILLIS,
+                TimeUnit.MILLISECONDS);
     }
 
     /** Stops everything at once: scanning, every link, every card. Main thread; idempotent. */
@@ -301,13 +319,16 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     /** Link executor: the block list, read where the store lives, failing closed. */
     private boolean refuses(final String peerKey) {
         try {
-            return CompletableFuture.supplyAsync(() -> {
-                try {
-                    return blocked.isBlocked(peerKey);
-                } catch (final StoreException unreadable) {
-                    return Boolean.TRUE;
-                }
-            }, storage).get(REFUSAL_WAIT_MILLIS, TimeUnit.MILLISECONDS);
+            return CompletableFuture.supplyAsync(
+                            () -> {
+                                try {
+                                    return blocked.isBlocked(peerKey);
+                                } catch (final StoreException unreadable) {
+                                    return Boolean.TRUE;
+                                }
+                            },
+                            storage)
+                    .get(REFUSAL_WAIT_MILLIS, TimeUnit.MILLISECONDS);
         } catch (final InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return true;

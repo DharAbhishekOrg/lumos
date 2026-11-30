@@ -39,8 +39,7 @@ public final class AndroidBleAdvertiser implements BleAdvertiser {
         }
 
         @Override
-        public void onAdvertisingSetStarted(final AdvertisingSet set, final int txPower,
-                final int status) {
+        public void onAdvertisingSetStarted(final AdvertisingSet set, final int txPower, final int status) {
             if (status != AdvertisingSetCallback.ADVERTISE_SUCCESS) {
                 // The two callback families share their code space.
                 listener.onAdvertiseFailed(BlePermissions.advertiseFailure(status));
@@ -76,10 +75,8 @@ public final class AndroidBleAdvertiser implements BleAdvertiser {
     }
 
     @Override
-    public void startHint(final byte[] serviceData, final byte[] scanResponse,
-            final Listener listener) {
-        final BluetoothLeAdvertiser advertiser =
-                adapter == null ? null : adapter.getBluetoothLeAdvertiser();
+    public void startHint(final byte[] serviceData, final byte[] scanResponse, final Listener listener) {
+        final BluetoothLeAdvertiser advertiser = adapter == null ? null : adapter.getBluetoothLeAdvertiser();
         if (advertiser == null) {
             listener.onAdvertiseFailed(BlePermissions.AdvertiseFailure.ADAPTER_UNAVAILABLE);
             return;
@@ -118,8 +115,7 @@ public final class AndroidBleAdvertiser implements BleAdvertiser {
 
     @Override
     public void startDegraded(final Listener listener) {
-        final BluetoothLeAdvertiser advertiser =
-                adapter == null ? null : adapter.getBluetoothLeAdvertiser();
+        final BluetoothLeAdvertiser advertiser = adapter == null ? null : adapter.getBluetoothLeAdvertiser();
         if (advertiser == null) {
             listener.onAdvertiseFailed(BlePermissions.AdvertiseFailure.ADAPTER_UNAVAILABLE);
             return;
@@ -145,8 +141,7 @@ public final class AndroidBleAdvertiser implements BleAdvertiser {
 
     @Override
     public void stop() {
-        final BluetoothLeAdvertiser advertiser =
-                adapter == null ? null : adapter.getBluetoothLeAdvertiser();
+        final BluetoothLeAdvertiser advertiser = adapter == null ? null : adapter.getBluetoothLeAdvertiser();
         if (advertiser == null) {
             activeSet = null;
             activeLegacy = null;

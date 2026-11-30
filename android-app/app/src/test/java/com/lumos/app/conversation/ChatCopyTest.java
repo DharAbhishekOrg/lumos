@@ -44,11 +44,18 @@ class ChatCopyTest {
         }
         final DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
         f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        final NodeList nodes = f.newDocumentBuilder().parse(dir.resolve(
-                "android-app/app/src/main/res/values/strings_chat.xml").toFile()).getElementsByTagName("string");
+        final NodeList nodes = f.newDocumentBuilder()
+                .parse(dir.resolve("android-app/app/src/main/res/values/strings_chat.xml")
+                        .toFile())
+                .getElementsByTagName("string");
         for (int i = 0; i < nodes.getLength(); i++) {
             final Element e = (Element) nodes.item(i);
-            STRINGS.put(e.getAttribute("name"), e.getTextContent().replace("\\'", "'").replaceAll("\\s+", " ").trim());
+            STRINGS.put(
+                    e.getAttribute("name"),
+                    e.getTextContent()
+                            .replace("\\'", "'")
+                            .replaceAll("\\s+", " ")
+                            .trim());
         }
         assertTrue(STRINGS.size() > 20, "the chat copy was found and read");
     }
@@ -80,7 +87,8 @@ class ChatCopyTest {
                 }
             }
         }
-        assertTrue(words / sentences <= MAX_AVERAGE_SENTENCE_WORDS, "average sentence is " + words / sentences + " words");
+        assertTrue(
+                words / sentences <= MAX_AVERAGE_SENTENCE_WORDS, "average sentence is " + words / sentences + " words");
     }
 
     @Test

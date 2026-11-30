@@ -68,11 +68,10 @@ public final class MediaObjectStore {
      *     ownership
      * @throws IOException when the directory cannot be created
      */
-    public MediaObjectStore(final Path directory, final byte[] mediaDomainKey)
-            throws IOException {
+    public MediaObjectStore(final Path directory, final byte[] mediaDomainKey) throws IOException {
         this.directory = directory;
-        this.objectKey = Hkdf.derive(mediaDomainKey, new byte[32],
-                OBJECT_KEY_INFO.getBytes(StandardCharsets.UTF_8), 32);
+        this.objectKey =
+                Hkdf.derive(mediaDomainKey, new byte[32], OBJECT_KEY_INFO.getBytes(StandardCharsets.UTF_8), 32);
         Files.createDirectories(directory);
     }
 
@@ -85,8 +84,7 @@ public final class MediaObjectStore {
      * @throws GeneralSecurityException on cipher failure
      * @throws IOException on write failure
      */
-    public String put(final byte[] sanitisedBytes)
-            throws GeneralSecurityException, IOException {
+    public String put(final byte[] sanitisedBytes) throws GeneralSecurityException, IOException {
         final byte[] idBytes = new byte[ID_BYTES];
         random.nextBytes(idBytes);
         final String id = hex(idBytes);
@@ -94,8 +92,7 @@ public final class MediaObjectStore {
         final byte[] iv = new byte[GCM_IV_BYTES];
         random.nextBytes(iv);
         final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(objectKey, "AES"),
-                new GCMParameterSpec(GCM_TAG_BITS, iv));
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(objectKey, "AES"), new GCMParameterSpec(GCM_TAG_BITS, iv));
         cipher.updateAAD((AAD_PREFIX + id).getBytes(StandardCharsets.UTF_8));
         final byte[] ciphertext = cipher.doFinal(sanitisedBytes);
 
@@ -126,7 +123,9 @@ public final class MediaObjectStore {
             throw new GeneralSecurityException("unreadable media object");
         }
         final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(objectKey, "AES"),
+        cipher.init(
+                Cipher.DECRYPT_MODE,
+                new SecretKeySpec(objectKey, "AES"),
                 new GCMParameterSpec(GCM_TAG_BITS, Arrays.copyOfRange(file, 1, 1 + GCM_IV_BYTES)));
         cipher.updateAAD((AAD_PREFIX + id).getBytes(StandardCharsets.UTF_8));
         return cipher.doFinal(Arrays.copyOfRange(file, 1 + GCM_IV_BYTES, file.length));
@@ -186,8 +185,8 @@ public final class MediaObjectStore {
      * directory.
      */
     private Path resolveStrict(final String id) throws GeneralSecurityException {
-        if (id.length() != ID_BYTES * 2 || !id.chars().allMatch(
-                c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+        if (id.length() != ID_BYTES * 2
+                || !id.chars().allMatch(c -> (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
             throw new GeneralSecurityException("not a media object identifier");
         }
         return directory.resolve(id);

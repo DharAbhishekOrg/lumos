@@ -34,6 +34,7 @@ public final class UrlConnectionTransport implements HttpTransport {
 
     /** The largest response body read: a full fetch batch fits with room (see RelayClient). */
     static final int MAX_RESPONSE_BYTES = 1 << 20;
+
     private static final int CONNECT_TIMEOUT_MILLIS = 15_000;
     private static final int READ_TIMEOUT_MILLIS = 30_000;
     private static final int CHUNK = 8192;

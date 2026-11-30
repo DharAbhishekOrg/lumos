@@ -71,8 +71,8 @@ public class ProductEntryInstrumentedTest {
         final File rootFile = new File(app.getCacheDir(), "at001-" + KeyRootFile.NAME);
         rootFile.delete();
         final TestInstallation install = new TestInstallation(KEK_ALIAS, room, rootFile, NOW);
-        final OnboardingService service = new OnboardingService(new OnboardingMachine(),
-                LibsodiumIdentityCrypto.load(), () -> NOW);
+        final OnboardingService service =
+                new OnboardingService(new OnboardingMachine(), LibsodiumIdentityCrypto.load(), () -> NOW);
 
         // Fresh install: every surface that is not onboarding itself is
         // blocked - the AppSurface walk means ALL of them, forever.
@@ -80,7 +80,8 @@ public class ProductEntryInstrumentedTest {
             if (surface.isPartOfOnboarding()) {
                 continue;
             }
-            assertFalse("fresh install must block " + surface + " (AT-001)",
+            assertFalse(
+                    "fresh install must block " + surface + " (AT-001)",
                     service.machine().isReachable(surface));
         }
 
@@ -89,20 +90,20 @@ public class ProductEntryInstrumentedTest {
         service.declareAge(TODAY.minusYears(30), TODAY);
         for (final AppSurface surface : AppSurface.values()) {
             if (!surface.isPartOfOnboarding()) {
-                assertFalse("age alone must not open " + surface,
-                        service.machine().isReachable(surface));
+                assertFalse(
+                        "age alone must not open " + surface, service.machine().isReachable(surface));
             }
         }
 
         // Accepting the CURRENT legal documents - the shipped bytes from the
         // APK's own assets - and creating the identity completes entry.
-        service.acceptDocuments(LegalDocuments.load(document ->
-                app.getAssets().open(document.assetName())));
+        service.acceptDocuments(LegalDocuments.load(document -> app.getAssets().open(document.assetName())));
         final LocalStore store = service.createIdentity(install);
         kek = install.kek();
 
         for (final AppSurface surface : AppSurface.values()) {
-            assertTrue("after onboarding, " + surface + " is reachable",
+            assertTrue(
+                    "after onboarding, " + surface + " is reachable",
                     service.machine().isReachable(surface));
         }
 

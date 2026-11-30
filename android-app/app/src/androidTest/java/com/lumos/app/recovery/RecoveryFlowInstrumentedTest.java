@@ -82,9 +82,11 @@ public class RecoveryFlowInstrumentedTest {
         context.deleteDatabase(LumosRoomDatabase.DATABASE_FILE);
         final LumosRoomDatabase room = LumosRoomDatabase.open(context);
         final DataKeyHierarchy hierarchy = DataKeyHierarchy.create(SoftwareKekStore.create());
-        store = LocalStore.open(RoomSqlDatabase.wrapping(room),
+        store = LocalStore.open(
+                RoomSqlDatabase.wrapping(room),
                 hierarchy.deriveKey(DataKeyHierarchy.DataDomain.DATABASE),
-                () -> Long.MAX_VALUE, () -> NOW);
+                () -> Long.MAX_VALUE,
+                () -> NOW);
     }
 
     private static byte[] passphrase() {
@@ -101,8 +103,7 @@ public class RecoveryFlowInstrumentedTest {
         final byte[] dh = filled(RAW_KEY_BYTES, (byte) 0xB2);
         final byte[] signature = filled(SIGNATURE_BYTES, (byte) 0xC3);
         final byte[] wrapped = filled(RAW_KEY_BYTES * 3, (byte) 0xD4);
-        return new IdentityKeyRecord(ed, dh, signature, wrapped,
-                KeyProtection.SOFTWARE_FALLBACK);
+        return new IdentityKeyRecord(ed, dh, signature, wrapped, KeyProtection.SOFTWARE_FALLBACK);
     }
 
     /**
@@ -126,14 +127,15 @@ public class RecoveryFlowInstrumentedTest {
      */
     private byte[] populate() throws Exception {
         new IdentityRepository(store).replace(syntheticIdentity());
-        store.put(RecordKind.LOCAL_PROFILE, "self",
-                LocalStore.payloadOf("lumos-profile/1\nfield\tALIAS\tTEXT\t" + ALIAS), null);
-        store.put(RecordKind.PROFILE_FIELD_POLICY, "self",
-                LocalStore.payloadOf("lumos-policy/1\n"), null);
+        store.put(
+                RecordKind.LOCAL_PROFILE,
+                "self",
+                LocalStore.payloadOf("lumos-profile/1\nfield\tALIAS\tTEXT\t" + ALIAS),
+                null);
+        store.put(RecordKind.PROFILE_FIELD_POLICY, "self", LocalStore.payloadOf("lumos-policy/1\n"), null);
         final byte[] blocked = LocalStore.payloadOf("peer-identifier-0xfeed");
         store.put(RecordKind.BLOCK_ENTRY, "block-1", blocked, blocked);
-        store.put(RecordKind.DISCOVERY_VISIBILITY, "self",
-                LocalStore.payloadOf("lumos-visibility/1\noff\n0\n"), null);
+        store.put(RecordKind.DISCOVERY_VISIBILITY, "self", LocalStore.payloadOf("lumos-visibility/1\noff\n0\n"), null);
         return blocked;
     }
 
@@ -141,23 +143,29 @@ public class RecoveryFlowInstrumentedTest {
     public void anExportSealedByLibsodiumOpensBackToTheSameContent() throws Exception {
         populate();
         final byte[] sealed = new RecoverySetup(store, record, () -> NOW).export(passphrase());
-        final RecoveryBundle bundle =
-                RecoveryBundleCodec.decode(record.open(passphrase(), sealed));
+        final RecoveryBundle bundle = RecoveryBundleCodec.decode(record.open(passphrase(), sealed));
 
         assertEquals(NOW, bundle.exportedAtUtcMillis());
         assertEquals(4, bundle.rowCount());
-        assertEquals(List.of(RecoverySection.PROFILE, RecoverySection.PROFILE_FIELD_POLICY,
-                RecoverySection.BLOCK_LIST, RecoverySection.PREFERENCES),
+        assertEquals(
+                List.of(
+                        RecoverySection.PROFILE,
+                        RecoverySection.PROFILE_FIELD_POLICY,
+                        RecoverySection.BLOCK_LIST,
+                        RecoverySection.PREFERENCES),
                 bundle.filledSections());
-        assertEquals("SRS-ONB-007 names five things and two have no feature yet",
+        assertEquals(
+                "SRS-ONB-007 names five things and two have no feature yet",
                 List.of(RecoverySection.MATCH_ROSTER, RecoverySection.CONVERSATION_HISTORY),
                 bundle.unavailableSections());
 
-        final String profile = new String(
-                bundle.items(RecoverySection.PROFILE).get(0).content(), StandardCharsets.UTF_8);
+        final String profile =
+                new String(bundle.items(RecoverySection.PROFILE).get(0).content(), StandardCharsets.UTF_8);
         assertTrue("the profile came back", profile.contains(ALIAS));
-        assertEquals("the block list is the section users most need back",
-                1, bundle.items(RecoverySection.BLOCK_LIST).size());
+        assertEquals(
+                "the block list is the section users most need back",
+                1,
+                bundle.items(RecoverySection.BLOCK_LIST).size());
     }
 
     @Test
@@ -168,11 +176,12 @@ public class RecoveryFlowInstrumentedTest {
         final byte[] sealed = new RecoverySetup(store, record, () -> NOW).export(passphrase());
         final byte[] plaintext = record.open(passphrase(), sealed);
 
-        for (final byte[] secret : List.of(identity.wrappedPrivateKeys(),
-                identity.ed25519Public(), identity.x25519Public(),
+        for (final byte[] secret : List.of(
+                identity.wrappedPrivateKeys(),
+                identity.ed25519Public(),
+                identity.x25519Public(),
                 identity.bindingSignature())) {
-            assertFalse("ADR-003: the sealed record must carry no identity material",
-                    contains(sealed, secret));
+            assertFalse("ADR-003: the sealed record must carry no identity material", contains(sealed, secret));
             assertFalse("ADR-003: nor must its content", contains(plaintext, secret));
         }
     }
@@ -185,8 +194,10 @@ public class RecoveryFlowInstrumentedTest {
             record.open("not the passphrase".getBytes(StandardCharsets.UTF_8), sealed);
             throw new AssertionError("a wrong passphrase opened the record");
         } catch (RecoveryException expected) {
-            assertEquals("the failure says nothing about which cause it was (TRS-CRY-013)",
-                    "record could not be opened", expected.getMessage());
+            assertEquals(
+                    "the failure says nothing about which cause it was (TRS-CRY-013)",
+                    "record could not be opened",
+                    expected.getMessage());
         }
     }
 
@@ -197,13 +208,13 @@ public class RecoveryFlowInstrumentedTest {
         final byte[] first = setup.export(passphrase());
         final byte[] second = setup.export(passphrase());
 
-        assertFalse("a fresh salt and nonce per export, or two exports would leak that "
-                + "the content did not change", Arrays.equals(first, second));
+        assertFalse(
+                "a fresh salt and nonce per export, or two exports would leak that " + "the content did not change",
+                Arrays.equals(first, second));
         for (final byte[] sealed : List.of(first, second)) {
-            final RecoveryBundle bundle =
-                    RecoveryBundleCodec.decode(record.open(passphrase(), sealed));
-            assertTrue(new String(bundle.items(RecoverySection.PROFILE).get(0).content(),
-                    StandardCharsets.UTF_8).contains(ALIAS));
+            final RecoveryBundle bundle = RecoveryBundleCodec.decode(record.open(passphrase(), sealed));
+            assertTrue(new String(bundle.items(RecoverySection.PROFILE).get(0).content(), StandardCharsets.UTF_8)
+                    .contains(ALIAS));
         }
     }
 

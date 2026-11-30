@@ -109,14 +109,16 @@ public final class GattOperationQueue {
             return;
         }
         final long dispatchedEpoch = epoch;
-        retryHandle = scheduler.schedule(() -> {
-            retryHandle = null;
-            if (dispatchedEpoch != epoch || inFlight == null) {
-                return;
-            }
-            attemptsUsed++;
-            inFlight.execute(epoch);
-        }, jitter.applyAsLong(backoffMillis(attemptsUsed)));
+        retryHandle = scheduler.schedule(
+                () -> {
+                    retryHandle = null;
+                    if (dispatchedEpoch != epoch || inFlight == null) {
+                        return;
+                    }
+                    attemptsUsed++;
+                    inFlight.execute(epoch);
+                },
+                jitter.applyAsLong(backoffMillis(attemptsUsed)));
     }
 
     /**
@@ -155,8 +157,7 @@ public final class GattOperationQueue {
     public static long backoffMillis(final int attempt) {
         long delay = LumosConstants.RETRY_BACKOFF_BASE_MS;
         for (int i = 1; i < attempt; i++) {
-            delay = Math.min(delay * LumosConstants.RETRY_BACKOFF_FACTOR,
-                    LumosConstants.RETRY_BACKOFF_CAP_MS);
+            delay = Math.min(delay * LumosConstants.RETRY_BACKOFF_FACTOR, LumosConstants.RETRY_BACKOFF_CAP_MS);
         }
         return Math.min(delay, LumosConstants.RETRY_BACKOFF_CAP_MS);
     }

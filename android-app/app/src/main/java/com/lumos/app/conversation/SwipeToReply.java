@@ -18,8 +18,8 @@ package com.lumos.app.conversation;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
-import java.util.function.IntFunction;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 /** The swipe-to-reply gesture on the message list. */
 final class SwipeToReply extends ItemTouchHelper.SimpleCallback {
@@ -44,7 +44,9 @@ final class SwipeToReply extends ItemTouchHelper.SimpleCallback {
      * @param bubbleAt see the constructor
      * @param reply see the constructor
      */
-    static void attach(final RecyclerView list, final IntFunction<ConversationRows.Bubble> bubbleAt,
+    static void attach(
+            final RecyclerView list,
+            final IntFunction<ConversationRows.Bubble> bubbleAt,
             final Consumer<ConversationRows.Bubble> reply) {
         new ItemTouchHelper(new SwipeToReply(bubbleAt, reply)).attachToRecyclerView(list);
     }
@@ -53,11 +55,14 @@ final class SwipeToReply extends ItemTouchHelper.SimpleCallback {
     public int getSwipeDirs(@NonNull final RecyclerView list, @NonNull final RecyclerView.ViewHolder holder) {
         final ConversationRows.Bubble b = bubbleAt.apply(holder.getBindingAdapterPosition());
         return b != null && ConversationPresenter.actionsFor(b).contains(ConversationPresenter.Action.REPLY)
-                ? super.getSwipeDirs(list, holder) : 0;
+                ? super.getSwipeDirs(list, holder)
+                : 0;
     }
 
     @Override
-    public boolean onMove(@NonNull final RecyclerView list, @NonNull final RecyclerView.ViewHolder from,
+    public boolean onMove(
+            @NonNull final RecyclerView list,
+            @NonNull final RecyclerView.ViewHolder from,
             @NonNull final RecyclerView.ViewHolder to) {
         return false;
     }

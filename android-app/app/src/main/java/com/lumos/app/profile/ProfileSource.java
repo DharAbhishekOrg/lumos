@@ -26,7 +26,7 @@ public interface ProfileSource {
      * @param profile the profile (empty when none was saved yet)
      * @param policy who may see each field
      */
-    record Editing(LocalProfile profile, ProfileFieldPolicy policy) { }
+    record Editing(LocalProfile profile, ProfileFieldPolicy policy) {}
 
     /**
      * @return the stored profile and policy (an empty profile and the private
@@ -56,8 +56,8 @@ public interface ProfileSource {
         @Override
         public Optional<Editing> load() {
             try {
-                return Optional.of(new Editing(repository.load().orElse(LocalProfile.empty()),
-                        repository.loadPolicy()));
+                return Optional.of(
+                        new Editing(repository.load().orElse(LocalProfile.empty()), repository.loadPolicy()));
             } catch (final StoreException unreadable) {
                 return Optional.empty();
             }

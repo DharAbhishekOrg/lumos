@@ -45,7 +45,9 @@ public final class BitmapReencoderInstrumentedTest {
     private static byte[] sidewaysCameraJpeg() throws Exception {
         final Bitmap bitmap = Bitmap.createBitmap(3200, 2400, Bitmap.Config.ARGB_8888);
         bitmap.eraseColor(Color.rgb(200, 120, 90));
-        final File file = File.createTempFile("camera", ".jpg",
+        final File file = File.createTempFile(
+                "camera",
+                ".jpg",
                 InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir());
         try (FileOutputStream out = new FileOutputStream(file)) {
             assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out));
@@ -93,8 +95,9 @@ public final class BitmapReencoderInstrumentedTest {
 
     @Test
     public void bytesThatAreNoPictureAreRefused() {
-        assertThrows(MediaSanitizer.RejectedException.class, () -> new BitmapReencoder()
-                .reencode("<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8)));
+        assertThrows(
+                MediaSanitizer.RejectedException.class,
+                () -> new BitmapReencoder().reencode("<svg onload=alert(1)>".getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test

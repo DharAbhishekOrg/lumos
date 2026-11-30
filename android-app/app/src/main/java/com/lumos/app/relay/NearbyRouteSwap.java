@@ -47,8 +47,8 @@ public final class NearbyRouteSwap {
      * @param matchId the conversation this peer's match derives
      * @return the swap
      */
-    public static NearbyRouteSwap on(final InterestSession session, final RouteExchange exchange,
-            final byte[] matchId) {
+    public static NearbyRouteSwap on(
+            final InterestSession session, final RouteExchange exchange, final byte[] matchId) {
         final NearbyRouteSwap swap = new NearbyRouteSwap(session, exchange, matchId);
         session.onConversation(swap::onConversation);
         return swap;
@@ -75,8 +75,8 @@ public final class NearbyRouteSwap {
         return true;
     }
 
-    private void onConversation(final MessageClass messageClass, final byte[] payload,
-            final MatchMachine.State state) throws StoreException {
+    private void onConversation(final MessageClass messageClass, final byte[] payload, final MatchMachine.State state)
+            throws StoreException {
         if (messageClass == MessageClass.RELAY_ROUTE) {
             lastTaken = exchange.take(matchId, state, payload);
         }

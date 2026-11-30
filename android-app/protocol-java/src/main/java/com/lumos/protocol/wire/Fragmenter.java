@@ -60,15 +60,15 @@ public final class Fragmenter {
     public static List<byte[]> split(final byte[] blob, final int assemblyId, final int chunkPayload)
             throws Frame.WireException {
         if (chunkPayload < LumosConstants.BLE_CHUNK_PAYLOAD_FLOOR) {
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_HEADER_MALFORMED,
-                    "chunk payload below the register floor");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_HEADER_MALFORMED, "chunk payload below the register floor");
         }
         if (blob.length == 0) {
             throw new Frame.WireException(LumosErrors.ERR_FRAG_HEADER_MALFORMED, "nothing to fragment");
         }
         if (blob.length > LumosConstants.FRAG_REASSEMBLY_MAX_BYTES_DEFAULT) {
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_TOTAL_TOO_LARGE,
-                    "blob exceeds FRAG_REASSEMBLY_MAX_BYTES");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_TOTAL_TOO_LARGE, "blob exceeds FRAG_REASSEMBLY_MAX_BYTES");
         }
 
         // The content stream is the u32 total followed by the blob.
@@ -81,8 +81,8 @@ public final class Fragmenter {
 
         final int count = (content.length + chunkPayload - 1) / chunkPayload;
         if (count > LumosConstants.FRAG_MAX_FRAGMENTS_DEFAULT) {
-            throw new Frame.WireException(LumosErrors.ERR_FRAG_TOTAL_TOO_LARGE,
-                    "the transfer does not fit this link's FRAG_MAX_FRAGMENTS");
+            throw new Frame.WireException(
+                    LumosErrors.ERR_FRAG_TOTAL_TOO_LARGE, "the transfer does not fit this link's FRAG_MAX_FRAGMENTS");
         }
 
         final List<byte[]> fragments = new ArrayList<>(count);

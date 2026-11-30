@@ -17,9 +17,15 @@ import java.util.List;
 public final class ProfileFields {
 
     /** The fields edited as words, in SRS-PRO-001 order (photos have their own strip). */
-    public static final List<ProfileField> EDITED = List.of(ProfileField.ALIAS, ProfileField.AGE_BAND,
-            ProfileField.PRONOUNS, ProfileField.GENDER_IDENTITY, ProfileField.ORIENTATION,
-            ProfileField.RELATIONSHIP_INTENT, ProfileField.INTERESTS, ProfileField.BIO);
+    public static final List<ProfileField> EDITED = List.of(
+            ProfileField.ALIAS,
+            ProfileField.AGE_BAND,
+            ProfileField.PRONOUNS,
+            ProfileField.GENDER_IDENTITY,
+            ProfileField.ORIENTATION,
+            ProfileField.RELATIONSHIP_INTENT,
+            ProfileField.INTERESTS,
+            ProfileField.BIO);
 
     /** Longest answer for a one-line field. */
     public static final int SHORT_MAX_CHARS = 60;

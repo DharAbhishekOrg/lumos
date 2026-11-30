@@ -59,8 +59,12 @@ public class RatchetConformanceTest {
             final byte[] ad = Vectors.hex(root, "associated_data_hex");
             final byte[] respPriv = Vectors.hex(root, "testonly_responder_ratchet_priv_hex");
             final byte[] respPub = com.lumos.protocol.wire.LumosCrypto.x25519PublicFromPrivate(respPriv);
-            alice = DoubleRatchet.initiator(sk, ad, respPub,
-                    Vectors.hex(root, "testonly_initiator_ratchet_priv_hex"), DoubleRatchet.Bounds.defaults());
+            alice = DoubleRatchet.initiator(
+                    sk,
+                    ad,
+                    respPub,
+                    Vectors.hex(root, "testonly_initiator_ratchet_priv_hex"),
+                    DoubleRatchet.Bounds.defaults());
             bob = DoubleRatchet.responder(sk, ad, respPriv, DoubleRatchet.Bounds.defaults());
         }
     }
@@ -78,10 +82,10 @@ public class RatchetConformanceTest {
                 final JsonObject msg = Vectors.obj(m);
                 final boolean toBob = "a2b".equals(Vectors.str(msg, "direction"));
                 final DoubleRatchet.Header h = DoubleRatchet.Header.parse(Vectors.hex(msg, "header_hex"));
-                final byte[] pt = (toBob ? p.bob : p.alice).decrypt(h, Vectors.hex(msg, "ciphertext_hex"), NOW,
-                        toBob ? kpB : kpA);
-                assertEquals(Vectors.str(msg, "plaintext_hex"), Vectors.toHex(pt),
-                        Vectors.str(seq, "name") + ": plaintext");
+                final byte[] pt = (toBob ? p.bob : p.alice)
+                        .decrypt(h, Vectors.hex(msg, "ciphertext_hex"), NOW, toBob ? kpB : kpA);
+                assertEquals(
+                        Vectors.str(msg, "plaintext_hex"), Vectors.toHex(pt), Vectors.str(seq, "name") + ": plaintext");
             }
         }
     }
@@ -97,8 +101,12 @@ public class RatchetConformanceTest {
                 last = p.alice.encrypt("x".getBytes(StandardCharsets.UTF_8), NOW);
             }
             final DoubleRatchet.Sealed fin = last;
-            final Frame.WireException e = assertThrows(Frame.WireException.class,
-                    () -> p.bob.decrypt(fin.header(), fin.ciphertext(), NOW,
+            final Frame.WireException e = assertThrows(
+                    Frame.WireException.class,
+                    () -> p.bob.decrypt(
+                            fin.header(),
+                            fin.ciphertext(),
+                            NOW,
                             recorded(root, "testonly_responder_dh_turn_privs_hex")));
             assertEquals(Vectors.str(neg, "expected_error"), e.code(), Vectors.str(neg, "name"));
             assertEquals(0, p.bob.skippedCount(), "refused before any key is stored");
@@ -112,15 +120,15 @@ public class RatchetConformanceTest {
         final DoubleRatchet.KeyProvider kpB = recorded(root, "testonly_responder_dh_turn_privs_hex");
         final DoubleRatchet.Sealed first = p.alice.encrypt(new byte[] {1}, NOW);
         assertArrayEquals(new byte[] {1}, p.bob.decrypt(first.header(), first.ciphertext(), NOW, kpB));
-        final Frame.WireException replay = assertThrows(Frame.WireException.class,
-                () -> p.bob.decrypt(first.header(), first.ciphertext(), NOW, kpB));
+        final Frame.WireException replay = assertThrows(
+                Frame.WireException.class, () -> p.bob.decrypt(first.header(), first.ciphertext(), NOW, kpB));
         assertEquals(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, replay.code(), "a consumed key never decrypts twice");
 
         final DoubleRatchet.Sealed second = p.alice.encrypt(new byte[] {2}, NOW);
-        final DoubleRatchet.Header bent = new DoubleRatchet.Header(second.header().dh(),
-                second.header().pn() + 1, second.header().n());
-        final Frame.WireException tamper = assertThrows(Frame.WireException.class,
-                () -> p.bob.decrypt(bent, second.ciphertext(), NOW, kpB));
+        final DoubleRatchet.Header bent = new DoubleRatchet.Header(
+                second.header().dh(), second.header().pn() + 1, second.header().n());
+        final Frame.WireException tamper =
+                assertThrows(Frame.WireException.class, () -> p.bob.decrypt(bent, second.ciphertext(), NOW, kpB));
         assertEquals(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, tamper.code(), "the header is authenticated");
     }
 
@@ -137,8 +145,8 @@ public class RatchetConformanceTest {
         assertArrayEquals(new byte[] {1}, p.bob.decrypt(m1.header(), m1.ciphertext(), NOW, kpB));
         assertEquals(1, p.bob.skippedCount(), "a used skipped key is deleted");
         final long ttl = DoubleRatchet.Bounds.defaults().skippedTtlSec();
-        final Frame.WireException late = assertThrows(Frame.WireException.class,
-                () -> p.bob.decrypt(m0.header(), m0.ciphertext(), NOW + ttl + 1, kpB));
+        final Frame.WireException late = assertThrows(
+                Frame.WireException.class, () -> p.bob.decrypt(m0.header(), m0.ciphertext(), NOW + ttl + 1, kpB));
         assertEquals(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, late.code(), "an expired key is simply gone");
         assertEquals(0, p.bob.skippedCount());
     }
@@ -161,13 +169,15 @@ public class RatchetConformanceTest {
         java.util.Arrays.fill(scalar, (byte) 0x42);
         for (final String hex : LOW_ORDER_POINTS) {
             final byte[] point = Vectors.hexToBytes(hex);
-            assertThrows(GeneralSecurityException.class,
-                    () -> com.lumos.protocol.wire.LumosCrypto.x25519(scalar, point), "agreement with " + hex);
+            assertThrows(
+                    GeneralSecurityException.class,
+                    () -> com.lumos.protocol.wire.LumosCrypto.x25519(scalar, point),
+                    "agreement with " + hex);
             final Pair p = new Pair(root);
             final DoubleRatchet.KeyProvider kpB = recorded(root, "testonly_responder_dh_turn_privs_hex");
             final DoubleRatchet.Header forged = new DoubleRatchet.Header(point, 0, 0);
-            final Frame.WireException e = assertThrows(Frame.WireException.class,
-                    () -> p.bob.decrypt(forged, new byte[32], NOW, kpB));
+            final Frame.WireException e =
+                    assertThrows(Frame.WireException.class, () -> p.bob.decrypt(forged, new byte[32], NOW, kpB));
             assertEquals(LumosErrors.ERR_CRYPTO_AEAD_AUTH_FAILED, e.code(), "a ratchet key " + hex);
         }
     }

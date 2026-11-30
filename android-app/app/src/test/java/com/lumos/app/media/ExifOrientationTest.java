@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 final class ExifOrientationTest {
 
     /** SOI, one APP1 Exif block whose IFD0 holds one entry, then SOS. */
-    private static byte[] jpeg(final boolean bigEndian, final int tag, final int type, final long count,
-            final int value) {
+    private static byte[] jpeg(
+            final boolean bigEndian, final int tag, final int type, final long count, final int value) {
         final ByteArrayOutputStream tiff = new ByteArrayOutputStream();
         if (bigEndian) {
             tiff.write('M');

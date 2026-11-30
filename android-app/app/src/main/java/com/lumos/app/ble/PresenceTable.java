@@ -37,8 +37,8 @@ public final class PresenceTable {
         private final long venueHint;
         private final long confirmedAtMillis;
 
-        private Card(final String peerKey, final int capabilityBits, final long venueHint,
-                final long confirmedAtMillis) {
+        private Card(
+                final String peerKey, final int capabilityBits, final long venueHint, final long confirmedAtMillis) {
             this.peerKey = peerKey;
             this.capabilityBits = capabilityBits;
             this.venueHint = venueHint;
@@ -78,8 +78,8 @@ public final class PresenceTable {
      */
     public Card record(final HelloExchange.Peer peer, final long nowMillis) {
         final String key = keyFor(peer.id());
-        final Card card = new Card(key, peer.fields().capabilityBits(),
-                peer.fields().venueHint(), nowMillis);
+        final Card card =
+                new Card(key, peer.fields().capabilityBits(), peer.fields().venueHint(), nowMillis);
         cards.put(key, card);
         return card;
     }

@@ -38,13 +38,12 @@ public final class MatchToken {
      */
     public static MatchToken derive(final byte[] matchId) {
         if (matchId.length != LumosConstants.MATCH_ID_LEN_DEFAULT) {
-            throw new IllegalArgumentException("token needs a "
-                    + LumosConstants.MATCH_ID_LEN_DEFAULT + "-byte match id");
+            throw new IllegalArgumentException(
+                    "token needs a " + LumosConstants.MATCH_ID_LEN_DEFAULT + "-byte match id");
         }
         try {
             final MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            digest.update(LumosConstants.MATCH_TOKEN_KDF_INFO_VALUE
-                    .getBytes(StandardCharsets.UTF_8));
+            digest.update(LumosConstants.MATCH_TOKEN_KDF_INFO_VALUE.getBytes(StandardCharsets.UTF_8));
             digest.update(matchId);
             final byte[] sum = digest.digest();
             final int bits = ((sum[0] & 0xFF) << 8) | (sum[1] & 0xFF);

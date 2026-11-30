@@ -77,8 +77,7 @@ public final class RecoveryBundle {
      * @param exportedAtUtcMillis when the export was made
      * @param sections the rows of each section that could be filled
      */
-    public RecoveryBundle(final long exportedAtUtcMillis,
-            final Map<RecoverySection, List<Item>> sections) {
+    public RecoveryBundle(final long exportedAtUtcMillis, final Map<RecoverySection, List<Item>> sections) {
         this.exportedAtUtcMillis = exportedAtUtcMillis;
         final Map<RecoverySection, List<Item>> copy = new EnumMap<>(RecoverySection.class);
         for (final Map.Entry<RecoverySection, List<Item>> entry : sections.entrySet()) {

@@ -45,7 +45,10 @@ final class ChatSessions {
         byte[] seal(DoubleRatchet ratchet, RemoteText.PrekeyFields prekey) throws Frame.WireException;
     }
 
-    private ChatSessions(final LocalStore store, final RemoteSession.Identity own, final LocalStore.Clock clock,
+    private ChatSessions(
+            final LocalStore store,
+            final RemoteSession.Identity own,
+            final LocalStore.Clock clock,
             final DoubleRatchet.KeyProvider ratchetKeys) {
         this.store = store;
         this.own = own;
@@ -53,7 +56,10 @@ final class ChatSessions {
         this.ratchetKeys = ratchetKeys;
     }
 
-    static ChatSessions over(final LocalStore store, final RemoteSession.Identity own, final LocalStore.Clock clock,
+    static ChatSessions over(
+            final LocalStore store,
+            final RemoteSession.Identity own,
+            final LocalStore.Clock clock,
             final DoubleRatchet.KeyProvider ratchetKeys) {
         return new ChatSessions(store, own, clock, ratchetKeys);
     }
@@ -62,19 +68,19 @@ final class ChatSessions {
         return clock.nowUtcMillis() / MILLIS_PER_SECOND;
     }
 
-    Optional<ChatRecords.Session> session(final byte[] matchId) throws StoreException {
+    Optional<MatchRecords.Session> session(final byte[] matchId) throws StoreException {
         final List<byte[]> rows = store.findByNaturalKey(RecordKind.RATCHET_SESSION, matchId);
-        return rows.isEmpty() ? Optional.empty() : Optional.of(ChatRecords.Session.decode(rows.get(0)));
+        return rows.isEmpty() ? Optional.empty() : Optional.of(MatchRecords.Session.decode(rows.get(0)));
     }
 
     void save(final byte[] matchId, final DoubleRatchet r, final byte[] prekeyFields) throws StoreException {
-        store.putByNaturalKey(RecordKind.RATCHET_SESSION, new ChatRecords.Session(r.exportState(), prekeyFields).encode(),
-                matchId);
+        store.putByNaturalKey(
+                RecordKind.RATCHET_SESSION, new MatchRecords.Session(r.exportState(), prekeyFields).encode(), matchId);
     }
 
     Optional<LocalStore.Entry> prekey(final boolean oneTime, final long id) throws StoreException {
-        return store.findEntriesByNaturalKey(RecordKind.PREKEY_SECRET, PrekeySecret.naturalKey(oneTime, id))
-                .stream().findFirst();
+        return store.findEntriesByNaturalKey(RecordKind.PREKEY_SECRET, PrekeySecret.naturalKey(oneTime, id)).stream()
+                .findFirst();
     }
 
     /**
@@ -88,8 +94,8 @@ final class ChatSessions {
      */
     byte[] seal(final byte[] matchId, final Sealer sealer, final Frame.WireException[] sealFailure)
             throws StoreException {
-        final ChatRecords.Session s = session(matchId).orElseThrow(
-                () -> new StoreException(StoreException.Reason.ENGINE, "no session with this match"));
+        final MatchRecords.Session s = session(matchId)
+                .orElseThrow(() -> new StoreException(StoreException.Reason.ENGINE, "no session with this match"));
         final DoubleRatchet r = restore(s);
         final byte[] envelope;
         try {
@@ -115,17 +121,18 @@ final class ChatSessions {
      * @throws Frame.WireException on any refusal
      * @throws StoreException on engine failure
      */
-    byte[] open(final ChatRecords.Conversation conv, final byte[] outerId, final RemoteText.Envelope envelope)
+    byte[] open(final MatchRecords.Conversation conv, final byte[] outerId, final RemoteText.Envelope envelope)
             throws Frame.WireException, StoreException {
         final byte[] matchId = conv.matchId();
-        final Optional<ChatRecords.Session> existing = session(matchId);
+        final Optional<MatchRecords.Session> existing = session(matchId);
         final DoubleRatchet r;
         byte[] prekeyFields = new byte[0];
         if (existing.isPresent()) {
             r = restore(existing.get());
             // The responder never carries PREKEY fields; the initiator drops
             // them once a NORMAL envelope from the peer opens.
-            prekeyFields = envelope.prekey() == null ? new byte[0] : existing.get().prekeyFields();
+            prekeyFields =
+                    envelope.prekey() == null ? new byte[0] : existing.get().prekeyFields();
         } else {
             r = respond(conv, envelope);
         }
@@ -136,15 +143,20 @@ final class ChatSessions {
         }
         save(matchId, r, prekeyFields);
         if (!existing.isPresent() && envelope.prekey().opkId() != LumosConstants.X3DH_OPK_ID_NONE_DEFAULT) {
-            store.delete(RecordKind.PREKEY_SECRET, prekey(true, envelope.prekey().opkId()).orElseThrow().id());
+            store.delete(
+                    RecordKind.PREKEY_SECRET,
+                    prekey(true, envelope.prekey().opkId()).orElseThrow().id());
         }
-        store.put(RecordKind.MESSAGE_DEDUP, ChatRecords.rowId(outerId),
-                ChatRecords.encodeDedup(clock.nowUtcMillis() + LumosConstants.DEDUP_CACHE_DAYS * MILLIS_PER_DAY), null);
+        store.put(
+                RecordKind.MESSAGE_DEDUP,
+                ChatRecords.rowId(outerId),
+                ChatRecords.encodeDedup(clock.nowUtcMillis() + LumosConstants.DEDUP_CACHE_DAYS * MILLIS_PER_DAY),
+                null);
         trimDedup(store, LumosConstants.DEDUP_CACHE_IDS);
         return plaintext;
     }
 
-    private DoubleRatchet respond(final ChatRecords.Conversation conv, final RemoteText.Envelope envelope)
+    private DoubleRatchet respond(final MatchRecords.Conversation conv, final RemoteText.Envelope envelope)
             throws Frame.WireException, StoreException {
         final RemoteText.PrekeyFields p = envelope.prekey();
         if (p == null) {
@@ -166,7 +178,7 @@ final class ChatSessions {
         return RemoteSession.respond(own, keys, conv.peerIdentityEd(), p, conv.matchId());
     }
 
-    static DoubleRatchet restore(final ChatRecords.Session s) throws StoreException {
+    static DoubleRatchet restore(final MatchRecords.Session s) throws StoreException {
         try {
             return DoubleRatchet.restoreState(s.ratchetState(), DoubleRatchet.Bounds.defaults());
         } catch (final Frame.WireException e) {
@@ -178,7 +190,8 @@ final class ChatSessions {
         // A PREKEY envelope with an empty ratchet header region is never sent;
         // only its fields are kept, re-attached to every envelope until the
         // peer replies.
-        final byte[] env = new RemoteText.Envelope(p, new DoubleRatchet.Header(new byte[32], 0, 0), new byte[1]).encode();
+        final byte[] env =
+                new RemoteText.Envelope(p, new DoubleRatchet.Header(new byte[32], 0, 0), new byte[1]).encode();
         return Arrays.copyOfRange(env, 1, env.length - DoubleRatchet.HEADER_SIZE - 1);
     }
 

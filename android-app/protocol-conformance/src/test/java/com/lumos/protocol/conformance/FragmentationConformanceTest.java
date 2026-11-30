@@ -22,9 +22,9 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.lumos.protocol.wire.FragmentReassembler;
 import com.lumos.protocol.wire.Fragmenter;
 import com.lumos.protocol.wire.Frame;
-import com.lumos.protocol.wire.FragmentReassembler;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -41,12 +41,12 @@ public class FragmentationConformanceTest {
             final JsonObject c = Vectors.obj(e);
             final String name = Vectors.str(c, "name");
             final byte[] blob = Vectors.hex(c, "blob_hex");
-            final List<byte[]> fragments = Fragmenter.split(
-                    blob, Vectors.i(c, "assembly_id"), Vectors.i(c, "chunk_payload"));
-            assertEquals(Vectors.arr(c, "fragments_hex").size(), fragments.size(),
-                    name + ": fragment count");
+            final List<byte[]> fragments =
+                    Fragmenter.split(blob, Vectors.i(c, "assembly_id"), Vectors.i(c, "chunk_payload"));
+            assertEquals(Vectors.arr(c, "fragments_hex").size(), fragments.size(), name + ": fragment count");
             for (int i = 0; i < fragments.size(); i++) {
-                assertEquals(Vectors.arr(c, "fragments_hex").get(i).getAsString(),
+                assertEquals(
+                        Vectors.arr(c, "fragments_hex").get(i).getAsString(),
                         Vectors.toHex(fragments.get(i)),
                         name + ": fragment " + i + " must match the committed bytes");
             }
@@ -55,8 +55,7 @@ public class FragmentationConformanceTest {
             final FragmentReassembler r = new FragmentReassembler(1);
             byte[] out = null;
             for (final JsonElement fh : Vectors.arr(c, "fragments_hex")) {
-                final FragmentReassembler.Offer offer =
-                        r.offer(Vectors.hexToBytes(fh.getAsString()), 0);
+                final FragmentReassembler.Offer offer = r.offer(Vectors.hexToBytes(fh.getAsString()), 0);
                 if (offer.outcome() == FragmentReassembler.Outcome.COMPLETE) {
                     out = offer.payload();
                 }
@@ -71,8 +70,8 @@ public class FragmentationConformanceTest {
         assertFalse(Vectors.arr(root, "scripts").isEmpty(), "an empty script set proves nothing");
         for (final JsonElement e : Vectors.arr(root, "scripts")) {
             final JsonObject script = Vectors.obj(e);
-            runScript(Vectors.str(script, "name"),
-                    new FragmentReassembler(Vectors.l(script, "timeout_millis")), script);
+            runScript(
+                    Vectors.str(script, "name"), new FragmentReassembler(Vectors.l(script, "timeout_millis")), script);
         }
     }
 
@@ -90,10 +89,11 @@ public class FragmentationConformanceTest {
                 }
                 assertEquals(expect, outcomeName(offer.outcome()), at + ": outcome");
                 assertEquals(Vectors.b(step, "restarted"), offer.restarted(), at + ": restarted");
-                assertEquals(Vectors.b(step, "expired_previous"), offer.expiredPrevious(),
-                        at + ": expired_previous");
+                assertEquals(Vectors.b(step, "expired_previous"), offer.expiredPrevious(), at + ": expired_previous");
                 if ("complete".equals(expect)) {
-                    assertEquals(Vectors.str(step, "payload_hex"), Vectors.toHex(offer.payload()),
+                    assertEquals(
+                            Vectors.str(step, "payload_hex"),
+                            Vectors.toHex(offer.payload()),
                             at + ": reassembled payload");
                 }
             } catch (final Frame.WireException ex) {
@@ -108,10 +108,14 @@ public class FragmentationConformanceTest {
 
     private static String outcomeName(final FragmentReassembler.Outcome outcome) {
         switch (outcome) {
-            case ACCEPTED: return "accepted";
-            case DUPLICATE: return "duplicate";
-            case COMPLETE: return "complete";
-            default: throw new AssertionError("unreachable: " + outcome);
+            case ACCEPTED:
+                return "accepted";
+            case DUPLICATE:
+                return "duplicate";
+            case COMPLETE:
+                return "complete";
+            default:
+                throw new AssertionError("unreachable: " + outcome);
         }
     }
 }

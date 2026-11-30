@@ -59,8 +59,11 @@ public final class NearbyFeedController {
      * @param ladder the TRS-ENV-003 rescan ladder
      * @param metric the discovery-success metric
      */
-    public NearbyFeedController(final PresenceTable presence, final HiddenPeers hidden,
-            final BlockedPeers blocked, final RescanLadder ladder,
+    public NearbyFeedController(
+            final PresenceTable presence,
+            final HiddenPeers hidden,
+            final BlockedPeers blocked,
+            final RescanLadder ladder,
             final DiscoverySuccessMetric metric) {
         this.presence = presence;
         this.hidden = hidden;
@@ -173,7 +176,8 @@ public final class NearbyFeedController {
         if (kept.isEmpty()) {
             return FeedState.scanningEmpty();
         }
-        kept.sort(Comparator.comparingLong(PresenceTable.Card::confirmedAtMillis).reversed());
+        kept.sort(
+                Comparator.comparingLong(PresenceTable.Card::confirmedAtMillis).reversed());
         return FeedState.cards(kept);
     }
 

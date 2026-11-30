@@ -51,10 +51,15 @@ var allowedRootFiles = map[string]bool{
 	"go.mod":              true,
 	"go.sum":              true,
 	"settings.gradle.kts": true,
-	"gradlew":             true,
-	"gradlew.bat":         true,
-	"Package.swift":       true,
-	"Package.resolved":    true,
+	// Declares Spotless once with `apply false` so sibling modules share its
+	// build service (TRS-CICD-001 Java format gate). Applies nothing itself.
+	"build.gradle.kts": true,
+	// Gradle reads JVM settings for every module from the root; see the file.
+	"gradle.properties": true,
+	"gradlew":           true,
+	"gradlew.bat":       true,
+	"Package.swift":     true,
+	"Package.resolved":  true,
 }
 
 // allowedRootDirs are non-delivery directories the build systems place at the

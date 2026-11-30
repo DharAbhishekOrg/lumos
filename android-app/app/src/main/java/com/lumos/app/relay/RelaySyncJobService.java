@@ -42,7 +42,8 @@ public final class RelaySyncJobService extends JobService {
                 return false;
             }
             for (int pass = 1; ; pass++) {
-                final RelaySchedule.Next next = RelaySchedule.after(runtime.sync().run(), pass);
+                final RelaySchedule.Next next =
+                        RelaySchedule.after(runtime.sync().run(), pass);
                 switch (next.kind()) {
                     case AGAIN:
                         continue;
@@ -58,7 +59,8 @@ public final class RelaySyncJobService extends JobService {
                         return false;
                 }
             }
-        } catch (final java.io.IOException | java.security.GeneralSecurityException
+        } catch (final java.io.IOException
+                | java.security.GeneralSecurityException
                 | com.lumos.app.store.StoreException e) {
             // A local engine, keystore or store failure: no detail leaves the
             // device (TRS-OBS-002); the platform backs off and tries again.

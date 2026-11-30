@@ -37,6 +37,7 @@ public final class RelayClient {
     public static final int MESSAGE_ID_SIZE = 16;
     /** Bytes of a key, a capability, a proof, a challenge and a credential. */
     public static final int KEY_SIZE = 32;
+
     private static final int SIGNATURE_SIZE = 64;
 
     private static final int OK = 200;
@@ -103,11 +104,14 @@ public final class RelayClient {
         requireLength(challenge, KEY_SIZE);
         requireLength(devicePub, KEY_SIZE);
         requireLength(signature, SIGNATURE_SIZE);
-        final String body = Json.object().put("challenge", Hex.encode(challenge))
-                .put("device_key", Hex.encode(devicePub)).put("signature", Hex.encode(signature)).end();
+        final String body = Json.object()
+                .put("challenge", Hex.encode(challenge))
+                .put("device_key", Hex.encode(devicePub))
+                .put("signature", Hex.encode(signature))
+                .end();
         final Json.Obj o = expectBody(call("POST", "/v1/devices", body), CREATED);
-        return read(() -> new RelayTypes.Registration(Hex.decode(o.string("routing_id"), ROUTING_ID_SIZE),
-                Hex.decode(o.string("credential"), KEY_SIZE)));
+        return read(() -> new RelayTypes.Registration(
+                Hex.decode(o.string("routing_id"), ROUTING_ID_SIZE), Hex.decode(o.string("credential"), KEY_SIZE)));
     }
 
     /**
@@ -139,7 +143,10 @@ public final class RelayClient {
             final List<String> keys = new ArrayList<>();
             for (final RelayTypes.OneTimeKey k : oneTime) {
                 requireLength(k.publicKey(), KEY_SIZE);
-                keys.add(Json.object().put("key_id", k.id()).put("public_key", Hex.encode(k.publicKey())).end());
+                keys.add(Json.object()
+                        .put("key_id", k.id())
+                        .put("public_key", Hex.encode(k.publicKey()))
+                        .end());
             }
             w.putRaw("one_time", Json.array(keys));
         }
@@ -147,10 +154,13 @@ public final class RelayClient {
     }
 
     private static String bundleJson(final X3dh.Bundle b) {
-        return Json.object().put("identity_key", Hex.encode(b.identityEd()))
+        return Json.object()
+                .put("identity_key", Hex.encode(b.identityEd()))
                 .put("identity_dh", Hex.encode(b.identityDh()))
                 .put("identity_dh_sig", Hex.encode(b.identityDhSig()))
-                .put("spk_id", b.spkId()).put("spk", Hex.encode(b.spk())).put("spk_sig", Hex.encode(b.spkSig()))
+                .put("spk_id", b.spkId())
+                .put("spk", Hex.encode(b.spk()))
+                .put("spk_sig", Hex.encode(b.spkSig()))
                 .end();
     }
 
@@ -185,10 +195,13 @@ public final class RelayClient {
         return Optional.of(read(() -> {
             final Json.Obj b = o.object("bundle");
             final Json.Obj k = o.optObject("one_time");
-            return new X3dh.Bundle(Hex.decode(b.string("identity_key"), KEY_SIZE),
+            return new X3dh.Bundle(
+                    Hex.decode(b.string("identity_key"), KEY_SIZE),
                     Hex.decode(b.string("identity_dh"), KEY_SIZE),
-                    Hex.decode(b.string("identity_dh_sig"), SIGNATURE_SIZE), uint32(b.integer("spk_id")),
-                    Hex.decode(b.string("spk"), KEY_SIZE), Hex.decode(b.string("spk_sig"), SIGNATURE_SIZE),
+                    Hex.decode(b.string("identity_dh_sig"), SIGNATURE_SIZE),
+                    uint32(b.integer("spk_id")),
+                    Hex.decode(b.string("spk"), KEY_SIZE),
+                    Hex.decode(b.string("spk_sig"), SIGNATURE_SIZE),
                     k == null ? 0 : uint32(k.integer("key_id")),
                     k == null ? null : Hex.decode(k.string("public_key"), KEY_SIZE));
         }));
@@ -204,7 +217,11 @@ public final class RelayClient {
      */
     public void allow(final byte[] proof) throws RelayException {
         requireLength(proof, KEY_SIZE);
-        expectEmpty(call("PUT", "/v1/mailbox/capabilities", Json.object().put("proof", Hex.encode(proof)).end()),
+        expectEmpty(
+                call(
+                        "PUT",
+                        "/v1/mailbox/capabilities",
+                        Json.object().put("proof", Hex.encode(proof)).end()),
                 NO_CONTENT);
     }
 
@@ -231,10 +248,13 @@ public final class RelayClient {
         requireLength(s.recipient(), ROUTING_ID_SIZE);
         requireLength(s.messageId(), MESSAGE_ID_SIZE);
         requireLength(s.capability(), KEY_SIZE);
-        final String body = Json.object().put("recipient", Hex.encode(s.recipient()))
-                .put("message_id", Hex.encode(s.messageId())).put("class", s.messageClass())
+        final String body = Json.object()
+                .put("recipient", Hex.encode(s.recipient()))
+                .put("message_id", Hex.encode(s.messageId()))
+                .put("class", s.messageClass())
                 .put("capability", Hex.encode(s.capability()))
-                .put("payload", Base64.getEncoder().encodeToString(s.payload())).end();
+                .put("payload", Base64.getEncoder().encodeToString(s.payload()))
+                .end();
         expectEmpty(call("POST", "/v1/envelopes", body), ACCEPTED);
     }
 
@@ -254,9 +274,13 @@ public final class RelayClient {
                 if (cls < 0 || cls > 0xFF) {
                     throw new Json.MalformedException("class out of range");
                 }
-                out.add(new RelayTypes.Envelope(Hex.decode(e.string("message_id"), MESSAGE_ID_SIZE), (int) cls,
-                        Hex.decode(e.string("sender_proof"), KEY_SIZE), e.integer("created_at"),
-                        e.integer("expires_at"), base64(e.string("payload"))));
+                out.add(new RelayTypes.Envelope(
+                        Hex.decode(e.string("message_id"), MESSAGE_ID_SIZE),
+                        (int) cls,
+                        Hex.decode(e.string("sender_proof"), KEY_SIZE),
+                        e.integer("created_at"),
+                        e.integer("expires_at"),
+                        base64(e.string("payload"))));
             }
             if (out.size() > FETCH_BATCH) {
                 throw new Json.MalformedException("more envelopes than asked for");
@@ -278,8 +302,14 @@ public final class RelayClient {
             requireLength(id, MESSAGE_ID_SIZE);
             ids.add(Hex.encode(id));
         }
-        final Json.Obj o = expectBody(call("POST", "/v1/envelopes/ack",
-                Json.object().putRaw("message_ids", Json.stringArray(ids)).end()), OK);
+        final Json.Obj o = expectBody(
+                call(
+                        "POST",
+                        "/v1/envelopes/ack",
+                        Json.object()
+                                .putRaw("message_ids", Json.stringArray(ids))
+                                .end()),
+                OK);
         return read(() -> o.integer("acknowledged"));
     }
 

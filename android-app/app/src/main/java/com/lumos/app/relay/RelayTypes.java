@@ -13,7 +13,7 @@ package com.lumos.app.relay;
 /** The relay client's values. */
 public final class RelayTypes {
 
-    private RelayTypes() { }
+    private RelayTypes() {}
 
     /**
      * A registration.
@@ -78,7 +78,7 @@ public final class RelayTypes {
      * @param remaining how many the registry still holds
      * @param needsReplenish true below the register threshold
      */
-    public record PrekeyStatus(long remaining, boolean needsReplenish) { }
+    public record PrekeyStatus(long remaining, boolean needsReplenish) {}
 
     /**
      * One send.
@@ -142,8 +142,8 @@ public final class RelayTypes {
      * @param expiresAt seconds since the epoch
      * @param payload the sealed envelope
      */
-    public record Envelope(byte[] messageId, int messageClass, byte[] senderProof, long createdAt, long expiresAt,
-            byte[] payload) {
+    public record Envelope(
+            byte[] messageId, int messageClass, byte[] senderProof, long createdAt, long expiresAt, byte[] payload) {
 
         /**
          * Copies.

@@ -43,8 +43,7 @@ final class GattOperationQueueTest {
     }
 
     private final FakeScheduler scheduler = new FakeScheduler();
-    private final GattOperationQueue queue =
-            new GattOperationQueue(scheduler, delay -> delay);
+    private final GattOperationQueue queue = new GattOperationQueue(scheduler, delay -> delay);
 
     @Test
     void operationsRunStrictlyOneAtATime() {
@@ -89,7 +88,9 @@ final class GattOperationQueueTest {
         final long before = queue.epoch();
         assertEquals(before + 1, queue.advanceEpoch(STATUS_FAILURE));
         assertEquals(Integer.valueOf(STATUS_FAILURE), inFlight.result);
-        assertEquals(Integer.valueOf(STATUS_FAILURE), pending.result,
+        assertEquals(
+                Integer.valueOf(STATUS_FAILURE),
+                pending.result,
                 "queued operations from the old connection must not carry over");
     }
 
@@ -102,23 +103,30 @@ final class GattOperationQueueTest {
             queue.operationCompleted(queue.epoch(), STATUS_FAILURE);
             assertEquals(attempt, op.executedAtEpochs.size(), "retry waits for its backoff");
             scheduler.advanceBy(GattOperationQueue.backoffMillis(attempt));
-            assertEquals(attempt + 1, op.executedAtEpochs.size(),
+            assertEquals(
+                    attempt + 1,
+                    op.executedAtEpochs.size(),
                     "attempt " + (attempt + 1) + " dispatches after the backoff");
         }
 
         // The budget is spent: the next failure is terminal.
         queue.operationCompleted(queue.epoch(), STATUS_FAILURE);
         assertEquals(Integer.valueOf(STATUS_FAILURE), op.result);
-        assertEquals(LumosConstants.RETRY_BUDGET_PER_PATH_DEFAULT, op.executedAtEpochs.size(),
+        assertEquals(
+                LumosConstants.RETRY_BUDGET_PER_PATH_DEFAULT,
+                op.executedAtEpochs.size(),
                 "attempts stop at RETRY_BUDGET_PER_PATH");
     }
 
     @Test
     void theBackoffShapeIsTheRegisterShape() {
         assertEquals(LumosConstants.RETRY_BACKOFF_BASE_MS, GattOperationQueue.backoffMillis(1));
-        assertEquals((long) LumosConstants.RETRY_BACKOFF_BASE_MS * LumosConstants.RETRY_BACKOFF_FACTOR,
+        assertEquals(
+                (long) LumosConstants.RETRY_BACKOFF_BASE_MS * LumosConstants.RETRY_BACKOFF_FACTOR,
                 GattOperationQueue.backoffMillis(2));
-        assertEquals(LumosConstants.RETRY_BACKOFF_CAP_MS, GattOperationQueue.backoffMillis(30),
+        assertEquals(
+                LumosConstants.RETRY_BACKOFF_CAP_MS,
+                GattOperationQueue.backoffMillis(30),
                 "the cap holds however many attempts a path sees");
     }
 
@@ -129,8 +137,7 @@ final class GattOperationQueueTest {
         queue.operationCompleted(queue.epoch(), STATUS_FAILURE);
         queue.advanceEpoch(STATUS_FAILURE);
         scheduler.advanceBy(LumosConstants.RETRY_BACKOFF_CAP_MS);
-        assertEquals(1, op.executedAtEpochs.size(),
-                "the old connection's retry must not fire into the new epoch");
+        assertEquals(1, op.executedAtEpochs.size(), "the old connection's retry must not fire into the new epoch");
         assertEquals(Integer.valueOf(STATUS_FAILURE), op.result);
     }
 }

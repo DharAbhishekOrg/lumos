@@ -54,6 +54,7 @@ public final class RelaySync {
 
     /** Fetch batches taken per pass; the caller runs again when more may wait. */
     static final int MAX_BATCHES = 5;
+
     private static final long MILLIS_PER_SECOND = 1000L;
 
     private final ChatStore chat;
@@ -63,8 +64,13 @@ public final class RelaySync {
     private final RelayClient anonymous;
     private final LocalStore.Clock clock;
 
-    private RelaySync(final ChatStore chat, final RelayRoutes routes, final RelayAccount account,
-            final PrekeyPublisher prekeys, final RelayClient anonymous, final LocalStore.Clock clock) {
+    private RelaySync(
+            final ChatStore chat,
+            final RelayRoutes routes,
+            final RelayAccount account,
+            final PrekeyPublisher prekeys,
+            final RelayClient anonymous,
+            final LocalStore.Clock clock) {
         this.chat = chat;
         this.routes = routes;
         this.account = account;
@@ -84,8 +90,13 @@ public final class RelaySync {
      * @param clock the UTC clock
      * @return the sync
      */
-    public static RelaySync over(final ChatStore chat, final RelayRoutes routes, final RelayAccount account,
-            final PrekeyPublisher prekeys, final RelayClient anonymous, final LocalStore.Clock clock) {
+    public static RelaySync over(
+            final ChatStore chat,
+            final RelayRoutes routes,
+            final RelayAccount account,
+            final PrekeyPublisher prekeys,
+            final RelayClient anonymous,
+            final LocalStore.Clock clock) {
         return new RelaySync(chat, routes, account, prekeys, anonymous, clock);
     }
 
@@ -182,7 +193,9 @@ public final class RelaySync {
         }
         routes.markEnding(matchId);
         try {
-            anonymous.as(account.ensure(anonymous).credential()).revoke(route.get().proof());
+            anonymous
+                    .as(account.ensure(anonymous).credential())
+                    .revoke(route.get().proof());
             routes.remove(matchId);
             return null;
         } catch (final RelayException e) {
@@ -226,8 +239,12 @@ public final class RelaySync {
                 continue;
             }
             try {
-                client.submit(new RelayTypes.Send(route.get().peerRoutingId(), item.messageId(),
-                        item.messageClass().code(), route.get().sendCapability(), item.envelope()));
+                client.submit(new RelayTypes.Send(
+                        route.get().peerRoutingId(),
+                        item.messageId(),
+                        item.messageClass().code(),
+                        route.get().sendCapability(),
+                        item.envelope()));
                 chat.markAccepted(item.messageId());
                 t.sent++;
             } catch (final RelayException e) {
@@ -286,7 +303,8 @@ public final class RelaySync {
         }
         switch (cls) {
             case TEXT_MESSAGE:
-                final ChatStore.Outcome o = chat.receive(matchId, e.messageId(), e.payload()).outcome();
+                final ChatStore.Outcome o =
+                        chat.receive(matchId, e.messageId(), e.payload()).outcome();
                 return o == ChatStore.Outcome.DISPLAYED || o == ChatStore.Outcome.APPLIED;
             case DELIVERY_RECEIPT:
             case READ_RECEIPT:

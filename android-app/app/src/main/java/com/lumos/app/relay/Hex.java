@@ -19,7 +19,7 @@ final class Hex {
     private static final int NIBBLE = 4;
     private static final int LOW = 0xF;
 
-    private Hex() { }
+    private Hex() {}
 
     static String encode(final byte[] b) {
         final StringBuilder s = new StringBuilder(b.length * 2);

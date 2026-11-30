@@ -34,8 +34,7 @@ import org.w3c.dom.NodeList;
 final class BackupExclusionTest {
 
     /** The domains that must be excluded wherever exclusions are declared. */
-    private static final List<String> REQUIRED_DOMAINS =
-            List.of("root", "file", "database", "sharedpref", "external");
+    private static final List<String> REQUIRED_DOMAINS = List.of("root", "file", "database", "sharedpref", "external");
 
     @Test
     void dataExtractionRulesExcludeEveryDomainInBothSections() throws Exception {
@@ -43,8 +42,7 @@ final class BackupExclusionTest {
         for (final String section : List.of("cloud-backup", "device-transfer")) {
             final List<String> excluded = excludedDomains(document, section);
             for (final String domain : REQUIRED_DOMAINS) {
-                assertTrue(excluded.contains(domain),
-                        section + " must exclude the " + domain + " domain (ADR-003)");
+                assertTrue(excluded.contains(domain), section + " must exclude the " + domain + " domain (ADR-003)");
             }
         }
     }
@@ -58,16 +56,18 @@ final class BackupExclusionTest {
             domains.add(((Element) excludes.item(i)).getAttribute("domain"));
         }
         for (final String domain : REQUIRED_DOMAINS) {
-            assertTrue(domains.contains(domain),
-                    "pre-Android-12 backup rules must exclude the " + domain + " domain");
+            assertTrue(domains.contains(domain), "pre-Android-12 backup rules must exclude the " + domain + " domain");
         }
     }
 
     @Test
     void theManifestKeepsBackupOff() throws Exception {
         final Document manifest = parse("src/main/AndroidManifest.xml");
-        final Element application = (Element) manifest.getElementsByTagName("application").item(0);
-        assertEquals("false", application.getAttribute("android:allowBackup"),
+        final Element application =
+                (Element) manifest.getElementsByTagName("application").item(0);
+        assertEquals(
+                "false",
+                application.getAttribute("android:allowBackup"),
                 "the rules are the belt; allowBackup=false is the braces (ADR-003)");
     }
 
@@ -77,8 +77,7 @@ final class BackupExclusionTest {
         // "database" domain. This test is the link between the rule and the code:
         // moving the store to another location without revisiting the rules would
         // break it here rather than silently in a backup two releases later.
-        assertTrue(AndroidSqlDatabase.DATABASE_FILE.endsWith(".db"),
-                "the store's file is a database-domain artefact");
+        assertTrue(AndroidSqlDatabase.DATABASE_FILE.endsWith(".db"), "the store's file is a database-domain artefact");
         final Document document = parse("src/main/res/xml/data_extraction_rules.xml");
         assertTrue(excludedDomains(document, "cloud-backup").contains("database"));
     }
