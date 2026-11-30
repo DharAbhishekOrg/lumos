@@ -29,6 +29,10 @@ type Toolchain struct {
 	Why              string  `json:"why"`
 	Status           string  `json:"status"`
 	ExecutionSurface string  `json:"execution_surface"`
+	// MinimumMajor, when set, is the lowest major version a developer machine
+	// may run. It replaces the exact pin as the bootstrap requirement for a
+	// toolchain whose majors do not change what this repository builds (Node).
+	MinimumMajor int `json:"minimum_major"`
 }
 
 // Manifest is the parsed toolchain manifest.

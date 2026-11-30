@@ -42,6 +42,12 @@ every developer machine to the patch is not achievable without vendoring a
 toolchain. `--strict` / `-Strict` promotes the warning to a failure for release
 work.
 
+**Node has a floor, not a pin.** Node is judged only against `minimum_major`
+(22, the same floor as `engines.node` in `admin-console/package.json`). The
+admin console uses nothing that changes between supported majors and CI runs
+its own line, so a newer Node passes. The exact-pin rule failed Node 26 on the
+owner's fresh-laptop run (TRS-REP-006, 2026-11-30) for no real reason.
+
 ## What the scripts do not install
 
 **Gradle.** The committed wrapper pins the distribution by SHA-256. A system

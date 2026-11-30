@@ -9,9 +9,11 @@
 package toolchain
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -128,32 +130,73 @@ func TestGoVersionMatchesPin(t *testing.T) {
 	}
 }
 
-// TestNodeVersionMatchesPin verifies the AUTHORING HOST's Node against the
-// manifest, and is deliberately scoped to that host. On CI each job provisions
-// only the toolchains it needs, at the version its own workflow specifies - the
-// Go job never uses Node at all - so the runner image's ambient Node says
-// nothing about whether this manifest records the bootstrap correctly.
-// Asserting against it would test the runner image rather than this repository.
-// The manifest's claim is verified end-to-end by the clean-container bootstrap
-// job of slice S7.
-//
-// The Go pin above is NOT scoped this way: CI installs Go from go.mod, so that
-// assertion stays meaningful everywhere and cross-checks two records of the
-// same fact.
-func TestNodeVersionMatchesPin(t *testing.T) {
+// TestNodeMeetsTheMinimum checks this machine's Node against the floor a
+// developer machine needs, not against the exact version the authoring host
+// happened to run. The exact check failed on the owner's fresh laptop
+// (TRS-REP-006 run, Node 26.13.0) although nothing in the repository depends
+// on Node 22 specifically. Skipped on CI, where each job provisions its own
+// Node from the workflow, so the runner's ambient Node proves nothing.
+func TestNodeMeetsTheMinimum(t *testing.T) {
 	m := load(t)
-	pin := m.Toolchains["node"].Version
-	if pin == nil {
-		t.Fatal("node must be pinned")
+	floor := m.Toolchains["node"].MinimumMajor
+	if floor == 0 {
+		t.Fatal("node must declare minimum_major")
 	}
 	if os.Getenv("CI") != "" {
-		t.Skip("CI provisions toolchains per job; the Node pin describes the authoring host (verified by the S7 bootstrap job)")
+		t.Skip("CI provisions Node per job from the workflow's node-version")
 	}
 	out, ok := runVersion(t, "node", "--version")
 	if !ok {
 		t.Skip("node not on PATH")
 	}
-	if out != "v"+*pin {
-		t.Errorf("installed node %q does not match pinned %s", out, *pin)
+	major, err := strconv.Atoi(strings.SplitN(strings.TrimPrefix(out, "v"), ".", 2)[0])
+	if err != nil {
+		t.Fatalf("cannot read the major version from %q: %v", out, err)
+	}
+	if major < floor {
+		t.Errorf("installed node %s is below the minimum major %d", out, floor)
+	}
+}
+
+// TestNodeMinimumMatchesTheAdminConsole keeps the two records of the floor
+// equal: the manifest's minimum_major and engines.node in the package that
+// actually runs on Node.
+func TestNodeMinimumMatchesTheAdminConsole(t *testing.T) {
+	m := load(t)
+	raw, err := os.ReadFile(filepath.Join("..", "..", "admin-console", "package.json"))
+	if err != nil {
+		t.Fatalf("read admin-console/package.json: %v", err)
+	}
+	var pkg struct {
+		Engines struct {
+			Node string `json:"node"`
+		} `json:"engines"`
+	}
+	if err := json.Unmarshal(raw, &pkg); err != nil {
+		t.Fatalf("parse admin-console/package.json: %v", err)
+	}
+	want := ">=" + strconv.Itoa(m.Toolchains["node"].MinimumMajor)
+	if pkg.Engines.Node != want {
+		t.Errorf("admin-console engines.node = %q, manifest minimum_major says %q", pkg.Engines.Node, want)
+	}
+}
+
+// TestPinnedInstallCommandsInstallThePin stops an install command from naming
+// a different version than the pin it installs. An unpinned winget install of
+// Go would fetch the newest minor, which then fails TestGoVersionMatchesPin.
+func TestPinnedInstallCommandsInstallThePin(t *testing.T) {
+	m := load(t)
+	for name, tc := range m.Toolchains {
+		idx := strings.Index(tc.Install, "--version ")
+		if idx < 0 {
+			continue
+		}
+		got := strings.Fields(tc.Install[idx+len("--version "):])[0]
+		if tc.Version == nil || got != *tc.Version {
+			t.Errorf("%s install command pins %q, manifest version is %v", name, got, tc.Version)
+		}
+	}
+	if !strings.Contains(m.Toolchains["go"].Install, "--version ") {
+		t.Error("the Go install command must pin the version")
 	}
 }

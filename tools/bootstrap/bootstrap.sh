@@ -141,11 +141,18 @@ else
 fi
 
 # --- Node -------------------------------------------------------------------
-NODE_PIN="$(read_manifest toolchains.node.version)"
+# Node is judged against minimum_major, not the exact pin: the admin console
+# uses nothing that changes between supported majors, and CI runs its own line.
+NODE_FLOOR="$(read_manifest toolchains.node.minimum_major)"
 if command -v node >/dev/null 2>&1; then
-  check_version node "$(node --version | tr -d 'v')" "$NODE_PIN"
+  NODE_SEEN="$(node --version | tr -d 'v')"
+  if [ "${NODE_SEEN%%.*}" -lt "$NODE_FLOOR" ]; then
+    fail node "version $NODE_SEEN, needs Node $NODE_FLOOR or newer (below minimum_major)"
+  else
+    ok node "$NODE_SEEN (needs $NODE_FLOOR or newer)"
+  fi
 else
-  bad node "required $NODE_PIN - admin-console build and tests"
+  bad node "required: Node $NODE_FLOOR or newer - admin-console build and tests"
   install_hint node "node@24" "nodejs"
 fi
 
