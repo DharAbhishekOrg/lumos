@@ -9,8 +9,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-002",
@@ -19,8 +19,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-003",
@@ -29,8 +29,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-004",
@@ -39,8 +39,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-005",
@@ -49,8 +49,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-006",
@@ -59,8 +59,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-007",
@@ -69,8 +69,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-008",
@@ -79,8 +79,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-009",
@@ -89,8 +89,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-010",
@@ -99,8 +99,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-011",
@@ -109,8 +109,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADM-012",
@@ -119,8 +119,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "SRS-ADV-001",
@@ -6283,8 +6283,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "474df8e",
-   "updated": "2026-11-19"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "TRS-ARCH-007",
@@ -6893,8 +6893,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "f0b8ac0",
-   "updated": "2026-11-29"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "TRS-CICD-002",
@@ -6993,8 +6993,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "f0b8ac0",
-   "updated": "2026-11-29"
+   "last_commit": "8a7e6f8",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "TRS-CICD-008",
@@ -9399,7 +9399,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "be164f6",
+   "last_commit": "8a7e6f8",
    "updated": "2026-11-30"
   },
   {
@@ -9479,7 +9479,7 @@
     "evidence/wp01/owner-laptop-run-2026-11-30.md"
    ],
    "adr": [],
-   "last_commit": "670ed8f",
+   "last_commit": "8a7e6f8",
    "updated": "2026-11-30"
   },
   {

@@ -105,12 +105,13 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: admin-console/package-lock.json
-      - name: eslint + tsc
+      - name: eslint + tsc + prettier
         working-directory: admin-console
         run: |
           npm ci
           npm run lint
           npm run typecheck
+          npm run format:check
 
   # ----------------------------------------------- Java static analysis ----
   # TRS-CODE-006's Java half. Checkstyle and SpotBugs run over :protocol-java
