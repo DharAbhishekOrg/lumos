@@ -326,6 +326,13 @@
     "version_note": "Raised 8.67.0 -> 8.73.0 (semver-minor) at WP-03 S0: GHSA-g3hv-75wg-m249 (moderate, minimatch 7.0.0-11.0.0 DoS) reached the lockfile through @typescript-eslint/typescript-estree's minimatch ^10; 8.73.0 moved to ^11.0.1, which is fixed. Chosen over `npm audit fix --force`, whose path was an ESLint 10 major jump the WP-01 ruling reserves for a deliberate decision. The same npm-audit pass also refreshed transitive brace-expansion and js-yaml (both high, lockfile-only moves). "
    },
    {
+    "path": "prettier",
+    "version": "3.10.1",
+    "license": "MIT",
+    "why": "Format gate for the admin console's TypeScript, JavaScript and JSON (TRS-CICD-001: every pull request runs a format check). Run as `npm run format:check` (prettier --check) in the pipeline lint job; config admin-console/.prettierrc.json. Added on the owner's 2026-11-30 review of the CI gates, which did not accept lint rules as a format check.",
+    "pinned_in": "admin-console/package.json"
+   },
+   {
     "path": "@types/node",
     "version": "24.13.3",
     "license": "MIT",
