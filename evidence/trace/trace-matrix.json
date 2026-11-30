@@ -7010,8 +7010,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "34c6874",
-   "updated": "2026-08-19"
+   "last_commit": "be164f6",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "TRS-CICD-009",
@@ -9399,8 +9399,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "ec72b5b",
-   "updated": "2026-11-23"
+   "last_commit": "be164f6",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "TRS-REP-004",
@@ -9471,8 +9471,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "ec72b5b",
-   "updated": "2026-11-23"
+   "last_commit": "be164f6",
+   "updated": "2026-11-30"
   },
   {
    "req_id": "TRS-REP-007",

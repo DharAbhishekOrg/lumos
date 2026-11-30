@@ -32,9 +32,10 @@ or the wrong version. By default it changes nothing.
 | Windows (PowerShell) | `.\tools\bootstrap\bootstrap.ps1` | `.\tools\bootstrap\bootstrap.ps1 -Install` (winget) |
 | Linux, macOS | `./tools/bootstrap/bootstrap.sh` | `./tools/bootstrap/bootstrap.sh --install` (apt or brew) |
 
-It checks Go, JDK 21, Node, Git, the Gradle wrapper and the Android SDK. A
-different minor (Go) or major (Java) version is a failure; a patch difference
-is a warning. Open a new terminal after installing so the new `PATH` is used.
+It checks Go, JDK 21, Node, Git, the Gradle wrapper and the Android SDK. For
+Go and Java a different minor (Go) or major (Java) version is a failure and a
+patch difference is a warning. Node only has a floor: 22 or newer. Open a new
+terminal after installing so the new `PATH` is used.
 
 Do not install Gradle. The committed wrapper (`gradlew`, `gradlew.bat`) pins
 the distribution by SHA-256.
@@ -51,20 +52,39 @@ Details: [`tools/bootstrap/README.md`](tools/bootstrap/README.md).
 ### 3. Android SDK (only for the Android app)
 
 The script reports the SDK but does not download it, because accepting the SDK
-licence is your act. Either install Android Studio, or:
+licence is your act. If you have Android Studio, its SDK Manager can install
+the packages below instead.
 
-1. Download the "command line tools only" package from
-   developer.android.com/studio and unpack it to
-   `<sdk>/cmdline-tools/latest`.
-2. Set `ANDROID_HOME` to `<sdk>`. If it is not set, the script looks in
-   `%LOCALAPPDATA%\Android\Sdk` (Windows), `~/Android/Sdk` (Linux) or
-   `~/Library/Android/sdk` (macOS), which is where Android Studio puts it.
-3. Install the packages CI uses and accept the licences:
+**Windows** (tested on a fresh laptop, 2026-11-30):
 
-   ```bash
-   sdkmanager "platforms;android-36" "build-tools;36.1.0" "platform-tools"
-   sdkmanager --licenses
+1. In a browser, open developer.android.com/studio, scroll to
+   **Command line tools only**, download the Windows zip and accept the terms.
+   It lands in `Downloads`.
+2. In PowerShell, unpack it into the SDK folder. The zip's `cmdline-tools`
+   folder must end up renamed to `latest`, which is the step most people miss:
+
+   ```powershell
+   $sdk = "$env:LOCALAPPDATA\Android\Sdk"
+   $zip = Get-ChildItem "$env:USERPROFILE\Downloads\commandlinetools-win-*_latest.zip" | Select-Object -First 1
+   Expand-Archive $zip.FullName -DestinationPath "$env:TEMP\clt" -Force
+   New-Item -ItemType Directory -Force "$sdk\cmdline-tools" | Out-Null
+   Move-Item "$env:TEMP\clt\cmdline-tools" "$sdk\cmdline-tools\latest"
+   [Environment]::SetEnvironmentVariable('ANDROID_HOME', $sdk, 'User')
    ```
+
+3. Close PowerShell, open a new one, then accept the licences (type `y` at
+   each) and install the packages CI uses:
+
+   ```powershell
+   $sdk = "$env:LOCALAPPDATA\Android\Sdk"
+   & "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" --licenses
+   & "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" "platforms;android-36" "build-tools;36.1.0" "platform-tools"
+   ```
+
+**Linux, macOS:** unpack the zip for your system so that
+`<sdk>/cmdline-tools/latest/bin/sdkmanager` exists, set `ANDROID_HOME=<sdk>`,
+then run the same two `sdkmanager` lines. If `ANDROID_HOME` is not set, the
+script looks in `~/Android/Sdk` (Linux) or `~/Library/Android/sdk` (macOS).
 
 Instead of `ANDROID_HOME` you may write `sdk.dir=<sdk>` in `local.properties`
 at the repository root (git-ignored; on Windows use `/` or `\\` in the path).

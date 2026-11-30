@@ -3,7 +3,7 @@
  "schema_version": 1,
  "work_package": "WP-01",
  "slice": "S0",
- "last_updated_slice": "WP-04 S1c",
+ "last_updated_slice": "WP-05 closure (TRS-REP-006 laptop run)",
  "implements": [
   "TRS-REP-003",
   "TRS-REP-006",
@@ -20,7 +20,7 @@
    "verified": "go version go1.26.5 windows/amd64",
    "path": "C:\\Program Files\\Go\\bin\\go.exe",
    "license": "BSD-3-Clause",
-   "install": "winget install --id GoLang.Go --exact",
+   "install": "winget install --id GoLang.Go --exact --version 1.26.5",
    "why": "Single-generator rule (TRS Sec. 18.4): /tools/vectorgen and the backend conformance runner 'go test ./protocol/...' are Go."
   },
   "jdk": {
@@ -42,7 +42,9 @@
    "verified": "v22.23.5",
    "path": "/usr/local/bin/node (Linux cloud authoring container)",
    "license": "MIT",
-   "install": "preinstalled in the Claude cloud authoring container",
+   "install": "winget install --id OpenJS.NodeJS.LTS --exact",
+   "minimum_major": 22,
+   "minimum_note": "What a developer machine needs: Node 22 or newer, the same floor as engines.node in admin-console/package.json (manifest_test.go keeps the two equal). Node is checked against this floor, not against the exact version above, because the admin console uses no Node API that changes between these majors and CI runs the 24 line. A newer major is reported as drift, not failure. Found on the owner's fresh-laptop TRS-REP-006 run (2026-11-30), where Node 26.13.0 failed a check it had no reason to fail.",
    "why": "admin-console empty-shell build (TypeScript, ESLint + tsc strict) in slice S7.",
    "version_note": "This entry records the AUTHORING HOST, which moved a second time at WP-03 S0 (owner handover 2026-11-19): from the Windows laptop (v26.7.0) to the Linux cloud authoring container (v22.23.5 LTS). The CI pin is separate and deliberately stays on the 24 LTS line: both workflows set node-version '24', and @types/node 24.x in admin-console describes that runtime. Moving CI is a TRS-CICD-006 controlled update, not a side effect of the host moving. Earlier hosts are named in the history rather than deleted: laptop v26.7.0 (WP-02), laptop v24.19.0 (WP-01)."
   },

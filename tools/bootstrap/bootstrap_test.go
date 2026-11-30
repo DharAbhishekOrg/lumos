@@ -151,6 +151,20 @@ func TestBothScriptsApplyTheSameVersionPolicy(t *testing.T) {
 	}
 }
 
+// TestBothScriptsJudgeNodeByItsMinimum pins the fix from the owner's fresh
+// laptop run (TRS-REP-006, 2026-11-30): Node 26 failed an exact-pin check that
+// nothing in the repository needed. Both hosts must read the floor instead.
+func TestBothScriptsJudgeNodeByItsMinimum(t *testing.T) {
+	for name, body := range scripts(t) {
+		if !strings.Contains(body, "toolchains.node.minimum_major") {
+			t.Errorf("%s does not judge Node against toolchains.node.minimum_major", name)
+		}
+		if strings.Contains(body, "toolchains.node.version") {
+			t.Errorf("%s still compares Node with the exact authoring-host pin", name)
+		}
+	}
+}
+
 // TestScriptsCoverTheKnownGaps pins the three things a fresh machine gets wrong
 // and slice S0 recorded as outstanding.
 func TestScriptsCoverTheKnownGaps(t *testing.T) {

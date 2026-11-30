@@ -105,13 +105,21 @@ else {
 }
 
 # --- Node -------------------------------------------------------------------
-$nodePin = $manifest.toolchains.node.version
+# Node is judged against minimum_major, not the exact pin: the admin console
+# uses nothing that changes between supported majors, and CI runs its own line.
+$nodeFloor = [int]$manifest.toolchains.node.minimum_major
 if (Get-ToolPath 'node') {
     $observed = (& node --version).TrimStart('v')
-    Test-Version 'node' $observed $nodePin
+    $nodeMajor = [int](($observed -split '\.')[0])
+    if ($nodeMajor -lt $nodeFloor) {
+        Write-Fail 'node' "version $observed, needs Node $nodeFloor or newer (below minimum_major)"
+    }
+    else {
+        Write-Ok 'node' "$observed (needs $nodeFloor or newer)"
+    }
 }
 else {
-    Write-Missing 'node' "required $nodePin - admin-console build and tests"
+    Write-Missing 'node' "required: Node $nodeFloor or newer - admin-console build and tests"
     Invoke-InstallHint $manifest.toolchains.node.install
 }
 
