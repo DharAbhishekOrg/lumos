@@ -84,3 +84,27 @@ The three formatter gates landed on 2026-11-30, each running in check mode on ev
 `tools/cicheck/format_test.go` fails the build if any of the four steps is removed, is allowed to fail, or stops checking what it should. With "format" covered, every one of TRS-CICD-001's six gates runs on every pull request. That was the owner's condition for 1.2.
 
 **Verdict:** TRS-CICD-001 passes.
+
+## Re-run with check-all, 2026-11-30 18:41 UTC
+
+After the format gates (#135, #136, #137) and the one-command runner (#138)
+landed, the owner pulled `main` at `7679638` on the same laptop and ran
+`powershell -ExecutionPolicy Bypass -File tools\bootstrap\check-all.ps1`.
+That was the script's first execution on Windows.
+
+| Step | Result |
+| --- | --- |
+| update from GitHub | PASS |
+| tools (bootstrap) | PASS |
+| Go tests | PASS (82 s) |
+| Java protocol tests | PASS (25 s) |
+| Android build + unit tests | PASS (74 s) |
+| Android lint + static analysis | PASS (24 s) |
+| Java format | PASS (10 s) |
+| admin console install | PASS |
+| admin console lint + format | PASS |
+| admin console tests | PASS |
+
+`ALL 10 STEPS PASSED`, on Windows 10.0.26300. This confirms on a second host
+that the Java and Swift reformat, the class splits and the new format gates
+build and pass. It also confirms that check-all.ps1 works as written.
