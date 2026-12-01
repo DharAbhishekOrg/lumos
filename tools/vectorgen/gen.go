@@ -606,14 +606,19 @@ func buildConfigVectors(_ string, _ *schema.Register, constantsHash string) ([]V
 }
 
 // buildTransportVectors emits the WP-06 transport families: one route's
-// health (retry budget, backoff, breaker).
+// health (retry budget, backoff, breaker) and the route state machine.
 func buildTransportVectors(_ string, _ *schema.Register, constantsHash string) ([]VectorFile, error) {
 	health, err := buildRouteHealthVectors(constantsHash)
 	if err != nil {
 		return nil, err
 	}
+	orchestrator, err := buildOrchestratorVectors(constantsHash)
+	if err != nil {
+		return nil, err
+	}
 	return collectVectorFiles(
 		vectorDoc{"test-vectors/transport/route_health.json", health.implementsIDs(), health},
+		vectorDoc{"test-vectors/transport/orchestrator_timelines.json", orchestrator.implementsIDs(), orchestrator},
 	)
 }
 

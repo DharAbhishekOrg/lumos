@@ -213,6 +213,18 @@
         "SRS-NFR-BAT-006",
         "TRS-PAT-002"
       ]
+    },
+    {
+      "path": "test-vectors/transport/orchestrator_timelines.json",
+      "implements": [
+        "SRS-TRN-003",
+        "SRS-TRN-007",
+        "SRS-TRN-008",
+        "SRS-TRN-010",
+        "SRS-NFR-REL-012",
+        "TRS-TRN-009",
+        "TRS-PAT-002"
+      ]
     }
   ]
 }

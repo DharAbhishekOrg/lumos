@@ -1,0 +1,3647 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de",
+  "implements": [
+    "SRS-TRN-003",
+    "SRS-TRN-007",
+    "SRS-TRN-008",
+    "SRS-TRN-010",
+    "SRS-NFR-REL-012",
+    "TRS-TRN-009",
+    "TRS-PAT-002"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "The TRS 11 route state machine toward one peer. Every timeline and walk starts from the zero route (idle, not visible, unmatched, relay unreachable). Each step is an event with fast_capable (read only by session_established) and draw (read only by session_failed and local_link_lost during a handshake); after it consumers compare the state, the path that state really sends over, and retry_after_ms: the jittered wait the discovery adapter observes after a failed HELLO, -1 once RETRY_BUDGET_PER_PATH is spent (peer_discovered is then ignored until visible_on), 0 when nothing is pending. fast_local needs FAST_PATH_HEALTH_TEST.required_successes consecutive healthy probes; remote_relay and queued are for matched peers only. attempt_timeouts: PATH_ATTEMPT_TIMEOUT_MS per path (CR-013). walks: seeded pseudo-random sequences (splitmix64 seeds 1..3, three steps in four biased to state-changing events) recorded in full; consumers replay the recorded events, they do not regenerate them.",
+  "events": [
+    "visible_on",
+    "visible_off",
+    "peer_discovered",
+    "session_established",
+    "session_failed",
+    "fast_probe_succeeded",
+    "fast_probe_failed",
+    "fast_path_lost",
+    "local_link_lost",
+    "relay_up",
+    "relay_down",
+    "matched",
+    "qr_requested",
+    "qr_completed",
+    "qr_cancelled"
+  ],
+  "paths": [
+    {
+      "state": "idle",
+      "path": "none"
+    },
+    {
+      "state": "ble_discover",
+      "path": "none"
+    },
+    {
+      "state": "secure_session",
+      "path": "none"
+    },
+    {
+      "state": "local_active",
+      "path": "ble"
+    },
+    {
+      "state": "fast_local",
+      "path": "fast_local"
+    },
+    {
+      "state": "remote_relay",
+      "path": "relay"
+    },
+    {
+      "state": "queued",
+      "path": "none"
+    },
+    {
+      "state": "qr_handoff",
+      "path": "none"
+    }
+  ],
+  "attempt_timeouts": [
+    {
+      "path": "ble",
+      "timeout_ms": 10000
+    },
+    {
+      "path": "fast_local",
+      "timeout_ms": 5000
+    },
+    {
+      "path": "relay",
+      "timeout_ms": 15000
+    }
+  ],
+  "timelines": [
+    {
+      "name": "nearby_then_fast_path",
+      "description": "Discovery, a completed HELLO on BLE, then the fast path only after two consecutive healthy probes; a failed probe restarts the count.",
+      "steps": [
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": true,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_failed",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "fast_local",
+          "expect_path": "fast_local",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    },
+    {
+      "name": "fast_path_loss_keeps_ble",
+      "description": "Losing the optional fast path falls back to BLE, never to nothing (SRS-NFR-REL-012).",
+      "steps": [
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": true,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "fast_local",
+          "expect_path": "fast_local",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_path_lost",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    },
+    {
+      "name": "departure_moves_matched_text_to_relay",
+      "description": "A matched peer leaving range continues over the relay; coming back is tried locally again (SRS-TRN-010).",
+      "steps": [
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "matched",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    },
+    {
+      "name": "no_path_queues",
+      "description": "With no local link and no relay a matched peer is queued, not failed; the relay drains the queue (SRS-TRN-008).",
+      "steps": [
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "matched",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    },
+    {
+      "name": "unmatched_never_relays",
+      "description": "An unmatched peer leaving range is looked for again, never relayed; turning Visible off stops looking.",
+      "steps": [
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    },
+    {
+      "name": "session_retries_are_bounded",
+      "description": "Each failed HELLO falls back with a jittered wait; after the budget no automatic retry happens until Visible is turned on again.",
+      "steps": [
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 500
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 500
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 1000
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 1000
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 2000
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 2000
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 4000
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 4000
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": -1
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": -1
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    },
+    {
+      "name": "qr_is_manual_and_final",
+      "description": "QR is refused while a local session works, offered from the queue, and cancelling returns to the queue.",
+      "steps": [
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "matched",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    },
+    {
+      "name": "unproven_events_change_nothing",
+      "description": "Events that prove nothing in the current state are ignored: no state fabricates success.",
+      "steps": [
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 0,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    }
+  ],
+  "walks": [
+    {
+      "name": "walk_1",
+      "description": "splitmix64 seed 1, 125 steps, never matched",
+      "steps": [
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 35074,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 25998,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 64306,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_path_lost",
+          "fast_capable": true,
+          "draw": 60994,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": true,
+          "draw": 53505,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 36885,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_path_lost",
+          "fast_capable": false,
+          "draw": 55094,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 4647,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 13694,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 29793,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 342,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": true,
+          "draw": 5327,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 540
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 19370,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 540
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 37079,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 28492,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 42361,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 47101,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 22315,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 12463,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 29679,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 26089,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_failed",
+          "fast_capable": false,
+          "draw": 23594,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 53588,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 16115,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 53674,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 49527,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 34378,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 3373,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 17499,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 6409,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 4805,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 51463,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 23047,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 18652,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 12019,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 22270,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 24139,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 53,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 38635,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 48731,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 24702,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 34846,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 22800,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 34439,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 40902,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 4808,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 6377,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 12365,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 8503,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 25069,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 30650,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 19532,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_failed",
+          "fast_capable": false,
+          "draw": 48490,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_failed",
+          "fast_capable": true,
+          "draw": 10698,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 3163,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 10065,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 39629,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 51398,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 49136,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 23117,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 23778,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": true,
+          "draw": 4213,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 30996,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 16414,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 13726,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 14642,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 51827,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 16835,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 3294,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 37528,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 41196,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 10146,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 41768,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 28445,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 27858,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 26726,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 38228,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 38858,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 49423,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 11901,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 11461,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 7856,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 37662,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "fast_probe_failed",
+          "fast_capable": true,
+          "draw": 26699,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 26967,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 11872,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 14353,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 65153,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 532
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 46432,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 46579,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 57001,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 29936,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 30248,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 29393,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 57715,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 940
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 13373,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 940
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 49470,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 940
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 45837,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 940
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": false,
+          "draw": 40613,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 13763,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 20500,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 20817,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": false,
+          "draw": 48612,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 870
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 30762,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 870
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 51663,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 870
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 206,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 870
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 63172,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 870
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 3923,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 870
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 45597,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 31211,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 43080,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 40401,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 808
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": true,
+          "draw": 8050,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 808
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 24471,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 808
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 52122,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 808
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 33910,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 808
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 57162,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 808
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 26270,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 808
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 59145,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 10681,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 20735,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 658
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 15615,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 658
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 46788,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 658
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 55909,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 658
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 56530,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 658
+        }
+      ]
+    },
+    {
+      "name": "walk_2",
+      "description": "splitmix64 seed 2, 125 steps",
+      "steps": [
+        {
+          "event": "matched",
+          "fast_capable": false,
+          "draw": 7319,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "matched",
+          "fast_capable": false,
+          "draw": 3068,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 56702,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 65511,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 16151,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 31687,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 44618,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 62979,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 22663,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 61295,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 59568,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 12731,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 25009,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 47307,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 12452,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_failed",
+          "fast_capable": false,
+          "draw": 7898,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 40346,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 44398,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 27035,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 52754,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 19708,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 753,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 36238,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 29112,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 722
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": true,
+          "draw": 56517,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 722
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 11967,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 722
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 58830,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 722
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 12881,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 722
+        },
+        {
+          "event": "session_established",
+          "fast_capable": true,
+          "draw": 4044,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 7325,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 46224,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 12537,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 8891,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 24335,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 24351,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 59856,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 57561,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 34330,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 5916,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 3938,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 49941,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 35887,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 12887,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 58958,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 52762,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 45996,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 45224,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 31141,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 8905,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 10150,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 34173,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 53580,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_path_lost",
+          "fast_capable": false,
+          "draw": 60665,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 47500,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": true,
+          "draw": 62464,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": true,
+          "draw": 49099,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 45468,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 14426,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 46128,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 55361,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": false,
+          "draw": 22026,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 51610,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 57849,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 48968,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 35905,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": true,
+          "draw": 41951,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 11817,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 8755,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 608,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 31886,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 64565,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 668
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 6200,
+          "expect_state": "local_active",
+          "expect_path": "ble",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": false,
+          "draw": 39824,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 62729,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 54989,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 22125,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 34293,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 52788,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 51961,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 59032,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": true,
+          "draw": 16227,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 43930,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": false,
+          "draw": 29022,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 22049,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 28373,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 38523,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 19599,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": true,
+          "draw": 7594,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 44606,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 19364,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 15349,
+          "expect_state": "secure_session",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": false,
+          "draw": 10959,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 46611,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 58563,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 64480,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 31096,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 7823,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 5371,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 53042,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 36970,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_failed",
+          "fast_capable": true,
+          "draw": 34555,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 23904,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 9257,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "matched",
+          "fast_capable": true,
+          "draw": 33030,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 17413,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 6215,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 41878,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 21396,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 19175,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 37830,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 40599,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 31455,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 51791,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 64522,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 1395,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 5804,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": true,
+          "draw": 34440,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 36695,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 23377,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 60714,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 753,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 2692,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 24384,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 29870,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 56322,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    },
+    {
+      "name": "walk_3",
+      "description": "splitmix64 seed 3, 125 steps",
+      "steps": [
+        {
+          "event": "session_established",
+          "fast_capable": true,
+          "draw": 56065,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_on",
+          "fast_capable": true,
+          "draw": 31617,
+          "expect_state": "ble_discover",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "visible_off",
+          "fast_capable": true,
+          "draw": 53328,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 26283,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 51895,
+          "expect_state": "idle",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "matched",
+          "fast_capable": true,
+          "draw": 2335,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 52158,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 56453,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 51273,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 41475,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 55252,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 12380,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 40207,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 37684,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 26096,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 24962,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 57384,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 54419,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "local_link_lost",
+          "fast_capable": false,
+          "draw": 62990,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 59586,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 62501,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_failed",
+          "fast_capable": true,
+          "draw": 57347,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 38813,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 13381,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 3680,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 40448,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 33953,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 7869,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 38928,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": true,
+          "draw": 56984,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 3928,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 62254,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 65300,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 48020,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": true,
+          "draw": 43922,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 37734,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 60278,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 1126,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 58060,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 54037,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 24755,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 30041,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 10046,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "matched",
+          "fast_capable": false,
+          "draw": 12699,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 955,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 18935,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 47436,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 1982,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 58379,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 54950,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 755,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 55082,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 43392,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 33617,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 49412,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": true,
+          "draw": 6747,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 49656,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 3911,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 62891,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 35935,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 36890,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 9611,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 23981,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 62816,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 36236,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 62906,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 61615,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 37305,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 10082,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 53592,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 58407,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 44541,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 52301,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 47019,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 32677,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 13917,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 14242,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 5349,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": false,
+          "draw": 10928,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 25685,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 29944,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 5185,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 38449,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 15966,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 54614,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 991,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "fast_probe_succeeded",
+          "fast_capable": false,
+          "draw": 47075,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 16708,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 48610,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 24516,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 55137,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 1008,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 42732,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 26426,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 56841,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_failed",
+          "fast_capable": true,
+          "draw": 40669,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": false,
+          "draw": 767,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 29466,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "session_established",
+          "fast_capable": false,
+          "draw": 29045,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 38353,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 5715,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "peer_discovered",
+          "fast_capable": false,
+          "draw": 39019,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 23897,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 45197,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 3249,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": false,
+          "draw": 16768,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 28163,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 33282,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 47129,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 3057,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 20982,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 46,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 14976,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 7571,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 37117,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_cancelled",
+          "fast_capable": true,
+          "draw": 11895,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": true,
+          "draw": 30316,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 23408,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 18347,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_up",
+          "fast_capable": true,
+          "draw": 63605,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 41915,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_completed",
+          "fast_capable": true,
+          "draw": 26280,
+          "expect_state": "remote_relay",
+          "expect_path": "relay",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": false,
+          "draw": 5985,
+          "expect_state": "queued",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "qr_requested",
+          "fast_capable": false,
+          "draw": 21304,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        },
+        {
+          "event": "relay_down",
+          "fast_capable": true,
+          "draw": 39095,
+          "expect_state": "qr_handoff",
+          "expect_path": "none",
+          "expect_retry_after_ms": 0
+        }
+      ]
+    }
+  ]
+}
