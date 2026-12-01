@@ -137,6 +137,27 @@ final class RelayClientTests: XCTestCase {
         }
     }
 
+    func testANonRelayClassIsRefusedBeforeAnyByteLeaves() throws {  // SRS-TRN-009
+        let relayClasses: Set<MessageClass> = [.textMessage, .deliveryReceipt, .readReceipt]
+        for mc in MessageClass.allCases {
+            let t = Scripted().answer(202, "")
+            let s = RelayTypes.Send(
+                recipient: randomBytes(16), messageID: randomBytes(16), messageClass: mc.rawValue,
+                capability: randomBytes(32), payload: randomBytes(100))
+            let client = RelayClient.anonymous(t).as(credential: randomBytes(32))
+            if relayClasses.contains(mc) {
+                XCTAssertNoThrow(try client.submit(s), "\(mc)")
+                continue
+            }
+            XCTAssertThrowsError(try client.submit(s), "\(mc)") { error in
+                XCTAssertEqual(
+                    error as? RelayError,
+                    RelayError(kind: .refused, code: LumosErrors.errTransportLocalOnlyViolation, retryAfterSeconds: -1))
+            }
+            XCTAssertTrue(t.requests.isEmpty, "\(mc) reached the network")
+        }
+    }
+
     func testEveryAnswerIsSortedByWhatTheCallerDoesNext() {
         struct Row {
             let status: Int

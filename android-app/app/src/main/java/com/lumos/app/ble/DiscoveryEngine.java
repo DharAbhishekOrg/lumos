@@ -36,6 +36,7 @@ package com.lumos.app.ble;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.MessageClass;
 import com.lumos.protocol.hello.HelloExchange;
+import com.lumos.protocol.transport.RoutePolicy;
 import com.lumos.protocol.wire.Frame;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -426,7 +427,10 @@ public final class DiscoveryEngine {
     private void receiveConsent(final String handle, final LinkSession link, final byte[] blob) {
         try {
             final Frame opened = link.receiveSealed(blob);
-            if (onConsent != null) {
+            // CR-013: a frame whose routing flags contradict its class is
+            // dropped before anything uses it; nothing is kept.
+            final boolean routable = RoutePolicy.flagsAgree(opened.header().type, opened.header().flags);
+            if (onConsent != null && routable) {
                 onConsent.received(link.peer(), opened.header().type, opened.payload());
             }
         } catch (final Frame.WireException refused) {
@@ -504,7 +508,9 @@ public final class DiscoveryEngine {
         }
         final Frame.Header header = new Frame.Header();
         header.type = item.messageClass();
-        header.flags = LumosConstants.FRAME_FLAG_LOCAL_ONLY_DEFAULT;
+        // The class decides the routing flags (CR-013); consent frames are
+        // local-only and never meshed (SRS-MSH-005).
+        header.flags = RoutePolicy.requiredFlags(item.messageClass());
         header.expirySeconds = LumosConstants.MESH_FRAME_TTL_SEC_DEFAULT;
         try {
             radio.send(handle, link.seal(header, item.plaintext()));

@@ -225,6 +225,16 @@
         "TRS-TRN-009",
         "TRS-PAT-002"
       ]
+    },
+    {
+      "path": "test-vectors/transport/route_policy.json",
+      "implements": [
+        "TRS-TRN-001",
+        "TRS-TRN-011",
+        "SRS-TRN-004",
+        "SRS-TRN-009",
+        "SRS-MSH-005"
+      ]
     }
   ]
 }

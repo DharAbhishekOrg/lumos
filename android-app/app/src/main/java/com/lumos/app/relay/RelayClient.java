@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / The registry and relay contract as typed calls.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: TRS-BCK-001, TRS-BCK-003, TRS-BCK-005, TRS-BCK-007, SRS-RMT-002, SRS-RMT-003, SRS-RMT-015, TRS-TRN-012
+ * Implements: TRS-BCK-001, TRS-BCK-003, TRS-BCK-005, TRS-BCK-007, SRS-RMT-002, SRS-RMT-003, SRS-RMT-015, TRS-TRN-012, SRS-TRN-009
  * ADRs: ADR-001
  * Threading: any
  * Notes: One method per backend route, in the shapes backend/internal/api
@@ -19,6 +19,7 @@ package com.lumos.app.relay;
 
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.LumosErrors;
+import com.lumos.protocol.transport.RoutePolicy;
 import com.lumos.protocol.x3dh.X3dh;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -245,6 +246,12 @@ public final class RelayClient {
      * @throws RelayException when it was not taken
      */
     public void submit(final RelayTypes.Send s) throws RelayException {
+        // SRS-TRN-009, before any byte leaves the phone: only a relay-class
+        // envelope may reach the internet relay. Refused, never downgraded.
+        final String refusal = RoutePolicy.relayAllowed(s.messageClass(), 0);
+        if (!refusal.isEmpty()) {
+            throw new RelayException(RelayException.Kind.REFUSED, refusal, -1);
+        }
         requireLength(s.recipient(), ROUTING_ID_SIZE);
         requireLength(s.messageId(), MESSAGE_ID_SIZE);
         requireLength(s.capability(), KEY_SIZE);
