@@ -208,6 +208,32 @@ final class ConsentLinkTest {
     }
 
     @Test
+    void aRelayRouteCrossesTheSealedLinkAndNothingElseNewDoes() throws Exception { // CR-005
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        rounds(4);
+        final byte[] route = "route".getBytes(StandardCharsets.UTF_8);
+
+        assertTrue(asha.engine.sendConsent(ravi.key(), MessageClass.RELAY_ROUTE.code(), route, now));
+        rounds(3);
+        assertEquals(List.of("delivered " + ravi.key()), asha.heard);
+        assertEquals(List.of("received " + asha.key() + " " + MessageClass.RELAY_ROUTE.code()), ravi.heard);
+        assertArrayEquals(route, ravi.received.get(0));
+
+        for (final MessageClass other : MessageClass.values()) {
+            final boolean carried = other == MessageClass.INTEREST_REQUEST
+                    || other == MessageClass.INTEREST_RESPONSE
+                    || other == MessageClass.RELAY_ROUTE;
+            assertEquals(carried, LinkSession.carries(other), other.name());
+            if (!carried) {
+                assertFalse(
+                        asha.engine.sendConsent(ravi.key(), other.code(), route, now),
+                        other.name() + " must not ride the consent link");
+            }
+        }
+    }
+
+    @Test
     void phonesThatBroadcastAnEidAreDialledAtTheirRadioAddress() throws Exception {
         hinted = true;
         final Phone asha = new Phone("A", 1, true);

@@ -108,9 +108,7 @@ public final class DiscoveryEngine {
     /// - Returns: false when discovery is off, this phone never reached them, or one is already waiting
     public func sendConsent(peerKey: String, messageClass: UInt8, plaintext: Data, nowMillis: Int64) -> Bool {
         // SRS-MAT-001: only a currently or recently discovered peer (on a card now).
-        guard running,
-            messageClass == MessageClass.interestRequest.rawValue
-                || messageClass == MessageClass.interestResponse.rawValue,
+        guard running, LinkSession.carries(messageClass),
             presence.all().contains(where: { $0.peerKey == peerKey })
         else { return false }
         return consent.offer(

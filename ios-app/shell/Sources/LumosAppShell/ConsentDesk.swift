@@ -12,7 +12,11 @@
 /// nothing (SRS-MAT-004). When both have said yes, the match moment carries
 /// the token both screens show (SRS-MAT-008). Before a request nothing about
 /// the other person is fetched; the only preview that crosses is the asker's
-/// own, inside the request (SRS-NBY-009).
+/// own, inside the request (SRS-NBY-009). After a match the same consent link
+/// carries RELAY_ROUTE (CR-005): the desk tells its Routes listener when a
+/// matched person is reachable (the match moment, their card, any item to
+/// them landing), sends a route through InterestSession's consent gate, and
+/// hands a route that passed the gate to the listener (NearbyRoutes).
 
 import Foundation
 import LumosProtocol
@@ -23,6 +27,17 @@ public final class ConsentDesk: @unchecked Sendable {
 
     /// Carries one consent item to one person nearby; false when nothing was queued.
     public typealias Courier = (_ peerKey: String, _ messageClass: UInt8, _ payload: Data) -> Bool
+
+    /// The relay layer's side of the RELAY_ROUTE swap. Called on the desk's
+    /// queue; implementations hop to their own.
+    public protocol Routes: AnyObject {
+        /// A matched person is reachable on a consent link now.
+        func reachable(peerKey: String, matchID: Data)
+        /// Their RELAY_ROUTE passed the consent gate.
+        func routeArrived(peerKey: String, matchID: Data, payload: Data)
+        /// What became of this phone's last RELAY_ROUTE to them.
+        func routeOutcome(peerKey: String, delivered: Bool)
+    }
 
     /// How a request this person sent is doing.
     public enum Sent: Sendable, Equatable {
@@ -88,6 +103,7 @@ public final class ConsentDesk: @unchecked Sendable {
     private var incoming: [Incoming] = []
     private var names: [String: String] = [:]
     private var moment: Moment?
+    private var routes: Routes?
     private let lock = NSLock()
     private var latest = Snapshot.empty
 
@@ -145,8 +161,39 @@ public final class ConsentDesk: @unchecked Sendable {
         let made = InterestSession(
             ledger: ledger, peerKey: peerKey, requestStagePreview: ownPreview(),
             outbox: { [unowned self] frame in self.forward(peerKey, frame) })
+        made.onConversation { [unowned self] cls, payload, state in
+            guard cls == .relayRoute, state == .matched, let routes = self.routes,
+                let id = Self.bytes(self.matchIDOf(peerKey))
+            else { return }
+            routes.routeArrived(peerKey: peerKey, matchID: id, payload: payload)
+        }
         sessions[peerKey] = made
         return made
+    }
+
+    /// Connects the relay layer's side of the RELAY_ROUTE swap. Desk queue.
+    public func attachRoutes(_ listener: Routes) {
+        routes = listener
+    }
+
+    /// A person is on a card now. If they are matched, the relay layer hears
+    /// they are reachable, so a route not yet delivered is offered again.
+    public func seen(peerKey: String) {
+        tellReachable(peerKey)
+    }
+
+    /// Sends this phone's RELAY_ROUTE to a matched person through the consent
+    /// gate. Desk queue. The outcome arrives through routeOutcome.
+    /// - Returns: false when the gate refused or it could not be encoded: nothing was sent
+    public func sendRoute(peerKey: String, route: Data) -> Bool {
+        (try? session(peerKey).sendConversation(.relayRoute, route)) ?? false
+    }
+
+    private func tellReachable(_ peerKey: String) {
+        guard let routes, (try? ledger.stateOf(peerKey: peerKey)) == .matched,
+            let id = Self.bytes(matchIDOf(peerKey))
+        else { return }
+        routes.reachable(peerKey: peerKey, matchID: id)
     }
 
     private func forward(_ peerKey: String, _ encoded: Data) {
@@ -199,13 +246,24 @@ public final class ConsentDesk: @unchecked Sendable {
 
     /// The engine wrote an item to the person's phone.
     public func delivered(peerKey: String, messageClass: UInt8) {
-        guard messageClass == MessageClass.interestRequest.rawValue else { return }
-        sent[peerKey] = .delivered
-        publish()
+        if messageClass == MessageClass.relayRoute.rawValue {
+            routes?.routeOutcome(peerKey: peerKey, delivered: true)
+            return
+        }
+        if messageClass == MessageClass.interestRequest.rawValue {
+            sent[peerKey] = .delivered
+            publish()
+        }
+        // The link is free again: a route that waited behind this item may go now.
+        tellReachable(peerKey)
     }
 
     /// The engine could not reach the person; nothing was sent.
     public func unreachable(peerKey: String, messageClass: UInt8) {
+        if messageClass == MessageClass.relayRoute.rawValue {
+            routes?.routeOutcome(peerKey: peerKey, delivered: false)
+            return
+        }
         guard messageClass == MessageClass.interestRequest.rawValue else { return }
         sent[peerKey] = .unreachable
         publish()
@@ -247,6 +305,7 @@ public final class ConsentDesk: @unchecked Sendable {
         incoming.removeAll { $0.peerKey == peerKey }
         guard let id = Self.bytes(matchIDHex), let token = try? MatchToken.derive(matchID: id) else { return }
         moment = Moment(peerKey: peerKey, matchIDHex: matchIDHex, token: token, name: names[peerKey] ?? "")
+        tellReachable(peerKey)
     }
 
     /// The screen showed the match moment.

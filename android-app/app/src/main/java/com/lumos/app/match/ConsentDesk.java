@@ -17,6 +17,14 @@
  * Before a request, nothing about the other person is fetched: a card is
  * only their authenticated HELLO. The only preview that ever crosses is the
  * asker's own, inside their request (SRS-NBY-009, SRS-MAT-002).
+ *
+ * After a match the same consent link carries RELAY_ROUTE (CR-005), the swap
+ * that lets two phones reach each other through the relay later. The desk
+ * owns only the consent side of it: it tells the Routes listener when a
+ * matched person is reachable (the match moment, their card showing, any
+ * item to them landing), sends a route through InterestSession's consent
+ * gate, and hands a route that passed the gate to the listener. What the
+ * route says and when it is resent are the relay layer's (NearbyRoutes).
  */
 
 package com.lumos.app.match;
@@ -52,6 +60,37 @@ public final class ConsentDesk {
          * @return false when they are not on a card now, so nothing was queued
          */
         boolean send(String peerKey, int messageClass, byte[] payload);
+    }
+
+    /**
+     * The relay layer's side of the RELAY_ROUTE swap. Called on the desk's
+     * executor; implementations hop to their own.
+     */
+    public interface Routes {
+        /**
+         * A matched person is reachable on a consent link now.
+         *
+         * @param peerKey their card key
+         * @param matchId the conversation
+         */
+        void reachable(String peerKey, byte[] matchId);
+
+        /**
+         * Their RELAY_ROUTE passed the consent gate.
+         *
+         * @param peerKey their card key
+         * @param matchId the conversation
+         * @param payload the route
+         */
+        void routeArrived(String peerKey, byte[] matchId, byte[] payload);
+
+        /**
+         * What became of this phone's last RELAY_ROUTE to them.
+         *
+         * @param peerKey their card key
+         * @param delivered true when sealed and written to their phone
+         */
+        void routeOutcome(String peerKey, boolean delivered);
     }
 
     /** How a request this person sent is doing. */
@@ -132,6 +171,7 @@ public final class ConsentDesk {
     private final Map<String, Incoming> incoming = new LinkedHashMap<>();
     private final Map<String, String> names = new HashMap<>();
     private Moment moment;
+    private Routes routes;
     private volatile Snapshot snapshot = Snapshot.EMPTY;
 
     /**
@@ -157,8 +197,76 @@ public final class ConsentDesk {
     }
 
     private InterestSession session(final String peerKey) {
-        return sessions.computeIfAbsent(
-                peerKey, key -> new InterestSession(ledger, key, ownPreview.get(), frame -> forward(key, frame)));
+        return sessions.computeIfAbsent(peerKey, key -> {
+            final InterestSession created =
+                    new InterestSession(ledger, key, ownPreview.get(), frame -> forward(key, frame));
+            created.onConversation((messageClass, payload, state) -> {
+                final Routes listener = routes;
+                if (messageClass == MessageClass.RELAY_ROUTE
+                        && state == MatchMachine.State.MATCHED
+                        && listener != null) {
+                    final String matchIdHex = matchIdOf(key);
+                    if (!matchIdHex.isEmpty()) {
+                        listener.routeArrived(key, fromHex(matchIdHex), payload);
+                    }
+                }
+            });
+            return created;
+        });
+    }
+
+    /**
+     * Connects the relay layer's side of the RELAY_ROUTE swap. Desk executor.
+     *
+     * @param listener the relay layer
+     */
+    public void attachRoutes(final Routes listener) {
+        this.routes = listener;
+    }
+
+    /**
+     * A person is on a card now. If they are matched, the relay layer hears
+     * they are reachable (so a route not yet delivered is offered again).
+     * Desk executor.
+     *
+     * @param peerKey their card key
+     */
+    public void seen(final String peerKey) {
+        tellReachable(peerKey);
+    }
+
+    /**
+     * Sends this phone's RELAY_ROUTE to a matched person, through the consent
+     * gate. Desk executor. The outcome arrives through routeOutcome.
+     *
+     * @param peerKey their card key
+     * @param route the payload
+     * @return false when the gate refused (no longer matched) or it could not be encoded: nothing was sent
+     */
+    public boolean sendRoute(final String peerKey, final byte[] route) {
+        try {
+            return session(peerKey).sendConversation(MessageClass.RELAY_ROUTE, route);
+        } catch (final StoreException | Frame.WireException notSent) {
+            return false;
+        }
+    }
+
+    private void tellReachable(final String peerKey) {
+        final Routes listener = routes;
+        if (listener == null) {
+            return;
+        }
+        try {
+            if (ledger.stateOf(peerKey) != MatchMachine.State.MATCHED) {
+                return;
+            }
+            final String matchIdHex = matchIdOf(peerKey);
+            if (!matchIdHex.isEmpty()) {
+                listener.reachable(peerKey, fromHex(matchIdHex));
+            }
+        } catch (final StoreException unreadable) {
+            // Fail closed: an unreadable state offers nothing.
+        }
     }
 
     private void forward(final String peerKey, final byte[] encoded) {
@@ -227,9 +335,22 @@ public final class ConsentDesk {
      * @param messageClass the item's class
      */
     public void delivered(final String peerKey, final int messageClass) {
+        if (messageClass == MessageClass.RELAY_ROUTE.code()) {
+            routeOutcome(peerKey, true);
+            return;
+        }
         if (messageClass == MessageClass.INTEREST_REQUEST.code()) {
             sent.put(peerKey, Sent.DELIVERED);
             publish();
+        }
+        // The link is free again: a route that waited behind this item may go now.
+        tellReachable(peerKey);
+    }
+
+    private void routeOutcome(final String peerKey, final boolean delivered) {
+        final Routes listener = routes;
+        if (listener != null) {
+            listener.routeOutcome(peerKey, delivered);
         }
     }
 
@@ -240,6 +361,10 @@ public final class ConsentDesk {
      * @param messageClass the item's class
      */
     public void unreachable(final String peerKey, final int messageClass) {
+        if (messageClass == MessageClass.RELAY_ROUTE.code()) {
+            routeOutcome(peerKey, false);
+            return;
+        }
         if (messageClass == MessageClass.INTEREST_REQUEST.code()) {
             sent.put(peerKey, Sent.UNREACHABLE);
             publish();
@@ -298,6 +423,7 @@ public final class ConsentDesk {
         }
         moment = new Moment(
                 peerKey, matchIdHex, MatchToken.derive(fromHex(matchIdHex)), names.getOrDefault(peerKey, ""));
+        tellReachable(peerKey);
     }
 
     /** The screen showed the match moment. */

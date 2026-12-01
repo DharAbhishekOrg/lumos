@@ -66,6 +66,15 @@ public struct FrameDedup: Sendable {
         }
     }
 
+    /// Whether a key is remembered and unexpired, changing nothing. A
+    /// receiver that must commit a frame before remembering it - so a crash
+    /// mid-commit cannot lose the frame - asks this first and admits after
+    /// the commit.
+    public func contains(_ key: Data, nowMS: Int64) -> Bool {
+        guard let seen = expiry[key] else { return false }
+        return seen > nowMS
+    }
+
     /// Reports whether a frame is new and remembers it.
     /// - Parameters:
     ///   - key: from ``key(conversation:messageID:)``

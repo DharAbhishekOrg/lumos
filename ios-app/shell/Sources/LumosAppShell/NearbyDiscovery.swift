@@ -268,6 +268,11 @@ public final class NearbyDiscovery: @unchecked Sendable {
             latestState = next
         }
         lock.unlock()
+        // A matched person on a card is reachable: a route swap not yet
+        // delivered (CR-005) is offered again.
+        if let desk {
+            for card in next.cardList { desk.seen(peerKey: card.peerKey) }
+        }
         changed()
     }
 

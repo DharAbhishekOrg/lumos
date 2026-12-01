@@ -145,6 +145,33 @@ final class ConsentLinkTests: XCTestCase {
         }
     }
 
+    func testARelayRouteCrossesTheSealedLinkAndNothingElseNewDoes() throws {  // CR-005
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        try rounds(air, 4)
+        let route = Data("route".utf8)
+        let relayRoute = MessageClass.relayRoute.rawValue
+
+        XCTAssertTrue(
+            asha.engine.sendConsent(peerKey: ravi.key, messageClass: relayRoute, plaintext: route, nowMillis: air.now))
+        try rounds(air, 3)
+        XCTAssertEqual(asha.heard, ["delivered \(ravi.key)"])
+        XCTAssertEqual(ravi.heard, ["received \(asha.key) \(relayRoute)"])
+        XCTAssertEqual(ravi.received, [route])
+
+        for other in MessageClass.allCases {
+            let carried = other == .interestRequest || other == .interestResponse || other == .relayRoute
+            XCTAssertEqual(LinkSession.carries(other.rawValue), carried, "\(other)")
+            if !carried {
+                XCTAssertFalse(
+                    asha.engine.sendConsent(
+                        peerKey: ravi.key, messageClass: other.rawValue, plaintext: route, nowMillis: air.now),
+                    "\(other) must not ride the consent link")
+            }
+        }
+    }
+
     func testASealedRequestReachesExactlyThePersonItWasFor() throws {
         let air = Air()
         let asha = try ConsentPhone(air, token: "A", keyed: true)
