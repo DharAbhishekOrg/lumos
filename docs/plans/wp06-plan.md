@@ -1,0 +1,167 @@
+<!--
+  Lumos - docs/plans / WP-06 execution plan.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: TRS-AI-001, TRS-AI-013 (planning discipline); scope per EDP Sec. 7 WP-06
+  ADRs: ADR-001, ADR-002, ADR-015, ADR-016, ADR-017
+  Threading: n/a
+  Notes: Ordered slice checklist for WP-06 (transport orchestrator, mesh and
+  store-and-forward), written at kickoff on 2026-12-01. Two owner rulings
+  were taken at kickoff and are recorded below; they are binding for every
+  slice. The first four slices are pure policy and state machines with
+  cross-language vectors; the fast local paths are built capability-gated,
+  and their real hardware proof is owner-executed.
+-->
+
+# WP-06 Execution Plan: Transport Orchestrator, Mesh and Store-and-Forward
+
+**Baseline:** SRS v1.1 / TRS v1.1 / EDP v1.0 · **Kickoff:** 2026-12-01.
+
+**Entry criteria (EDP §7):**
+
+| Criterion | State |
+| --- | --- |
+| WP-05 green | **Met.** The relay path exists to fall back to. |
+| WP-03 adapters stable | **Met.** BLE discovery, the GATT link, HELLO v2 and the sealed link frames are proven in CI on the emulator and by the owner's phones. |
+
+**Open owner rows carried from WP-01..05 (none blocks WP-06):** the Tuesday phone checks in `docs/handover/tuesday-device-checks.md`, group B of the closure ledger.
+
+## Scope, from the EDP §7 brief
+
+- SRS-TRN-001..015, SRS-MSH-001..012, TRS-TRN-001..016, TRS §11
+- SRS-NFR-REL-008/012, SRS-NFR-BAT-006
+- AT-010/011/012/025
+
+Also touched because TRS §11 names them:
+- TRS-PROTO-012 (mesh authentication)
+- SRS-SAF-002 (block applies to mesh)
+- SRS-MED-017 (relays see opaque bytes only)
+- SRS-NOT-002/003 and TRS-AND-006 (iOS opportunistic, Android foreground service)
+- SRS-NFR-BAT-008 (a control to stop it)
+- SRS-NFR-ENV-007 / TRS-ENV-006 (pause mesh under heat or low battery)
+- SRS-NBY-008 and SRS-UX-002 (no mesh words in the UI)
+
+**Out of scope:**
+- The media pipeline (WP-07). The orchestrator carries text and control first; OBJECT_* frames ride it in WP-07.
+- Venue rooms and their moderation, SRS-MSH-009 (WP-08).
+- The remote kill-switch console, SRS-OPS-004 (WP-09). WP-06 provides the switch hooks only.
+
+## Owner rulings at kickoff (2026-12-01)
+
+1. **ADR-017 option A, with its package.**
+   - The original frame travels untouched inside a per-hop MESH_RELAY envelope.
+   - That envelope counts the hops left, sealed hop by hop.
+   - Expiry is absolute.
+   - Recipient tags rotate every hour, so relays can't tell who talks to whom.
+   - The store-and-forward acknowledgement is checked against a commitment.
+   - The register values arrive as CR-013, which the owner accepts separately.
+   - G-07 reviews the derivations before relaying goes beyond his phones.
+2. **A phone passes on other people's sealed messages by default while Visible Nearby is on.**
+   - It pauses on low battery or heat (SRS-NFR-ENV-007).
+   - It has a plain off switch in settings (SRS-NFR-BAT-008).
+   - Off means no relaying and no holding for others; the phone's own messages are unaffected.
+
+## Slices
+
+Every slice follows the WP-05 pattern:
+- a Go reference;
+- a vector family under `test-vectors/transport/`, replayed byte for byte (or step for step) by Go, Java and Swift;
+- then the app wiring;
+- the trace matrix updated in the same commit.
+
+### S1: Route health (retry, backoff, circuit breaker)
+- One policy object per path, from the frozen TRS §23.4 values:
+  - `RETRY_BUDGET_PER_PATH` (5);
+  - `RETRY_BACKOFF` (1 s base, ×2, jitter, 60 s cap);
+  - `CIRCUIT_BREAKER` (open after 3 failures, half-open after 30 s).
+- Jitter comes from an injected source, so vectors are exact.
+- An optional fast path whose circuit opens, or that the OS reports unavailable, is switched off on its own (SRS-NFR-BAT-006).
+- Requirements: TRS-TRN-009, SRS-TRN-007, SRS-NFR-REL-008, SRS-NFR-BAT-006.
+- Vectors: `transport/route_health.json`.
+
+### S2: The orchestrator state machine (TRS §11, Figure 5)
+- States: IDLE → BLE DISCOVER → SECURE SESSION → LOCAL ACTIVE → FAST LOCAL (after a healthy path test) → REMOTE RELAY (matched text only) → QUEUED → QR HANDOFF.
+- Typed events; failures fall back down the same ladder with jittered backoff.
+- No state reports success it does not have.
+- The orchestrator is the **only writer of route state**; adapters report, they never promote themselves (EDP guardrail).
+- Model-based tests cover every transition in the table, plus a generated walk of random event sequences checked against the invariants.
+- Requirements: SRS-TRN-001/002/003/004/005/008/010, TRS-TRN-008, SRS-NFR-REL-012.
+- Vectors: `transport/orchestrator_timelines.json`.
+
+### S3: Frame route classes and send policy
+- Every frame is classified as local-only, relay-eligible, mesh-eligible or control-only before routing.
+- The frame's RELAY_ELIGIBLE and LOCAL_ONLY flags must agree with its class.
+- A local-only frame offered to the internet relay fails with `ERR_TRANSPORT_LOCAL_ONLY_VIOLATION`.
+- When every local path fails, local-only frames wait in the local outbox.
+- The per-class table goes in the register with CR-013, so it is generated, not hand-written (ADR-004). Until CR-013 is accepted, S3 runs against the draft table.
+- Requirements: TRS-TRN-001/011, SRS-TRN-009, SRS-MSH-005.
+
+### S4: Multi-path dedup and identity-preserving migration
+- Receiver-side dedup on (session id, message id), before any domain sees the frame, so the same message arriving over BLE, Wi-Fi, mesh and relay is delivered once.
+- Session id, message id and sequence survive a path change.
+- A frame is sent on two paths at once only where the dedup policy allows.
+- A fault-injection suite covers:
+  - path death mid-frame;
+  - no route (the message is queued, never errored);
+  - a flapping path.
+- Requirements: SRS-TRN-005/006, TRS-TRN-008/010; AT-011 logic, AT-025 logic.
+
+### S5: Mesh relay rules (ADR-017 A, values from CR-013)
+- The MESH_RELAY envelope.
+- The hop, ceiling, expiry, skew, dedup, block, size and class drop rules.
+- Rotating tags.
+- Adaptive connection limits.
+- A **three-phone mesh simulation over loopback links**, with a dishonest relay.
+- Requirements: SRS-MSH-001..005/010/011, TRS-TRN-013, TRS-PROTO-012, SRS-SAF-002; AT-010 logic.
+
+### S6: Store-and-forward (ADR-017 A, values from CR-013)
+- Held opaque envelopes, with per-recipient quota (`STORE_FORWARD_QUOTA`) and TTL (`STORE_FORWARD_TTL_SEC`).
+- Deletion on a commitment-checked acknowledgement or at expiry.
+- UI wording that says "may arrive later", never "delivered" (SRS-MSH-007).
+- Requirements: SRS-MSH-006/007/008.
+
+### S7: Android wiring
+- The existing BLE link and relay client become route adapters behind the orchestrator (Adapter + Strategy). Chat sends go through it.
+- Queued / waiting-for-peer states appear in the conversation (AT-025).
+- Mesh activity is stopped by the user control and paused under heat or low battery.
+- A foreground service with a clear notification runs while mesh is active (TRS-AND-006, SRS-NOT-003).
+- Kill-switch hooks.
+
+### S8: iOS wiring
+- The same on iOS.
+- Mesh participation is opportunistic and foreground-bound (SRS-NOT-002). Nothing assumes it.
+
+### S9: Local network path
+- LAN discovery over `_lumos._tcp` (NSD / Bonjour).
+- The same HELLO v2 and sealed framing over TCP, with `LAN_CHUNK_PAYLOAD_BYTES`.
+- Loopback tests on both apps.
+- Requirements: TRS-TRN-007, SRS-TRN-003.
+
+### S10: Fast local paths
+- Android Wi-Fi Aware adapter: only after capability and permission checks, with sockets bound to the returned Network (TRS-TRN-005).
+- Apple Network-framework peer-to-peer adapter; no Multipeer, per AMD-006 (TRS-TRN-006).
+- The capability-absence matrix on the emulator: the baseline works with neither (AT-012, SRS-NFR-REL-012).
+- **Real-hardware proof is owner-executed and stays unproven until run.**
+
+### S11: QR handoff
+- A small signed bootstrap payload, at most `QR_BOOTSTRAP_MAX_BYTES`, as the manual last resort (SRS-TRN-014, TRS-TRN-014).
+- Any QR library needs its name, version and licence stated before it is added. iOS needs none.
+
+### S12: Capability memory and diagnostics
+- Capability memory that is short-lived and scoped, with no cross-user tracking (SRS-TRN-011, TRS-TRN-016).
+- Diagnostics only in non-production builds.
+- Privacy-scrubbed transport metrics that never log payload content (SRS-TRN-015, TRS-TRN-015).
+
+### S13: WP-06 close
+- Full regression of WP-01..05.
+- The evidence pack.
+- Owner rows ready for execution:
+  - AT-010 on three phones;
+  - AT-011 Bluetooth→Wi-Fi migration on phones;
+  - Wi-Fi Aware on supported hardware.
+
+## Guardrails (EDP §7 "Known traps", restated)
+
+- Only the orchestrator writes route state. No adapter may promote itself.
+- Mirror-send only where dedup policy permits.
+- iOS mesh participation is opportunistic. Do not build features that assume it.
+- Local-only media never reaches the internet relay (SRS-TRN-009). This is already enforced at the relay; S3 enforces it again at the sender.

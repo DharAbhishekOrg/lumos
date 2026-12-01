@@ -21,6 +21,7 @@ onward are raised during implementation per TRS-AI-006 and captured here.
 | [014](ADR-014-hello-disclosure-order.md) | **Decided (A)** | Who says HELLO first: the owner kept both sides speaking on open; the residual "blocked person can tell she is near" risk is recorded |
 | [015](ADR-015-local-link-encryption.md) | **Accepted (C)** | Encrypt the local link after HELLO before any preview or interest: ephemeral X25519 in HELLO v2, ChaCha20-Poly1305 per link; values in CR-011 (accepted 2026-11-29); G-07 before release |
 | [016](ADR-016-consent-link.md) | **Accepted (B)** | How an interest request reaches someone nearby: a fresh keyed consent link per request (discovery links stay short) |
+| [017](ADR-017-mesh-envelope.md) | **Accepted (A)** | The mesh envelope: the original frame untouched inside a per-hop MESH_RELAY wrapper that counts hops left; absolute expiry; hourly-rotating recipient tags; commitment-checked store-and-forward ack; values in CR-013; G-07 before release |
 
 **ADR-008 was ratified** with two binding conditions (Ed25519 as sole root of
 trust; signature verification fails closed before any DH), both enforced by test.
