@@ -15,10 +15,14 @@
  * followed, so the bearer credential only ever goes to the configured host.
  * A response body is read up to a fixed cap; beyond it the response is
  * treated as lost. Nothing here logs a header or a body (TRS-BCK-002).
+ * Connect and read each wait at most the relay path's attempt budget
+ * (PATH_ATTEMPT_TIMEOUT_MS.relay, CR-013): the backend itself gives up on a
+ * request at that point, so waiting longer could never succeed.
  */
 
 package com.lumos.app.relay;
 
+import com.lumos.protocol.LumosConstants;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,8 +39,9 @@ public final class UrlConnectionTransport implements HttpTransport {
     /** The largest response body read: a full fetch batch fits with room (see RelayClient). */
     static final int MAX_RESPONSE_BYTES = 1 << 20;
 
-    private static final int CONNECT_TIMEOUT_MILLIS = 15_000;
-    private static final int READ_TIMEOUT_MILLIS = 30_000;
+    /** One attempt's budget on the relay path (CR-013); applies to connecting and to reading. */
+    static final int ATTEMPT_TIMEOUT_MILLIS = LumosConstants.PATH_ATTEMPT_TIMEOUT_MS_RELAY;
+
     private static final int CHUNK = 8192;
     private static final int FIRST_ERROR_STATUS = 400;
 
@@ -90,8 +95,8 @@ public final class UrlConnectionTransport implements HttpTransport {
         final HttpURLConnection c = (HttpURLConnection) new URL(base, path).openConnection();
         try {
             c.setRequestMethod(method);
-            c.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
-            c.setReadTimeout(READ_TIMEOUT_MILLIS);
+            c.setConnectTimeout(ATTEMPT_TIMEOUT_MILLIS);
+            c.setReadTimeout(ATTEMPT_TIMEOUT_MILLIS);
             c.setInstanceFollowRedirects(false);
             c.setUseCaches(false);
             c.setRequestProperty("Accept", "application/json");

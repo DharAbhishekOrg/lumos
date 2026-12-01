@@ -7,7 +7,7 @@
  * GENERATED - DO NOT EDIT. Generator: tools/constantsgen
  * Source register: protocol/constants/lumos_constants.json
  * Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
- * constants_hash: sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28
+ * constants_hash: sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de
  */
 package com.lumos.protocol;
 
@@ -24,7 +24,7 @@ public final class LumosConstants {
     public static final String SERVICE_UUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609";
 
     /** Binds generated code to the register that produced it (TRS-CONST-005). */
-    public static final String CONSTANTS_HASH = "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28";
+    public static final String CONSTANTS_HASH = "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de";
 
     /** Register schema version. */
     public static final int SCHEMA_VERSION = 1;
@@ -861,6 +861,24 @@ public final class LumosConstants {
 
     // Mesh store forward
 
+    /** mesh_store_forward.MESH_ACK_KDF_INFO.overridable */
+    public static final boolean MESH_ACK_KDF_INFO_OVERRIDABLE = false;
+
+    /** mesh_store_forward.MESH_ACK_KDF_INFO.value */
+    public static final String MESH_ACK_KDF_INFO_VALUE = "lumos mesh ack v1";
+
+    /** mesh_store_forward.MESH_CLOCK_SKEW_SEC.default */
+    public static final int MESH_CLOCK_SKEW_SEC_DEFAULT = 120;
+
+    /** mesh_store_forward.MESH_CLOCK_SKEW_SEC.max */
+    public static final int MESH_CLOCK_SKEW_SEC_MAX = 300;
+
+    /** mesh_store_forward.MESH_CLOCK_SKEW_SEC.min */
+    public static final int MESH_CLOCK_SKEW_SEC_MIN = 30;
+
+    /** mesh_store_forward.MESH_CLOCK_SKEW_SEC.overridable */
+    public static final boolean MESH_CLOCK_SKEW_SEC_OVERRIDABLE = true;
+
     /** mesh_store_forward.MESH_FRAME_TTL_SEC.default */
     public static final int MESH_FRAME_TTL_SEC_DEFAULT = 300;
 
@@ -890,6 +908,48 @@ public final class LumosConstants {
 
     /** mesh_store_forward.MESH_HOP_DEFAULT.overridable */
     public static final boolean MESH_HOP_DEFAULT_OVERRIDABLE = true;
+
+    /** mesh_store_forward.MESH_RELAY_LAYOUT.inner_offset */
+    public static final int MESH_RELAY_LAYOUT_INNER_OFFSET = 0;
+
+    /** mesh_store_forward.MESH_RELAY_LAYOUT.overridable */
+    public static final boolean MESH_RELAY_LAYOUT_OVERRIDABLE = false;
+
+    /** mesh_store_forward.MESH_TAG_EPOCH_SEC.default */
+    public static final int MESH_TAG_EPOCH_SEC_DEFAULT = 3600;
+
+    /** mesh_store_forward.MESH_TAG_EPOCH_SEC.overridable */
+    public static final boolean MESH_TAG_EPOCH_SEC_OVERRIDABLE = false;
+
+    /** mesh_store_forward.MESH_TAG_KDF_INFO.overridable */
+    public static final boolean MESH_TAG_KDF_INFO_OVERRIDABLE = false;
+
+    /** mesh_store_forward.MESH_TAG_KDF_INFO.value */
+    public static final String MESH_TAG_KDF_INFO_VALUE = "lumos mesh tag v1";
+
+    /** mesh_store_forward.STORE_FORWARD_LAYOUT.ack_message_id_len */
+    public static final int STORE_FORWARD_LAYOUT_ACK_MESSAGE_ID_LEN = 16;
+
+    /** mesh_store_forward.STORE_FORWARD_LAYOUT.ack_secret_len */
+    public static final int STORE_FORWARD_LAYOUT_ACK_SECRET_LEN = 32;
+
+    /** mesh_store_forward.STORE_FORWARD_LAYOUT.ack_total_len */
+    public static final int STORE_FORWARD_LAYOUT_ACK_TOTAL_LEN = 49;
+
+    /** mesh_store_forward.STORE_FORWARD_LAYOUT.commitment_len */
+    public static final int STORE_FORWARD_LAYOUT_COMMITMENT_LEN = 32;
+
+    /** mesh_store_forward.STORE_FORWARD_LAYOUT.kind_ack */
+    public static final int STORE_FORWARD_LAYOUT_KIND_ACK = 2;
+
+    /** mesh_store_forward.STORE_FORWARD_LAYOUT.kind_hold */
+    public static final int STORE_FORWARD_LAYOUT_KIND_HOLD = 1;
+
+    /** mesh_store_forward.STORE_FORWARD_LAYOUT.kind_len */
+    public static final int STORE_FORWARD_LAYOUT_KIND_LEN = 1;
+
+    /** mesh_store_forward.STORE_FORWARD_LAYOUT.overridable */
+    public static final boolean STORE_FORWARD_LAYOUT_OVERRIDABLE = false;
 
     /** mesh_store_forward.STORE_FORWARD_QUOTA.bytes */
     public static final int STORE_FORWARD_QUOTA_BYTES = 2097152;
@@ -959,6 +1019,27 @@ public final class LumosConstants {
     /** transport.CIRCUIT_BREAKER.overridable */
     public static final boolean CIRCUIT_BREAKER_OVERRIDABLE = false;
 
+    /** transport.FAST_PATH_HEALTH_TEST.overridable */
+    public static final boolean FAST_PATH_HEALTH_TEST_OVERRIDABLE = true;
+
+    /** transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms */
+    public static final int FAST_PATH_HEALTH_TEST_PROBE_TIMEOUT_MS = 2000;
+
+    /** transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms_max */
+    public static final int FAST_PATH_HEALTH_TEST_PROBE_TIMEOUT_MS_MAX = 5000;
+
+    /** transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms_min */
+    public static final int FAST_PATH_HEALTH_TEST_PROBE_TIMEOUT_MS_MIN = 1000;
+
+    /** transport.FAST_PATH_HEALTH_TEST.required_successes */
+    public static final int FAST_PATH_HEALTH_TEST_REQUIRED_SUCCESSES = 2;
+
+    /** transport.FAST_PATH_HEALTH_TEST.required_successes_max */
+    public static final int FAST_PATH_HEALTH_TEST_REQUIRED_SUCCESSES_MAX = 5;
+
+    /** transport.FAST_PATH_HEALTH_TEST.required_successes_min */
+    public static final int FAST_PATH_HEALTH_TEST_REQUIRED_SUCCESSES_MIN = 1;
+
     /** transport.FRAG_FLAGS_RESERVED_MASK.default */
     public static final int FRAG_FLAGS_RESERVED_MASK_DEFAULT = 252;
 
@@ -1006,6 +1087,36 @@ public final class LumosConstants {
 
     /** transport.LAN_CHUNK_PAYLOAD_BYTES.overridable */
     public static final boolean LAN_CHUNK_PAYLOAD_BYTES_OVERRIDABLE = false;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.ble */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_BLE = 10000;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.ble_max */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_BLE_MAX = 30000;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.ble_min */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_BLE_MIN = 3000;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_FAST_LOCAL = 5000;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local_max */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_FAST_LOCAL_MAX = 15000;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local_min */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_FAST_LOCAL_MIN = 2000;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.overridable */
+    public static final boolean PATH_ATTEMPT_TIMEOUT_MS_OVERRIDABLE = true;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.relay */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_RELAY = 15000;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.relay_max */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_RELAY_MAX = 60000;
+
+    /** transport.PATH_ATTEMPT_TIMEOUT_MS.relay_min */
+    public static final int PATH_ATTEMPT_TIMEOUT_MS_RELAY_MIN = 5000;
 
     /** transport.QR_BOOTSTRAP_MAX_BYTES.default */
     public static final int QR_BOOTSTRAP_MAX_BYTES_DEFAULT = 1228;

@@ -5,7 +5,7 @@
  "$generator": "tools/constantsgen",
  "service_uuid": "E853EB6A-775C-4A49-A6BF-320E6A5CC609",
  "$service_uuid_provenance": "One fixed 128-bit GATT service UUID per ADR-002 / TRS Sec. 9.3, generated once from a CSPRNG as an RFC 4122 version-4 UUID in WP-01 slice S2 and frozen here. Advertised by both platforms and used for scan filtering. No 16-bit alias is registered for flagship. Regenerating this value is a breaking protocol change.",
- "constants_hash": "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28",
+ "constants_hash": "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de",
  "constants_hash_algorithm": {
   "digest": "SHA-256",
   "encoding": "lowercase hex, prefixed 'sha256:'",
@@ -205,6 +205,37 @@
    "overridable": true,
    "notes": "Per recipient.",
    "anchors": ["SRS-MSH-006"], "source": "TRS 23.3"
+  },
+  "MESH_CLOCK_SKEW_SEC": {
+   "default": 120, "min": 30, "max": 300, "overridable": true,
+   "notes": "A relay accepts a mesh frame's absolute expiry (whole Unix seconds by the sender's clock, authenticated in the untouched original) up to this far off its own clock, and refuses an expiry later than now + MESH_FRAME_TTL_SEC + this skew. Separate from the relay's CLOCK_SKEW_TOLERANCE_SEC because phones in one room have no server time hint. CR-013.",
+   "anchors": ["TRS-PROTO-012", "SRS-MSH-004"], "adr": ["ADR-017"], "source": "CR-013"
+  },
+  "MESH_TAG_EPOCH_SEC": {
+   "default": 3600, "overridable": false,
+   "notes": "The mesh tag window. window = floor(unix_seconds / this), encoded u64 big-endian. A relay sees a new, unlinkable tag every window; a phone accepts the current and the previous window's tag for each match. CR-013.",
+   "anchors": ["SRS-MSH-011"], "adr": ["ADR-017"], "source": "CR-013"
+  },
+  "MESH_TAG_KDF_INFO": {
+   "value": "lumos mesh tag v1", "overridable": false,
+   "notes": "mesh_tag = HKDF-SHA-256(salt empty, ikm = X25519 static secret of the two identity-DH keys (ADR-008), info = this | window, 16 bytes out). It is the original frame's session_id on the mesh. An all-zero pair secret fails closed. G-07 reviews this derivation. CR-013.",
+   "anchors": ["SRS-MSH-011", "TRS-CRY-014"], "adr": ["ADR-017"], "source": "CR-013"
+  },
+  "MESH_ACK_KDF_INFO": {
+   "value": "lumos mesh ack v1", "overridable": false,
+   "notes": "ack_secret = HKDF-SHA-256(salt empty, ikm = the same pair secret, info = this | message_id, 32 bytes out); commitment = SHA-256(ack_secret). Only the recipient can release a held envelope, and the ack reveals nothing beyond the message id. G-07 reviews this derivation. CR-013.",
+   "anchors": ["SRS-MSH-008", "SRS-MSH-011", "TRS-CRY-014"], "adr": ["ADR-017"], "source": "CR-013"
+  },
+  "MESH_RELAY_LAYOUT": {
+   "inner_offset": 0, "overridable": false,
+   "notes": "MESH_RELAY (class 48), the per-hop wrapper of ADR-017 option A. Its header is a standard frame header sealed by the neighbours' link key (CR-011) with message_id and expiry_seconds equal to the original's and hop_limit = hops still left; its payload is the original frame's exact encoded bytes from this offset to the end, untouched. A relay drops it unless 0 < hop_limit <= original hop_limit <= MESH_HOP_ABSOLUTE_CEILING, the ids and expiry match, the original is unexpired (with MESH_CLOCK_SKEW_SEC) and unseen, its class is mesh-eligible with agreeing flags, the sender is not blocked and it is within size limits. CR-013.",
+   "anchors": ["SRS-MSH-003", "SRS-MSH-004", "TRS-PROTO-012"], "adr": ["ADR-017"], "source": "CR-013"
+  },
+  "STORE_FORWARD_LAYOUT": {
+   "kind_len": 1, "kind_hold": 1, "kind_ack": 2, "commitment_len": 32,
+   "ack_message_id_len": 16, "ack_secret_len": 32, "ack_total_len": 49, "overridable": false,
+   "notes": "STORE_FORWARD (class 49). Byte 0 is the kind. Hold: commitment (32) then the original frame's exact bytes; kept until expiry, STORE_FORWARD_TTL_SEC or a valid ack, within STORE_FORWARD_QUOTA counted per mesh tag. Ack: message_id (16) then ack_secret (32), 49 bytes in all; a relay deletes the held envelope only when SHA-256(ack_secret) equals its commitment and ignores anything else. CR-013.",
+   "anchors": ["SRS-MSH-006", "SRS-MSH-008", "SRS-MSH-011"], "adr": ["ADR-017"], "source": "CR-013"
   }
  },
 
@@ -279,6 +310,21 @@
    "open_after_fails": 3, "half_open_after_sec": 30, "overridable": false,
    "notes": "Fixed shape.",
    "anchors": ["TRS-TRN-009"], "source": "TRS 23.4"
+  },
+  "PATH_ATTEMPT_TIMEOUT_MS": {
+   "ble": 10000, "ble_min": 3000, "ble_max": 30000,
+   "fast_local": 5000, "fast_local_min": 2000, "fast_local_max": 15000,
+   "relay": 15000, "relay_min": 5000, "relay_max": 60000,
+   "overridable": true,
+   "notes": "How long one send attempt may wait for its path to accept the frame before it counts as a failed attempt (feeding RETRY_BUDGET_PER_PATH and CIRCUIT_BREAKER). TRS 11.2 step 5 and SRS-TRN-007 require per-path timeouts and point to Sec. 23, which defines none. fast_local covers Wi-Fi Aware, Network framework and LAN. CR-013.",
+   "anchors": ["SRS-TRN-007", "TRS-TRN-009"], "source": "CR-013"
+  },
+  "FAST_PATH_HEALTH_TEST": {
+   "probe_timeout_ms": 2000, "probe_timeout_ms_min": 1000, "probe_timeout_ms_max": 5000,
+   "required_successes": 2, "required_successes_min": 1, "required_successes_max": 5,
+   "overridable": true,
+   "notes": "The TRS 11 'healthy path test' before a session is promoted from BLE to a fast local path: this many consecutive HEARTBEAT round trips over the candidate path, each within probe_timeout_ms. Until then everything stays on BLE; a failed probe leaves the session on BLE and counts as a failure on the fast path's breaker. CR-013.",
+   "anchors": ["SRS-TRN-003", "SRS-NFR-REL-012", "TRS-TRN-009"], "source": "CR-013"
   },
   "QR_BOOTSTRAP_MAX_BYTES": {
    "default": 1228, "overridable": false,
@@ -666,38 +712,38 @@
  },
 
  "message_classes": {
-  "$section_notes": "TRS Sec. 9.2 canonical message classes. Generated into a typed enum in all three languages so no wire code hand-writes a class byte (TRS-CODE-005, TRS-PAT-006). Adding or changing a class is a protocol change under TRS-PROTO-016 and moves constants_hash by design.",
+  "$section_notes": "TRS Sec. 9.2 canonical message classes. Generated into a typed enum in all three languages so no wire code hand-writes a class byte (TRS-CODE-005, TRS-PAT-006). Adding or changing a class is a protocol change under TRS-PROTO-016 and moves constants_hash by design. CR-013 gives every class its routing: route is control (this link only, never forwarded), local (nearby paths only) or relay (may also use the internet relay); mesh says whether a mesh relay may carry it (ADR-017); queue is what happens with no path: outbox (persisted, any eligible path later), local_outbox (persisted, nearby paths only) or none (dropped). FRAME_FLAG_LOCAL_ONLY is set exactly when route is not relay; FRAME_FLAG_RELAY_ELIGIBLE exactly when mesh is true; a frame whose flags disagree with its class is rejected before routing. Generated into all three languages beside the class limits.",
   "classes": [
-   {"code": 1,   "name": "HELLO",              "purpose": "Version/capability/session bootstrap"},
-   {"code": 2,   "name": "HELLO_ACK",          "purpose": "Capability and session acknowledgement"},
-   {"code": 3,   "name": "INTEREST_REQUEST",   "purpose": "Consent-stage request payload"},
-   {"code": 4,   "name": "INTEREST_RESPONSE",  "purpose": "Accept/decline/ignore-safe response"},
-   {"code": 5,   "name": "PROFILE_PREVIEW",    "purpose": "Approved preview fields"},
-   {"code": 6,   "name": "PROFILE_FULL",       "purpose": "Approved full profile after match"},
-   {"code": 7,   "name": "RELAY_ROUTE",        "purpose": "Post-match, nearby-only: this device's relay routing id and the send capability it minted for the peer (CR-005)"},
-   {"code": 16,  "name": "TEXT_MESSAGE",       "purpose": "Ratcheted private text event carrying the inner event envelope (AMD-005)"},
-   {"code": 17,  "name": "DELIVERY_RECEIPT",   "purpose": "Delivered state"},
-   {"code": 18,  "name": "READ_RECEIPT",       "purpose": "Optional read state"},
-   {"code": 19,  "name": "TYPING",             "purpose": "Optional ephemeral state"},
-   {"code": 32,  "name": "OBJECT_META",        "purpose": "Media/file metadata and digest"},
-   {"code": 33,  "name": "OBJECT_CHUNK",       "purpose": "Encrypted object fragment"},
-   {"code": 34,  "name": "OBJECT_ACK",         "purpose": "Selective acknowledgement bitmap/ranges"},
-   {"code": 35,  "name": "OBJECT_CANCEL",      "purpose": "Cancellation/cleanup"},
-   {"code": 36,  "name": "VOICE_META",         "purpose": "Voice-note codec/duration metadata"},
-   {"code": 48,  "name": "MESH_RELAY",         "purpose": "Opaque relay wrapper"},
-   {"code": 49,  "name": "STORE_FORWARD",      "purpose": "Short-TTL opaque mailbox frame"},
-   {"code": 64,  "name": "VENUE_PACKAGE_HINT", "purpose": "Signed venue package reference"},
-   {"code": 65,  "name": "VENUE_ROOM_EVENT",   "purpose": "Moderated graphical room event"},
-   {"code": 66,  "name": "VOUCHER_TOKEN",      "purpose": "Signed voucher/bootstrap token"},
-   {"code": 80,  "name": "HEARTBEAT",          "purpose": "Liveness and route health"},
-   {"code": 127, "name": "ERROR",              "purpose": "Stable machine-readable failure"}
+   {"code": 1,   "name": "HELLO",              "route": "control", "mesh": false,    "queue": "none",         "purpose": "Version/capability/session bootstrap"},
+   {"code": 2,   "name": "HELLO_ACK",          "route": "control", "mesh": false,    "queue": "none",         "purpose": "Capability and session acknowledgement"},
+   {"code": 3,   "name": "INTEREST_REQUEST",   "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Consent-stage request payload"},
+   {"code": 4,   "name": "INTEREST_RESPONSE",  "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Accept/decline/ignore-safe response"},
+   {"code": 5,   "name": "PROFILE_PREVIEW",    "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Approved preview fields"},
+   {"code": 6,   "name": "PROFILE_FULL",       "route": "local",   "mesh": false,    "queue": "local_outbox", "purpose": "Approved full profile after match"},
+   {"code": 7,   "name": "RELAY_ROUTE",        "route": "local",   "mesh": false,    "queue": "local_outbox", "purpose": "Post-match, nearby-only: this device's relay routing id and the send capability it minted for the peer (CR-005)"},
+   {"code": 16,  "name": "TEXT_MESSAGE",       "route": "relay",   "mesh": true,     "queue": "outbox",       "purpose": "Ratcheted private text event carrying the inner event envelope (AMD-005)"},
+   {"code": 17,  "name": "DELIVERY_RECEIPT",   "route": "relay",   "mesh": true,     "queue": "outbox",       "purpose": "Delivered state"},
+   {"code": 18,  "name": "READ_RECEIPT",       "route": "relay",   "mesh": true,     "queue": "outbox",       "purpose": "Optional read state"},
+   {"code": 19,  "name": "TYPING",             "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Optional ephemeral state"},
+   {"code": 32,  "name": "OBJECT_META",        "route": "local",   "mesh": true,     "queue": "local_outbox", "purpose": "Media/file metadata and digest"},
+   {"code": 33,  "name": "OBJECT_CHUNK",       "route": "local",   "mesh": true,     "queue": "local_outbox", "purpose": "Encrypted object fragment"},
+   {"code": 34,  "name": "OBJECT_ACK",         "route": "local",   "mesh": true,     "queue": "local_outbox", "purpose": "Selective acknowledgement bitmap/ranges"},
+   {"code": 35,  "name": "OBJECT_CANCEL",      "route": "local",   "mesh": true,     "queue": "local_outbox", "purpose": "Cancellation/cleanup"},
+   {"code": 36,  "name": "VOICE_META",         "route": "local",   "mesh": true,     "queue": "local_outbox", "purpose": "Voice-note codec/duration metadata"},
+   {"code": 48,  "name": "MESH_RELAY",         "route": "control", "mesh": false,    "queue": "none",         "purpose": "Opaque relay wrapper"},
+   {"code": 49,  "name": "STORE_FORWARD",      "route": "control", "mesh": false,    "queue": "none",         "purpose": "Short-TTL opaque mailbox frame"},
+   {"code": 64,  "name": "VENUE_PACKAGE_HINT", "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Signed venue package reference"},
+   {"code": 65,  "name": "VENUE_ROOM_EVENT",   "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Moderated graphical room event"},
+   {"code": 66,  "name": "VOUCHER_TOKEN",      "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Signed voucher/bootstrap token"},
+   {"code": 80,  "name": "HEARTBEAT",          "route": "control", "mesh": false,    "queue": "none",         "purpose": "Liveness and route health"},
+   {"code": 127, "name": "ERROR",              "route": "control", "mesh": false,    "queue": "none",         "purpose": "Stable machine-readable failure"}
   ],
   "text_event_kinds": [
    {"code": 0, "name": "TEXT",                 "purpose": "Original text event"},
-   {"code": 1, "name": "EDIT",                 "purpose": "Authenticated edit over the original message"},
-   {"code": 2, "name": "DELETE_FOR_EVERYONE",  "purpose": "Authenticated delete over the original message"},
-   {"code": 3, "name": "REACTION",             "purpose": "Authenticated reaction over the original message"},
-   {"code": 4, "name": "REPLY",                "purpose": "A new text answering an earlier message; its quote is drawn locally, never sent (CR-009)"}
+   {"code": 1, "name": "EDIT",                 "route": "control", "mesh": false,    "queue": "none",         "purpose": "Authenticated edit over the original message"},
+   {"code": 2, "name": "DELETE_FOR_EVERYONE",  "route": "control", "mesh": false,    "queue": "none",         "purpose": "Authenticated delete over the original message"},
+   {"code": 3, "name": "REACTION",             "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Authenticated reaction over the original message"},
+   {"code": 4, "name": "REPLY",                "route": "local",   "mesh": false,    "queue": "none",         "purpose": "A new text answering an earlier message; its quote is drawn locally, never sent (CR-009)"}
   ],
   "$text_event_notes": "AMD-005 / TRS Sec. 9.2 class 0x10. Kinds 1..4 carry target_message_id; kinds 0, 1, 3 and 4 carry a body (CR-009 added 4, REPLY). Unknown event_kind values follow TRS-PROTO-006 (safe skip if non-critical, fail closed if critical). Codes 17 and 18 are reserved and must never become text event kinds: they are the DELIVERY_RECEIPT and READ_RECEIPT kinds a receipt plaintext carries in the same position (CR-005), so a receipt a relay passes off as text always decodes as an unknown kind and shows nothing."
  }

@@ -123,7 +123,15 @@ func emitAll(root string, reg *Register, hash string) (*Model, []File, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return model, append(files, jvmFiles...), nil
+	files = append(files, jvmFiles...)
+	if err := ValidateClassRoutes(model); err != nil {
+		return nil, nil, err
+	}
+	routeFiles, err := EmitClassRouteFiles(model)
+	if err != nil {
+		return nil, nil, err
+	}
+	return model, append(files, routeFiles...), nil
 }
 
 // writeAll writes every generated artefact, creating parent directories.

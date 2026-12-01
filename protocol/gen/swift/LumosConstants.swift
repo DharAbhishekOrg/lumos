@@ -6,7 +6,7 @@
 /// GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 /// Source register: protocol/constants/lumos_constants.json
 /// Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-/// constants_hash: sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28
+/// constants_hash: sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de
 
 public enum LumosConstants {
 
@@ -14,7 +14,7 @@ public enum LumosConstants {
     public static let serviceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
     /// Binds generated code to the register that produced it (TRS-CONST-005).
-    public static let constantsHash = "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28"
+    public static let constantsHash = "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de"
 
     /// Register schema version.
     public static let schemaVersion = 1
@@ -851,6 +851,24 @@ public enum LumosConstants {
 
     // MARK: - Mesh store forward
 
+    /// mesh_store_forward.MESH_ACK_KDF_INFO.overridable
+    public static let meshAckKdfInfoOverridable = false
+
+    /// mesh_store_forward.MESH_ACK_KDF_INFO.value
+    public static let meshAckKdfInfoValue = "lumos mesh ack v1"
+
+    /// mesh_store_forward.MESH_CLOCK_SKEW_SEC.default
+    public static let meshClockSkewSecDefault = 120
+
+    /// mesh_store_forward.MESH_CLOCK_SKEW_SEC.max
+    public static let meshClockSkewSecMax = 300
+
+    /// mesh_store_forward.MESH_CLOCK_SKEW_SEC.min
+    public static let meshClockSkewSecMin = 30
+
+    /// mesh_store_forward.MESH_CLOCK_SKEW_SEC.overridable
+    public static let meshClockSkewSecOverridable = true
+
     /// mesh_store_forward.MESH_FRAME_TTL_SEC.default
     public static let meshFrameTTLSecDefault = 300
 
@@ -880,6 +898,48 @@ public enum LumosConstants {
 
     /// mesh_store_forward.MESH_HOP_DEFAULT.overridable
     public static let meshHopDefaultOverridable = true
+
+    /// mesh_store_forward.MESH_RELAY_LAYOUT.inner_offset
+    public static let meshRelayLayoutInnerOffset = 0
+
+    /// mesh_store_forward.MESH_RELAY_LAYOUT.overridable
+    public static let meshRelayLayoutOverridable = false
+
+    /// mesh_store_forward.MESH_TAG_EPOCH_SEC.default
+    public static let meshTagEpochSecDefault = 3600
+
+    /// mesh_store_forward.MESH_TAG_EPOCH_SEC.overridable
+    public static let meshTagEpochSecOverridable = false
+
+    /// mesh_store_forward.MESH_TAG_KDF_INFO.overridable
+    public static let meshTagKdfInfoOverridable = false
+
+    /// mesh_store_forward.MESH_TAG_KDF_INFO.value
+    public static let meshTagKdfInfoValue = "lumos mesh tag v1"
+
+    /// mesh_store_forward.STORE_FORWARD_LAYOUT.ack_message_id_len
+    public static let storeForwardLayoutAckMessageIDLen = 16
+
+    /// mesh_store_forward.STORE_FORWARD_LAYOUT.ack_secret_len
+    public static let storeForwardLayoutAckSecretLen = 32
+
+    /// mesh_store_forward.STORE_FORWARD_LAYOUT.ack_total_len
+    public static let storeForwardLayoutAckTotalLen = 49
+
+    /// mesh_store_forward.STORE_FORWARD_LAYOUT.commitment_len
+    public static let storeForwardLayoutCommitmentLen = 32
+
+    /// mesh_store_forward.STORE_FORWARD_LAYOUT.kind_ack
+    public static let storeForwardLayoutKindAck = 2
+
+    /// mesh_store_forward.STORE_FORWARD_LAYOUT.kind_hold
+    public static let storeForwardLayoutKindHold = 1
+
+    /// mesh_store_forward.STORE_FORWARD_LAYOUT.kind_len
+    public static let storeForwardLayoutKindLen = 1
+
+    /// mesh_store_forward.STORE_FORWARD_LAYOUT.overridable
+    public static let storeForwardLayoutOverridable = false
 
     /// mesh_store_forward.STORE_FORWARD_QUOTA.bytes
     public static let storeForwardQuotaBytes = 2097152
@@ -949,6 +1009,27 @@ public enum LumosConstants {
     /// transport.CIRCUIT_BREAKER.overridable
     public static let circuitBreakerOverridable = false
 
+    /// transport.FAST_PATH_HEALTH_TEST.overridable
+    public static let fastPathHealthTestOverridable = true
+
+    /// transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms
+    public static let fastPathHealthTestProbeTimeoutMS = 2000
+
+    /// transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms_max
+    public static let fastPathHealthTestProbeTimeoutMSMax = 5000
+
+    /// transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms_min
+    public static let fastPathHealthTestProbeTimeoutMSMin = 1000
+
+    /// transport.FAST_PATH_HEALTH_TEST.required_successes
+    public static let fastPathHealthTestRequiredSuccesses = 2
+
+    /// transport.FAST_PATH_HEALTH_TEST.required_successes_max
+    public static let fastPathHealthTestRequiredSuccessesMax = 5
+
+    /// transport.FAST_PATH_HEALTH_TEST.required_successes_min
+    public static let fastPathHealthTestRequiredSuccessesMin = 1
+
     /// transport.FRAG_FLAGS_RESERVED_MASK.default
     public static let fragFlagsReservedMaskDefault = 252
 
@@ -996,6 +1077,36 @@ public enum LumosConstants {
 
     /// transport.LAN_CHUNK_PAYLOAD_BYTES.overridable
     public static let lanChunkPayloadBytesOverridable = false
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.ble
+    public static let pathAttemptTimeoutMSBLE = 10000
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.ble_max
+    public static let pathAttemptTimeoutMSBLEMax = 30000
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.ble_min
+    public static let pathAttemptTimeoutMSBLEMin = 3000
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local
+    public static let pathAttemptTimeoutMSFastLocal = 5000
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local_max
+    public static let pathAttemptTimeoutMSFastLocalMax = 15000
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local_min
+    public static let pathAttemptTimeoutMSFastLocalMin = 2000
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.overridable
+    public static let pathAttemptTimeoutMSOverridable = true
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.relay
+    public static let pathAttemptTimeoutMSRelay = 15000
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.relay_max
+    public static let pathAttemptTimeoutMSRelayMax = 60000
+
+    /// transport.PATH_ATTEMPT_TIMEOUT_MS.relay_min
+    public static let pathAttemptTimeoutMSRelayMin = 5000
 
     /// transport.QR_BOOTSTRAP_MAX_BYTES.default
     public static let qrBootstrapMaxBytesDefault = 1228
