@@ -204,6 +204,15 @@
         "TRS-CRY-009",
         "TRS-TRN-014"
       ]
+    },
+    {
+      "path": "test-vectors/transport/route_health.json",
+      "implements": [
+        "TRS-TRN-009",
+        "SRS-NFR-REL-008",
+        "SRS-NFR-BAT-006",
+        "TRS-PAT-002"
+      ]
     }
   ]
 }
