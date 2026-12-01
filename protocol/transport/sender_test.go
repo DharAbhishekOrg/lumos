@@ -41,6 +41,17 @@ func TestDedupDeliversOncePerConversationAndMessage(t *testing.T) { // SRS-TRN-0
 	}
 }
 
+func TestContainsLooksWithoutRemembering(t *testing.T) {
+	d := NewDedupWith(3, 1000)
+	if d.Contains(key(1, 1), 0) || d.Len() != 0 {
+		t.Fatal("Contains must not remember")
+	}
+	d.Admit(key(1, 1), 0)
+	if !d.Contains(key(1, 1), 999) || d.Contains(key(1, 1), 1000) {
+		t.Fatal("Contains must answer within the window only")
+	}
+}
+
 func TestDedupStaysWithinItsBound(t *testing.T) { // TRS-LOC-005
 	d := NewDedupWith(3, 1000)
 	for m := byte(1); m <= 5; m++ {

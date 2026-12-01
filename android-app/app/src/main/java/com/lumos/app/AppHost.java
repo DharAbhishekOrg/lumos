@@ -57,6 +57,8 @@ import com.lumos.app.profile.PreviewBlob;
 import com.lumos.app.profile.ProfilePhotos;
 import com.lumos.app.profile.ProfileRepository;
 import com.lumos.app.profile.ProfileSource;
+import com.lumos.app.relay.ChatRuntime;
+import com.lumos.app.relay.NearbyRoutes;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
 import com.lumos.protocol.hello.Hello;
@@ -150,6 +152,7 @@ public final class AppHost implements NearbyHost {
                 final ConsentDesk desk = consentDesk(store, live);
                 if (desk != null) {
                     live.attachConsent(desk);
+                    attachRoutes(context, desk, storage);
                     consent = desk;
                 }
                 main.post(() -> {
@@ -187,6 +190,31 @@ public final class AppHost implements NearbyHost {
                         .orElse(new byte[0]),
                 live::sendConsent,
                 () -> main.post(this::changed));
+    }
+
+    /**
+     * The RELAY_ROUTE swap (CR-005) between matched phones on the consent
+     * link: the desk keeps the consent gate, the chat runtime's route
+     * exchange (on the relay executor) says what a route is. Desk executor.
+     */
+    private static void attachRoutes(final Context context, final ConsentDesk desk, final Executor storage) {
+        if (!(context.getApplicationContext() instanceof LumosApplication)) {
+            return;
+        }
+        final LumosApplication app = (LumosApplication) context.getApplicationContext();
+        desk.attachRoutes(new NearbyRoutes(
+                app.relayExecutor(),
+                storage,
+                () -> {
+                    try {
+                        final ChatRuntime runtime = app.runtime();
+                        return runtime == null ? null : runtime.exchange();
+                    } catch (final IOException | GeneralSecurityException | StoreException notBooted) {
+                        // No relay this run (or not yet): nothing to swap.
+                        return null;
+                    }
+                },
+                desk::sendRoute));
     }
 
     private void changed() {

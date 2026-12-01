@@ -111,17 +111,24 @@ public final class LinkSession {
     }
 
     /// One sealed frame on a keyed, done link (a consent link, ADR-016): only
-    /// the two consent classes are accepted; anything else, a replay or any
-    /// AEAD failure is refused and the caller closes the link.
+    /// the classes the link carries are accepted (``carries(_:)``); anything
+    /// else, a replay or any AEAD failure is refused and the caller closes
+    /// the link.
     public func receiveSealed(_ blob: Data) throws -> Frame {
         let frame = try open(blob)
-        guard
-            frame.header.type == MessageClass.interestRequest.rawValue
-                || frame.header.type == MessageClass.interestResponse.rawValue
-        else {
-            throw LumosCrypto.WireError(LumosErrors.errFrameUnknownType, "not a consent class")
+        guard Self.carries(frame.header.type) else {
+            throw LumosCrypto.WireError(LumosErrors.errFrameUnknownType, "not a consent-link class")
         }
         return frame
+    }
+
+    /// The classes a consent link carries: the two consent classes and, after
+    /// a match, RELAY_ROUTE (CR-005: nearby-only by design). The receiver's
+    /// consent gate still decides each one.
+    public static func carries(_ messageClass: UInt8) -> Bool {
+        messageClass == MessageClass.interestRequest.rawValue
+            || messageClass == MessageClass.interestResponse.rawValue
+            || messageClass == MessageClass.relayRoute.rawValue
     }
 
     /// Opens one frame from the peer.

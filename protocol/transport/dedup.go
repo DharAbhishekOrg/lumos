@@ -68,6 +68,15 @@ func (d *Dedup) popOldest() {
 	}
 }
 
+// Contains reports whether a key is remembered and unexpired, changing
+// nothing. A receiver that must commit a frame before remembering it - so a
+// crash mid-commit cannot lose the frame - asks Contains first and Admits
+// after the commit.
+func (d *Dedup) Contains(k DedupKey, nowMS int64) bool {
+	exp, ok := d.expiry[k]
+	return ok && exp > nowMS
+}
+
 // Admit reports whether a frame is new and remembers it. A key seen within
 // its window is a duplicate: false, and nothing changes.
 func (d *Dedup) Admit(k DedupKey, nowMS int64) bool {

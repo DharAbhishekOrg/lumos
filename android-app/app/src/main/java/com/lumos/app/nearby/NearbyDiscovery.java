@@ -313,6 +313,14 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             // A veto that cannot be read shows nobody rather than someone hidden.
             latest = FeedState.scanningEmpty();
         }
+        final ConsentDesk consent = desk;
+        if (consent != null) {
+            // A matched person on a card is reachable: a route swap not yet
+            // delivered (CR-005) is offered again.
+            for (final PresenceTable.Card card : latest.cards()) {
+                consent.seen(card.peerKey());
+            }
+        }
         changed.run();
     }
 

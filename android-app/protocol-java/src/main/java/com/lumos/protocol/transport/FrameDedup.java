@@ -76,6 +76,20 @@ public final class FrameDedup {
     }
 
     /**
+     * Whether a key is remembered and unexpired, changing nothing. A receiver that must commit a
+     * frame before remembering it - so a crash mid-commit cannot lose the frame - asks this first and
+     * admits after the commit.
+     *
+     * @param key from {@link #keyOf}
+     * @param nowMs the clock
+     * @return true for a frame already admitted within its window
+     */
+    public boolean contains(final ByteBuffer key, final long nowMs) {
+        final Long seen = expiry.get(key);
+        return seen != null && seen > nowMs;
+    }
+
+    /**
      * Reports whether a frame is new and remembers it.
      *
      * @param key from {@link #keyOf}

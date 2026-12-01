@@ -132,6 +132,9 @@ final class AppModel: ObservableObject {
         let desk = discovery.flatMap { live in
             Self.consentDesk(store: store, profiles: profiles, discovery: live, relay: relay)
         }
+        if let desk, let runtime {
+            Self.attachRoutes(desk: desk, runtime: runtime)
+        }
         let model = VisibilityModel(
             visibility: store.map { DiscoveryVisibility(store: $0) },
             advertiser: DiscoveringAdvertiser(
@@ -171,6 +174,18 @@ final class AppModel: ObservableObject {
         else { return nil }
         discovery.attachConsent(desk)
         return desk
+    }
+
+    /// The RELAY_ROUTE swap (CR-005) between matched phones on the consent
+    /// link: the desk keeps the consent gate, the runtime's route exchange
+    /// says what a route is. Both run on the main queue here, where the desk's
+    /// store and the home screen's runtime already live.
+    private static func attachRoutes(desk: ConsentDesk, runtime: ChatRuntime) {
+        let main: NearbyRoutes.Hop = { DispatchQueue.main.async(execute: $0) }
+        desk.attachRoutes(
+            NearbyRoutes(
+                runtimeQueue: main, deskQueue: main, exchange: { runtime.exchange },
+                sender: { [weak desk] key, route in desk?.sendRoute(peerKey: key, route: route) ?? false }))
     }
 
     /// Erases this install (SRS-SAF-009, SRS-SAF-010): radios off, then the

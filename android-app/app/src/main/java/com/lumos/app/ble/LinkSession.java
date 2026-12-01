@@ -289,8 +289,11 @@ public final class LinkSession {
 
     /**
      * One sealed frame on a keyed, DONE link (a consent link, ADR-016).
-     * Only the two consent classes are accepted; anything else, a replay, or
-     * any AEAD failure is refused and the caller closes the link.
+     * Only the classes this link carries are accepted - the two consent
+     * classes and, after a match, RELAY_ROUTE (CR-005: nearby-only by design);
+     * the consent gate above decides whether a RELAY_ROUTE may land. Anything
+     * else, a replay, or any AEAD failure is refused and the caller closes the
+     * link.
      *
      * @param blob the encoded frame
      * @return the frame with its plaintext payload
@@ -299,10 +302,23 @@ public final class LinkSession {
     public Frame receiveSealed(final byte[] blob) throws Frame.WireException {
         final Frame frame = open(blob);
         final MessageClass kind = frame.header().messageClass();
-        if (kind != MessageClass.INTEREST_REQUEST && kind != MessageClass.INTEREST_RESPONSE) {
-            throw new Frame.WireException(LumosErrors.ERR_FRAME_UNKNOWN_TYPE, "not a consent class");
+        if (!carries(kind)) {
+            throw new Frame.WireException(LumosErrors.ERR_FRAME_UNKNOWN_TYPE, "not a consent-link class");
         }
         return frame;
+    }
+
+    /**
+     * The classes a consent link carries: the two consent classes and, after a
+     * match, RELAY_ROUTE. The receiver's consent gate still decides each one.
+     *
+     * @param kind a message class, or null for an undefined code
+     * @return whether a consent link may carry it
+     */
+    public static boolean carries(final MessageClass kind) {
+        return kind == MessageClass.INTEREST_REQUEST
+                || kind == MessageClass.INTEREST_RESPONSE
+                || kind == MessageClass.RELAY_ROUTE;
     }
 
     /**

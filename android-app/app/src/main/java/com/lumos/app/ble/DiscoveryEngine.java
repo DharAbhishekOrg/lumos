@@ -218,7 +218,8 @@ public final class DiscoveryEngine {
      * link closes. Call on the engine's executor.
      *
      * @param peerKey the person's card key
-     * @param messageClass MessageClass INTEREST_REQUEST or INTEREST_RESPONSE code
+     * @param messageClass a class a consent link carries: INTEREST_REQUEST, INTEREST_RESPONSE or (after
+     *     a match) RELAY_ROUTE
      * @param plaintext the payload (an encoded request or response)
      * @param nowMillis now
      * @return false when discovery is off, the person is not on a card now (SRS-MAT-001: only a
@@ -227,8 +228,7 @@ public final class DiscoveryEngine {
     public boolean sendConsent(
             final String peerKey, final int messageClass, final byte[] plaintext, final long nowMillis) {
         if (!running
-                || (messageClass != MessageClass.INTEREST_REQUEST.code()
-                        && messageClass != MessageClass.INTEREST_RESPONSE.code())
+                || !LinkSession.carries(MessageClass.fromCode(messageClass))
                 || presence.cards().stream().noneMatch(card -> card.peerKey().equals(peerKey))) {
             return false;
         }
