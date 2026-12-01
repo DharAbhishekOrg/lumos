@@ -90,6 +90,10 @@ var ExtensionFiles = []string{
 	// inputs, so three implementations wait the same milliseconds and open,
 	// probe and close on the same step.
 	"test-vectors/transport/route_health.json",
+	// WP-06 S2: the TRS 11 route state machine toward one peer, as scenes
+	// and seeded walks, so three implementations climb and fall down the
+	// same ladder on the same events and never claim a path they lack.
+	"test-vectors/transport/orchestrator_timelines.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus
