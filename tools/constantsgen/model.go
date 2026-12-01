@@ -68,6 +68,11 @@ type EnumMember struct {
 	Code    int64
 	Name    string
 	Purpose string
+	// Route, Mesh and Queue are a message class's CR-013 routing; empty for
+	// text event kinds, which are not routed on their own.
+	Route string
+	Mesh  bool
+	Queue string
 }
 
 // Model is everything the emitters need.
@@ -275,7 +280,10 @@ func enumMembers(r *Register, key string) ([]EnumMember, error) {
 			return nil, fmt.Errorf("%s: duplicate name %s", key, name)
 		}
 		seenCode[code], seenName[name] = true, true
-		out = append(out, EnumMember{Code: code, Name: name, Purpose: purpose})
+		route, _ := obj["route"].(string)
+		mesh, _ := obj["mesh"].(bool)
+		queue, _ := obj["queue"].(string)
+		out = append(out, EnumMember{Code: code, Name: name, Purpose: purpose, Route: route, Mesh: mesh, Queue: queue})
 	}
 	if len(out) == 0 {
 		return nil, fmt.Errorf("message_classes.%s is empty", key)

@@ -18,9 +18,13 @@
 /// cache, no credential storage. Every network failure surfaces as
 /// TransportUnreachable, the client's OFFLINE. Nothing here logs a header or
 /// a body (TRS-BCK-002). exchange() blocks its caller and must run on the
-/// relay's serial background queue, never the main thread.
+/// relay's serial background queue, never the main thread. One exchange,
+/// start to finish, is bounded by the relay path's attempt budget
+/// (PATH_ATTEMPT_TIMEOUT_MS.relay, CR-013): the backend itself gives up on a
+/// request at that point, so waiting longer could never succeed.
 
 import Foundation
+import LumosProtocolGenerated
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
@@ -28,7 +32,8 @@ import Foundation
 /// The URLSession relay transport.
 public final class URLSessionTransport: HttpTransport {
 
-    static let requestTimeoutSeconds: TimeInterval = 30
+    /// One attempt's budget on the relay path (CR-013), for the request and the whole exchange.
+    static let attemptTimeoutSeconds = TimeInterval(LumosConstants.pathAttemptTimeoutMSRelay) / 1000
 
     /// The base is not an https origin (or a literal loopback http one).
     public struct BadOrigin: Error, Equatable, Sendable {}
@@ -51,8 +56,8 @@ public final class URLSessionTransport: HttpTransport {
         config.urlCache = nil
         config.urlCredentialStorage = nil
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        config.timeoutIntervalForRequest = URLSessionTransport.requestTimeoutSeconds
-        config.timeoutIntervalForResource = URLSessionTransport.requestTimeoutSeconds * 2
+        config.timeoutIntervalForRequest = URLSessionTransport.attemptTimeoutSeconds
+        config.timeoutIntervalForResource = URLSessionTransport.attemptTimeoutSeconds
         if let protocolClasses {
             config.protocolClasses = protocolClasses
         }

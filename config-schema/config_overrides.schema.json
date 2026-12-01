@@ -28,6 +28,18 @@
    "maximum": 900,
    "description": "identity_discovery.EID_ROTATION_SEC.default (register default 600)"
   },
+  "FAST_PATH_HEALTH_TEST.probe_timeout_ms": {
+   "type": "integer",
+   "minimum": 1000,
+   "maximum": 5000,
+   "description": "transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms (register default 2000)"
+  },
+  "FAST_PATH_HEALTH_TEST.required_successes": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 5,
+   "description": "transport.FAST_PATH_HEALTH_TEST.required_successes (register default 2)"
+  },
   "FILE_MAX_MB": {
    "type": "integer",
    "minimum": 5,
@@ -76,6 +88,12 @@
    "maximum": 90,
    "description": "media.MEDIA_CACHE_QUOTA_MB.ttl_days (register default 30)"
   },
+  "MESH_CLOCK_SKEW_SEC": {
+   "type": "integer",
+   "minimum": 30,
+   "maximum": 300,
+   "description": "mesh_store_forward.MESH_CLOCK_SKEW_SEC.default (register default 120)"
+  },
   "MESH_FRAME_TTL_SEC": {
    "type": "integer",
    "minimum": 60,
@@ -93,6 +111,24 @@
    "minimum": 50,
    "maximum": 200,
    "description": "sessions_remote_text.ONE_TIME_PREKEYS_UPLOADED.default (register default 100)"
+  },
+  "PATH_ATTEMPT_TIMEOUT_MS.ble": {
+   "type": "integer",
+   "minimum": 3000,
+   "maximum": 30000,
+   "description": "transport.PATH_ATTEMPT_TIMEOUT_MS.ble (register default 10000)"
+  },
+  "PATH_ATTEMPT_TIMEOUT_MS.fast_local": {
+   "type": "integer",
+   "minimum": 2000,
+   "maximum": 15000,
+   "description": "transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local (register default 5000)"
+  },
+  "PATH_ATTEMPT_TIMEOUT_MS.relay": {
+   "type": "integer",
+   "minimum": 5000,
+   "maximum": 60000,
+   "description": "transport.PATH_ATTEMPT_TIMEOUT_MS.relay (register default 15000)"
   },
   "PREKEY_REPLENISH_THRESHOLD": {
    "type": "integer",
@@ -293,7 +329,7 @@
  },
  "title": "Lumos signed-configuration overrides",
  "type": "object",
- "x-constants-hash": "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28",
+ "x-constants-hash": "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de",
  "x-cross-field-constraints": [
   {
    "constant": "SCAN_WINDOW_FG_MS",
@@ -319,11 +355,12 @@
    "rule": "on / (on + off) * 100 must fall within the stated duty-cycle range"
   }
  ],
- "x-overridable-count": 37,
+ "x-overridable-count": 40,
  "x-overridable-names": [
   "CONFIG_REFRESH_INTERVAL_HOURS",
   "DEDUP_CACHE",
   "EID_ROTATION_SEC",
+  "FAST_PATH_HEALTH_TEST",
   "FILE_MAX_MB",
   "FULL_IMAGE_MAX_MB",
   "HELLO_HANDSHAKE_TIMEOUT_SEC",
@@ -331,9 +368,11 @@
   "INTEREST_RATE_LIMIT_PER_HOUR",
   "MAX_CONCURRENT_GATT_LINKS",
   "MEDIA_CACHE_QUOTA_MB",
+  "MESH_CLOCK_SKEW_SEC",
   "MESH_FRAME_TTL_SEC",
   "MESH_HOP_DEFAULT",
   "ONE_TIME_PREKEYS_UPLOADED",
+  "PATH_ATTEMPT_TIMEOUT_MS",
   "PREKEY_REPLENISH_THRESHOLD",
   "PRESENCE_AGEOUT_SEC",
   "PREVIEW_MAX_KB",

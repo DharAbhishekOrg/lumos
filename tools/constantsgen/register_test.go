@@ -132,8 +132,12 @@ var expectedRegister = map[string][]string{
 		"SKIPPED_KEY_TTL_DAYS",
 	},
 	"mesh_store_forward": {
+		// The ADR-017 mesh envelope values, added by CR-013 (owner-accepted
+		// 2026-12-01).
+		"MESH_ACK_KDF_INFO", "MESH_CLOCK_SKEW_SEC",
 		"MESH_FRAME_TTL_SEC", "MESH_HOP_ABSOLUTE_CEILING", "MESH_HOP_DEFAULT",
-		"STORE_FORWARD_QUOTA", "STORE_FORWARD_TTL_SEC",
+		"MESH_RELAY_LAYOUT", "MESH_TAG_EPOCH_SEC", "MESH_TAG_KDF_INFO",
+		"STORE_FORWARD_LAYOUT", "STORE_FORWARD_QUOTA", "STORE_FORWARD_TTL_SEC",
 	},
 	"transport": {
 		"BLE_CHUNK_PAYLOAD", "BLE_TARGET_ATT_MTU", "CIRCUIT_BREAKER",
@@ -145,6 +149,9 @@ var expectedRegister = map[string][]string{
 		"FRAG_TOTAL_PREFIX_LEN",
 		"LAN_CHUNK_PAYLOAD_BYTES", "QR_BOOTSTRAP_MAX_BYTES",
 		"REASSEMBLY_TIMEOUT_SEC", "RETRY_BACKOFF", "RETRY_BUDGET_PER_PATH",
+		// TRS Sec. 11.2 step 5 points at Sec. 23 for these and Sec. 23 has
+		// none; added by CR-013 (owner-accepted 2026-12-01).
+		"FAST_PATH_HEALTH_TEST", "PATH_ATTEMPT_TIMEOUT_MS",
 	},
 	"media": {
 		"FILE_MAX_MB", "FULL_IMAGE_MAX_MB", "MEDIA_CACHE_QUOTA_MB",
@@ -201,9 +208,19 @@ var goldenValues = map[string]int64{
 	"sessions_remote_text.RECEIPT_IDS_PER_ENVELOPE.min":     1,
 	"sessions_remote_text.RECEIPT_IDS_PER_ENVELOPE.max":     64,
 	// CR-010, as accepted by the owner.
-	"identity_discovery.HELLO_HANDSHAKE_TIMEOUT_SEC.default":   10,
-	"identity_discovery.HELLO_HANDSHAKE_TIMEOUT_SEC.min":       5,
-	"identity_discovery.HELLO_HANDSHAKE_TIMEOUT_SEC.max":       30,
+	"identity_discovery.HELLO_HANDSHAKE_TIMEOUT_SEC.default": 10,
+	"identity_discovery.HELLO_HANDSHAKE_TIMEOUT_SEC.min":     5,
+	"identity_discovery.HELLO_HANDSHAKE_TIMEOUT_SEC.max":     30,
+	// CR-013, as accepted by the owner.
+	"transport.PATH_ATTEMPT_TIMEOUT_MS.ble":                    10000,
+	"transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local":             5000,
+	"transport.PATH_ATTEMPT_TIMEOUT_MS.relay":                  15000,
+	"transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms":         2000,
+	"transport.FAST_PATH_HEALTH_TEST.required_successes":       2,
+	"mesh_store_forward.MESH_CLOCK_SKEW_SEC.default":           120,
+	"mesh_store_forward.MESH_TAG_EPOCH_SEC.default":            3600,
+	"mesh_store_forward.STORE_FORWARD_LAYOUT.ack_total_len":    49,
+	"mesh_store_forward.STORE_FORWARD_LAYOUT.commitment_len":   32,
 	"mesh_store_forward.MESH_HOP_DEFAULT.default":              3,
 	"mesh_store_forward.MESH_HOP_ABSOLUTE_CEILING.default":     5,
 	"transport.BLE_TARGET_ATT_MTU.default":                     251,

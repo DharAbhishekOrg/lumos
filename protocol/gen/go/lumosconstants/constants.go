@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28
+// constants_hash: sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de
 
 package lumosconstants
 
@@ -14,7 +14,7 @@ package lumosconstants
 const ServiceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
 // ConstantsHash binds generated code to the register that produced it (TRS-CONST-005).
-const ConstantsHash = "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28"
+const ConstantsHash = "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de"
 
 // SchemaVersion is the register schema version.
 const SchemaVersion = 1
@@ -842,6 +842,24 @@ const SkippedKeyTTLDaysOverridable = true
 
 // Mesh store forward
 
+// MeshAckKdfInfoOverridable is mesh_store_forward.MESH_ACK_KDF_INFO.overridable.
+const MeshAckKdfInfoOverridable = false
+
+// MeshAckKdfInfoValue is mesh_store_forward.MESH_ACK_KDF_INFO.value.
+const MeshAckKdfInfoValue = "lumos mesh ack v1"
+
+// MeshClockSkewSecDefault is mesh_store_forward.MESH_CLOCK_SKEW_SEC.default.
+const MeshClockSkewSecDefault = 120
+
+// MeshClockSkewSecMax is mesh_store_forward.MESH_CLOCK_SKEW_SEC.max.
+const MeshClockSkewSecMax = 300
+
+// MeshClockSkewSecMin is mesh_store_forward.MESH_CLOCK_SKEW_SEC.min.
+const MeshClockSkewSecMin = 30
+
+// MeshClockSkewSecOverridable is mesh_store_forward.MESH_CLOCK_SKEW_SEC.overridable.
+const MeshClockSkewSecOverridable = true
+
 // MeshFrameTTLSecDefault is mesh_store_forward.MESH_FRAME_TTL_SEC.default.
 const MeshFrameTTLSecDefault = 300
 
@@ -871,6 +889,48 @@ const MeshHopDefaultMin = 1
 
 // MeshHopDefaultOverridable is mesh_store_forward.MESH_HOP_DEFAULT.overridable.
 const MeshHopDefaultOverridable = true
+
+// MeshRelayLayoutInnerOffset is mesh_store_forward.MESH_RELAY_LAYOUT.inner_offset.
+const MeshRelayLayoutInnerOffset = 0
+
+// MeshRelayLayoutOverridable is mesh_store_forward.MESH_RELAY_LAYOUT.overridable.
+const MeshRelayLayoutOverridable = false
+
+// MeshTagEpochSecDefault is mesh_store_forward.MESH_TAG_EPOCH_SEC.default.
+const MeshTagEpochSecDefault = 3600
+
+// MeshTagEpochSecOverridable is mesh_store_forward.MESH_TAG_EPOCH_SEC.overridable.
+const MeshTagEpochSecOverridable = false
+
+// MeshTagKdfInfoOverridable is mesh_store_forward.MESH_TAG_KDF_INFO.overridable.
+const MeshTagKdfInfoOverridable = false
+
+// MeshTagKdfInfoValue is mesh_store_forward.MESH_TAG_KDF_INFO.value.
+const MeshTagKdfInfoValue = "lumos mesh tag v1"
+
+// StoreForwardLayoutAckMessageIDLen is mesh_store_forward.STORE_FORWARD_LAYOUT.ack_message_id_len.
+const StoreForwardLayoutAckMessageIDLen = 16
+
+// StoreForwardLayoutAckSecretLen is mesh_store_forward.STORE_FORWARD_LAYOUT.ack_secret_len.
+const StoreForwardLayoutAckSecretLen = 32
+
+// StoreForwardLayoutAckTotalLen is mesh_store_forward.STORE_FORWARD_LAYOUT.ack_total_len.
+const StoreForwardLayoutAckTotalLen = 49
+
+// StoreForwardLayoutCommitmentLen is mesh_store_forward.STORE_FORWARD_LAYOUT.commitment_len.
+const StoreForwardLayoutCommitmentLen = 32
+
+// StoreForwardLayoutKindAck is mesh_store_forward.STORE_FORWARD_LAYOUT.kind_ack.
+const StoreForwardLayoutKindAck = 2
+
+// StoreForwardLayoutKindHold is mesh_store_forward.STORE_FORWARD_LAYOUT.kind_hold.
+const StoreForwardLayoutKindHold = 1
+
+// StoreForwardLayoutKindLen is mesh_store_forward.STORE_FORWARD_LAYOUT.kind_len.
+const StoreForwardLayoutKindLen = 1
+
+// StoreForwardLayoutOverridable is mesh_store_forward.STORE_FORWARD_LAYOUT.overridable.
+const StoreForwardLayoutOverridable = false
 
 // StoreForwardQuotaBytes is mesh_store_forward.STORE_FORWARD_QUOTA.bytes.
 const StoreForwardQuotaBytes = 2097152
@@ -940,6 +1000,27 @@ const CircuitBreakerOpenAfterFails = 3
 // CircuitBreakerOverridable is transport.CIRCUIT_BREAKER.overridable.
 const CircuitBreakerOverridable = false
 
+// FastPathHealthTestOverridable is transport.FAST_PATH_HEALTH_TEST.overridable.
+const FastPathHealthTestOverridable = true
+
+// FastPathHealthTestProbeTimeoutMS is transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms.
+const FastPathHealthTestProbeTimeoutMS = 2000
+
+// FastPathHealthTestProbeTimeoutMSMax is transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms_max.
+const FastPathHealthTestProbeTimeoutMSMax = 5000
+
+// FastPathHealthTestProbeTimeoutMSMin is transport.FAST_PATH_HEALTH_TEST.probe_timeout_ms_min.
+const FastPathHealthTestProbeTimeoutMSMin = 1000
+
+// FastPathHealthTestRequiredSuccesses is transport.FAST_PATH_HEALTH_TEST.required_successes.
+const FastPathHealthTestRequiredSuccesses = 2
+
+// FastPathHealthTestRequiredSuccessesMax is transport.FAST_PATH_HEALTH_TEST.required_successes_max.
+const FastPathHealthTestRequiredSuccessesMax = 5
+
+// FastPathHealthTestRequiredSuccessesMin is transport.FAST_PATH_HEALTH_TEST.required_successes_min.
+const FastPathHealthTestRequiredSuccessesMin = 1
+
 // FragFlagsReservedMaskDefault is transport.FRAG_FLAGS_RESERVED_MASK.default.
 const FragFlagsReservedMaskDefault = 252
 
@@ -987,6 +1068,36 @@ const LANChunkPayloadBytesDefault = 65536
 
 // LANChunkPayloadBytesOverridable is transport.LAN_CHUNK_PAYLOAD_BYTES.overridable.
 const LANChunkPayloadBytesOverridable = false
+
+// PathAttemptTimeoutMSBLE is transport.PATH_ATTEMPT_TIMEOUT_MS.ble.
+const PathAttemptTimeoutMSBLE = 10000
+
+// PathAttemptTimeoutMSBLEMax is transport.PATH_ATTEMPT_TIMEOUT_MS.ble_max.
+const PathAttemptTimeoutMSBLEMax = 30000
+
+// PathAttemptTimeoutMSBLEMin is transport.PATH_ATTEMPT_TIMEOUT_MS.ble_min.
+const PathAttemptTimeoutMSBLEMin = 3000
+
+// PathAttemptTimeoutMSFastLocal is transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local.
+const PathAttemptTimeoutMSFastLocal = 5000
+
+// PathAttemptTimeoutMSFastLocalMax is transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local_max.
+const PathAttemptTimeoutMSFastLocalMax = 15000
+
+// PathAttemptTimeoutMSFastLocalMin is transport.PATH_ATTEMPT_TIMEOUT_MS.fast_local_min.
+const PathAttemptTimeoutMSFastLocalMin = 2000
+
+// PathAttemptTimeoutMSOverridable is transport.PATH_ATTEMPT_TIMEOUT_MS.overridable.
+const PathAttemptTimeoutMSOverridable = true
+
+// PathAttemptTimeoutMSRelay is transport.PATH_ATTEMPT_TIMEOUT_MS.relay.
+const PathAttemptTimeoutMSRelay = 15000
+
+// PathAttemptTimeoutMSRelayMax is transport.PATH_ATTEMPT_TIMEOUT_MS.relay_max.
+const PathAttemptTimeoutMSRelayMax = 60000
+
+// PathAttemptTimeoutMSRelayMin is transport.PATH_ATTEMPT_TIMEOUT_MS.relay_min.
+const PathAttemptTimeoutMSRelayMin = 5000
 
 // QRBootstrapMaxBytesDefault is transport.QR_BOOTSTRAP_MAX_BYTES.default.
 const QRBootstrapMaxBytesDefault = 1228
