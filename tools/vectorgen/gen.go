@@ -95,7 +95,10 @@ type roundtripFile struct {
 }
 
 // classFlags gives each class a representative, deterministic flag setting so
-// the suite exercises every ADR-007 bit at least once.
+// the suite exercises every ADR-007 bit at least once. These are codec
+// vectors: the encoder and decoder do not judge routing, so several settings
+// here disagree with the CR-013 route table on purpose. The routing-valid
+// flags of every class are pinned in transport/route_policy.json.
 func classFlags(name string) uint16 {
 	switch name {
 	case "TEXT_MESSAGE":
@@ -606,7 +609,8 @@ func buildConfigVectors(_ string, _ *schema.Register, constantsHash string) ([]V
 }
 
 // buildTransportVectors emits the WP-06 transport families: one route's
-// health (retry budget, backoff, breaker) and the route state machine.
+// health (retry budget, backoff, breaker), the route state machine and the
+// per-class send policy.
 func buildTransportVectors(_ string, _ *schema.Register, constantsHash string) ([]VectorFile, error) {
 	health, err := buildRouteHealthVectors(constantsHash)
 	if err != nil {
@@ -616,9 +620,14 @@ func buildTransportVectors(_ string, _ *schema.Register, constantsHash string) (
 	if err != nil {
 		return nil, err
 	}
+	policy, err := buildRoutePolicyVectors(constantsHash)
+	if err != nil {
+		return nil, err
+	}
 	return collectVectorFiles(
 		vectorDoc{"test-vectors/transport/route_health.json", health.implementsIDs(), health},
 		vectorDoc{"test-vectors/transport/orchestrator_timelines.json", orchestrator.implementsIDs(), orchestrator},
+		vectorDoc{"test-vectors/transport/route_policy.json", policy.implementsIDs(), policy},
 	)
 }
 

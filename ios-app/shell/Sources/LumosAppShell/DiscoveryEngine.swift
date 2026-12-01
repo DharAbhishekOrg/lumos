@@ -244,7 +244,11 @@ public final class DiscoveryEngine {
 
     /// A sealed frame on a done link: a consent item, or the link ends with nothing kept.
     private func receiveConsent(_ handle: String, _ link: LinkSession, _ blob: Data) {
-        if let peer = link.peer, let opened = try? link.receiveSealed(blob) {
+        // CR-013: a frame whose routing flags contradict its class is dropped
+        // before anything uses it; nothing is kept.
+        if let peer = link.peer, let opened = try? link.receiveSealed(blob),
+            RoutePolicy.flagsAgree(opened.header.type, opened.header.flags)
+        {
             onConsent?.received(peer: peer, messageClass: opened.header.type, plaintext: opened.payload)
         }
         close(handle)
@@ -304,8 +308,14 @@ public final class DiscoveryEngine {
             onConsent?.unreachable(peerKey: item.peerKey, messageClass: item.messageClass)
             return
         }
+        // The class decides the routing flags (CR-013); consent frames are
+        // local-only and never meshed (SRS-MSH-005).
+        guard let flags = RoutePolicy.requiredFlags(item.messageClass) else {
+            onConsent?.unreachable(peerKey: item.peerKey, messageClass: item.messageClass)
+            return
+        }
         let header = FrameHeader(
-            type: item.messageClass, flags: UInt16(LumosConstants.frameFlagLocalOnlyDefault),
+            type: item.messageClass, flags: flags,
             sessionID: Data(count: 16), messageID: Data(count: 16),
             expirySeconds: UInt32(LumosConstants.meshFrameTTLSecDefault))
         do {

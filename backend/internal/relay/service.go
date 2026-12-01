@@ -3,8 +3,10 @@
 // Implements: TRS-BCK-002, TRS-BCK-003, TRS-BCK-004, SRS-RMT-002, SRS-RMT-009, SRS-RMT-015, SRS-RMT-016, SRS-DAT-003, SRS-TRN-009
 // ADRs: ADR-001
 // Threading: concurrent-safe
-// Notes: Only relay-eligible classes are accepted - TEXT_MESSAGE and the two
-// receipts the ticks need. Every other known class is local-only by policy and
+// Notes: Only relay-eligible classes are accepted - by the generated CR-013
+// route table, through the same transport.RelayAllowed guard the phones' relay
+// clients run (today TEXT_MESSAGE and the two receipts the ticks need). Every
+// other known class is local-only by policy and
 // is refused with ERR_TRANSPORT_LOCAL_ONLY_VIOLATION, so "local-only media never
 // reaches the internet" (SRS-TRN-009) holds at the server too, not only in the
 // client's router. Size limits are the register's per-class bounds. A sender
@@ -28,6 +30,7 @@ import (
 	"github.com/dharabhishekorg/lumos/backend/internal/registry"
 	"github.com/dharabhishekorg/lumos/protocol/gen/go/lumosconstants"
 	"github.com/dharabhishekorg/lumos/protocol/gen/go/lumoserrors"
+	"github.com/dharabhishekorg/lumos/protocol/transport"
 	"github.com/dharabhishekorg/lumos/protocol/wire"
 )
 
@@ -41,13 +44,6 @@ const FetchMax = 50
 // capabilityCeiling bounds one mailbox's send capabilities: a device cannot
 // usefully have more distinct senders than its mailbox has envelope slots.
 const capabilityCeiling = lumosconstants.RelayMailboxQuotaEnvelopesMax
-
-// relayEligible is the internet-relay allow-list.
-var relayEligible = map[lumosconstants.MessageClass]bool{
-	lumosconstants.MessageClassTextMessage:     true,
-	lumosconstants.MessageClassDeliveryReceipt: true,
-	lumosconstants.MessageClassReadReceipt:     true,
-}
 
 // Notifier is told when a new envelope waits in a mailbox, so the owner's
 // phone can be woken (WP-05 S6). It must not block.
@@ -109,8 +105,10 @@ func (s *Service) Submit(ctx context.Context, sender registry.Device, in Send) e
 	if !in.Class.Known() {
 		return wireErr(lumoserrors.ErrPayloadMalformed, "unknown message class")
 	}
-	if !relayEligible[in.Class] {
-		return wireErr(lumoserrors.ErrTransportLocalOnlyViolation, "class is not relay-eligible")
+	// The envelope carries a class, not frame flags: the CR-013 table alone
+	// decides, the same table the phones' relay clients check before sending.
+	if code := transport.RelayAllowed(in.Class, 0); code != "" {
+		return wireErr(code, "class is not relay-eligible")
 	}
 	limit, _ := lumosconstants.MaxPayloadBytes(in.Class)
 	if len(in.Payload) == 0 {

@@ -94,6 +94,10 @@ var ExtensionFiles = []string{
 	// and seeded walks, so three implementations climb and fall down the
 	// same ladder on the same events and never claim a path they lack.
 	"test-vectors/transport/orchestrator_timelines.json",
+	// WP-06 S3: the CR-013 send policy per class code - routing flags, the
+	// plan on each path, flag agreement and the relay guard - so no platform
+	// can put a local-only frame on the internet relay.
+	"test-vectors/transport/route_policy.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus

@@ -1,6 +1,6 @@
 /// Lumos - LumosAppShell / The registry and relay routes, as one typed client.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: TRS-BCK-001, TRS-BCK-003, TRS-BCK-005, TRS-BCK-007, SRS-RMT-002, SRS-RMT-003, SRS-RMT-009
+/// Implements: TRS-BCK-001, TRS-BCK-003, TRS-BCK-005, TRS-BCK-007, SRS-RMT-002, SRS-RMT-003, SRS-RMT-009, SRS-TRN-009
 /// ADRs: ADR-001
 /// Threading: serial-executor
 /// Notes: The Swift port of the Android RelayClient, HttpTransport,
@@ -266,6 +266,12 @@ public final class RelayClient {
 
     /// Submits one sealed envelope.
     public func submit(_ s: RelayTypes.Send) throws {
+        // SRS-TRN-009, before any byte leaves the phone: only a relay-class
+        // envelope may reach the internet relay. Refused, never downgraded.
+        let refusal = RoutePolicy.relayAllowed(s.messageClass, 0)
+        guard refusal.isEmpty else {
+            throw RelayError(kind: .refused, code: refusal, retryAfterSeconds: -1)
+        }
         try requireLength(s.recipient, RelayClient.routingIDSize)
         try requireLength(s.messageID, RelayClient.messageIDSize)
         try requireLength(s.capability, RelayClient.keySize)

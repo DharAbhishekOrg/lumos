@@ -12,6 +12,7 @@
 package com.lumos.app.relay;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -77,6 +78,27 @@ public class RelayClientTest {
         return assertThrows(
                 RelayException.class,
                 () -> RelayClient.anonymous(t).as(random(32)).submit(aSend()));
+    }
+
+    @Test
+    void aNonRelayClassIsRefusedBeforeAnyByteLeaves() { // SRS-TRN-009
+        for (final MessageClass mc : MessageClass.values()) {
+            final Scripted t = new Scripted().answer(202, "", -1);
+            final RelayTypes.Send s = new RelayTypes.Send(random(16), random(16), mc.code(), random(32), random(100));
+            final boolean relayClass = mc == MessageClass.TEXT_MESSAGE
+                    || mc == MessageClass.DELIVERY_RECEIPT
+                    || mc == MessageClass.READ_RECEIPT;
+            if (relayClass) {
+                assertDoesNotThrow(() -> RelayClient.anonymous(t).as(random(32)).submit(s), mc.name());
+                continue;
+            }
+            final RelayException e = assertThrows(
+                    RelayException.class,
+                    () -> RelayClient.anonymous(t).as(random(32)).submit(s));
+            assertEquals(RelayException.Kind.REFUSED, e.kind(), mc.name());
+            assertEquals(LumosErrors.ERR_TRANSPORT_LOCAL_ONLY_VIOLATION, e.code(), mc.name());
+            assertTrue(t.requests.isEmpty(), mc.name() + " reached the network");
+        }
     }
 
     @Test
