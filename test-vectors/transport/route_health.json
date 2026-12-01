@@ -1,0 +1,541 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:1c669d4c1f7ec646828c2f0589032d72956dfeec075409b2b7ad85e9ce5b6d28",
+  "implements": [
+    "TRS-TRN-009",
+    "SRS-NFR-REL-008",
+    "SRS-NFR-BAT-006",
+    "TRS-PAT-002"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "One route's health (TRS 11.2 step 5) from TRS 23.4 values only. backoff: backoff_ms = min(RETRY_BACKOFF.base_ms * factor^attempt, cap_ms), attempt 0 being the first retry; jittered_ms = half + (half * draw) \u003e\u003e 16 with half = backoff_ms / 2 in integer arithmetic and draw a uniform 16-bit random number (equal jitter). next_attempt: attempts_used counts the first send; at retry_budget the frame leaves the route (ok false); the first send waits 0; otherwise the jittered delay of attempt attempts_used - 1. timelines: event scripts from a fresh closed route; after each step at now_ms consumers compare the effective circuit (open becomes half_open once CIRCUIT_BREAKER.half_open_after_sec has passed since it opened), the consecutive failure count and whether a send may go now. probe_started takes the single half-open slot and is ignored unless the circuit is half_open; a failure while half_open, or reaching open_after_consecutive_failures, opens the breaker from that moment; a success closes it and clears the count; os_unavailable makes the route unusable until os_available, whatever the circuit says.",
+  "retry_budget": 5,
+  "backoff": [
+    {
+      "attempt": 0,
+      "draw": 0,
+      "backoff_ms": 1000,
+      "jittered_ms": 500
+    },
+    {
+      "attempt": 0,
+      "draw": 32768,
+      "backoff_ms": 1000,
+      "jittered_ms": 750
+    },
+    {
+      "attempt": 0,
+      "draw": 65535,
+      "backoff_ms": 1000,
+      "jittered_ms": 999
+    },
+    {
+      "attempt": 1,
+      "draw": 0,
+      "backoff_ms": 2000,
+      "jittered_ms": 1000
+    },
+    {
+      "attempt": 1,
+      "draw": 32768,
+      "backoff_ms": 2000,
+      "jittered_ms": 1500
+    },
+    {
+      "attempt": 1,
+      "draw": 65535,
+      "backoff_ms": 2000,
+      "jittered_ms": 1999
+    },
+    {
+      "attempt": 2,
+      "draw": 0,
+      "backoff_ms": 4000,
+      "jittered_ms": 2000
+    },
+    {
+      "attempt": 2,
+      "draw": 32768,
+      "backoff_ms": 4000,
+      "jittered_ms": 3000
+    },
+    {
+      "attempt": 2,
+      "draw": 65535,
+      "backoff_ms": 4000,
+      "jittered_ms": 3999
+    },
+    {
+      "attempt": 3,
+      "draw": 0,
+      "backoff_ms": 8000,
+      "jittered_ms": 4000
+    },
+    {
+      "attempt": 3,
+      "draw": 32768,
+      "backoff_ms": 8000,
+      "jittered_ms": 6000
+    },
+    {
+      "attempt": 3,
+      "draw": 65535,
+      "backoff_ms": 8000,
+      "jittered_ms": 7999
+    },
+    {
+      "attempt": 4,
+      "draw": 0,
+      "backoff_ms": 16000,
+      "jittered_ms": 8000
+    },
+    {
+      "attempt": 4,
+      "draw": 32768,
+      "backoff_ms": 16000,
+      "jittered_ms": 12000
+    },
+    {
+      "attempt": 4,
+      "draw": 65535,
+      "backoff_ms": 16000,
+      "jittered_ms": 15999
+    },
+    {
+      "attempt": 5,
+      "draw": 0,
+      "backoff_ms": 32000,
+      "jittered_ms": 16000
+    },
+    {
+      "attempt": 5,
+      "draw": 32768,
+      "backoff_ms": 32000,
+      "jittered_ms": 24000
+    },
+    {
+      "attempt": 5,
+      "draw": 65535,
+      "backoff_ms": 32000,
+      "jittered_ms": 31999
+    },
+    {
+      "attempt": 6,
+      "draw": 0,
+      "backoff_ms": 60000,
+      "jittered_ms": 30000
+    },
+    {
+      "attempt": 6,
+      "draw": 32768,
+      "backoff_ms": 60000,
+      "jittered_ms": 45000
+    },
+    {
+      "attempt": 6,
+      "draw": 65535,
+      "backoff_ms": 60000,
+      "jittered_ms": 59999
+    },
+    {
+      "attempt": 7,
+      "draw": 0,
+      "backoff_ms": 60000,
+      "jittered_ms": 30000
+    },
+    {
+      "attempt": 7,
+      "draw": 32768,
+      "backoff_ms": 60000,
+      "jittered_ms": 45000
+    },
+    {
+      "attempt": 7,
+      "draw": 65535,
+      "backoff_ms": 60000,
+      "jittered_ms": 59999
+    },
+    {
+      "attempt": 8,
+      "draw": 0,
+      "backoff_ms": 60000,
+      "jittered_ms": 30000
+    },
+    {
+      "attempt": 8,
+      "draw": 32768,
+      "backoff_ms": 60000,
+      "jittered_ms": 45000
+    },
+    {
+      "attempt": 8,
+      "draw": 65535,
+      "backoff_ms": 60000,
+      "jittered_ms": 59999
+    }
+  ],
+  "next_attempt": [
+    {
+      "attempts_used": 0,
+      "draw": 0,
+      "ok": true,
+      "delay_ms": 0
+    },
+    {
+      "attempts_used": 0,
+      "draw": 40000,
+      "ok": true,
+      "delay_ms": 0
+    },
+    {
+      "attempts_used": 1,
+      "draw": 0,
+      "ok": true,
+      "delay_ms": 500
+    },
+    {
+      "attempts_used": 1,
+      "draw": 40000,
+      "ok": true,
+      "delay_ms": 805
+    },
+    {
+      "attempts_used": 2,
+      "draw": 0,
+      "ok": true,
+      "delay_ms": 1000
+    },
+    {
+      "attempts_used": 2,
+      "draw": 40000,
+      "ok": true,
+      "delay_ms": 1610
+    },
+    {
+      "attempts_used": 3,
+      "draw": 0,
+      "ok": true,
+      "delay_ms": 2000
+    },
+    {
+      "attempts_used": 3,
+      "draw": 40000,
+      "ok": true,
+      "delay_ms": 3220
+    },
+    {
+      "attempts_used": 4,
+      "draw": 0,
+      "ok": true,
+      "delay_ms": 4000
+    },
+    {
+      "attempts_used": 4,
+      "draw": 40000,
+      "ok": true,
+      "delay_ms": 6441
+    },
+    {
+      "attempts_used": 5,
+      "draw": 0,
+      "ok": false,
+      "delay_ms": 0
+    },
+    {
+      "attempts_used": 5,
+      "draw": 40000,
+      "ok": false,
+      "delay_ms": 0
+    }
+  ],
+  "timelines": [
+    {
+      "name": "opens_after_three_failures",
+      "description": "Two failures leave the route closed and usable; the third opens the breaker and refuses sends.",
+      "steps": [
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 1,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1001000,
+          "expect_circuit": "closed",
+          "expect_failures": 2,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1003000,
+          "expect_circuit": "open",
+          "expect_failures": 3,
+          "expect_usable": false
+        }
+      ]
+    },
+    {
+      "name": "a_success_resets_the_count",
+      "description": "Failures before a success do not count toward opening.",
+      "steps": [
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 1,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 2,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_succeeded",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 0,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 1,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 2,
+          "expect_usable": true
+        }
+      ]
+    },
+    {
+      "name": "half_open_probe_succeeds",
+      "description": "An open breaker refuses until the window has passed, a probe takes the one slot, and its success closes the route.",
+      "steps": [
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 1,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 2,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "open",
+          "expect_failures": 3,
+          "expect_usable": false
+        },
+        {
+          "event": "probe_started",
+          "now_ms": 1029999,
+          "expect_circuit": "open",
+          "expect_failures": 3,
+          "expect_usable": false
+        },
+        {
+          "event": "probe_started",
+          "now_ms": 1030000,
+          "expect_circuit": "half_open",
+          "expect_failures": 3,
+          "expect_usable": false
+        },
+        {
+          "event": "attempt_succeeded",
+          "now_ms": 1031000,
+          "expect_circuit": "closed",
+          "expect_failures": 0,
+          "expect_usable": true
+        }
+      ]
+    },
+    {
+      "name": "half_open_probe_fails",
+      "description": "A failed probe re-opens the breaker from that moment, so the next probe waits a full window again.",
+      "steps": [
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 1,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 2,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "open",
+          "expect_failures": 3,
+          "expect_usable": false
+        },
+        {
+          "event": "probe_started",
+          "now_ms": 1030000,
+          "expect_circuit": "half_open",
+          "expect_failures": 3,
+          "expect_usable": false
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1031000,
+          "expect_circuit": "open",
+          "expect_failures": 4,
+          "expect_usable": false
+        },
+        {
+          "event": "probe_started",
+          "now_ms": 1060999,
+          "expect_circuit": "open",
+          "expect_failures": 4,
+          "expect_usable": false
+        },
+        {
+          "event": "probe_started",
+          "now_ms": 1061000,
+          "expect_circuit": "half_open",
+          "expect_failures": 4,
+          "expect_usable": false
+        }
+      ]
+    },
+    {
+      "name": "late_failure_while_open_extends_the_window",
+      "description": "A send that was already in flight fails after the breaker opened; the window restarts from that failure.",
+      "steps": [
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 1,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 2,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "open",
+          "expect_failures": 3,
+          "expect_usable": false
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1010000,
+          "expect_circuit": "open",
+          "expect_failures": 4,
+          "expect_usable": false
+        },
+        {
+          "event": "probe_started",
+          "now_ms": 1030000,
+          "expect_circuit": "open",
+          "expect_failures": 4,
+          "expect_usable": false
+        },
+        {
+          "event": "probe_started",
+          "now_ms": 1040000,
+          "expect_circuit": "half_open",
+          "expect_failures": 4,
+          "expect_usable": false
+        }
+      ]
+    },
+    {
+      "name": "os_switches_the_path_off",
+      "description": "The platform reporting the path unavailable makes it unusable whatever the breaker says, until the platform reports it back.",
+      "steps": [
+        {
+          "event": "os_unavailable",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 0,
+          "expect_usable": false
+        },
+        {
+          "event": "attempt_succeeded",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 0,
+          "expect_usable": false
+        },
+        {
+          "event": "os_available",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 0,
+          "expect_usable": true
+        }
+      ]
+    },
+    {
+      "name": "os_off_hides_a_half_open_route",
+      "description": "A half-open route is not probed while the OS reports it unavailable; once back it may be probed.",
+      "steps": [
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 1,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "closed",
+          "expect_failures": 2,
+          "expect_usable": true
+        },
+        {
+          "event": "attempt_failed",
+          "now_ms": 1000000,
+          "expect_circuit": "open",
+          "expect_failures": 3,
+          "expect_usable": false
+        },
+        {
+          "event": "os_unavailable",
+          "now_ms": 1030000,
+          "expect_circuit": "half_open",
+          "expect_failures": 3,
+          "expect_usable": false
+        },
+        {
+          "event": "os_available",
+          "now_ms": 1031000,
+          "expect_circuit": "half_open",
+          "expect_failures": 3,
+          "expect_usable": true
+        }
+      ]
+    }
+  ]
+}

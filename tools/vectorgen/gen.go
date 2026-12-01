@@ -451,6 +451,7 @@ func Build(root, generatorCommit string) ([]VectorFile, error) {
 		buildCryptoVectors,
 		buildRadioAndMediaVectors,
 		buildConfigVectors,
+		buildTransportVectors,
 	} {
 		got, err := group(root, reg, constantsHash)
 		if err != nil {
@@ -601,6 +602,18 @@ func buildConfigVectors(_ string, _ *schema.Register, constantsHash string) ([]V
 		vectorDoc{"test-vectors/config/package_valid.json", valid.Implements, valid},
 		vectorDoc{"test-vectors/config/package_invalid.json", invalid.Implements, invalid},
 		vectorDoc{"test-vectors/voucher/voucher_tokens.json", voucher.Implements, voucher},
+	)
+}
+
+// buildTransportVectors emits the WP-06 transport families: one route's
+// health (retry budget, backoff, breaker).
+func buildTransportVectors(_ string, _ *schema.Register, constantsHash string) ([]VectorFile, error) {
+	health, err := buildRouteHealthVectors(constantsHash)
+	if err != nil {
+		return nil, err
+	}
+	return collectVectorFiles(
+		vectorDoc{"test-vectors/transport/route_health.json", health.implementsIDs(), health},
 	)
 }
 

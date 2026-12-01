@@ -85,6 +85,11 @@ var ExtensionFiles = []string{
 	// receipts sealed in the chat's ratchet, with a relay's relabelling moves
 	// as negatives.
 	"test-vectors/chat/receipts.json",
+	// WP-06 S1: one route's retry budget, jittered backoff and circuit
+	// breaker (TRS-TRN-009). Integer arithmetic with time and randomness as
+	// inputs, so three implementations wait the same milliseconds and open,
+	// probe and close on the same step.
+	"test-vectors/transport/route_health.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus
