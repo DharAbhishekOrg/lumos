@@ -98,6 +98,10 @@ var ExtensionFiles = []string{
 	// plan on each path, flag agreement and the relay guard - so no platform
 	// can put a local-only frame on the internet relay.
 	"test-vectors/transport/route_policy.json",
+	// WP-06 S4: receiver dedup before any domain, and one frame keeping its
+	// identity across path changes under injected faults (path death, no
+	// route, a flapping path), with bounded retries per path.
+	"test-vectors/transport/dedup_migration.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus

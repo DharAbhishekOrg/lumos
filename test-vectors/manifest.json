@@ -215,6 +215,16 @@
       ]
     },
     {
+      "path": "test-vectors/transport/dedup_migration.json",
+      "implements": [
+        "SRS-TRN-005",
+        "SRS-TRN-006",
+        "TRS-TRN-010",
+        "SRS-TRN-008",
+        "SRS-NFR-REL-008"
+      ]
+    },
+    {
       "path": "test-vectors/transport/orchestrator_timelines.json",
       "implements": [
         "SRS-TRN-003",

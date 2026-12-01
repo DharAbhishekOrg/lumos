@@ -2180,7 +2180,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -3181,18 +3181,30 @@
    "req_id": "SRS-NFR-REL-008",
    "status": "implemented",
    "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/RouteHealth.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
     "ios-app/protocol-conformance/Sources/LumosProtocol/RouteHealth.swift",
+    "protocol/transport/dedup.go",
     "protocol/transport/health.go",
+    "protocol/transport/sender.go",
+    "tools/vectorgen/migration.go",
     "tools/vectorgen/routehealth.go"
    ],
    "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/RouteHealthConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/RouteHealthConformanceTests.swift",
     "protocol/transport/health_test.go",
-    "protocol/transport/health_vectors_test.go"
+    "protocol/transport/health_vectors_test.go",
+    "protocol/transport/sender_test.go",
+    "protocol/transport/sender_vectors_test.go"
    ],
    "evidence": [
+    "test-vectors/transport/dedup_migration.json",
     "test-vectors/transport/route_health.json"
    ],
    "adr": [
@@ -5534,23 +5546,57 @@
   },
   {
    "req_id": "SRS-TRN-005",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
-   "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
+    "protocol/transport/dedup.go",
+    "protocol/transport/sender.go",
+    "tools/vectorgen/migration.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
+    "protocol/transport/sender_test.go",
+    "protocol/transport/sender_vectors_test.go"
+   ],
+   "evidence": [
+    "test-vectors/transport/dedup_migration.json"
+   ],
+   "adr": [
+    "ADR-004"
+   ],
+   "last_commit": "5ad32a1",
+   "updated": "2026-12-01"
   },
   {
    "req_id": "SRS-TRN-006",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
-   "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
+    "protocol/transport/dedup.go",
+    "protocol/transport/sender.go",
+    "tools/vectorgen/migration.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
+    "protocol/transport/sender_test.go",
+    "protocol/transport/sender_vectors_test.go"
+   ],
+   "evidence": [
+    "test-vectors/transport/dedup_migration.json"
+   ],
+   "adr": [
+    "ADR-004"
+   ],
+   "last_commit": "5ad32a1",
+   "updated": "2026-12-01"
   },
   {
    "req_id": "SRS-TRN-007",
@@ -5589,18 +5635,30 @@
    "req_id": "SRS-TRN-008",
    "status": "implemented",
    "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/PeerRoute.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
     "ios-app/protocol-conformance/Sources/LumosProtocol/PeerRoute.swift",
+    "protocol/transport/dedup.go",
     "protocol/transport/orchestrator.go",
+    "protocol/transport/sender.go",
+    "tools/vectorgen/migration.go",
     "tools/vectorgen/orchestrator.go"
    ],
    "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/PeerRouteConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/PeerRouteConformanceTests.swift",
     "protocol/transport/orchestrator_test.go",
-    "protocol/transport/orchestrator_vectors_test.go"
+    "protocol/transport/orchestrator_vectors_test.go",
+    "protocol/transport/sender_test.go",
+    "protocol/transport/sender_vectors_test.go"
    ],
    "evidence": [
+    "test-vectors/transport/dedup_migration.json",
     "test-vectors/transport/orchestrator_timelines.json"
    ],
    "adr": [
@@ -6238,7 +6296,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6248,7 +6306,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6258,7 +6316,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6282,7 +6340,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6304,7 +6362,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6323,7 +6381,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6333,7 +6391,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6343,7 +6401,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6353,7 +6411,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6363,7 +6421,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6373,7 +6431,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -6383,7 +6441,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -7428,7 +7486,7 @@
     "ADR-005",
     "ADR-006"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -7452,7 +7510,7 @@
     "ADR-004",
     "ADR-006"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -7480,7 +7538,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -7490,7 +7548,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -7518,7 +7576,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -7528,7 +7586,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8050,7 +8108,7 @@
    "adr": [
     "ADR-001"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8267,7 +8325,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8277,7 +8335,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8297,7 +8355,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8307,7 +8365,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8317,7 +8375,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8327,7 +8385,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8349,7 +8407,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8359,7 +8417,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8369,7 +8427,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8379,7 +8437,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8389,7 +8447,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8399,7 +8457,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -8508,16 +8566,29 @@
    "code": [
     "android-app/app/src/main/java/com/lumos/app/chat/ChatRecords.java",
     "android-app/app/src/main/java/com/lumos/app/chat/ChatStore.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
     "ios-app/shell/Sources/LumosAppShell/ChatRecords.swift",
-    "ios-app/shell/Sources/LumosAppShell/ChatStore.swift"
+    "ios-app/shell/Sources/LumosAppShell/ChatStore.swift",
+    "protocol/transport/dedup.go",
+    "protocol/transport/sender.go",
+    "tools/vectorgen/migration.go"
    ],
    "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
     "java:app-dev:ChatStoreTest.aMessageShowsAtMostOnceEvenIfDeliveredTwice",
     "java:app-dev:ChatStoreTest.aRestartLosesNothingAndReusesNoKey",
+    "protocol/transport/sender_test.go",
+    "protocol/transport/sender_vectors_test.go",
     "swift:LumosAppShell:ChatStoreTests.testAMessageShowsAtMostOnceEvenIfDeliveredTwice",
     "swift:LumosAppShell:ChatStoreTests.testARestartLosesNothingAndReusesNoKey"
    ],
-   "evidence": [],
+   "evidence": [
+    "test-vectors/transport/dedup_migration.json"
+   ],
    "adr": [],
    "last_commit": "f409d2a",
    "updated": "2026-11-23"
@@ -9012,7 +9083,7 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9051,7 +9122,7 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9076,7 +9147,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9107,7 +9178,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9146,7 +9217,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9186,7 +9257,7 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9243,7 +9314,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9253,7 +9324,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9286,7 +9357,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9315,7 +9386,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9332,7 +9403,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9342,7 +9413,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9368,7 +9439,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9388,7 +9459,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9418,7 +9489,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9434,7 +9505,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9463,7 +9534,7 @@
     "ADR-002",
     "ADR-008"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9485,7 +9556,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
@@ -9868,13 +9939,30 @@
   },
   {
    "req_id": "TRS-TRN-010",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
-   "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
+    "protocol/transport/dedup.go",
+    "protocol/transport/sender.go",
+    "tools/vectorgen/migration.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
+    "protocol/transport/sender_test.go",
+    "protocol/transport/sender_vectors_test.go"
+   ],
+   "evidence": [
+    "test-vectors/transport/dedup_migration.json"
+   ],
+   "adr": [
+    "ADR-004"
+   ],
+   "last_commit": "5ad32a1",
+   "updated": "2026-12-01"
   },
   {
    "req_id": "TRS-TRN-011",
@@ -10034,7 +10122,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "4a11482",
+   "last_commit": "5ad32a1",
    "updated": "2026-12-01"
   },
   {
