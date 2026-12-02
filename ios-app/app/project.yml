@@ -109,8 +109,14 @@ targets:
         # mode. The app itself stops advertising when it leaves the screen
         # until a later slice can also end a window on time while suspended
         # (SRS-NBY-002).
+        # fetch: the relay job's BGAppRefreshTask (RelayBackground), which
+        # sends queued messages and fetches replies while the app is
+        # suspended; the identifier below is the only task it registers.
         UIBackgroundModes:
           - bluetooth-peripheral
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - in.dharabhishek.lumos.relay-sync
         NSBluetoothAlwaysUsageDescription: >-
           Lumos uses Bluetooth to find people near you who are also using
           Lumos, and only while you have Visible Nearby turned on.

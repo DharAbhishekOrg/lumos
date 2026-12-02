@@ -40,55 +40,60 @@ final class HomeModel: ObservableObject {
         }
     }
     private var showingStored = false
-    private let runtime: ChatRuntime?
+    /// The lists and the switch, read and written on the chat lane.
+    private let feed: HomeFeed
+    private let lane: ChatLane
     /// The conversation screens' source; nil without a runtime, and then
-    /// there are no rows to open either.
+    /// there are no rows to open either. Used only on the lane.
     let conversations: RuntimeConversationSource?
 
     /// - Parameters:
     ///   - runtime: the chat runtime, or nil when this build has no relay
+    ///   - lane: the chat lane every runtime use runs on (quality slice Q2)
     ///   - presence: who NearbyChat saw near, for "Here now"
-    ///   - online: whether the phone is online, for the offline line
-    init(runtime: ChatRuntime?, presence: NearbyPresence? = nil, online: @escaping () -> Bool = { true }) {
-        self.runtime = runtime
+    ///   - online: whether the phone is online, for the offline line; called on the lane
+    ///   - kick: asks the relay job for a pass now; called on the lane
+    init(
+        runtime: ChatRuntime?, lane: ChatLane, presence: NearbyPresence? = nil,
+        online: @escaping @Sendable () -> Bool = { true }, kick: @escaping @Sendable () -> Void = {}
+    ) {
+        self.lane = lane
+        self.feed = HomeFeed(lane: lane, zone: .current, locale: .current)
         self.conversations = runtime.map {
-            RuntimeConversationSource(runtime: $0, presence: presence, online: online)
+            RuntimeConversationSource(runtime: $0, kick: kick, presence: presence, online: online)
         }
     }
 
     /// The model for one conversation screen.
     func conversation(_ matchID: Data, source: RuntimeConversationSource) -> ConversationModel {
-        ConversationModel(presenter: ConversationPresenter(source: source, matchID: matchID))
+        ConversationModel(
+            feed: ConversationFeed(
+                presenter: ConversationPresenter(source: source, matchID: matchID), lane: lane, zone: .current,
+                locale: .current))
     }
 
     /// The total unread across chats, for the tab badge.
     var unreadTotal: Int { lists.chats.reduce(0) { $0 + $1.unread } }
 
-    /// Re-reads the conversations. A read that fails leaves the last lists.
+    /// Re-reads the conversations on the lane. A read that fails leaves the last lists.
     func refresh() {
-        showStoredReadReceipts()
-        guard let runtime, let summaries = try? runtime.conversations.all() else { return }
-        lists = HomeLists.build(
-            summaries, nowMillis: Int64(Date().timeIntervalSince1970 * 1000),
-            zone: .current, locale: .current)
+        feed.refresh { [weak self] snapshot in self?.show(snapshot) }
     }
 
-    /// Shows the stored choice without storing it again.
-    private func showStoredReadReceipts() {
-        let stored = try? runtime?.settings.readReceipts()
+    /// Shows what the lane read, without storing the switch again.
+    private func show(_ snapshot: HomeFeed.Snapshot?) {
+        guard let snapshot else { return }
+        lists = snapshot.lists
         showingStored = true
-        readReceiptsKnown = stored != nil
-        readReceiptsOn = stored ?? false
+        readReceiptsKnown = snapshot.readReceipts != nil
+        readReceiptsOn = snapshot.readReceipts ?? false
         showingStored = false
     }
 
-    /// Stores the person's choice; afterwards the switch shows what is
-    /// stored, so a save that failed puts it back.
+    /// Stores the person's choice on the lane; afterwards the switch shows
+    /// what is stored, so a save that failed puts it back.
     private func save(readReceipts enabled: Bool) {
-        if let runtime {
-            try? runtime.settings.setReadReceipts(enabled, atUtcMillis: Int64(Date().timeIntervalSince1970 * 1000))
-        }
-        showStoredReadReceipts()
+        feed.setReadReceipts(enabled) { [weak self] snapshot in self?.show(snapshot) }
     }
 }
 

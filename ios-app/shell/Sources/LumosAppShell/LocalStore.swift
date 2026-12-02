@@ -261,6 +261,7 @@ public final class LocalStore {
         kind: RecordKind, id: String? = nil, plaintext: Data,
         naturalKey: Data? = nil
     ) throws -> String {
+        MainThreadWatch.note()
         try capacity.requireRoomToWrite()
         if kind.isLookedUpByTag && naturalKey == nil {
             throw StoreError.engine("\(kind.table) is looked up by tag and needs a natural key")
@@ -299,6 +300,7 @@ public final class LocalStore {
     /// - Returns: the record content, or nil when no such row exists
     /// - Throws: ``StoreError/unreadable`` if the row exists but cannot be opened
     public func get(kind: RecordKind, id: String) throws -> Data? {
+        MainThreadWatch.note()
         let rows = try database.query(
             "SELECT \(LocalSchema.columnPayload) FROM \(kind.table) "
                 + "WHERE \(LocalSchema.columnId) = ?", [.text(id)])
@@ -331,6 +333,7 @@ public final class LocalStore {
         kind: RecordKind, plaintext: Data,
         naturalKey: Data
     ) throws -> String {
+        MainThreadWatch.note()
         let rows = try database.query(
             "SELECT \(LocalSchema.columnId) FROM \(kind.table) "
                 + "WHERE \(LocalSchema.columnLookupTag) = ?",
@@ -343,6 +346,7 @@ public final class LocalStore {
     }
 
     public func findByNaturalKey(kind: RecordKind, naturalKey: Data) throws -> [Data] {
+        MainThreadWatch.note()
         let rows = try database.query(
             "SELECT \(LocalSchema.columnId), \(LocalSchema.columnPayload) FROM \(kind.table) "
                 + "WHERE \(LocalSchema.columnLookupTag) = ?",
@@ -363,6 +367,7 @@ public final class LocalStore {
     /// - Returns: every matching row, opened
     /// - Throws: ``StoreError`` on engine failure or an unopenable row
     public func findEntriesByNaturalKey(kind: RecordKind, naturalKey: Data) throws -> [Entry] {
+        MainThreadWatch.note()
         let rows = try database.query(
             "SELECT \(LocalSchema.columnId), \(LocalSchema.columnPayload) FROM \(kind.table) "
                 + "WHERE \(LocalSchema.columnLookupTag) = ?",
@@ -382,7 +387,8 @@ public final class LocalStore {
     /// - Returns: the work's result
     /// - Throws: whatever the work throws; nothing is written then
     public func transaction<T>(_ body: () throws -> T) throws -> T {
-        try database.inTransaction(body)
+        MainThreadWatch.note()
+        return try database.inTransaction(body)
     }
 
     /// One row of a kind: its identifier and its opened content.
@@ -404,6 +410,7 @@ public final class LocalStore {
     /// - Returns: every row, opened
     /// - Throws: ``StoreError`` on engine failure or an unopenable row
     public func allOf(kind: RecordKind) throws -> [Entry] {
+        MainThreadWatch.note()
         let rows = try database.query(
             "SELECT \(LocalSchema.columnId), \(LocalSchema.columnPayload) FROM \(kind.table) "
                 + "ORDER BY \(LocalSchema.columnId)", [])
@@ -421,6 +428,7 @@ public final class LocalStore {
     ///   - id: the row identifier
     /// - Throws: ``StoreError`` on engine failure
     public func delete(kind: RecordKind, id: String) throws {
+        MainThreadWatch.note()
         try database.execute("DELETE FROM \(kind.table) WHERE \(LocalSchema.columnId) = ?", [.text(id)])
     }
 
@@ -449,6 +457,7 @@ public final class LocalStore {
     /// - Returns: the row count
     /// - Throws: ``StoreError`` on engine failure
     public func count(kind: RecordKind) throws -> Int {
+        MainThreadWatch.note()
         let rows = try database.query("SELECT COUNT(*) AS n FROM \(kind.table)", [])
         guard case .integer(let n)? = rows.first?["n"] else { return 0 }
         return Int(n)
