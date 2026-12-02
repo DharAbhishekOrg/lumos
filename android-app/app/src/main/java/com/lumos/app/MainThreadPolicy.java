@@ -98,6 +98,14 @@ public final class MainThreadPolicy {
         return debug ? new Guarded(inner) : inner;
     }
 
+    /**
+     * @param backend an installed backend
+     * @return the real backend under the debug wrapper, or {@code backend} itself
+     */
+    public static CryptoBackend unwrap(final CryptoBackend backend) {
+        return backend instanceof Guarded guarded ? guarded.inner : backend;
+    }
+
     /** The debug wrapper: notes, then delegates. */
     private static final class Guarded implements CryptoBackend {
         private static final String NOTE = "cryptography on the main thread";
