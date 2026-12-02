@@ -498,6 +498,7 @@ public final class ConsentDesk {
         incoming.clear();
         names.clear();
         moment = null;
+        links.allGone();
         publish();
     }
 

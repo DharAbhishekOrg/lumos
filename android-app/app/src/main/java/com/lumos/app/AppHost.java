@@ -235,7 +235,8 @@ public final class AppHost implements NearbyHost {
                 },
                 System::currentTimeMillis,
                 () -> draws.nextInt(JITTER_DRAWS),
-                desk::sendChat));
+                desk::sendChat,
+                app.nearbyPresence()));
     }
 
     private void changed() {

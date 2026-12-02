@@ -31,6 +31,10 @@ public protocol ConversationSource: AnyObject {
     func markRead(_ matchID: Data)
     /// Unmatches or blocks.
     func end(_ matchID: Data, how: ConversationSafety.Ending) -> Bool
+    /// How a message reaches them right now (ConversationReach.swift).
+    func reach(_ matchID: Data) -> ConversationReach
+    /// Whether this phone is online now.
+    func online() -> Bool
 }
 
 /// The conversation screen's logic.
@@ -75,8 +79,8 @@ public final class ConversationPresenter {
         case failed
     }
 
-    private let source: ConversationSource
-    private let matchID: Data
+    let source: ConversationSource
+    let matchID: Data
 
     /// - Parameters:
     ///   - source: the chat stack
@@ -179,14 +183,35 @@ public final class RuntimeConversationSource: ConversationSource {
 
     private let runtime: ChatRuntime
     private let kick: () -> Void
+    private let presence: NearbyPresence?
+    private let isOnline: () -> Bool
+    private let clock: () -> Int64
 
     /// - Parameters:
     ///   - runtime: the booted chat runtime
     ///   - kick: asks for a relay pass soon (the app's relay job)
-    public init(runtime: ChatRuntime, kick: @escaping () -> Void = {}) {
+    ///   - presence: who NearbyChat saw near; nil means nobody is ever "here now"
+    ///   - online: whether the phone is online now
+    ///   - clock: wall clock, milliseconds
+    public init(
+        runtime: ChatRuntime, kick: @escaping () -> Void = {}, presence: NearbyPresence? = nil,
+        online: @escaping () -> Bool = { true },
+        clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+    ) {
         self.runtime = runtime
         self.kick = kick
+        self.presence = presence
+        self.isOnline = online
+        self.clock = clock
     }
+
+    public func reach(_ matchID: Data) -> ConversationReach {
+        // A runtime exists only when this build has a relay (ADR-012).
+        ConversationReach.of(
+            near: presence?.near(matchID: matchID, nowMillis: clock()) ?? false, relayConfigured: true)
+    }
+
+    public func online() -> Bool { isOnline() }
 
     public func entryAllowed(_ matchID: Data) -> Bool {
         ((try? runtime.chat.peerIdentity(matchID: matchID)) ?? nil) != nil

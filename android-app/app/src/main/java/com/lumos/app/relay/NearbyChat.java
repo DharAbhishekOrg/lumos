@@ -69,6 +69,7 @@ public final class NearbyChat implements MatchedLinks.Chat {
     private final LongSupplier clock;
     private final IntSupplier draws;
     private final Sender sender;
+    private final NearbyPresence presence;
 
     // Relay-executor state.
     private final Map<String, InFlight> inFlight = new HashMap<>();
@@ -84,6 +85,7 @@ public final class NearbyChat implements MatchedLinks.Chat {
      * @param clock wall clock, milliseconds
      * @param draws uniform 16-bit random numbers for the retry jitter
      * @param sender the desk's chat sender
+     * @param presence where the conversation screen reads who is near
      */
     public NearbyChat(
             final Executor relay,
@@ -91,19 +93,27 @@ public final class NearbyChat implements MatchedLinks.Chat {
             final Supplier<ChatStore> chat,
             final LongSupplier clock,
             final IntSupplier draws,
-            final Sender sender) {
+            final Sender sender,
+            final NearbyPresence presence) {
         this.relay = relay;
         this.desk = desk;
         this.chat = chat;
         this.clock = clock;
         this.draws = draws;
         this.sender = sender;
+        this.presence = presence;
     }
 
     @Override
     public void reachable(final String peerKey, final byte[] matchId) {
         final byte[] id = matchId.clone();
+        presence.saw(id, clock.getAsLong());
         relay.execute(() -> offerNext(peerKey, id));
+    }
+
+    @Override
+    public void allGone() {
+        presence.clear();
     }
 
     @Override

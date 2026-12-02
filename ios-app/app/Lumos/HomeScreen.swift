@@ -45,9 +45,15 @@ final class HomeModel: ObservableObject {
     /// there are no rows to open either.
     let conversations: RuntimeConversationSource?
 
-    init(runtime: ChatRuntime?) {
+    /// - Parameters:
+    ///   - runtime: the chat runtime, or nil when this build has no relay
+    ///   - presence: who NearbyChat saw near, for "Here now"
+    ///   - online: whether the phone is online, for the offline line
+    init(runtime: ChatRuntime?, presence: NearbyPresence? = nil, online: @escaping () -> Bool = { true }) {
         self.runtime = runtime
-        self.conversations = runtime.map { RuntimeConversationSource(runtime: $0) }
+        self.conversations = runtime.map {
+            RuntimeConversationSource(runtime: $0, presence: presence, online: online)
+        }
     }
 
     /// The model for one conversation screen.

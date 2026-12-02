@@ -21,6 +21,8 @@
     <string name="conversation_reach_remote">Not nearby. Messages still get through.</string>
     <string name="conversation_reach_waits">Not nearby. Messages send when you meet.</string>
     <string name="conversation_offline">You are offline. Messages send when you are back online.</string>
+    <string name="conversation_offline_near">You are offline. While you are near each other, messages
+        still reach them.</string>
     <string name="conversation_empty">Say hi. Only the two of you can read this chat.</string>
 
     <string name="conversation_day_today">Today</string>

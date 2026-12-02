@@ -1,6 +1,6 @@
 /// Lumos - ios-app/app / One conversation: bubbles, replies, reactions, deletes, and the safety menu.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: SRS-RMT-003, SRS-RMT-005, SRS-RMT-010, SRS-RMT-011, SRS-SAF-001, SRS-UX-011, TRS-IOS-010
+/// Implements: SRS-RMT-003, SRS-RMT-005, SRS-RMT-010, SRS-RMT-011, SRS-SAF-001, SRS-UX-011, TRS-IOS-010, SRS-TRN-008
 /// ADRs: -
 /// Threading: main-actor
 /// Notes: The SwiftUI half of the Android ConversationActivity. Every rule
@@ -29,6 +29,10 @@ final class ConversationModel: ObservableObject {
     @Published var replyingTo: ConversationRows.Bubble?
     @Published private(set) var notice: LocalizedStringKey?
     @Published private(set) var closed = false
+    /// How a message reaches them now, in words (SRS-UX-002).
+    @Published private(set) var reachLine = ""
+    /// The offline line, or nil while online (SRS-TRN-008).
+    @Published private(set) var offlineLine: String?
 
     let presenter: ConversationPresenter
 
@@ -45,6 +49,8 @@ final class ConversationModel: ObservableObject {
         rows = presenter.rows(
             nowMillis: Int64(Date().timeIntervalSince1970 * 1000), zone: .current,
             locale: .current)
+        reachLine = presenter.reach.line
+        offlineLine = presenter.offline.line
         presenter.markRead()
     }
 
@@ -114,6 +120,19 @@ struct ConversationScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Text(model.reachLine)
+                .font(.footnote)
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+            if let offline = model.offlineLine {
+                Text(offline)
+                    .font(.footnote)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.secondary.opacity(0.15))
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
             messages
             if let notice = model.notice {
                 Text(notice)

@@ -232,7 +232,13 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
         ((TextView) findViewById(R.id.conversation_avatar)).setText(name.substring(0, name.offsetByCodePoints(0, 1)));
         ((TextView) findViewById(R.id.conversation_reach))
                 .setText(reachText(screen.peer().reach()));
-        findViewById(R.id.conversation_offline).setVisibility(screen.online() ? View.GONE : View.VISIBLE);
+        final ConversationPresenter.Offline offline = screen.offline();
+        final TextView offlineLine = findViewById(R.id.conversation_offline);
+        offlineLine.setVisibility(offline == ConversationPresenter.Offline.NONE ? View.GONE : View.VISIBLE);
+        offlineLine.setText(
+                offline == ConversationPresenter.Offline.STILL_REACHES_THEM
+                        ? R.string.conversation_offline_near
+                        : R.string.conversation_offline);
         findViewById(R.id.conversation_empty).setVisibility(screen.rows().isEmpty() ? View.VISIBLE : View.GONE);
         adapter.setPeerName(screen.peer().displayName());
         final boolean atBottom = !list.canScrollVertically(1);

@@ -83,6 +83,9 @@ public final class MatchedLinks {
          * @param delivered true when sealed and written to their phone
          */
         void chatOutcome(String peerKey, boolean delivered);
+
+        /** Visible Nearby went off: nobody is reachable on a consent link any more. */
+        void allGone();
     }
 
     private Routes routes;
@@ -118,6 +121,13 @@ public final class MatchedLinks {
         }
         if (chat != null) {
             chat.reachable(peerKey, matchId);
+        }
+    }
+
+    /** Visible Nearby went off: the chat layer forgets who was near. */
+    void allGone() {
+        if (chat != null) {
+            chat.allGone();
         }
     }
 
