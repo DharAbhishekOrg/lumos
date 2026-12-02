@@ -208,13 +208,22 @@ public enum RelayRunner {
         /// The refresh task identifier.
         public static let taskIdentifier = "in.dharabhishek.lumos.relay-sync"
 
-        private let queue = DispatchQueue(label: "com.lumos.relay")
+        private let queue: DispatchQueue
         private let runtime: () -> ChatRuntime?
         private let monitor = NWPathMonitor()
 
         /// - Parameter runtime: the booted runtime, or nil when there is none
         public init(runtime: @escaping () -> ChatRuntime?) {
             self.runtime = runtime
+            queue = DispatchQueue(label: "com.lumos.relay")
+        }
+
+        /// Passes run on the chat lane, the one queue every runtime use shares
+        /// (quality slice Q2), so a pass never races the screens or nearby chat.
+        /// - Parameter lane: the app's chat lane
+        public init(lane: ChatLane) {
+            runtime = { lane.runtime }
+            queue = lane.queue
         }
 
         /// Registers the refresh handler and starts watching the network.

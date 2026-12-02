@@ -46,10 +46,21 @@ final class AppModel: ObservableObject {
     private let presence = NearbyPresence()
     /// Whether the phone is online, for the conversation screen's offline line.
     private let connectivity = Connectivity()
+    /// The chat runtime's one serial queue (quality slice Q2): the store, the
+    /// sealing, nearby chat and the relay passes run there, never here.
+    private let lane: ChatLane
+    /// Asks the relay job for a pass now (after a send, a read, an ending).
+    private let kick: @Sendable () -> Void
 
-    init(config: BootConfig) {
+    /// - Parameters:
+    ///   - config: this install's configuration
+    ///   - lane: the chat lane the relay job also runs on
+    ///   - kick: asks the relay job for a pass now
+    init(config: BootConfig, lane: ChatLane = ChatLane(), kick: @escaping @Sendable () -> Void = {}) {
         self.config = config
         self.onboarding = OnboardingService(clock: config.clock)
+        self.lane = lane
+        self.kick = kick
     }
 
     /// Decides the first screen, once per launch.
@@ -114,8 +125,12 @@ final class AppModel: ObservableObject {
             phase = .failed
             return
         }
+        lane.install(runtime)
         let connectivity = self.connectivity
-        home = HomeModel(runtime: runtime, presence: presence, online: { connectivity.online })
+        home = HomeModel(
+            runtime: runtime, lane: lane, presence: presence, online: { @Sendable in connectivity.online },
+            kick: kick)
+        kick()
         let root = try? KeyRoot.open(from: config.vault)
         let store = root.flatMap { try? AppBoot.openStore($0, config) }
         let profiles = store.map { ProfileRepository(store: $0) }
@@ -139,7 +154,7 @@ final class AppModel: ObservableObject {
             Self.consentDesk(store: store, profiles: profiles, discovery: live, relay: relay)
         }
         if let desk, let runtime {
-            Self.attachRoutes(desk: desk, runtime: runtime, presence: presence)
+            Self.attachRoutes(desk: desk, runtime: runtime, lane: lane, presence: presence)
         }
         let model = VisibilityModel(
             visibility: store.map { DiscoveryVisibility(store: $0) },
@@ -184,20 +199,24 @@ final class AppModel: ObservableObject {
     }
 
     /// The RELAY_ROUTE swap (CR-005) and nearby text between matched phones on the consent
-    /// link: the desk keeps the consent gate, the runtime's route exchange
-    /// says what a route is. Both run on the main queue here, where the desk's
-    /// store and the home screen's runtime already live.
-    private static func attachRoutes(desk: ConsentDesk, runtime: ChatRuntime, presence: NearbyPresence) {
-        let main: NearbyRoutes.Hop = { DispatchQueue.main.async(execute: $0) }
+    /// link: the desk keeps the consent gate on the main queue, where its store
+    /// lives; the route exchange and the chat store run on the chat lane.
+    /// Nonisolated on purpose: the closures made here are called on the lane,
+    /// so they must not inherit the main actor's isolation.
+    private nonisolated static func attachRoutes(
+        desk: ConsentDesk, runtime: ChatRuntime, lane: ChatLane, presence: NearbyPresence
+    ) {
+        let main: NearbyRoutes.Hop = { work in DispatchQueue.main.async(execute: work) }
+        let onLane: NearbyRoutes.Hop = { work in lane.queue.async(execute: work) }
         desk.attachRoutes(
             NearbyRoutes(
-                runtimeQueue: main, deskQueue: main, exchange: { runtime.exchange },
+                runtimeQueue: onLane, deskQueue: main, exchange: { runtime.exchange },
                 sender: { [weak desk] key, route in desk?.sendRoute(peerKey: key, route: route) ?? false }))
         // Nearby text (SRS-TRN-004): the outbox's oldest item for a matched
         // person in range goes over the consent link with its own message id.
         desk.attachChat(
             NearbyChat(
-                runtimeQueue: main, deskQueue: main, chat: { runtime.chat },
+                runtimeQueue: onLane, deskQueue: main, chat: { runtime.chat },
                 clock: { Int64(Date().timeIntervalSince1970 * 1000) },
                 draws: { UInt16.random(in: UInt16.min...UInt16.max) },
                 sender: { [weak desk] key, cls, id, envelope in
@@ -213,6 +232,8 @@ final class AppModel: ObservableObject {
     /// - Returns: true when every key-material stage completed
     func emergencyWipe(_ confirmation: DeliberateConfirmation.Confirmation) -> Bool {
         nearby?.turnOff()
+        // Nothing new starts on the chat lane once the wipe begins.
+        lane.install(nil)
         let erased =
             (try? AppWipe.execute(
                 config, confirmation: confirmation,

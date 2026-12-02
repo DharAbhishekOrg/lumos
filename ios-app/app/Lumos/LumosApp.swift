@@ -6,8 +6,11 @@
 /// Notes: The app shows exactly one of three things: onboarding, the home
 /// tabs, or a failure notice. Until onboarding completes nothing else is
 /// reachable (SRS-ONB-001, threat model LT-30), because the root view has no
-/// other branch to take. Nothing here touches Bluetooth, notifications or the
-/// network at launch (SRS-ONB-004).
+/// other branch to take. Nothing here touches Bluetooth or notifications at
+/// launch (SRS-ONB-004). The relay job is registered here because iOS only
+/// accepts background-task handlers before launch finishes; it does nothing
+/// until a chat runtime exists, which needs onboarding and a configured relay
+/// (ADR-012). It runs on the chat lane, as every runtime use does (Q2).
 
 import LumosAppShell
 import SwiftUI
@@ -16,7 +19,19 @@ import SwiftUI
 @MainActor
 struct LumosApp: App {
 
-    @StateObject private var model = AppModel(config: BootConfig.device())
+    @StateObject private var model: AppModel
+    /// The relay passes: when the network returns, after a send, and in the
+    /// background (BGAppRefreshTask) - the iPhone twin of Android's RelayJobs.
+    private let relay: RelayBackground
+
+    init() {
+        let lane = ChatLane()
+        let relay = RelayBackground(lane: lane)
+        relay.register()
+        self.relay = relay
+        _model = StateObject(
+            wrappedValue: AppModel(config: BootConfig.device(), lane: lane, kick: { relay.kick() }))
+    }
 
     var body: some Scene {
         WindowGroup {

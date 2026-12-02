@@ -20,7 +20,9 @@ import LumosAppShell
 import SwiftUI
 import UIKit
 
-/// The conversation screen's state.
+/// The conversation screen's state. Every read, seal and write runs on the
+/// chat lane (ConversationFeed, quality slice Q2); this model only shows the
+/// snapshot that comes back.
 @MainActor
 final class ConversationModel: ObservableObject {
 
@@ -33,34 +35,48 @@ final class ConversationModel: ObservableObject {
     @Published private(set) var reachLine = ""
     /// The offline line, or nil while online (SRS-TRN-008).
     @Published private(set) var offlineLine: String?
+    /// True while a send is on the lane, so a second tap cannot send twice.
+    @Published private(set) var sending = false
 
-    let presenter: ConversationPresenter
+    private let feed: ConversationFeed
 
-    init(presenter: ConversationPresenter) {
-        self.presenter = presenter
+    init(feed: ConversationFeed) {
+        self.feed = feed
     }
 
     /// Re-reads the conversation, and marks what is now on screen read.
     func refresh() {
-        guard presenter.isOpen else {
+        feed.refresh { [weak self] snapshot in self?.show(snapshot) }
+    }
+
+    private func show(_ snapshot: ConversationFeed.Snapshot) {
+        guard snapshot.open else {
             closed = true
             return
         }
-        rows = presenter.rows(
-            nowMillis: Int64(Date().timeIntervalSince1970 * 1000), zone: .current,
-            locale: .current)
-        reachLine = presenter.reach.line
-        offlineLine = presenter.offline.line
-        presenter.markRead()
+        rows = snapshot.rows
+        reachLine = snapshot.reachLine
+        offlineLine = snapshot.offlineLine
     }
 
-    var canSend: Bool { ConversationPresenter.canSend(draft) }
+    var canSend: Bool { !sending && ConversationPresenter.canSend(draft) }
 
     func send() {
-        let result = replyingTo.map { presenter.sendReply(draft, to: $0) } ?? presenter.sendText(draft)
+        guard !sending else { return }
+        sending = true
+        let sentDraft = draft
+        feed.send(draft, replyingTo: replyingTo) { [weak self] result, snapshot in
+            self?.sent(result, sentDraft)
+            self?.show(snapshot)
+        }
+    }
+
+    private func sent(_ result: ConversationPresenter.SendResult, _ sentDraft: String) {
+        sending = false
         switch result {
         case .sent:
-            draft = ""
+            // Only clear what was sent: anything typed meanwhile stays.
+            if draft == sentDraft { draft = "" }
             replyingTo = nil
             notice = nil
         case .empty:
@@ -78,29 +94,27 @@ final class ConversationModel: ObservableObject {
         case .failed:
             notice = "That did not send. Your message is kept. Try again."
         }
-        refresh()
     }
 
     func react(_ b: ConversationRows.Bubble, _ reaction: String) {
-        _ = presenter.react(b, reaction)
-        refresh()
+        feed.react(b, reaction) { [weak self] snapshot in self?.show(snapshot) }
     }
 
     func deleteForMe(_ b: ConversationRows.Bubble) {
-        _ = presenter.deleteForMe(b)
-        refresh()
+        feed.deleteForMe(b) { [weak self] snapshot in self?.show(snapshot) }
     }
 
     func deleteForEveryone(_ b: ConversationRows.Bubble) {
-        _ = presenter.deleteForEveryone(b)
-        refresh()
+        feed.deleteForEveryone(b) { [weak self] snapshot in self?.show(snapshot) }
     }
 
     func end(_ how: ConversationSafety.Ending) {
-        if presenter.end(how) {
-            closed = true
-        } else {
-            notice = "That did not finish. Nothing changed. Try again."
+        feed.end(how) { [weak self] finished in
+            if finished {
+                self?.closed = true
+            } else {
+                self?.notice = "That did not finish. Nothing changed. Try again."
+            }
         }
     }
 }
