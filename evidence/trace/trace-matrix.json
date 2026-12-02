@@ -9565,12 +9565,28 @@
   },
   {
    "req_id": "TRS-PROTO-012",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
-   "evidence": [],
-   "adr": [],
-   "last_commit": "34d258d",
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/MeshRelay.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/MeshRelay.swift",
+    "protocol/transport/mesh.go",
+    "test-vectors/transport/mesh_relay.json",
+    "tools/vectorgen/meshrelay.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MeshRelayConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MeshRelayConformanceTests.swift",
+    "protocol/transport/mesh_sim_test.go",
+    "protocol/transport/mesh_test.go",
+    "protocol/transport/mesh_vectors_test.go"
+   ],
+   "evidence": [
+    "docs/adrs/ADR-017-mesh-envelope.md"
+   ],
+   "adr": [
+    "ADR-017"
+   ],
+   "last_commit": "2cab5f6",
    "updated": "2026-12-02"
   },
   {
@@ -9928,7 +9944,7 @@
     "ADR-010",
     "ADR-011"
    ],
-   "last_commit": "34d258d",
+   "last_commit": "2cab5f6",
    "updated": "2026-12-02"
   },
   {

@@ -60,6 +60,16 @@ Also touched because TRS §11 names them:
    - It has a plain off switch in settings (SRS-NFR-BAT-008).
    - Off means no relaying and no holding for others; the phone's own messages are unaffected.
 
+## Owner rulings after S5 (2026-12-02)
+
+1. **ADR-017 stays at option A.** RR-8 is accepted as corrected in ADR-017. TRS-PROTO-012 is read as "never above the sender's authenticated budget or the ceiling".
+2. **A new slice S5b adds per-neighbour relay limits** (SRS-MSH-010) before any mesh wiring.
+3. **The quality bar is "better than the large messengers", and it is measured, not claimed.** Two quality slices, Q1 and Q2, come **before** S5b, S6 and the remaining wiring. Every performance requirement stays unproven until it is measured on the owner's reference phones.
+   - **Q1 (Android):** debug builds and the instrumented suite fail on disk or network work on the main thread (StrictMode), and on cryptography on the main thread (a guard on the installed crypto backend). Covers SRS-NFR-PERF-004.
+   - **Q2 (iOS):** the store, the chat runtime and the crypto move off the main actor onto one serial queue, so the screens only draw. Debug builds assert it. Covers SRS-NFR-PERF-004.
+   - **Later quality slices**, each with its dependency named before it is added: start-up and scroll benchmarks in CI (SRS-NFR-PERF-001/002/003), and an owner device sheet for latency, battery, soak and a crowded room (SRS-NFR-PERF-006, SRS-NFR-BAT-004, SRS-NFR-REL-010/011).
+4. **Raising the crash-free launch bar** above the spec's 99.5% (SRS-NFR-REL-002) needs a change request. It is not changed here.
+
 ## Slices
 
 Every slice follows the WP-05 pattern:
