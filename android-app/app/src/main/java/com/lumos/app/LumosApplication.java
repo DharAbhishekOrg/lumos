@@ -52,7 +52,9 @@ public final class LumosApplication extends Application {
     public void onCreate() {
         super.onCreate();
         AppCompatDelegate.setDefaultNightMode(DEFAULT_NIGHT_MODE);
-        LumosCrypto.install(LibsodiumCryptoBackend.load());
+        // Debug builds note crypto as a slow call; the instrumented suite fails
+        // on it on the main thread (SRS-NFR-PERF-004, MainThreadPolicy).
+        LumosCrypto.install(MainThreadPolicy.guard(LibsodiumCryptoBackend.load(), BuildConfig.DEBUG));
         // The composition root's host: entry stays closed until the launcher
         // (OnboardingActivity) has read this install's state off the main
         // thread, or onboarding has just completed (SRS-ONB-001).

@@ -48,7 +48,9 @@ android {
         // Instrumented tests run the Room half on a real Android runtime. The
         // JVM seam tests stay the fast path; these exist so TRS-AND-004 rests
         // on execution rather than on assertion (owner ruling 2026-08-14).
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // LumosTestRunner makes main-thread work in Lumos code fatal under the
+        // instrumented suite (SRS-NFR-PERF-004, MainThreadPolicy).
+        testInstrumentationRunner = "com.lumos.app.LumosTestRunner"
 
         // Room exports the schema it derived from the entities. The export is
         // COMMITTED and compared against the canonical LocalSchema DDL by
