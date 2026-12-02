@@ -270,7 +270,7 @@ func TestHonestRelaysBoundTheReachAndRefuseARaisedCount(t *testing.T) {
 // relay may reset hops left to the sender's budget (never above it), so a
 // chain of colluding relays can carry a message further than the budget's
 // reach. Expiry (MESH_FRAME_TTL_SEC plus skew) and dedup still bound it, and
-// nobody can read it. Threat model RR-8.
+// nobody can read it; an honest phone relays it at most once. Threat model RR-8.
 func TestADishonestRelayCanStretchTheReachOnlyUpToTheSendersBudgetPerHop(t *testing.T) {
 	air, p := line(t, 5)
 	p[1].dishonest = true
