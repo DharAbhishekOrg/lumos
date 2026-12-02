@@ -105,8 +105,8 @@ public final class Sqlite3Database: SqlDatabase {
         sqlite3_busy_timeout(handle, Self.busyWaitMillis)
     }
 
-    /// How long a statement waits for another connection's write lock.
-    static let busyWaitMillis: Int32 = 4_000
+    /// How long a statement waits for another connection's write lock: four seconds.
+    static let busyWaitMillis: Int32 = 4 * 1_000
 
     deinit {
         if let handle {
