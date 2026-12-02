@@ -90,6 +90,18 @@ If accepted, the register values arrive as a change request (CR-013):
 
 Next comes a Go reference with known-answer vectors, then Java and Swift checked against them, as in every earlier wire change. **G-07** reviews the tag and ack derivations before any build that relays for other people goes beyond the owner's phones.
 
+## Owner rulings and a correction (2026-12-02, after S5)
+
+The S5 simulation (`protocol/transport/mesh_sim_test.go`) showed the residual risk more plainly than this ADR first stated it. A dishonest relay can reset hops left to the sender's budget. **Two or more colluding relays** can therefore carry a message further than the budget's reach, for as long as it is unexpired: at most `MESH_FRAME_TTL_SEC` plus `MESH_CLOCK_SKEW_SEC`, about seven minutes. They still cannot read it, change its id, extend its expiry or make it loop.
+
+The recommendation above said B's extra guarantee "matters only against a dishonest relay re-forwarding within a 5-hop budget". That is corrected here rather than silently edited: B does not close the colluding case either, because the first colluder can hand its hash token to the second out of band, which resets the count the same way. B only stops a relay acting alone. What bounds the cost is dedup, since an honest phone relays any one message at most once, together with the SRS-MSH-010 relay limits. The threat model records this as RR-8.
+
+The owner's rulings, on the agent's recommendations:
+
+1. **Option A stays.** B is not adopted, because it narrows RR-8 without closing it, at the cost of a frame-format change and more G-07 surface.
+2. **Per-neighbour relay limits are added** (SRS-MSH-010) as the S5b slice. They bound how many envelopes a phone relays per neighbour per window, so a dishonest relay cannot turn honest phones into an amplifier.
+3. **TRS-PROTO-012 is read as:** a relay cannot raise TTL or the message id at all, and cannot raise the hop count **above the sender's authenticated budget** or the absolute ceiling. Every honest relay enforces this, and S5 implements and tests it. Resetting within the budget is the accepted residual risk RR-8, not a violation of TRS-PROTO-012 under this reading.
+
 ## Consequences (A accepted)
 
 - S5 builds the relay rules and a three-phone mesh simulation over loopback links.
