@@ -510,4 +510,22 @@
     <Field name="random"/>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
+  <!--
+    WP-06 S7c: NearbyPresence is the composition root's one record of which
+    matched people are near (memory only). NearbyChat writes it and the
+    conversation screen reads it, so LumosApplication hands out its one
+    instance, as host() does, and NearbyChat keeps the one it is given -
+    sharing it is the point. Both are named to the field and method.
+  -->
+  <Match>
+    <Class name="com.lumos.app.LumosApplication"/>
+    <Method name="nearbyPresence"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
+  <Match>
+    <Class name="com.lumos.app.relay.NearbyChat"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="presence"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
 </FindBugsFilter>

@@ -345,6 +345,7 @@ public final class ConsentDesk: @unchecked Sendable {
         incoming.removeAll()
         names.removeAll()
         moment = nil
+        links.allGone()
         publish()
     }
 

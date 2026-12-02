@@ -39,6 +39,8 @@ public final class MatchedLinks {
         func chatArrived(peerKey: String, matchID: Data, messageClass: MessageClass, messageID: Data, payload: Data)
         /// What became of this phone's last chat item to them.
         func chatOutcome(peerKey: String, delivered: Bool)
+        /// Visible Nearby went off: nobody is reachable on a consent link any more.
+        func allGone()
     }
 
     private var routes: Routes?
@@ -64,6 +66,11 @@ public final class MatchedLinks {
     func reachable(peerKey: String, matchID: Data) {
         routes?.reachable(peerKey: peerKey, matchID: matchID)
         chat?.reachable(peerKey: peerKey, matchID: matchID)
+    }
+
+    /// Visible Nearby went off: the chat layer forgets who was near.
+    func allGone() {
+        chat?.allGone()
     }
 
     /// A conversation item from a matched person passed the gate.

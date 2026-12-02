@@ -246,4 +246,34 @@ final class RuntimeConversationSourceTests: XCTestCase {
         XCTAssertFalse(presenter.isOpen, "a blocked conversation cannot be reopened")
         XCTAssertTrue(try rt.conversations.all().isEmpty, "and it leaves the lists")
     }
+
+    func testOfflineSaysWhetherMessagesStillReachThemAndNeverBlocks() throws {  // SRS-TRN-008, AT-025
+        XCTAssertEqual(ConversationOffline.of(online: true, reach: .hereNow), ConversationOffline.none)
+        XCTAssertEqual(ConversationOffline.of(online: true, reach: .remote), ConversationOffline.none)
+        XCTAssertEqual(ConversationOffline.of(online: false, reach: .hereNow), .stillReachesThem)
+        XCTAssertEqual(ConversationOffline.of(online: false, reach: .remote), .waits)
+        XCTAssertEqual(ConversationOffline.of(online: false, reach: .waitsUntilNearby), .waits)
+        XCTAssertNil(ConversationOffline.none.line)
+        XCTAssertEqual(ConversationReach.of(near: true, relayConfigured: false), .hereNow)
+        XCTAssertEqual(ConversationReach.of(near: false, relayConfigured: true), .remote)
+        XCTAssertEqual(ConversationReach.of(near: false, relayConfigured: false), .waitsUntilNearby)
+
+        let rt = try runtime()
+        let presence = NearbyPresence()
+        var online = false
+        var now: Int64 = 1_000_000
+        let source = RuntimeConversationSource(
+            runtime: rt, presence: presence, online: { online }, clock: { now })
+        let match = randomBytes(16)
+        let presenter = ConversationPresenter(source: source, matchID: match)
+        XCTAssertEqual(presenter.reach, .remote)
+        XCTAssertEqual(presenter.offline, .waits)
+        presence.saw(matchID: match, nowMillis: now)
+        XCTAssertEqual(presenter.reach, .hereNow)
+        XCTAssertEqual(presenter.offline, .stillReachesThem)
+        now += NearbyPresence.windowMillis + 1
+        XCTAssertEqual(presenter.reach, .remote, "gone once a card would be")
+        online = true
+        XCTAssertEqual(presenter.offline, ConversationOffline.none)
+    }
 }

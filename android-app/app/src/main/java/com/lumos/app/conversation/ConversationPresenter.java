@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / Every decision the conversation screen makes.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-RMT-003, SRS-RMT-005, SRS-RMT-010, SRS-RMT-011, SRS-SAF-001, SRS-UX-011, SRS-UX-012
+ * Implements: SRS-RMT-003, SRS-RMT-005, SRS-RMT-010, SRS-RMT-011, SRS-SAF-001, SRS-UX-011, SRS-UX-012, SRS-TRN-008
  * ADRs: -
  * Threading: serial-executor
  * Notes: The activity only draws what this returns, so the rules are tested
@@ -97,6 +97,31 @@ public final class ConversationPresenter {
         public Screen {
             rows = List.copyOf(rows);
         }
+
+        /**
+         * The offline line: nothing while online; while offline, whether
+         * messages still reach them because they are near (SRS-TRN-008: a
+         * waiting state, never a fatal error, and never a promise the
+         * phone cannot keep).
+         *
+         * @return what the offline line says
+         */
+        public Offline offline() {
+            if (online) {
+                return Offline.NONE;
+            }
+            return peer.reach() == PeerSummary.Reach.HERE_NOW ? Offline.STILL_REACHES_THEM : Offline.WAITS;
+        }
+    }
+
+    /** What the offline line says. */
+    public enum Offline {
+        /** Online: no line. */
+        NONE,
+        /** Offline, but they are near: messages still reach them. */
+        STILL_REACHES_THEM,
+        /** Offline and not near: messages wait until the phone is back online. */
+        WAITS
     }
 
     private final ConversationSource source;

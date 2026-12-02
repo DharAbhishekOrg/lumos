@@ -26,6 +26,7 @@ import com.lumos.app.nearby.NearbyActivity;
 import com.lumos.app.onboarding.OnboardingMachine;
 import com.lumos.app.onboarding.OnboardingService;
 import com.lumos.app.relay.ChatRuntime;
+import com.lumos.app.relay.NearbyPresence;
 import com.lumos.app.relay.RelayJobs;
 import com.lumos.app.store.LocalStore;
 import com.lumos.protocol.wire.LumosCrypto;
@@ -42,6 +43,7 @@ public final class LumosApplication extends Application {
 
     private final ExecutorService relayExecutor = Executors.newSingleThreadExecutor();
     private final AppHost host = new AppHost();
+    private final NearbyPresence nearbyPresence = new NearbyPresence();
     private OnboardingService onboarding;
     private ChatRuntime runtime;
     private boolean booted;
@@ -98,6 +100,11 @@ public final class LumosApplication extends Application {
 
     public ExecutorService relayExecutor() {
         return relayExecutor;
+    }
+
+    /** @return which matched people are near now, for the conversation screen */
+    public NearbyPresence nearbyPresence() {
+        return nearbyPresence;
     }
 
     /**

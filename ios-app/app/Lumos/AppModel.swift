@@ -11,6 +11,7 @@
 import BackgroundTasks
 import Foundation
 import LumosAppShell
+import Network
 
 /// The app's one source of what to show.
 @MainActor
@@ -41,6 +42,10 @@ final class AppModel: ObservableObject {
     private var onboarding: OnboardingService
     private var documents: LegalDocuments?
     private var started = false
+    /// Who NearbyChat saw near, for the conversation screen's "Here now".
+    private let presence = NearbyPresence()
+    /// Whether the phone is online, for the conversation screen's offline line.
+    private let connectivity = Connectivity()
 
     init(config: BootConfig) {
         self.config = config
@@ -109,7 +114,8 @@ final class AppModel: ObservableObject {
             phase = .failed
             return
         }
-        home = HomeModel(runtime: runtime)
+        let connectivity = self.connectivity
+        home = HomeModel(runtime: runtime, presence: presence, online: { connectivity.online })
         let root = try? KeyRoot.open(from: config.vault)
         let store = root.flatMap { try? AppBoot.openStore($0, config) }
         let profiles = store.map { ProfileRepository(store: $0) }
@@ -133,7 +139,7 @@ final class AppModel: ObservableObject {
             Self.consentDesk(store: store, profiles: profiles, discovery: live, relay: relay)
         }
         if let desk, let runtime {
-            Self.attachRoutes(desk: desk, runtime: runtime)
+            Self.attachRoutes(desk: desk, runtime: runtime, presence: presence)
         }
         let model = VisibilityModel(
             visibility: store.map { DiscoveryVisibility(store: $0) },
@@ -181,7 +187,7 @@ final class AppModel: ObservableObject {
     /// link: the desk keeps the consent gate, the runtime's route exchange
     /// says what a route is. Both run on the main queue here, where the desk's
     /// store and the home screen's runtime already live.
-    private static func attachRoutes(desk: ConsentDesk, runtime: ChatRuntime) {
+    private static func attachRoutes(desk: ConsentDesk, runtime: ChatRuntime, presence: NearbyPresence) {
         let main: NearbyRoutes.Hop = { DispatchQueue.main.async(execute: $0) }
         desk.attachRoutes(
             NearbyRoutes(
@@ -196,7 +202,7 @@ final class AppModel: ObservableObject {
                 draws: { UInt16.random(in: UInt16.min...UInt16.max) },
                 sender: { [weak desk] key, cls, id, envelope in
                     desk?.sendChat(peerKey: key, messageClass: cls, messageID: id, envelope: envelope) ?? false
-                }))
+                }, presence: presence))
     }
 
     /// Erases this install (SRS-SAF-009, SRS-SAF-010): radios off, then the
@@ -236,4 +242,35 @@ final class AppModel: ObservableObject {
 /// @unchecked Sendable contract.
 final class FeedRelay: @unchecked Sendable {
     weak var model: VisibilityModel?
+}
+
+/// Whether the phone is online now, from the system's path monitor. Read
+/// from the main actor, written on the monitor's own queue, under a lock.
+/// It starts as online so the screen does not flash an offline line before
+/// the first path arrives.
+final class Connectivity: @unchecked Sendable {
+    private let monitor = NWPathMonitor()
+    private let lock = NSLock()
+    private var satisfied = true
+
+    init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard let self else { return }
+            self.lock.lock()
+            self.satisfied = path.status == .satisfied
+            self.lock.unlock()
+        }
+        monitor.start(queue: DispatchQueue(label: "lumos.connectivity"))
+    }
+
+    deinit {
+        monitor.cancel()
+    }
+
+    /// Whether the system reports a usable path.
+    var online: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return satisfied
+    }
 }

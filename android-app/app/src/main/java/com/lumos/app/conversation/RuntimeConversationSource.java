@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / The conversation screen's source, on the running chat stack.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-RMT-001, SRS-RMT-003, SRS-RMT-010, SRS-RMT-014, SRS-RMT-016, SRS-UX-012
+ * Implements: SRS-RMT-001, SRS-RMT-003, SRS-RMT-010, SRS-RMT-014, SRS-RMT-016, SRS-UX-012, SRS-TRN-008
  * ADRs: ADR-012
  * Threading: serial-executor
  * Notes: Runs on the app's relay executor, where the chat store lives. Every
@@ -11,7 +11,9 @@
  * or a receipt it asks for a relay pass at once, so a message does not wait
  * for the periodic poll. Read receipts follow the person's stored choice
  * (ChatSettings, SRS-RMT-014); delivery receipts never depend on it.
- * The peer's name is not stored yet (CS4), so displayName is empty. Ending
+ * The peer's name is not stored yet (CS4), so displayName is empty. They
+ * are "here now" while NearbyChat has seen them reachable on a consent link
+ * within the presence window (NearbyPresence). Ending
  * a conversation asks for a pass too: that pass revokes the peer's
  * capability at the relay.
  */
@@ -67,9 +69,25 @@ public final class RuntimeConversationSource implements ConversationSource {
 
     @Override
     public PeerSummary peer(final byte[] matchId) {
-        final PeerSummary.Reach reach =
-                BuildConfig.RELAY_BASE_URL.isEmpty() ? PeerSummary.Reach.WAITS_UNTIL_NEARBY : PeerSummary.Reach.REMOTE;
-        return new PeerSummary("", reach);
+        return new PeerSummary(
+                "",
+                reachOf(
+                        app.nearbyPresence().near(matchId, System.currentTimeMillis()),
+                        !BuildConfig.RELAY_BASE_URL.isEmpty()));
+    }
+
+    /**
+     * How a message reaches them, as an outcome (SRS-UX-002).
+     *
+     * @param near whether they were reachable nearby within the presence window
+     * @param relayConfigured whether this build has an internet path at all
+     * @return here now, still reaching them over the internet, or waiting until they meet
+     */
+    static PeerSummary.Reach reachOf(final boolean near, final boolean relayConfigured) {
+        if (near) {
+            return PeerSummary.Reach.HERE_NOW;
+        }
+        return relayConfigured ? PeerSummary.Reach.REMOTE : PeerSummary.Reach.WAITS_UNTIL_NEARBY;
     }
 
     @Override

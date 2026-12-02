@@ -19,6 +19,7 @@
 package com.lumos.app.relay;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -76,6 +77,7 @@ public class NearbyChatTest {
         final String me;
         final RelayDevice device;
         final ConsentDesk desk;
+        final NearbyPresence presence = new NearbyPresence();
         final List<Integer> written = new ArrayList<>();
         int attempts;
         Phone other;
@@ -97,7 +99,13 @@ public class NearbyChatTest {
                     () -> {});
             desk.attachRoutes(new NearbyRoutes(Runnable::run, Runnable::run, () -> device.exchange, desk::sendRoute));
             desk.attachChat(new NearbyChat(
-                    Runnable::run, Runnable::run, () -> device.chat, clock::nowUtcMillis, () -> 0, desk::sendChat));
+                    Runnable::run,
+                    Runnable::run,
+                    () -> device.chat,
+                    clock::nowUtcMillis,
+                    () -> 0,
+                    desk::sendChat,
+                    presence));
         }
 
         private boolean carry(final String to, final int messageClass, final byte[] messageId, final byte[] payload) {
@@ -195,11 +203,28 @@ public class NearbyChatTest {
                 asha.device.chat.pendingOutbox().isEmpty(),
                 "delivered nearby, so accepted: nothing left for the relay");
 
+        assertTrue(asha.presence.near(matchId, clock.nowUtcMillis()), "the conversation can say Here now");
         seeEachOther(asha, ravi);
         assertEquals(
                 DeliveryMachine.State.DELIVERED,
                 asha.messages(matchId).get(0).state(),
                 "Ravi's delivery receipt came back over the link too");
+    }
+
+    @Test
+    void hereNowLastsAsLongAsACardAndEndsWhenVisibleNearbyGoesOff() throws Exception { // SRS-TRN-008
+        final Phone[] p = pair();
+        final Phone asha = p[0];
+        final Phone ravi = p[1];
+        final byte[] matchId = conversation(asha, ravi);
+        final long now = clock.nowUtcMillis();
+        assertTrue(asha.presence.near(matchId, now), "the match itself showed them reachable");
+        assertFalse(asha.presence.near(matchId, now + NearbyPresence.WINDOW_MILLIS + 1), "gone once a card would be");
+        asha.desk.seen(ravi.me);
+        assertTrue(asha.presence.near(matchId, now));
+        asha.desk.clear();
+        assertFalse(asha.presence.near(matchId, now), "Visible Nearby off: nobody is near");
+        assertFalse(asha.presence.near(new byte[matchId.length], now), "another conversation was never seen");
     }
 
     @Test

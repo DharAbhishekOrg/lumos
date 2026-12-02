@@ -214,6 +214,41 @@ class ConversationPresenterTest {
     }
 
     @Test
+    void offlineSaysWhetherMessagesStillReachThemAndNeverBlocks() { // SRS-TRN-008, AT-025
+        final PeerSummary near = new PeerSummary("", PeerSummary.Reach.HERE_NOW);
+        final PeerSummary away = new PeerSummary("", PeerSummary.Reach.REMOTE);
+        final PeerSummary noPath = new PeerSummary("", PeerSummary.Reach.WAITS_UNTIL_NEARBY);
+        assertEquals(
+                ConversationPresenter.Offline.NONE,
+                new ConversationPresenter.Screen(true, near, true, List.of()).offline());
+        assertEquals(
+                ConversationPresenter.Offline.NONE,
+                new ConversationPresenter.Screen(true, away, true, List.of()).offline());
+        assertEquals(
+                ConversationPresenter.Offline.STILL_REACHES_THEM,
+                new ConversationPresenter.Screen(true, near, false, List.of()).offline());
+        assertEquals(
+                ConversationPresenter.Offline.WAITS,
+                new ConversationPresenter.Screen(true, away, false, List.of()).offline());
+        assertEquals(
+                ConversationPresenter.Offline.WAITS,
+                new ConversationPresenter.Screen(true, noPath, false, List.of()).offline());
+        final Scripted s = new Scripted();
+        assertEquals(
+                ConversationPresenter.SendResult.SENT,
+                new ConversationPresenter(s, MATCH).sendText("still here?"),
+                "offline, a message is queued like any other: the composer clears");
+    }
+
+    @Test
+    void hereNowWinsAndWithoutAnInternetPathTheyWaitUntilTheyMeet() {
+        assertEquals(PeerSummary.Reach.HERE_NOW, RuntimeConversationSource.reachOf(true, true));
+        assertEquals(PeerSummary.Reach.HERE_NOW, RuntimeConversationSource.reachOf(true, false));
+        assertEquals(PeerSummary.Reach.REMOTE, RuntimeConversationSource.reachOf(false, true));
+        assertEquals(PeerSummary.Reach.WAITS_UNTIL_NEARBY, RuntimeConversationSource.reachOf(false, false));
+    }
+
+    @Test
     void endingPassesTheChoiceThroughOnceAndTheConversationNoLongerOpens() {
         final Scripted s = new Scripted();
         final ConversationPresenter p = new ConversationPresenter(s, MATCH);
