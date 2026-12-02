@@ -206,6 +206,18 @@
       ]
     },
     {
+      "path": "test-vectors/transport/mesh_relay.json",
+      "implements": [
+        "SRS-MSH-002",
+        "SRS-MSH-003",
+        "SRS-MSH-004",
+        "SRS-MSH-005",
+        "TRS-TRN-013",
+        "TRS-PROTO-012",
+        "SRS-SAF-002"
+      ]
+    },
+    {
       "path": "test-vectors/transport/route_health.json",
       "implements": [
         "TRS-TRN-009",
