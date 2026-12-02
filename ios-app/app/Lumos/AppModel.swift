@@ -167,8 +167,9 @@ final class AppModel: ObservableObject {
         guard let store,
             let desk = ConsentDesk.forInstall(
                 store: store, profiles: profiles,
-                courier: { key, messageClass, payload in
-                    discovery.sendConsent(peerKey: key, messageClass: messageClass, payload: payload)
+                courier: { key, messageClass, messageID, payload in
+                    discovery.sendConsent(
+                        peerKey: key, messageClass: messageClass, messageID: messageID, payload: payload)
                 },
                 changed: { Task { @MainActor in relay.model?.consentChanged() } })
         else { return nil }
@@ -176,7 +177,7 @@ final class AppModel: ObservableObject {
         return desk
     }
 
-    /// The RELAY_ROUTE swap (CR-005) between matched phones on the consent
+    /// The RELAY_ROUTE swap (CR-005) and nearby text between matched phones on the consent
     /// link: the desk keeps the consent gate, the runtime's route exchange
     /// says what a route is. Both run on the main queue here, where the desk's
     /// store and the home screen's runtime already live.
@@ -186,6 +187,16 @@ final class AppModel: ObservableObject {
             NearbyRoutes(
                 runtimeQueue: main, deskQueue: main, exchange: { runtime.exchange },
                 sender: { [weak desk] key, route in desk?.sendRoute(peerKey: key, route: route) ?? false }))
+        // Nearby text (SRS-TRN-004): the outbox's oldest item for a matched
+        // person in range goes over the consent link with its own message id.
+        desk.attachChat(
+            NearbyChat(
+                runtimeQueue: main, deskQueue: main, chat: { runtime.chat },
+                clock: { Int64(Date().timeIntervalSince1970 * 1000) },
+                draws: { UInt16.random(in: UInt16.min...UInt16.max) },
+                sender: { [weak desk] key, cls, id, envelope in
+                    desk?.sendChat(peerKey: key, messageClass: cls, messageID: id, envelope: envelope) ?? false
+                }))
     }
 
     /// Erases this install (SRS-SAF-009, SRS-SAF-010): radios off, then the

@@ -28,6 +28,7 @@ import com.lumos.protocol.hello.HelloExchange;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -58,6 +59,7 @@ final class ConsentLinkTest {
         final byte[] peerId;
         final List<String> heard = new ArrayList<>();
         final List<byte[]> received = new ArrayList<>();
+        final List<byte[]> receivedIds = new ArrayList<>();
         final byte[] kAdv = new byte[32];
         boolean silent;
 
@@ -160,6 +162,23 @@ final class ConsentLinkTest {
             heard.add("received " + PresenceTable.keyFor(peer.id()) + " " + messageClass);
             received.add(plaintext);
         }
+
+        @Override
+        public void received(
+                final HelloExchange.Peer peer, final int messageClass, final byte[] messageId, final byte[] plaintext) {
+            receivedIds.add(messageId.clone());
+            received(peer, messageClass, plaintext);
+        }
+    }
+
+    /** A consent item: the sealed header carries no message id of its own. */
+    private static boolean consent(
+            final DiscoveryEngine engine,
+            final String peerKey,
+            final int messageClass,
+            final byte[] plaintext,
+            final long nowMillis) {
+        return engine.sendConsent(peerKey, messageClass, new byte[16], plaintext, nowMillis);
     }
 
     private boolean hinted;
@@ -196,25 +215,25 @@ final class ConsentLinkTest {
         final Phone meera = new Phone("M", 3, true);
         rounds(4);
 
-        assertTrue(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now));
-        assertFalse(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now), "one item per person at a time");
+        assertTrue(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now));
+        assertFalse(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now), "one item per person at a time");
         rounds(3);
 
         assertEquals(List.of("delivered " + ravi.key()), asha.heard);
         assertEquals(List.of("received " + asha.key() + " " + REQUEST), ravi.heard);
         assertArrayEquals(PREVIEW, ravi.received.get(0));
         assertTrue(meera.heard.isEmpty(), "nobody else hears anything");
-        assertTrue(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now), "the next one may go");
+        assertTrue(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now), "the next one may go");
     }
 
     @Test
-    void aRelayRouteCrossesTheSealedLinkAndNothingElseNewDoes() throws Exception { // CR-005
+    void aRelayRouteCrossesTheSealedLinkAndOnlyTheCarriedClassesDo() throws Exception { // CR-005
         final Phone asha = new Phone("A", 1, true);
         final Phone ravi = new Phone("R", 2, true);
         rounds(4);
         final byte[] route = "route".getBytes(StandardCharsets.UTF_8);
 
-        assertTrue(asha.engine.sendConsent(ravi.key(), MessageClass.RELAY_ROUTE.code(), route, now));
+        assertTrue(consent(asha.engine, ravi.key(), MessageClass.RELAY_ROUTE.code(), route, now));
         rounds(3);
         assertEquals(List.of("delivered " + ravi.key()), asha.heard);
         assertEquals(List.of("received " + asha.key() + " " + MessageClass.RELAY_ROUTE.code()), ravi.heard);
@@ -223,14 +242,34 @@ final class ConsentLinkTest {
         for (final MessageClass other : MessageClass.values()) {
             final boolean carried = other == MessageClass.INTEREST_REQUEST
                     || other == MessageClass.INTEREST_RESPONSE
-                    || other == MessageClass.RELAY_ROUTE;
+                    || other == MessageClass.RELAY_ROUTE
+                    || other == MessageClass.TEXT_MESSAGE
+                    || other == MessageClass.DELIVERY_RECEIPT
+                    || other == MessageClass.READ_RECEIPT;
             assertEquals(carried, LinkSession.carries(other), other.name());
             if (!carried) {
                 assertFalse(
-                        asha.engine.sendConsent(ravi.key(), other.code(), route, now),
+                        consent(asha.engine, ravi.key(), other.code(), route, now),
                         other.name() + " must not ride the consent link");
             }
         }
+    }
+
+    @Test
+    void aTextCarriesItsOwnMessageIdInTheSealedHeader() throws Exception { // TRS-TRN-010
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        rounds(4);
+        final byte[] id = new byte[16];
+        Arrays.fill(id, (byte) 0x5A);
+        assertTrue(asha.engine.sendConsent(
+                ravi.key(), MessageClass.TEXT_MESSAGE.code(), id, "envelope".getBytes(StandardCharsets.UTF_8), now));
+        rounds(3);
+        assertEquals(List.of("delivered " + ravi.key()), asha.heard);
+        assertArrayEquals(id, ravi.receivedIds.get(0), "the receiver sees the sender's message id");
+        assertFalse(
+                asha.engine.sendConsent(ravi.key(), MessageClass.TEXT_MESSAGE.code(), new byte[15], id, now),
+                "a message id must be 16 bytes");
     }
 
     @Test
@@ -239,7 +278,7 @@ final class ConsentLinkTest {
         final Phone asha = new Phone("A", 1, true);
         final Phone ravi = new Phone("R", 2, true);
         rounds(4);
-        assertTrue(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now));
+        assertTrue(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now));
         rounds(3);
         assertEquals(List.of("delivered " + ravi.key()), asha.heard);
         assertEquals(List.of("received " + asha.key() + " " + REQUEST), ravi.heard);
@@ -255,7 +294,7 @@ final class ConsentLinkTest {
 
         assertTrue(asha.engine.cards().isEmpty(), "Ravi's card aged out");
         assertFalse(
-                asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now),
+                consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now),
                 "SRS-MAT-001: only a currently or recently discovered peer");
         assertTrue(asha.heard.isEmpty());
     }
@@ -267,7 +306,7 @@ final class ConsentLinkTest {
         rounds(4);
         ravi.silent = true;
 
-        assertTrue(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now));
+        assertTrue(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now));
         rounds(2);
 
         assertEquals(List.of("unreachable " + ravi.key()), asha.heard, "the dial failed: nothing was sent");
@@ -283,7 +322,7 @@ final class ConsentLinkTest {
         // An old phone cannot read a v2 HELLO, so the two never complete a link:
         // no card, no address learnt, and so nothing can be queued for it.
         assertTrue(asha.engine.cards().isEmpty());
-        assertFalse(asha.engine.sendConsent(old.key(), REQUEST, PREVIEW, now));
+        assertFalse(consent(asha.engine, old.key(), REQUEST, PREVIEW, now));
         rounds(3);
         assertTrue(asha.heard.isEmpty());
         assertTrue(old.heard.isEmpty());
@@ -294,7 +333,7 @@ final class ConsentLinkTest {
         final Phone asha = new Phone("A", 1, true);
         final Phone ravi = new Phone("R", 2, true);
         rounds(4);
-        assertTrue(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now));
+        assertTrue(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now));
         asha.engine.stop();
         asha.engine.start();
         asha.engine.tick(now + 1000L * LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT);
@@ -307,15 +346,15 @@ final class ConsentLinkTest {
         final Phone ravi = new Phone("R", 2, true);
         rounds(4);
 
-        assertFalse(asha.engine.sendConsent("not-a-card", REQUEST, PREVIEW, now));
+        assertFalse(consent(asha.engine, "not-a-card", REQUEST, PREVIEW, now));
         assertFalse(
-                asha.engine.sendConsent(ravi.key(), MessageClass.TEXT_MESSAGE.code(), PREVIEW, now),
-                "only the two consent classes travel this way");
+                consent(asha.engine, ravi.key(), MessageClass.PROFILE_FULL.code(), PREVIEW, now),
+                "only the classes a consent link carries travel this way");
         asha.engine.stop();
-        assertFalse(asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now));
+        assertFalse(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now));
         asha.engine.start();
         assertFalse(
-                asha.engine.sendConsent(ravi.key(), REQUEST, PREVIEW, now),
+                consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now),
                 "stop forgot where Ravi was; he must be found again first");
     }
 }

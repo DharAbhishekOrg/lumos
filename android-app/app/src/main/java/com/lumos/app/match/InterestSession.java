@@ -54,6 +54,26 @@ public final class InterestSession {
          * @throws StoreException on store failure
          */
         void deliver(MessageClass messageClass, byte[] payload, MatchMachine.State state) throws StoreException;
+
+        /**
+         * As {@link #deliver(MessageClass, byte[], MatchMachine.State)}, with the frame's message
+         * id: nearby chat needs it, so a text over BLE and over the relay is one message. The
+         * default drops it, for sinks that only take the route swap.
+         *
+         * @param messageClass its class, always one ConsentGate keeps MATCH_ONLY
+         * @param messageId the frame's 16-byte message id
+         * @param payload its payload
+         * @param state the peer's state, always MATCHED
+         * @throws StoreException on store failure
+         */
+        default void deliver(
+                final MessageClass messageClass,
+                final byte[] messageId,
+                final byte[] payload,
+                final MatchMachine.State state)
+                throws StoreException {
+            deliver(messageClass, payload, state);
+        }
     }
 
     /**
@@ -132,10 +152,26 @@ public final class InterestSession {
      */
     public boolean sendConversation(final MessageClass messageClass, final byte[] payload)
             throws StoreException, Frame.WireException {
+        return sendConversation(messageClass, null, payload);
+    }
+
+    /**
+     * As {@link #sendConversation(MessageClass, byte[])}, carrying the message's own 16-byte id in
+     * the frame header (nearby chat: the same id the relay would carry).
+     *
+     * @param messageClass a MATCH_ONLY class
+     * @param messageId the message's id, or null for a session-numbered one
+     * @param payload the content
+     * @return false when the gate refused: nothing was emitted
+     * @throws StoreException on store failure
+     * @throws Frame.WireException if it cannot be encoded
+     */
+    public boolean sendConversation(final MessageClass messageClass, final byte[] messageId, final byte[] payload)
+            throws StoreException, Frame.WireException {
         if (!ConsentGate.permits(messageClass, ledger.stateOf(peerKey))) {
             return false;
         }
-        emit(messageClass, payload);
+        emit(messageClass, messageId, payload);
         return true;
     }
 
@@ -180,7 +216,7 @@ public final class InterestSession {
         }
         final MatchMachine.State state = ledger.stateOf(peerKey);
         if (ConsentGate.MATCH_ONLY.contains(mc)) {
-            conversation.deliver(mc, frame.payload(), state);
+            conversation.deliver(mc, frame.header().messageId, frame.payload(), state);
         }
         return new Inbound(true, null, state);
     }
@@ -211,11 +247,20 @@ public final class InterestSession {
     }
 
     private void emit(final MessageClass messageClass, final byte[] payload) throws Frame.WireException {
+        emit(messageClass, null, payload);
+    }
+
+    private void emit(final MessageClass messageClass, final byte[] messageId, final byte[] payload)
+            throws Frame.WireException {
         final Frame.Header header = new Frame.Header();
         header.type = messageClass.code();
         header.sequence = ++sequence;
-        header.messageId[0] = (byte) (sequence >> 8);
-        header.messageId[1] = (byte) sequence;
+        if (messageId != null && messageId.length == header.messageId.length) {
+            System.arraycopy(messageId, 0, header.messageId, 0, messageId.length);
+        } else {
+            header.messageId[0] = (byte) (sequence >> 8);
+            header.messageId[1] = (byte) sequence;
+        }
         outbox.send(Frame.encode(header, payload));
     }
 }

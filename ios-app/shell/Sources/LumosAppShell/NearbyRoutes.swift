@@ -2,7 +2,7 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-RMT-001, SRS-RMT-016, SRS-MAT-005, SRS-MAT-006, SRS-TRN-010
 /// ADRs: ADR-002, ADR-016
-/// Threading: any for the ConsentDesk.Routes calls; the exchange runs on the runtime's queue, the desk on its own
+/// Threading: any for the MatchedLinks.Routes calls; the exchange runs on the runtime's queue, the desk on its own
 /// Notes: The Swift twin of the Android NearbyRoutes, rule for rule. Two
 /// matched phones can only reach each other through the relay once each
 /// holds the other's RELAY_ROUTE (CR-005), and that route can only cross
@@ -19,7 +19,7 @@ import LumosProtocol
 import LumosProtocolGenerated
 
 /// Offers and takes RELAY_ROUTE between matched phones nearby.
-public final class NearbyRoutes: ConsentDesk.Routes, @unchecked Sendable {
+public final class NearbyRoutes: MatchedLinks.Routes, @unchecked Sendable {
 
     /// Runs work on a serial queue.
     public typealias Hop = (@escaping @Sendable () -> Void) -> Void

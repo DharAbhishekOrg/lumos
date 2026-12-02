@@ -58,12 +58,14 @@ import com.lumos.app.profile.ProfilePhotos;
 import com.lumos.app.profile.ProfileRepository;
 import com.lumos.app.profile.ProfileSource;
 import com.lumos.app.relay.ChatRuntime;
+import com.lumos.app.relay.NearbyChat;
 import com.lumos.app.relay.NearbyRoutes;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
 import com.lumos.protocol.hello.Hello;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -192,10 +194,14 @@ public final class AppHost implements NearbyHost {
                 () -> main.post(this::changed));
     }
 
+    /** Uniform 16-bit draws for the nearby retry jitter (S1). */
+    private static final int JITTER_DRAWS = 1 << 16;
+
     /**
-     * The RELAY_ROUTE swap (CR-005) between matched phones on the consent
-     * link: the desk keeps the consent gate, the chat runtime's route
-     * exchange (on the relay executor) says what a route is. Desk executor.
+     * The RELAY_ROUTE swap (CR-005) and nearby text between matched phones
+     * on the consent link: the desk keeps the consent gate; the chat
+     * runtime's route exchange and chat store (on the relay executor) say
+     * what a route and a message are. Desk executor.
      */
     private static void attachRoutes(final Context context, final ConsentDesk desk, final Executor storage) {
         if (!(context.getApplicationContext() instanceof LumosApplication)) {
@@ -215,6 +221,21 @@ public final class AppHost implements NearbyHost {
                     }
                 },
                 desk::sendRoute));
+        final SecureRandom draws = new SecureRandom();
+        desk.attachChat(new NearbyChat(
+                app.relayExecutor(),
+                storage,
+                () -> {
+                    try {
+                        final ChatRuntime runtime = app.runtime();
+                        return runtime == null ? null : runtime.chat();
+                    } catch (final IOException | GeneralSecurityException | StoreException notBooted) {
+                        return null;
+                    }
+                },
+                System::currentTimeMillis,
+                () -> draws.nextInt(JITTER_DRAWS),
+                desk::sendChat));
     }
 
     private void changed() {

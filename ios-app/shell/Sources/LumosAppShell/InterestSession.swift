@@ -34,6 +34,8 @@ public final class InterestSession {
 
     /// Takes a conversation frame's content; called only for MATCH_ONLY classes with the peer MATCHED.
     public typealias ConversationSink = (MessageClass, Data, MatchMachine.State) throws -> Void
+    /// As ``ConversationSink``, with the frame's message id (nearby chat needs it).
+    public typealias IdentifiedSink = (MessageClass, Data, Data, MatchMachine.State) throws -> Void
 
     /// What happened to one inbound frame.
     public struct Inbound: Sendable, Equatable {
@@ -50,6 +52,7 @@ public final class InterestSession {
     private let requestStagePreview: Data
     private let outbox: Outbox
     private var conversation: ConversationSink = { _, _, _ in }
+    private var identified: IdentifiedSink?
     private var sequence: UInt32 = 0
 
     /// The last request-stage preview this peer sent (SRS-MAT-002).
@@ -92,8 +95,14 @@ public final class InterestSession {
     /// - Returns: true when sent; false when the gate refused (not yet matched)
     @discardableResult
     public func sendConversation(_ messageClass: MessageClass, _ payload: Data) throws -> Bool {
+        try sendConversation(messageClass, messageID: nil, payload)
+    }
+
+    /// As ``sendConversation(_:_:)``, carrying the message's own 16-byte id in
+    /// the frame header (nearby chat: the same id the relay would carry).
+    public func sendConversation(_ messageClass: MessageClass, messageID: Data?, _ payload: Data) throws -> Bool {
         guard ConsentGate.permits(messageClass, try ledger.stateOf(peerKey: peerKey)) else { return false }
-        try emit(messageClass, payload)
+        try emit(messageClass, messageID: messageID, payload)
         return true
     }
 
@@ -130,7 +139,11 @@ public final class InterestSession {
         }
         let current = try state()
         if ConsentGate.matchOnly.contains(mc) {
-            try conversation(mc, frame.payload, current)
+            if let identified {
+                try identified(mc, frame.header.messageID, frame.payload, current)
+            } else {
+                try conversation(mc, frame.payload, current)
+            }
         }
         return Inbound(delivered: true, refusalCode: nil, state: current)
     }
@@ -140,16 +153,26 @@ public final class InterestSession {
         conversation = sink
     }
 
+    /// As ``onConversation(_:)``, with each frame's message id; when set it is
+    /// used instead.
+    public func onConversation(identified sink: @escaping IdentifiedSink) {
+        identified = sink
+    }
+
     /// Where the relationship with this peer stands.
     public func state() throws -> MatchMachine.State {
         try ledger.stateOf(peerKey: peerKey)
     }
 
-    private func emit(_ messageClass: MessageClass, _ payload: Data) throws {
+    private func emit(_ messageClass: MessageClass, messageID given: Data? = nil, _ payload: Data) throws {
         sequence &+= 1
         var messageID = Data(count: 16)
-        messageID[0] = UInt8(truncatingIfNeeded: sequence >> 8)
-        messageID[1] = UInt8(truncatingIfNeeded: sequence)
+        if let given, given.count == 16 {
+            messageID = given
+        } else {
+            messageID[0] = UInt8(truncatingIfNeeded: sequence >> 8)
+            messageID[1] = UInt8(truncatingIfNeeded: sequence)
+        }
         let header = FrameHeader(
             type: messageClass.rawValue, sessionID: Data(count: 16), messageID: messageID,
             sequence: sequence)

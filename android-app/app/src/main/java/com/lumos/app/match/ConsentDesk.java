@@ -25,6 +25,9 @@
  * item to them landing), sends a route through InterestSession's consent
  * gate, and hands a route that passed the gate to the listener. What the
  * route says and when it is resent are the relay layer's (NearbyRoutes).
+ * Nearby chat (a text or its receipts, with the message's own id) crosses
+ * the same gate the same way, to the chat layer (NearbyChat); MatchedLinks
+ * fans both out.
  */
 
 package com.lumos.app.match;
@@ -55,42 +58,12 @@ public final class ConsentDesk {
          * Queues one item on a fresh consent link.
          *
          * @param peerKey their card key
-         * @param messageClass INTEREST_REQUEST or INTEREST_RESPONSE
-         * @param payload the encoded request or response
+         * @param messageClass a class the consent link carries
+         * @param messageId the 16-byte id the sealed header carries
+         * @param payload the encoded item
          * @return false when they are not on a card now, so nothing was queued
          */
-        boolean send(String peerKey, int messageClass, byte[] payload);
-    }
-
-    /**
-     * The relay layer's side of the RELAY_ROUTE swap. Called on the desk's
-     * executor; implementations hop to their own.
-     */
-    public interface Routes {
-        /**
-         * A matched person is reachable on a consent link now.
-         *
-         * @param peerKey their card key
-         * @param matchId the conversation
-         */
-        void reachable(String peerKey, byte[] matchId);
-
-        /**
-         * Their RELAY_ROUTE passed the consent gate.
-         *
-         * @param peerKey their card key
-         * @param matchId the conversation
-         * @param payload the route
-         */
-        void routeArrived(String peerKey, byte[] matchId, byte[] payload);
-
-        /**
-         * What became of this phone's last RELAY_ROUTE to them.
-         *
-         * @param peerKey their card key
-         * @param delivered true when sealed and written to their phone
-         */
-        void routeOutcome(String peerKey, boolean delivered);
+        boolean send(String peerKey, int messageClass, byte[] messageId, byte[] payload);
     }
 
     /** How a request this person sent is doing. */
@@ -171,7 +144,10 @@ public final class ConsentDesk {
     private final Map<String, Incoming> incoming = new LinkedHashMap<>();
     private final Map<String, String> names = new HashMap<>();
     private Moment moment;
-    private Routes routes;
+    /** A frame header's message id length. */
+    private static final int MESSAGE_ID_BYTES = 16;
+
+    private final MatchedLinks links = new MatchedLinks();
     private volatile Snapshot snapshot = Snapshot.EMPTY;
 
     /**
@@ -200,19 +176,76 @@ public final class ConsentDesk {
         return sessions.computeIfAbsent(peerKey, key -> {
             final InterestSession created =
                     new InterestSession(ledger, key, ownPreview.get(), frame -> forward(key, frame));
-            created.onConversation((messageClass, payload, state) -> {
-                final Routes listener = routes;
-                if (messageClass == MessageClass.RELAY_ROUTE
-                        && state == MatchMachine.State.MATCHED
-                        && listener != null) {
-                    final String matchIdHex = matchIdOf(key);
-                    if (!matchIdHex.isEmpty()) {
-                        listener.routeArrived(key, fromHex(matchIdHex), payload);
-                    }
+            created.onConversation(new InterestSession.ConversationSink() {
+                @Override
+                public void deliver(
+                        final MessageClass messageClass, final byte[] payload, final MatchMachine.State state)
+                        throws StoreException {
+                    deliver(messageClass, new byte[MESSAGE_ID_BYTES], payload, state);
+                }
+
+                @Override
+                public void deliver(
+                        final MessageClass messageClass,
+                        final byte[] messageId,
+                        final byte[] payload,
+                        final MatchMachine.State state)
+                        throws StoreException {
+                    conversationFrame(key, messageClass, messageId, payload, state);
                 }
             });
             return created;
         });
+    }
+
+    /** A conversation frame that passed the gate: the route swap or nearby chat. */
+    private void conversationFrame(
+            final String peerKey,
+            final MessageClass messageClass,
+            final byte[] messageId,
+            final byte[] payload,
+            final MatchMachine.State state)
+            throws StoreException {
+        if (state != MatchMachine.State.MATCHED) {
+            return;
+        }
+        final String matchIdHex = matchIdOf(peerKey);
+        if (matchIdHex.isEmpty()) {
+            return;
+        }
+        links.arrived(peerKey, fromHex(matchIdHex), messageClass, messageId, payload);
+    }
+
+    /**
+     * Connects the chat layer's side of nearby text. Desk executor.
+     *
+     * @param listener the chat layer
+     */
+    public void attachChat(final MatchedLinks.Chat listener) {
+        links.attach(listener);
+    }
+
+    /**
+     * Sends one chat item (a text or a receipt envelope, with its own message
+     * id) to a matched person, through the consent gate. Desk executor. The
+     * outcome arrives through chatOutcome.
+     *
+     * @param peerKey their card key
+     * @param messageClass TEXT_MESSAGE, DELIVERY_RECEIPT or READ_RECEIPT
+     * @param messageId its 16-byte id
+     * @param envelope the envelope, exactly as the relay would carry it
+     * @return false when the gate refused or it is not a chat class: nothing was sent
+     */
+    public boolean sendChat(
+            final String peerKey, final MessageClass messageClass, final byte[] messageId, final byte[] envelope) {
+        if (!MatchedLinks.isChat(messageClass)) {
+            return false;
+        }
+        try {
+            return session(peerKey).sendConversation(messageClass, messageId, envelope);
+        } catch (final StoreException | Frame.WireException notSent) {
+            return false;
+        }
     }
 
     /**
@@ -220,8 +253,8 @@ public final class ConsentDesk {
      *
      * @param listener the relay layer
      */
-    public void attachRoutes(final Routes listener) {
-        this.routes = listener;
+    public void attachRoutes(final MatchedLinks.Routes listener) {
+        links.attach(listener);
     }
 
     /**
@@ -252,8 +285,7 @@ public final class ConsentDesk {
     }
 
     private void tellReachable(final String peerKey) {
-        final Routes listener = routes;
-        if (listener == null) {
+        if (!links.listening()) {
             return;
         }
         try {
@@ -262,7 +294,7 @@ public final class ConsentDesk {
             }
             final String matchIdHex = matchIdOf(peerKey);
             if (!matchIdHex.isEmpty()) {
-                listener.reachable(peerKey, fromHex(matchIdHex));
+                links.reachable(peerKey, fromHex(matchIdHex));
             }
         } catch (final StoreException unreadable) {
             // Fail closed: an unreadable state offers nothing.
@@ -276,7 +308,9 @@ public final class ConsentDesk {
             if (request) {
                 sent.put(peerKey, Sent.SENDING);
             }
-            if (!courier.send(peerKey, frame.header().messageClass().code(), frame.payload()) && request) {
+            final boolean queued = courier.send(
+                    peerKey, frame.header().messageClass().code(), frame.header().messageId, frame.payload());
+            if (!queued && request) {
                 sent.put(peerKey, Sent.UNREACHABLE);
             }
         } catch (final Frame.WireException cannotHappen) {
@@ -335,8 +369,7 @@ public final class ConsentDesk {
      * @param messageClass the item's class
      */
     public void delivered(final String peerKey, final int messageClass) {
-        if (messageClass == MessageClass.RELAY_ROUTE.code()) {
-            routeOutcome(peerKey, true);
+        if (links.outcome(peerKey, messageClass, true)) {
             return;
         }
         if (messageClass == MessageClass.INTEREST_REQUEST.code()) {
@@ -347,13 +380,6 @@ public final class ConsentDesk {
         tellReachable(peerKey);
     }
 
-    private void routeOutcome(final String peerKey, final boolean delivered) {
-        final Routes listener = routes;
-        if (listener != null) {
-            listener.routeOutcome(peerKey, delivered);
-        }
-    }
-
     /**
      * The engine could not reach the person; nothing was sent.
      *
@@ -361,8 +387,7 @@ public final class ConsentDesk {
      * @param messageClass the item's class
      */
     public void unreachable(final String peerKey, final int messageClass) {
-        if (messageClass == MessageClass.RELAY_ROUTE.code()) {
-            routeOutcome(peerKey, false);
+        if (links.outcome(peerKey, messageClass, false)) {
             return;
         }
         if (messageClass == MessageClass.INTEREST_REQUEST.code()) {
@@ -380,11 +405,33 @@ public final class ConsentDesk {
      * @param nowMillis now
      */
     public void received(final String peerKey, final int messageClass, final byte[] payload, final long nowMillis) {
+        received(peerKey, messageClass, new byte[MESSAGE_ID_BYTES], payload, nowMillis);
+    }
+
+    /**
+     * As {@link #received(String, int, byte[], long)}, with the message id the sealed header
+     * carried (nearby chat needs it). Desk executor.
+     *
+     * @param peerKey the sender's card key
+     * @param messageClass its class
+     * @param messageId the header's 16-byte message id
+     * @param payload the opened payload
+     * @param nowMillis now
+     */
+    public void received(
+            final String peerKey,
+            final int messageClass,
+            final byte[] messageId,
+            final byte[] payload,
+            final long nowMillis) {
         final InterestSession session = session(peerKey);
         try {
             final MatchMachine.State before = session.state();
             final Frame.Header header = new Frame.Header();
             header.type = messageClass;
+            if (messageId.length == header.messageId.length) {
+                System.arraycopy(messageId, 0, header.messageId, 0, messageId.length);
+            }
             header.sequence = inboundSequence.merge(peerKey, 1L, Long::sum);
             final InterestSession.Inbound inbound = session.onFrame(Frame.encode(header, payload), nowMillis);
             if (!inbound.delivered()) {

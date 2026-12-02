@@ -65,7 +65,7 @@ public class NearbyRoutesTest {
     }
 
     /** An item waiting on the stand-in consent link. */
-    private record Item(int messageClass, byte[] payload) {}
+    private record Item(int messageClass, byte[] messageId, byte[] payload) {}
 
     /** One phone: relay device, ledger, desk, route coordinator, and its consent link. */
     private final class Phone {
@@ -94,12 +94,12 @@ public class NearbyRoutesTest {
         }
 
         /** The engine's sendConsent: one item per person, refused at once when busy or away. */
-        private boolean carry(final String to, final int messageClass, final byte[] payload) {
+        private boolean carry(final String to, final int messageClass, final byte[] messageId, final byte[] payload) {
             if (away || waiting != null) {
                 desk.unreachable(to, messageClass);
                 return true;
             }
-            waiting = new Item(messageClass, payload);
+            waiting = new Item(messageClass, messageId, payload);
             return true;
         }
 
@@ -111,7 +111,7 @@ public class NearbyRoutesTest {
             }
             waiting = null;
             written.add(item.messageClass());
-            other.desk.received(me, item.messageClass(), item.payload(), NOW);
+            other.desk.received(me, item.messageClass(), item.messageId(), item.payload(), NOW);
             desk.delivered(other.me, item.messageClass());
             return true;
         }

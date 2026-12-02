@@ -46,7 +46,7 @@ final class NearbyRoutesTests: XCTestCase {
                 ownPeerID: Data(repeating: seed, count: 16))
             desk = ConsentDesk(
                 ledger: ledger, ownPreview: { preview },
-                courier: { [unowned self] to, messageClass, payload in self.carry(to, messageClass, payload) },
+                courier: { [unowned self] to, messageClass, _, payload in self.carry(to, messageClass, payload) },
                 changed: {})
             let device = self.device
             desk.attachRoutes(

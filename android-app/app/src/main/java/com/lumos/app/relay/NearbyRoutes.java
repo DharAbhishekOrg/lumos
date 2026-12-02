@@ -3,7 +3,7 @@
  * Author: dhar.abhishek.email@gmail.com
  * Implements: SRS-RMT-001, SRS-RMT-016, SRS-MAT-005, SRS-MAT-006, SRS-TRN-010
  * ADRs: ADR-002, ADR-016
- * Threading: any for the ConsentDesk.Routes calls; the exchange runs on the relay executor, the desk on its own
+ * Threading: any for the MatchedLinks.Routes calls; the exchange runs on the relay executor, the desk on its own
  * Notes: Two matched phones can only reach each other through the relay once
  * each holds the other's RELAY_ROUTE (CR-005), and that route can only cross
  * nearby. This connects the consent desk (which owns the consent gate and
@@ -24,7 +24,7 @@
 
 package com.lumos.app.relay;
 
-import com.lumos.app.match.ConsentDesk;
+import com.lumos.app.match.MatchedLinks;
 import com.lumos.app.store.StoreException;
 import com.lumos.protocol.match.MatchMachine;
 import java.util.Arrays;
@@ -35,7 +35,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
 /** Offers and takes RELAY_ROUTE between matched phones nearby. */
-public final class NearbyRoutes implements ConsentDesk.Routes {
+public final class NearbyRoutes implements MatchedLinks.Routes {
 
     /** Where this phone's routes go: the desk, on its own executor. */
     public interface Sender {

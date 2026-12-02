@@ -519,8 +519,8 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "SRS-IDN-002",
@@ -856,6 +856,8 @@
     "android-app/app/src/main/java/com/lumos/app/ble/LinkSession.java",
     "android-app/app/src/main/java/com/lumos/app/match/ConsentDesk.java",
     "android-app/app/src/main/java/com/lumos/app/match/InterestSession.java",
+    "android-app/app/src/main/java/com/lumos/app/match/MatchedLinks.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/NearbyChat.java",
     "android-app/app/src/main/java/com/lumos/app/relay/NearbyRouteSwap.java",
     "android-app/app/src/main/java/com/lumos/app/relay/NearbyRoutes.java",
     "android-app/app/src/main/java/com/lumos/app/relay/RouteExchange.java",
@@ -864,12 +866,16 @@
     "ios-app/shell/Sources/LumosAppShell/ConsentDesk.swift",
     "ios-app/shell/Sources/LumosAppShell/InterestSession.swift",
     "ios-app/shell/Sources/LumosAppShell/LinkSession.swift",
+    "ios-app/shell/Sources/LumosAppShell/MatchedLinks.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyChat.swift",
     "ios-app/shell/Sources/LumosAppShell/NearbyRoutes.swift"
    ],
    "tests": [
     "android-app/app/src/test/java/com/lumos/app/ble/ConsentLinkTest.java",
+    "android-app/app/src/test/java/com/lumos/app/relay/NearbyChatTest.java",
     "android-app/app/src/test/java/com/lumos/app/relay/NearbyRoutesTest.java",
     "ios-app/shell/Tests/LumosAppShellTests/ConsentLinkTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/NearbyChatTests.swift",
     "ios-app/shell/Tests/LumosAppShellTests/NearbyRoutesTests.swift",
     "java:app-dev:MutualConsentFlowTest.aDeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch",
     "java:app-dev:NearbyRouteSwapTest.aForgedRouteBeforeAMatchIsRefusedByTheGateAndNeverStored",
@@ -3416,8 +3422,8 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "SRS-NFR-SEC-004",
@@ -4568,6 +4574,7 @@
     "android-app/app/src/main/java/com/lumos/app/chat/ChatRecords.java",
     "android-app/app/src/main/java/com/lumos/app/chat/ChatStore.java",
     "android-app/app/src/main/java/com/lumos/app/match/ConsentDesk.java",
+    "android-app/app/src/main/java/com/lumos/app/match/MatchedLinks.java",
     "android-app/app/src/main/java/com/lumos/app/relay/ChatRuntime.java",
     "android-app/app/src/main/java/com/lumos/app/relay/NearbyRouteSwap.java",
     "android-app/app/src/main/java/com/lumos/app/relay/NearbyRoutes.java",
@@ -4588,6 +4595,7 @@
     "ios-app/shell/Sources/LumosAppShell/ChatStore.swift",
     "ios-app/shell/Sources/LumosAppShell/ConsentDesk.swift",
     "ios-app/shell/Sources/LumosAppShell/LinkSession.swift",
+    "ios-app/shell/Sources/LumosAppShell/MatchedLinks.swift",
     "ios-app/shell/Sources/LumosAppShell/NearbyRoutes.swift",
     "ios-app/shell/Sources/LumosAppShell/PrekeyPublisher.swift",
     "ios-app/shell/Sources/LumosAppShell/RelayClient.swift",
@@ -5547,8 +5555,18 @@
    "req_id": "SRS-TRN-004",
    "status": "implemented",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/ble/DiscoveryEngine.java",
+    "android-app/app/src/main/java/com/lumos/app/ble/LinkSession.java",
+    "android-app/app/src/main/java/com/lumos/app/match/ConsentDesk.java",
+    "android-app/app/src/main/java/com/lumos/app/match/MatchedLinks.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/NearbyChat.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/RoutePolicy.java",
     "ios-app/protocol-conformance/Sources/LumosProtocol/RoutePolicy.swift",
+    "ios-app/shell/Sources/LumosAppShell/ConsentDesk.swift",
+    "ios-app/shell/Sources/LumosAppShell/DiscoveryEngine.swift",
+    "ios-app/shell/Sources/LumosAppShell/LinkSession.swift",
+    "ios-app/shell/Sources/LumosAppShell/MatchedLinks.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyChat.swift",
     "protocol/gen/go/lumosconstants/class_routes.go",
     "protocol/gen/java/com/lumos/protocol/MessageClassRoutes.java",
     "protocol/gen/swift/MessageClassRoutes.swift",
@@ -5557,8 +5575,12 @@
     "tools/vectorgen/routepolicy.go"
    ],
    "tests": [
+    "android-app/app/src/test/java/com/lumos/app/ble/ConsentLinkTest.java",
+    "android-app/app/src/test/java/com/lumos/app/relay/NearbyChatTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/RoutePolicyConformanceTest.java",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/RoutePolicyConformanceTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/ConsentLinkTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/NearbyChatTests.swift",
     "protocol/transport/orchestrator_test.go",
     "protocol/transport/policy_test.go",
     "protocol/transport/policy_vectors_test.go",
@@ -5578,17 +5600,21 @@
    "req_id": "SRS-TRN-005",
    "status": "implemented",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/relay/NearbyChat.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
     "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
     "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyChat.swift",
     "protocol/transport/dedup.go",
     "protocol/transport/sender.go",
     "tools/vectorgen/migration.go"
    ],
    "tests": [
+    "android-app/app/src/test/java/com/lumos/app/relay/NearbyChatTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/NearbyChatTests.swift",
     "protocol/transport/sender_test.go",
     "protocol/transport/sender_vectors_test.go"
    ],
@@ -5605,17 +5631,21 @@
    "req_id": "SRS-TRN-006",
    "status": "implemented",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/relay/NearbyChat.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
     "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
     "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyChat.swift",
     "protocol/transport/dedup.go",
     "protocol/transport/sender.go",
     "tools/vectorgen/migration.go"
    ],
    "tests": [
+    "android-app/app/src/test/java/com/lumos/app/relay/NearbyChatTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/NearbyChatTests.swift",
     "protocol/transport/sender_test.go",
     "protocol/transport/sender_vectors_test.go"
    ],
@@ -5632,20 +5662,24 @@
    "req_id": "SRS-TRN-007",
    "status": "implemented",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/relay/NearbyChat.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/PeerRoute.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/RouteHealth.java",
     "ios-app/protocol-conformance/Sources/LumosProtocol/PeerRoute.swift",
     "ios-app/protocol-conformance/Sources/LumosProtocol/RouteHealth.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyChat.swift",
     "protocol/transport/health.go",
     "protocol/transport/orchestrator.go",
     "tools/vectorgen/orchestrator.go",
     "tools/vectorgen/routehealth.go"
    ],
    "tests": [
+    "android-app/app/src/test/java/com/lumos/app/relay/NearbyChatTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/PeerRouteConformanceTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/RouteHealthConformanceTest.java",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/PeerRouteConformanceTests.swift",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/RouteHealthConformanceTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/NearbyChatTests.swift",
     "protocol/transport/health_test.go",
     "protocol/transport/health_vectors_test.go",
     "protocol/transport/orchestrator_test.go",
@@ -6326,8 +6360,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-002",
@@ -6336,8 +6370,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-003",
@@ -6346,8 +6380,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-004",
@@ -6370,8 +6404,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-005",
@@ -6392,8 +6426,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-006",
@@ -6411,8 +6445,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-007",
@@ -6421,8 +6455,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-008",
@@ -6431,8 +6465,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-009",
@@ -6441,8 +6475,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-010",
@@ -6451,8 +6485,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-011",
@@ -6461,8 +6495,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-AND-012",
@@ -6471,8 +6505,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-ARCH-001",
@@ -8355,8 +8389,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-002",
@@ -8365,8 +8399,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-003",
@@ -8385,8 +8419,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-004",
@@ -8395,8 +8429,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-005",
@@ -8405,8 +8439,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-006",
@@ -8415,8 +8449,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-007",
@@ -8437,8 +8471,8 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-008",
@@ -8447,8 +8481,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-009",
@@ -8457,8 +8491,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-010",
@@ -8467,8 +8501,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-011",
@@ -8477,8 +8511,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-IOS-012",
@@ -8487,8 +8521,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-LOC-001",
@@ -8701,8 +8735,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-LOC-010",
@@ -9703,8 +9737,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-REP-005",
@@ -9778,8 +9812,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "08abca1",
-   "updated": "2026-12-01"
+   "last_commit": "0a91377",
+   "updated": "2026-12-02"
   },
   {
    "req_id": "TRS-REP-008",
@@ -9938,20 +9972,24 @@
    "req_id": "TRS-TRN-009",
    "status": "implemented",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/relay/NearbyChat.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/PeerRoute.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/RouteHealth.java",
     "ios-app/protocol-conformance/Sources/LumosProtocol/PeerRoute.swift",
     "ios-app/protocol-conformance/Sources/LumosProtocol/RouteHealth.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyChat.swift",
     "protocol/transport/health.go",
     "protocol/transport/orchestrator.go",
     "tools/vectorgen/orchestrator.go",
     "tools/vectorgen/routehealth.go"
    ],
    "tests": [
+    "android-app/app/src/test/java/com/lumos/app/relay/NearbyChatTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/PeerRouteConformanceTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/RouteHealthConformanceTest.java",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/PeerRouteConformanceTests.swift",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/RouteHealthConformanceTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/NearbyChatTests.swift",
     "protocol/transport/health_test.go",
     "protocol/transport/health_vectors_test.go",
     "protocol/transport/orchestrator_test.go",
@@ -9971,17 +10009,25 @@
    "req_id": "TRS-TRN-010",
    "status": "implemented",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/ble/DiscoveryEngine.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/NearbyChat.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
     "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
     "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
     "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
+    "ios-app/shell/Sources/LumosAppShell/DiscoveryEngine.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyChat.swift",
     "protocol/transport/dedup.go",
     "protocol/transport/sender.go",
     "tools/vectorgen/migration.go"
    ],
    "tests": [
+    "android-app/app/src/test/java/com/lumos/app/ble/ConsentLinkTest.java",
+    "android-app/app/src/test/java/com/lumos/app/relay/NearbyChatTest.java",
     "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MigrationConformanceTest.java",
     "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MigrationConformanceTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/ConsentLinkTests.swift",
+    "ios-app/shell/Tests/LumosAppShellTests/NearbyChatTests.swift",
     "protocol/transport/sender_test.go",
     "protocol/transport/sender_vectors_test.go"
    ],

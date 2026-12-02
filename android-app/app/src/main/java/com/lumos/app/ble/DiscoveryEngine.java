@@ -219,15 +219,22 @@ public final class DiscoveryEngine {
      *
      * @param peerKey the person's card key
      * @param messageClass a class a consent link carries: INTEREST_REQUEST, INTEREST_RESPONSE or (after
-     *     a match) RELAY_ROUTE
-     * @param plaintext the payload (an encoded request or response)
+     *     a match) RELAY_ROUTE, TEXT_MESSAGE, DELIVERY_RECEIPT or READ_RECEIPT
+     * @param messageId the 16-byte id the sealed header carries: zeros for a consent item, a chat
+     *     item's own id so the receiver deduplicates it against the relay copy (TRS-TRN-010)
+     * @param plaintext the payload (an encoded request or response, or a chat envelope)
      * @param nowMillis now
      * @return false when discovery is off, the person is not on a card now (SRS-MAT-001: only a
-     *     currently or recently discovered peer), this phone never reached them, or one is already waiting
+     *     currently or recently discovered peer), the id is not 16 bytes, or one is already waiting
      */
     public boolean sendConsent(
-            final String peerKey, final int messageClass, final byte[] plaintext, final long nowMillis) {
+            final String peerKey,
+            final int messageClass,
+            final byte[] messageId,
+            final byte[] plaintext,
+            final long nowMillis) {
         if (!running
+                || messageId.length != LumosConstants.MESSAGE_ID_LEN_BYTES_DEFAULT
                 || !LinkSession.carries(MessageClass.fromCode(messageClass))
                 || presence.cards().stream().noneMatch(card -> card.peerKey().equals(peerKey))) {
             return false;
@@ -235,6 +242,7 @@ public final class DiscoveryEngine {
         return consent.offer(new ConsentQueue.Item(
                 peerKey,
                 messageClass,
+                messageId,
                 plaintext,
                 nowMillis + (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000));
     }
@@ -431,7 +439,7 @@ public final class DiscoveryEngine {
             // dropped before anything uses it; nothing is kept.
             final boolean routable = RoutePolicy.flagsAgree(opened.header().type, opened.header().flags);
             if (onConsent != null && routable) {
-                onConsent.received(link.peer(), opened.header().type, opened.payload());
+                onConsent.received(link.peer(), opened.header().type, opened.header().messageId, opened.payload());
             }
         } catch (final Frame.WireException refused) {
             // Wrong class, replay or AEAD failure: nothing is kept, the link ends.
@@ -512,6 +520,7 @@ public final class DiscoveryEngine {
         // local-only and never meshed (SRS-MSH-005).
         header.flags = RoutePolicy.requiredFlags(item.messageClass());
         header.expirySeconds = LumosConstants.MESH_FRAME_TTL_SEC_DEFAULT;
+        System.arraycopy(item.messageId(), 0, header.messageId, 0, LumosConstants.MESSAGE_ID_LEN_BYTES_DEFAULT);
         try {
             radio.send(handle, link.seal(header, item.plaintext()));
             if (onConsent != null) {

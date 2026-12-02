@@ -16,7 +16,9 @@
 /// carries RELAY_ROUTE (CR-005): the desk tells its Routes listener when a
 /// matched person is reachable (the match moment, their card, any item to
 /// them landing), sends a route through InterestSession's consent gate, and
-/// hands a route that passed the gate to the listener (NearbyRoutes).
+/// hands a route that passed the gate to the listener (NearbyRoutes). Nearby
+/// chat (a text or its receipts, with the message's own id) crosses the same
+/// gate the same way, to NearbyChat; MatchedLinks fans both out.
 
 import Foundation
 import LumosProtocol
@@ -26,18 +28,7 @@ import LumosProtocolGenerated
 public final class ConsentDesk: @unchecked Sendable {
 
     /// Carries one consent item to one person nearby; false when nothing was queued.
-    public typealias Courier = (_ peerKey: String, _ messageClass: UInt8, _ payload: Data) -> Bool
-
-    /// The relay layer's side of the RELAY_ROUTE swap. Called on the desk's
-    /// queue; implementations hop to their own.
-    public protocol Routes: AnyObject {
-        /// A matched person is reachable on a consent link now.
-        func reachable(peerKey: String, matchID: Data)
-        /// Their RELAY_ROUTE passed the consent gate.
-        func routeArrived(peerKey: String, matchID: Data, payload: Data)
-        /// What became of this phone's last RELAY_ROUTE to them.
-        func routeOutcome(peerKey: String, delivered: Bool)
-    }
+    public typealias Courier = (_ peerKey: String, _ messageClass: UInt8, _ messageID: Data, _ payload: Data) -> Bool
 
     /// How a request this person sent is doing.
     public enum Sent: Sendable, Equatable {
@@ -103,7 +94,7 @@ public final class ConsentDesk: @unchecked Sendable {
     private var incoming: [Incoming] = []
     private var names: [String: String] = [:]
     private var moment: Moment?
-    private var routes: Routes?
+    private let links = MatchedLinks()
     private let lock = NSLock()
     private var latest = Snapshot.empty
 
@@ -161,19 +152,38 @@ public final class ConsentDesk: @unchecked Sendable {
         let made = InterestSession(
             ledger: ledger, peerKey: peerKey, requestStagePreview: ownPreview(),
             outbox: { [unowned self] frame in self.forward(peerKey, frame) })
-        made.onConversation { [unowned self] cls, payload, state in
-            guard cls == .relayRoute, state == .matched, let routes = self.routes,
-                let id = Self.bytes(self.matchIDOf(peerKey))
-            else { return }
-            routes.routeArrived(peerKey: peerKey, matchID: id, payload: payload)
-        }
+        made.onConversation(identified: { [unowned self] cls, messageID, payload, state in
+            self.conversationFrame(peerKey, cls, messageID, payload, state)
+        })
         sessions[peerKey] = made
         return made
     }
 
+    /// A conversation frame that passed the gate: the route swap or nearby chat.
+    private func conversationFrame(
+        _ peerKey: String, _ cls: MessageClass, _ messageID: Data, _ payload: Data, _ state: MatchMachine.State
+    ) {
+        guard state == .matched, let id = Self.bytes(matchIDOf(peerKey)) else { return }
+        links.arrived(peerKey: peerKey, matchID: id, messageClass: cls, messageID: messageID, payload: payload)
+    }
+
     /// Connects the relay layer's side of the RELAY_ROUTE swap. Desk queue.
-    public func attachRoutes(_ listener: Routes) {
-        routes = listener
+    public func attachRoutes(_ listener: MatchedLinks.Routes) {
+        links.attach(listener)
+    }
+
+    /// Connects the chat layer's side of nearby text. Desk queue.
+    public func attachChat(_ listener: MatchedLinks.Chat) {
+        links.attach(listener)
+    }
+
+    /// Sends one chat item (a text or a receipt envelope, with its own message
+    /// id) to a matched person through the consent gate. Desk queue. The
+    /// outcome arrives through chatOutcome.
+    /// - Returns: false when the gate refused or it is not a chat class: nothing was sent
+    public func sendChat(peerKey: String, messageClass: MessageClass, messageID: Data, envelope: Data) -> Bool {
+        guard MatchedLinks.isChat(messageClass) else { return false }
+        return (try? session(peerKey).sendConversation(messageClass, messageID: messageID, envelope)) ?? false
     }
 
     /// A person is on a card now. If they are matched, the relay layer hears
@@ -190,10 +200,10 @@ public final class ConsentDesk: @unchecked Sendable {
     }
 
     private func tellReachable(_ peerKey: String) {
-        guard let routes, (try? ledger.stateOf(peerKey: peerKey)) == .matched,
+        guard links.listening, (try? ledger.stateOf(peerKey: peerKey)) == .matched,
             let id = Self.bytes(matchIDOf(peerKey))
         else { return }
-        routes.reachable(peerKey: peerKey, matchID: id)
+        links.reachable(peerKey: peerKey, matchID: id)
     }
 
     private func forward(_ peerKey: String, _ encoded: Data) {
@@ -205,7 +215,7 @@ public final class ConsentDesk: @unchecked Sendable {
         if request {
             sent[peerKey] = .sending
         }
-        if !courier(peerKey, frame.header.type, frame.payload) && request {
+        if !courier(peerKey, frame.header.type, frame.header.messageID, frame.payload) && request {
             sent[peerKey] = .unreachable
         }
     }
@@ -246,8 +256,7 @@ public final class ConsentDesk: @unchecked Sendable {
 
     /// The engine wrote an item to the person's phone.
     public func delivered(peerKey: String, messageClass: UInt8) {
-        if messageClass == MessageClass.relayRoute.rawValue {
-            routes?.routeOutcome(peerKey: peerKey, delivered: true)
+        if links.outcome(peerKey: peerKey, messageClass: messageClass, delivered: true) {
             return
         }
         if messageClass == MessageClass.interestRequest.rawValue {
@@ -260,8 +269,7 @@ public final class ConsentDesk: @unchecked Sendable {
 
     /// The engine could not reach the person; nothing was sent.
     public func unreachable(peerKey: String, messageClass: UInt8) {
-        if messageClass == MessageClass.relayRoute.rawValue {
-            routes?.routeOutcome(peerKey: peerKey, delivered: false)
+        if links.outcome(peerKey: peerKey, messageClass: messageClass, delivered: false) {
             return
         }
         guard messageClass == MessageClass.interestRequest.rawValue else { return }
@@ -271,14 +279,22 @@ public final class ConsentDesk: @unchecked Sendable {
 
     /// A verified person sent this phone a consent item.
     public func received(peerKey: String, messageClass: UInt8, payload: Data, nowMillis: Int64) {
+        received(
+            peerKey: peerKey, messageClass: messageClass, messageID: Data(count: 16), payload: payload,
+            nowMillis: nowMillis)
+    }
+
+    /// As ``received(peerKey:messageClass:payload:nowMillis:)``, with the
+    /// message id the sealed header carried (nearby chat needs it).
+    public func received(peerKey: String, messageClass: UInt8, messageID: Data, payload: Data, nowMillis: Int64) {
         defer { publish() }
         let session = session(peerKey)
         guard let before = try? session.state() else { return }
         let sequence = (inboundSequence[peerKey] ?? 0) &+ 1
         inboundSequence[peerKey] = sequence
         let header = FrameHeader(
-            type: messageClass, sessionID: Data(count: 16), messageID: Data(count: 16),
-            sequence: sequence)
+            type: messageClass, sessionID: Data(count: 16),
+            messageID: messageID.count == 16 ? messageID : Data(count: 16), sequence: sequence)
         guard let encoded = try? FrameCodec.encode(header: header, payload: payload),
             let inbound = try? session.onFrame(encoded, nowMillis: nowMillis), inbound.delivered
         else { return }
