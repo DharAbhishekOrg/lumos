@@ -30,12 +30,15 @@ import android.os.Build;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.goterl.lazysodium.LazySodiumAndroid;
 import com.goterl.lazysodium.SodiumAndroid;
+import com.lumos.app.BuildConfig;
+import com.lumos.app.MainThreadPolicy;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.chat.RemoteSession;
 import com.lumos.protocol.chat.RemoteText;
 import com.lumos.protocol.hello.Hello;
 import com.lumos.protocol.hello.HelloExchange;
 import com.lumos.protocol.ratchet.DoubleRatchet;
+import com.lumos.protocol.wire.CryptoBackend;
 import com.lumos.protocol.wire.Frame;
 import com.lumos.protocol.wire.LumosCrypto;
 import com.lumos.protocol.x3dh.X3dh;
@@ -57,10 +60,16 @@ public class ChatCryptoInstrumentedTest {
 
     @Test
     public void theAppInstalledTheLibsodiumBackend() {
+        // Debug builds wrap it in the main-thread guard (MainThreadPolicy); the
+        // real backend underneath must still be libsodium.
+        final CryptoBackend real = MainThreadPolicy.unwrap(LumosCrypto.backend());
         assertTrue(
                 "LumosApplication must install libsodium before any protocol code runs, found "
-                        + LumosCrypto.backend().getClass().getName(),
-                LumosCrypto.backend() instanceof LibsodiumCryptoBackend);
+                        + real.getClass().getName(),
+                real instanceof LibsodiumCryptoBackend);
+        assertTrue(
+                "debug builds note crypto on the main thread (SRS-NFR-PERF-004)",
+                !BuildConfig.DEBUG || LumosCrypto.backend() != real);
     }
 
     @Test
