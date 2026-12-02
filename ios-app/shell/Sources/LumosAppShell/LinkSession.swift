@@ -123,12 +123,15 @@ public final class LinkSession {
     }
 
     /// The classes a consent link carries: the two consent classes and, after
-    /// a match, RELAY_ROUTE (CR-005: nearby-only by design). The receiver's
-    /// consent gate still decides each one.
+    /// a match, RELAY_ROUTE (CR-005) and nearby chat (text and its two
+    /// receipts). The receiver's consent gate still decides each one.
     public static func carries(_ messageClass: UInt8) -> Bool {
         messageClass == MessageClass.interestRequest.rawValue
             || messageClass == MessageClass.interestResponse.rawValue
             || messageClass == MessageClass.relayRoute.rawValue
+            || messageClass == MessageClass.textMessage.rawValue
+            || messageClass == MessageClass.deliveryReceipt.rawValue
+            || messageClass == MessageClass.readReceipt.rawValue
     }
 
     /// Opens one frame from the peer.

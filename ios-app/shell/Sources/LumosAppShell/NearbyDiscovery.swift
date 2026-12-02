@@ -209,9 +209,15 @@ public final class NearbyDiscovery: @unchecked Sendable {
     /// person who is not on a card now is reported unreachable at once
     /// (SRS-MAT-001). Store queue; the engine runs it on its own.
     public func sendConsent(peerKey: String, messageClass: UInt8, payload: Data) -> Bool {
+        sendConsent(peerKey: peerKey, messageClass: messageClass, messageID: Data(count: 16), payload: payload)
+    }
+
+    /// As ``sendConsent(peerKey:messageClass:payload:)``, carrying the item's
+    /// own 16-byte message id in the sealed header (nearby chat).
+    public func sendConsent(peerKey: String, messageClass: UInt8, messageID: Data, payload: Data) -> Bool {
         linkQueue.async {
             if !self.engine.sendConsent(
-                peerKey: peerKey, messageClass: messageClass, plaintext: payload,
+                peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
                 nowMillis: self.clock())
             {
                 self.storage.async { self.desk?.unreachable(peerKey: peerKey, messageClass: messageClass) }
@@ -241,10 +247,16 @@ public final class NearbyDiscovery: @unchecked Sendable {
         }
 
         func received(peer: HelloExchange.Peer, messageClass: UInt8, plaintext: Data) {
+            received(peer: peer, messageClass: messageClass, messageID: Data(count: 16), plaintext: plaintext)
+        }
+
+        func received(peer: HelloExchange.Peer, messageClass: UInt8, messageID: Data, plaintext: Data) {
             let key = PresenceTable.keyFor(peerId: peer.id)
             let now = clock()
             storage.async {
-                self.desk.received(peerKey: key, messageClass: messageClass, payload: plaintext, nowMillis: now)
+                self.desk.received(
+                    peerKey: key, messageClass: messageClass, messageID: messageID, payload: plaintext,
+                    nowMillis: now)
             }
         }
     }

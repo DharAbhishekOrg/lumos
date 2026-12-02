@@ -7,7 +7,9 @@
  * Notes: "Delivered" means sealed and written to the verified person's phone
  * on a fresh keyed link; "unreachable" means nothing was sent (they left,
  * their address now belongs to someone else, or their phone is too old to
- * key a link). "Received" carries an opened item from a verified sender.
+ * key a link). "Received" carries an opened item from a verified sender,
+ * with the message id its sealed header carried (a conversation frame's own
+ * id, so the same text over BLE and the relay is one message).
  */
 
 package com.lumos.app.ble;
@@ -36,8 +38,22 @@ public interface ConsentListener {
      * A verified person sent this phone a sealed consent item.
      *
      * @param peer the authenticated sender
-     * @param messageClass INTEREST_REQUEST or INTEREST_RESPONSE
+     * @param messageClass a class the consent link carries
      * @param plaintext the opened payload
      */
     void received(HelloExchange.Peer peer, int messageClass, byte[] plaintext);
+
+    /**
+     * As {@link #received(HelloExchange.Peer, int, byte[])}, with the message id from the sealed
+     * header. The default drops the id, for listeners that only take consent items.
+     *
+     * @param peer the authenticated sender
+     * @param messageClass a class the consent link carries
+     * @param messageId the header's 16-byte message id
+     * @param plaintext the opened payload
+     */
+    default void received(
+            final HelloExchange.Peer peer, final int messageClass, final byte[] messageId, final byte[] plaintext) {
+        received(peer, messageClass, plaintext);
+    }
 }

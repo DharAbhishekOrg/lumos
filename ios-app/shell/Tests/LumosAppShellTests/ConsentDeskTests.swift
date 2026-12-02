@@ -46,7 +46,7 @@ final class ConsentDeskTests: XCTestCase {
                 ownPeerID: Data(repeating: seed, count: 16))
             desk = ConsentDesk(
                 ledger: ledger, ownPreview: { preview },
-                courier: { [unowned self] to, messageClass, payload in
+                courier: { [unowned self] to, messageClass, _, payload in
                     self.carry(to, messageClass, payload)
                 }, changed: {})
         }

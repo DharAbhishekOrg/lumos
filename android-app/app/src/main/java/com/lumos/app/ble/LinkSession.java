@@ -290,8 +290,8 @@ public final class LinkSession {
     /**
      * One sealed frame on a keyed, DONE link (a consent link, ADR-016).
      * Only the classes this link carries are accepted - the two consent
-     * classes and, after a match, RELAY_ROUTE (CR-005: nearby-only by design);
-     * the consent gate above decides whether a RELAY_ROUTE may land. Anything
+     * classes and, after a match, RELAY_ROUTE (CR-005) and nearby chat; the
+     * consent gate above decides whether a match-only frame may land. Anything
      * else, a replay, or any AEAD failure is refused and the caller closes the
      * link.
      *
@@ -310,7 +310,8 @@ public final class LinkSession {
 
     /**
      * The classes a consent link carries: the two consent classes and, after a
-     * match, RELAY_ROUTE. The receiver's consent gate still decides each one.
+     * match, RELAY_ROUTE and nearby chat (text and its two receipts). The
+     * receiver's consent gate still decides each one (SRS-MAT-006).
      *
      * @param kind a message class, or null for an undefined code
      * @return whether a consent link may carry it
@@ -318,7 +319,10 @@ public final class LinkSession {
     public static boolean carries(final MessageClass kind) {
         return kind == MessageClass.INTEREST_REQUEST
                 || kind == MessageClass.INTEREST_RESPONSE
-                || kind == MessageClass.RELAY_ROUTE;
+                || kind == MessageClass.RELAY_ROUTE
+                || kind == MessageClass.TEXT_MESSAGE
+                || kind == MessageClass.DELIVERY_RECEIPT
+                || kind == MessageClass.READ_RECEIPT;
     }
 
     /**

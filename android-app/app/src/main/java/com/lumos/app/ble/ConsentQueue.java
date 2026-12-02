@@ -33,13 +33,20 @@ final class ConsentQueue {
      * One request or answer for one person.
      *
      * @param peerKey the person's card key
-     * @param messageClass INTEREST_REQUEST or INTEREST_RESPONSE
+     * @param messageClass a class the consent link carries
+     * @param messageId the 16-byte id the sealed header carries
      * @param plaintext the payload to seal on the link
      * @param deadlineMillis when it gives up
      */
-    record Item(String peerKey, int messageClass, byte[] plaintext, long deadlineMillis) {
+    record Item(String peerKey, int messageClass, byte[] messageId, byte[] plaintext, long deadlineMillis) {
         Item {
+            messageId = messageId.clone();
             plaintext = plaintext.clone();
+        }
+
+        @Override
+        public byte[] messageId() {
+            return messageId.clone();
         }
 
         @Override

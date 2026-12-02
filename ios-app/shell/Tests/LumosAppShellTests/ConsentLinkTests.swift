@@ -35,6 +35,7 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener {
     let peerId: Data
     var heard: [String] = []
     var received: [Data] = []
+    var receivedIDs: [Data] = []
     var silent = false
     let kAdv = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
 
@@ -120,6 +121,11 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener {
         heard.append("received \(PresenceTable.keyFor(peerId: peer.id)) \(messageClass)")
         received.append(plaintext)
     }
+
+    func received(peer: HelloExchange.Peer, messageClass: UInt8, messageID: Data, plaintext: Data) {
+        receivedIDs.append(messageID)
+        received(peer: peer, messageClass: messageClass, plaintext: plaintext)
+    }
 }
 
 final class ConsentLinkTests: XCTestCase {
@@ -145,7 +151,7 @@ final class ConsentLinkTests: XCTestCase {
         }
     }
 
-    func testARelayRouteCrossesTheSealedLinkAndNothingElseNewDoes() throws {  // CR-005
+    func testARelayRouteCrossesTheSealedLinkAndOnlyTheCarriedClassesDo() throws {  // CR-005
         let air = Air()
         let asha = try ConsentPhone(air, token: "A", keyed: true)
         let ravi = try ConsentPhone(air, token: "R", keyed: true)
@@ -161,7 +167,10 @@ final class ConsentLinkTests: XCTestCase {
         XCTAssertEqual(ravi.received, [route])
 
         for other in MessageClass.allCases {
-            let carried = other == .interestRequest || other == .interestResponse || other == .relayRoute
+            let carried = [
+                MessageClass.interestRequest, .interestResponse, .relayRoute, .textMessage, .deliveryReceipt,
+                .readReceipt
+            ].contains(other)
             XCTAssertEqual(LinkSession.carries(other.rawValue), carried, "\(other)")
             if !carried {
                 XCTAssertFalse(
@@ -170,6 +179,26 @@ final class ConsentLinkTests: XCTestCase {
                     "\(other) must not ride the consent link")
             }
         }
+    }
+
+    func testATextCarriesItsOwnMessageIDInTheSealedHeader() throws {  // TRS-TRN-010
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        try rounds(air, 4)
+        let id = Data(repeating: 0x5A, count: 16)
+        let text = MessageClass.textMessage.rawValue
+        XCTAssertTrue(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: text, messageID: id, plaintext: Data("envelope".utf8),
+                nowMillis: air.now))
+        try rounds(air, 3)
+        XCTAssertEqual(asha.heard, ["delivered \(ravi.key)"])
+        XCTAssertEqual(ravi.receivedIDs.first, id, "the receiver sees the sender's message id")
+        XCTAssertFalse(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: text, messageID: Data(count: 15), plaintext: id, nowMillis: air.now),
+            "a message id must be 16 bytes")
     }
 
     func testASealedRequestReachesExactlyThePersonItWasFor() throws {
@@ -263,8 +292,9 @@ final class ConsentLinkTests: XCTestCase {
                 nowMillis: air.now))
         XCTAssertFalse(
             asha.engine.sendConsent(
-                peerKey: ravi.key, messageClass: MessageClass.textMessage.rawValue,
-                plaintext: preview, nowMillis: air.now))
+                peerKey: ravi.key, messageClass: MessageClass.profileFull.rawValue,
+                plaintext: preview, nowMillis: air.now),
+            "only the classes a consent link carries travel this way")
         asha.engine.stop()
         asha.engine.start()
         XCTAssertFalse(

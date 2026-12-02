@@ -67,6 +67,9 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
      */
     static final long REFUSAL_WAIT_MILLIS = 2_000L;
 
+    /** A frame header's message id length. */
+    private static final int MESSAGE_ID_BYTES = 16;
+
     private final LinkRadio link;
     private final BleScanner scanner;
     private final LocalStore store;
@@ -244,9 +247,19 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
 
             @Override
             public void received(final HelloExchange.Peer peer, final int messageClass, final byte[] plaintext) {
+                received(peer, messageClass, new byte[MESSAGE_ID_BYTES], plaintext);
+            }
+
+            @Override
+            public void received(
+                    final HelloExchange.Peer peer,
+                    final int messageClass,
+                    final byte[] messageId,
+                    final byte[] plaintext) {
                 final String peerKey = PresenceTable.keyFor(peer.id());
                 final long now = clock.getAsLong();
-                storage.execute(() -> consent.received(peerKey, messageClass, plaintext, now));
+                final byte[] id = messageId.clone();
+                storage.execute(() -> consent.received(peerKey, messageClass, id, plaintext, now));
             }
         }));
     }
@@ -257,13 +270,16 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
      * card now is reported unreachable at once (SRS-MAT-001).
      *
      * @param peerKey the card key
-     * @param messageClass INTEREST_REQUEST or INTEREST_RESPONSE
+     * @param messageClass a class the consent link carries
+     * @param messageId the 16-byte id the sealed header carries
      * @param payload the encoded item
      * @return true: the outcome arrives through the desk's callbacks
      */
-    public boolean sendConsent(final String peerKey, final int messageClass, final byte[] payload) {
+    public boolean sendConsent(
+            final String peerKey, final int messageClass, final byte[] messageId, final byte[] payload) {
+        final byte[] id = messageId.clone();
         linkExecutor.execute(() -> {
-            if (!engine.sendConsent(peerKey, messageClass, payload, clock.getAsLong())) {
+            if (!engine.sendConsent(peerKey, messageClass, id, payload, clock.getAsLong())) {
                 final ConsentDesk consent = desk;
                 if (consent != null) {
                     storage.execute(() -> consent.unreachable(peerKey, messageClass));

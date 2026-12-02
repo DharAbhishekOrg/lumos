@@ -20,6 +20,16 @@ public protocol ConsentListener: AnyObject {
     func unreachable(peerKey: String, messageClass: UInt8)
     /// A verified person sent this phone a sealed consent item.
     func received(peer: HelloExchange.Peer, messageClass: UInt8, plaintext: Data)
+    /// As ``received(peer:messageClass:plaintext:)``, with the message id the
+    /// sealed header carried (nearby chat: the same id the relay would carry).
+    func received(peer: HelloExchange.Peer, messageClass: UInt8, messageID: Data, plaintext: Data)
+}
+
+extension ConsentListener {
+    /// Listeners that only take consent items drop the id.
+    public func received(peer: HelloExchange.Peer, messageClass: UInt8, messageID: Data, plaintext: Data) {
+        received(peer: peer, messageClass: messageClass, plaintext: plaintext)
+    }
 }
 
 /// Consent items waiting for a link, and where each person was last reached.
@@ -31,6 +41,8 @@ final class ConsentQueue {
         let messageClass: UInt8
         let plaintext: Data
         let deadlineMillis: Int64
+        /// The 16-byte id the sealed header carries.
+        var messageID = Data(count: 16)
     }
 
     private var tokenByPeer: [String: String] = [:]

@@ -24,10 +24,12 @@ final class ConsentQueueTest {
     void onlyReachablePeopleOneItemEachAndGoneAtTheDeadline() {
         final ConsentQueue queue = new ConsentQueue();
         final byte[] plaintext = {1, 2, 3};
-        assertFalse(queue.offer(new ConsentQueue.Item("ravi", 3, plaintext, 100)), "never reached: refused");
+        assertFalse(
+                queue.offer(new ConsentQueue.Item("ravi", 3, new byte[16], plaintext, 100)), "never reached: refused");
         queue.remember("ravi", "addr-r");
-        assertTrue(queue.offer(new ConsentQueue.Item("ravi", 3, plaintext, 100)));
-        assertFalse(queue.offer(new ConsentQueue.Item("ravi", 4, plaintext, 100)), "one waiting per person");
+        assertTrue(queue.offer(new ConsentQueue.Item("ravi", 3, new byte[16], plaintext, 100)));
+        assertFalse(
+                queue.offer(new ConsentQueue.Item("ravi", 4, new byte[16], plaintext, 100)), "one waiting per person");
         plaintext[0] = 9;
         assertArrayEquals(new byte[] {1, 2, 3}, queue.waiting().get(0).plaintext(), "copied in");
 
@@ -36,9 +38,11 @@ final class ConsentQueueTest {
         assertEquals(1, gone.size());
         assertTrue(queue.waiting().isEmpty());
 
-        assertTrue(queue.offer(new ConsentQueue.Item("ravi", 3, plaintext, 200)));
+        assertTrue(queue.offer(new ConsentQueue.Item("ravi", 3, new byte[16], plaintext, 200)));
         queue.dialled("k1", queue.waiting().get(0));
-        assertFalse(queue.offer(new ConsentQueue.Item("ravi", 3, plaintext, 200)), "nor while one is on a link");
+        assertFalse(
+                queue.offer(new ConsentQueue.Item("ravi", 3, new byte[16], plaintext, 200)),
+                "nor while one is on a link");
         assertTrue(queue.carries("k1"));
         assertTrue(queue.finish("k1").isPresent());
         assertFalse(queue.carries("k1"));

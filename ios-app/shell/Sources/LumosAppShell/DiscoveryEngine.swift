@@ -107,14 +107,26 @@ public final class DiscoveryEngine {
     /// keyed link is dialled for it, it is sealed and written, and the link ends.
     /// - Returns: false when discovery is off, this phone never reached them, or one is already waiting
     public func sendConsent(peerKey: String, messageClass: UInt8, plaintext: Data, nowMillis: Int64) -> Bool {
+        sendConsent(
+            peerKey: peerKey, messageClass: messageClass, messageID: Data(count: 16), plaintext: plaintext,
+            nowMillis: nowMillis)
+    }
+
+    /// As ``sendConsent(peerKey:messageClass:plaintext:nowMillis:)``, with the
+    /// message id the sealed header carries: a conversation frame's own id, so
+    /// the receiver deduplicates it against the same message over the relay.
+    public func sendConsent(
+        peerKey: String, messageClass: UInt8, messageID: Data, plaintext: Data, nowMillis: Int64
+    ) -> Bool {
         // SRS-MAT-001: only a currently or recently discovered peer (on a card now).
-        guard running, LinkSession.carries(messageClass),
+        guard running, messageID.count == 16, LinkSession.carries(messageClass),
             presence.all().contains(where: { $0.peerKey == peerKey })
         else { return false }
         return consent.offer(
             ConsentQueue.Item(
                 peerKey: peerKey, messageClass: messageClass, plaintext: plaintext,
-                deadlineMillis: nowMillis + Int64(LumosConstants.presenceAgeoutSecDefault) * 1000))
+                deadlineMillis: nowMillis + Int64(LumosConstants.presenceAgeoutSecDefault) * 1000,
+                messageID: messageID))
     }
 
     /// The one-action stop (SRS-NBY-017).
@@ -247,7 +259,9 @@ public final class DiscoveryEngine {
         if let peer = link.peer, let opened = try? link.receiveSealed(blob),
             RoutePolicy.flagsAgree(opened.header.type, opened.header.flags)
         {
-            onConsent?.received(peer: peer, messageClass: opened.header.type, plaintext: opened.payload)
+            onConsent?.received(
+                peer: peer, messageClass: opened.header.type, messageID: opened.header.messageID,
+                plaintext: opened.payload)
         }
         close(handle)
     }
@@ -314,7 +328,7 @@ public final class DiscoveryEngine {
         }
         let header = FrameHeader(
             type: item.messageClass, flags: flags,
-            sessionID: Data(count: 16), messageID: Data(count: 16),
+            sessionID: Data(count: 16), messageID: item.messageID,
             expirySeconds: UInt32(LumosConstants.meshFrameTTLSecDefault))
         do {
             radio.send(handle: handle, frame: try link.seal(header: header, plaintext: item.plaintext))
