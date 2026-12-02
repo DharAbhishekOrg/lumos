@@ -610,7 +610,8 @@ func buildConfigVectors(_ string, _ *schema.Register, constantsHash string) ([]V
 
 // buildTransportVectors emits the WP-06 transport families: one route's
 // health (retry budget, backoff, breaker), the route state machine, the
-// per-class send policy, and dedup with identity-preserving migration.
+// per-class send policy, dedup with identity-preserving migration, and the
+// mesh relay rules.
 func buildTransportVectors(_ string, _ *schema.Register, constantsHash string) ([]VectorFile, error) {
 	health, err := buildRouteHealthVectors(constantsHash)
 	if err != nil {
@@ -628,7 +629,12 @@ func buildTransportVectors(_ string, _ *schema.Register, constantsHash string) (
 	if err != nil {
 		return nil, err
 	}
+	mesh, err := buildMeshVectors(constantsHash)
+	if err != nil {
+		return nil, err
+	}
 	return collectVectorFiles(
+		vectorDoc{"test-vectors/transport/mesh_relay.json", mesh.implementsIDs(), mesh},
 		vectorDoc{"test-vectors/transport/route_health.json", health.implementsIDs(), health},
 		vectorDoc{"test-vectors/transport/dedup_migration.json", migration.implementsIDs(), migration},
 		vectorDoc{"test-vectors/transport/orchestrator_timelines.json", orchestrator.implementsIDs(), orchestrator},

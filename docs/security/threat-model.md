@@ -239,6 +239,9 @@ someone remembered — is what keeps it true.
 | Someone in danger needing to erase the app now | ADV-1, ADV-2 | Emergency wipe on the Profile tab of both phones: typed words, keys first; on Android the screen is blocked from screenshots and the process ends afterwards; on iPhone every unlocked object is dropped and the app returns to onboarding | AppWipe tests; WipeInstrumentedTest on the emulator |
 | Logs or crash reports leaking | ADV-4, ADV-8 | The apps neither log nor ship a crash or analytics SDK; CI refuses both (SRS-NFR-SEC-013) | lumoslint rules and their tests |
 
+| Learning who talks to whom by relaying (WP-06 S5) | ADV-7 | A mesh frame's session id is a tag only the matched pair can compute (HKDF over their static X25519 secret and the hour window), so a relay sees a new, unlinkable tag every hour (ADR-017, CR-013) | transport/mesh_relay.json in three languages; G-07 (owner) reviews the derivation |
+| Forging or stretching a relayed message (WP-06 S5) | ADV-7 | The original frame travels untouched and is authenticated end to end; the envelope's hops left is sealed hop by hop by the link key; a relay drops anything expired (with `MESH_CLOCK_SKEW_SEC`), too far ahead, seen before, over size, of a class that may not ride the mesh, with a count above the sender's budget or the ceiling of 5, or from or for a blocked person (SRS-MSH-004, TRS-PROTO-012, SRS-SAF-002) | MeshCheck table tests, the multi-phone simulation over sealed loopback links, and the vectors in three languages |
+
 What §4a does not claim: radio-level behaviour on real phones (capture, MTU,
 background) is owner-verified on hardware, and the G-07 cryptographic review is
 still required before any build sending previews goes beyond the owner's phones.
@@ -256,6 +259,7 @@ Stating these plainly is more useful than a mitigation column that overstates.
 | RR-5 | **RecoveryRecord passphrase strength** | A user-chosen passphrase on a file the user places wherever they like. The KDF cost is ours to choose; the passphrase is not. |
 | RR-6 | **Forensic extraction of an unlocked, running device (ADV-3)** | Extraction against a live device with the app's keys usable is not defended by at-rest encryption. |
 | RR-7 | **The implementer's own cryptographic judgement** | Every conclusion in this document was reached by the party that wrote the code. That is exactly the conflict G-07 exists to resolve, and ADR-008 and ADR-009 already carry flags for it. |
+| RR-8 | **A dishonest mesh relay resetting hops left (ADR-017 option A, accepted)** | A relay can set the envelope's hops left back up to the sender's own budget; it can never go above that budget or the ceiling of 5, change the message id or extend the expiry, and it cannot read the message. One such relay lets a message travel up to one budget further; a chain of colluding relays can carry it further still, until its expiry (`MESH_FRAME_TTL_SEC` plus skew, at most about seven minutes), and dedup on every honest phone stops it looping. Option B (a hash chain) would close this at the cost of a frame-format change and more G-07 surface; the owner chose A on 2026-12-01. The simulation test `TestADishonestRelayCanStretchTheReachOnlyUpToTheSendersBudgetPerHop` shows the bound rather than hiding it. |
 
 ---
 

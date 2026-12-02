@@ -102,6 +102,10 @@ var ExtensionFiles = []string{
 	// identity across path changes under injected faults (path death, no
 	// route, a flapping path), with bounded retries per path.
 	"test-vectors/transport/dedup_migration.json",
+	// WP-06 S5: the mesh relay rules of ADR-017 option A - the rotating tag
+	// and ack derivations, the first envelope, and one verdict per drop rule,
+	// so every platform drops the same envelope for the same reason.
+	"test-vectors/transport/mesh_relay.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus
