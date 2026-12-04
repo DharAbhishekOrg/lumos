@@ -48,13 +48,13 @@ public class SerialLane: @unchecked Sendable {
 }
 
 /// The chat runtime's lane: the serial queue plus the runtime it carries.
-public final class ChatLane: SerialLane {
+public final class ChatLane: SerialLane, @unchecked Sendable {
 
     private let lock = NSLock()
     private var current: ChatRuntime?
 
     /// - Parameter label: the queue's label
-    public init(label: String = "lumos.chat") {
+    public override init(label: String = "lumos.chat") {
         super.init(label: label)
     }
 
