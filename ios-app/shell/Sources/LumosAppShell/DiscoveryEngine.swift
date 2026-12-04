@@ -11,8 +11,8 @@
 /// room of phones all connecting at once refuses each other); each link runs
 /// a LinkSession; a DONE link's Peer goes into PresenceTable (the only way a
 /// card exists); finished and failed links close at once; a peer on a fresh
-/// card is not connected again under the same key; stop() closes every link
-/// and starts nothing. The radio is a seam - CoreBluetooth central and
+/// card is not connected again under the same key; stop() closes every link,
+/// forgets every card and starts nothing. The radio is a seam - CoreBluetooth central and
 /// peripheral adapters once CR-010 names the characteristics, an in-memory
 /// air in tests. Link handles never leave this class.
 
@@ -129,7 +129,9 @@ public final class DiscoveryEngine {
                 messageID: messageID))
     }
 
-    /// The one-action stop (SRS-NBY-017).
+    /// The one-action stop (SRS-NBY-017): every link closes, nothing new
+    /// starts, and candidates and everyone found are forgotten, so a restart
+    /// dials a peer still in the room rather than skipping it as present.
     public func stop() {
         running = false
         for handle in order where links[handle] != nil {
@@ -137,6 +139,8 @@ public final class DiscoveryEngine {
         }
         links.removeAll()
         order.removeAll()
+        presence.clear()
+        peerByCandidate.removeAll()
         candidateByLink.removeAll()
         tokenByLink.removeAll()
         refusedUntil.removeAll()

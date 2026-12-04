@@ -263,4 +263,23 @@ final class DiscoveryEngineTest {
         a.engine.onCentralSubscribed("s99", now);
         assertEquals(0, a.engine.activeLinks(), "nor does anyone get in");
     }
+
+    @Test
+    void stopForgetsWhoWasFoundSoARestartDialsThemAgain() throws Exception {
+        final Air air = new Air();
+        final Phone a = new Phone(air, "a", 1);
+        final Phone b = new Phone(air, "b", 2);
+        // Only a dials: b never sees a, so every link is one a opened.
+        a.advertising = false;
+        round(air);
+        assertEquals(1, a.engine.cards().size(), "a found b");
+        a.engine.stop();
+        assertTrue(a.engine.cards().isEmpty(), "the one-action stop clears presence too (SRS-NBY-017)");
+        a.engine.start();
+        final int linksBefore = air.nextServerHandle;
+        // Same instant, well inside the age-out: only stop() can have let b go.
+        round(air);
+        assertEquals(linksBefore + 1, air.nextServerHandle, "the first tick after a restart dials b again");
+        assertEquals(1, a.engine.cards().size(), "and b is on a card again");
+    }
 }

@@ -326,9 +326,12 @@ final class NearbyDiscoveryTests: XCTestCase {
         XCTAssertLessThan(
             Date().timeIntervalSince(started), parked + 5, "a bounded wait, not a hang on the parked queue")
         a.storage.sync {}
-        a.discovery.stop()
-        a.discovery.start()
-        until("a shows b once its store queue is free again") { showsOne(a) }
+        // Both phones start over, as a person leaving and re-entering the room
+        // does. stop() forgets every card (SRS-NBY-017), so each side dials the
+        // other on its next tick; DiscoveryEngineTests pins that per engine.
+        for phone in [a, b] { phone.discovery.stop() }
+        for phone in [a, b] { phone.discovery.start() }
+        until("both phones show one card once a's store queue is free again") { showsOne(a) && showsOne(b) }
         XCTAssertEqual(a.discovery.state.cardList.first?.peerKey, b.key)
     }
 }
