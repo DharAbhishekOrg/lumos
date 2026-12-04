@@ -27,8 +27,8 @@
  * device (once CR-010 names the characteristics), an in-memory air in the
  * tests. They report whole frames - fragmentation is FrameLink's - and
  * opaque link handles, which never leave this class and are never shown,
- * logged or stored. stop() is the one-action stop: every link closes and
- * nothing new starts.
+ * logged or stored. stop() is the one-action stop: every link closes, every
+ * card is forgotten and nothing new starts.
  */
 
 package com.lumos.app.ble;
@@ -252,13 +252,19 @@ public final class DiscoveryEngine {
         running = true;
     }
 
-    /** The one-action stop (SRS-NBY-017): every link closes, nothing new starts, candidates are forgotten. */
+    /**
+     * The one-action stop (SRS-NBY-017): every link closes, nothing new
+     * starts, and candidates and everyone found are forgotten, so a restart
+     * dials a peer still in the room rather than skipping it as present.
+     */
     public void stop() {
         running = false;
         for (final String handle : new ArrayList<>(links.keySet())) {
             radio.disconnect(handle);
         }
         links.clear();
+        presence.clear();
+        peerByCandidate.clear();
         candidateByLink.clear();
         tokenByLink.clear();
         refusedUntil.clear();

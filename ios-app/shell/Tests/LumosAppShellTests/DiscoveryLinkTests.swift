@@ -356,4 +356,22 @@ final class DiscoveryEngineTests: XCTestCase {
         a.engine.onCentralSubscribed(handle: "s99", nowMillis: air.now)
         XCTAssertEqual(a.engine.activeLinks, 0, "and nothing starts or gets in")
     }
+
+    func testStopForgetsWhoWasFoundSoARestartDialsThemAgain() throws {
+        let air = Air()
+        let a = try Phone(air, "a", 1)
+        let b = try Phone(air, "b", 2)
+        // Only a dials: b never sees a, so every link is one a opened.
+        a.advertising = false
+        air.round()
+        XCTAssertEqual(a.engine.cards.count, 1, "a found b")
+        a.engine.stop()
+        XCTAssertTrue(a.engine.cards.isEmpty, "the one-action stop clears presence too (SRS-NBY-017)")
+        a.engine.start()
+        let before = air.serverHandles
+        // Same instant, well inside the age-out: only stop() can have let b go.
+        air.round()
+        XCTAssertEqual(air.serverHandles, before + 1, "the first tick after a restart dials b again")
+        XCTAssertEqual(a.engine.cards.count, 1, "and b is on a card again")
+    }
 }
