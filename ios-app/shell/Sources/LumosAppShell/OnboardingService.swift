@@ -78,7 +78,36 @@ public final class OnboardingService {
         vault: KeyRootVault, preferHardware: Bool = true,
         openStore: (KeyRoot) throws -> LocalStore
     ) throws -> LocalStore {
+        let consent = try takeConsentForIdentityCreation()
+        let store = try Self.createInstall(
+            consent: consent, vault: vault, preferHardware: preferHardware, openStore: openStore)
+        identityCreated()
+        return store
+    }
+
+    /// Step three, first part (the main actor's): the held consent, once the
+    /// gate and the documents are done.
+    /// - Returns: the consent to write with the identity
+    /// - Throws: ``OutOfOrder`` before the gate and the documents
+    public func takeConsentForIdentityCreation() throws -> ConsentRecord {
         guard machine.state == .identityCreation, let consent = accepted else { throw OutOfOrder() }
+        return consent
+    }
+
+    /// Step three, second part (a lane's, Q2b): the key root, the store and
+    /// the identity, and the consent written with the identity in one
+    /// transaction. Pure key and store work, no onboarding state.
+    /// - Parameters:
+    ///   - consent: the consent from ``takeConsentForIdentityCreation()``
+    ///   - vault: where the key root is kept (the Keychain on a device)
+    ///   - preferHardware: use the Secure Enclave when the device has one
+    ///   - openStore: opens the encrypted store under the new root
+    /// - Returns: the store, open and holding the identity and the consent
+    /// - Throws: key, Keychain or store errors, after which nothing is left behind
+    public static func createInstall(
+        consent: ConsentRecord, vault: KeyRootVault, preferHardware: Bool = true,
+        openStore: (KeyRoot) throws -> LocalStore
+    ) throws -> LocalStore {
         let root = try KeyRoot.create(in: vault, preferHardware: preferHardware)
         let store = try openStore(root)
         let identity = try IdentityKeyGenerator.generate(kek: root.kek)
@@ -86,8 +115,13 @@ public final class OnboardingService {
             try ConsentRepository(store: store).save(consent)
             try IdentityRepository(store: store).replace(identity)
         }
+        return store
+    }
+
+    /// Step three, last part (the main actor's): the install exists, so
+    /// onboarding is complete.
+    public func identityCreated() {
         accepted = nil
         machine.on(.identityCreated)
-        return store
     }
 }

@@ -2,7 +2,7 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-ONB-004, SRS-ONB-008, SRS-NBY-001, SRS-NBY-002, SRS-NBY-003, TRS-IOS-003
 /// ADRs: ADR-002
-/// Threading: serial-executor
+/// Threading: serial-executor (the desk lane in the app, Q2b)
 /// Notes: The rules the Nearby tab's radio follows, kept here so `swift test`
 /// runs them with a scripted advertiser:
 /// - the advertiser runs exactly while the person is visible AND the app is

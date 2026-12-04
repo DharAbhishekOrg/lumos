@@ -108,3 +108,33 @@ public struct ImageIOPhotoReencoder: PhotoReencoder {
         throw MediaSanitizer.Rejection.tooLarge(MediaSanitizer.maxImageBytes)
     }
 }
+
+/// The iPhone's profile-photo thumbnailer (Q2b): the small picture the Profile
+/// tab draws, made on the desk lane from the stored photo so the full-size
+/// decode never runs on the main thread. The stored photo is already upright
+/// and stripped; the thumbnail is encoded with no metadata dictionary, as above.
+public struct ImageIOPhotoThumbnailer: PhotoThumbnailer {
+
+    /// The longest edge of a thumbnail, in pixels.
+    public static let longEdgePixels = 3 * 64
+    /// JPEG quality for a thumbnail.
+    private static let quality = 0.8
+
+    public init() {}
+
+    public func thumbnail(_ photo: Data) throws -> Data {
+        guard let source = CGImageSourceCreateWithData(photo as CFData, nil) else {
+            throw MediaSanitizer.Rejection.malformed("the photo did not decode")
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: Self.longEdgePixels,
+            kCGImageSourceShouldCacheImmediately: true
+        ]
+        guard let small = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            throw MediaSanitizer.Rejection.malformed("the photo did not decode")
+        }
+        return try MediaSanitizer.encode(small, type: UTType.jpeg.identifier, quality: Self.quality)
+    }
+}

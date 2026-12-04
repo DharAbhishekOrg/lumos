@@ -2,7 +2,7 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-ONB-008, SRS-NBY-001, SRS-NBY-002, SRS-NBY-003, SRS-DAT-002
 /// ADRs: ADR-002
-/// Threading: serial-executor
+/// Threading: serial-executor (the store's; the desk lane in the app, Q2b)
 /// Notes: The Swift port of the Android DiscoveryVisibility (payload format
 /// lumos-visibility/2), replacing the on/off-only version 1. SRS-ONB-008 is a
 /// P0 and threat model LT-33 is High: Visible Nearby is never enabled by

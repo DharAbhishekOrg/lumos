@@ -175,8 +175,30 @@ public final class CoreBluetoothAdvertiser: NSObject, BleAdvertising,
     }
 
     /// Starts UUID-only advertising (ADR-002: iOS never advertises the hint).
+    /// Callable from any thread: the work hops onto the manager's queue, so the
+    /// intent and the failure sink are only ever touched where the delegate
+    /// reads them (Q2b: the caller is the desk lane).
     /// - Parameter onFailure: where typed refusals go
     public func start(onFailure: @escaping (BleAdvertiseFailure) -> Void) {
+        let sink = FailureSink(onFailure)
+        queue.async { self.startOnQueue(onFailure: sink.onFailure) }
+    }
+
+    /// Stops advertising; the manager and its restoration identity survive.
+    public func stop() {
+        queue.async {
+            self.wantAdvertising = false
+            self.manager?.stopAdvertising()
+        }
+    }
+
+    /// Carries the caller's failure sink onto the queue, where alone it is called.
+    private struct FailureSink: @unchecked Sendable {
+        let onFailure: (BleAdvertiseFailure) -> Void
+        init(_ onFailure: @escaping (BleAdvertiseFailure) -> Void) { self.onFailure = onFailure }
+    }
+
+    private func startOnQueue(onFailure: @escaping (BleAdvertiseFailure) -> Void) {
         self.onFailure = onFailure
         self.wantAdvertising = true
         if manager == nil {
@@ -188,12 +210,6 @@ public final class CoreBluetoothAdvertiser: NSObject, BleAdvertising,
             return
         }
         beginAdvertisingIfPoweredOn()
-    }
-
-    /// Stops advertising; the manager and its restoration identity survive.
-    public func stop() {
-        wantAdvertising = false
-        manager?.stopAdvertising()
     }
 
     /// CBPeripheralManagerDelegate: state changes drive start and failures.

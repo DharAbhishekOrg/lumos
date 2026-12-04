@@ -2,7 +2,7 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-SAF-009, SRS-SAF-010, TRS-LOC-007
 /// ADRs: ADR-003, ADR-010, ADR-012
-/// Threading: background (opens the Keychain record and the database)
+/// Threading: a lane, never the main actor (opens the Keychain record and the database)
 /// Notes: The Swift side of the Android AppWipe. EmergencyWipe knows the
 /// stages; this knows where an install keeps them. plan() is the pure part, so
 /// a test pins TRS-LOC-007's order (owner ruling 2026-08-14: keys first): the

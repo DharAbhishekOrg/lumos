@@ -85,7 +85,16 @@ public enum AppBoot {
     /// - Throws: ``StoreError``, a KEK error or ``IdentityError``
     public static func nearbyIdentity(_ root: KeyRoot, store: LocalStore) throws -> NearbyIdentity? {
         guard let record = try IdentityRepository(store: store).load() else { return nil }
-        let identity = try ChatIdentity.unlock(record: record, kek: root.kek)
+        return nearbyIdentity(record: record, identity: try ChatIdentity.unlock(record: record, kek: root.kek))
+    }
+
+    /// The HELLO identity over an identity already unlocked (Q2b: the boot
+    /// unlocks once and shares it with the chat runtime).
+    /// - Parameters:
+    ///   - record: the stored identity record
+    ///   - identity: the unlocked identity
+    /// - Returns: the HELLO identity
+    public static func nearbyIdentity(record: IdentityKeyRecord, identity: ChatIdentity) -> NearbyIdentity {
         // HELLO v2 (CR-011): every link is keyed; the identity DH private key
         // stays inside the unlocked identity and is used through this closure only.
         let identityDH = identity.identity.identityDHPriv
@@ -106,6 +115,9 @@ public enum AppBoot {
     /// - Throws: ``StoreError``, a KEK error, or the exclusion's error
     public static func openStore(_ root: KeyRoot, _ config: BootConfig) throws -> LocalStore {
         let clock = config.clock
+        // The folder, made here on the lane rather than at launch on the main actor (Q2b).
+        try? FileManager.default.createDirectory(
+            at: config.databaseURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let store = try LocalStore.open(
             database: try Sqlite3Database(path: config.databaseURL.path),
             databaseDomainKey: try root.hierarchy.deriveKey(for: .database),

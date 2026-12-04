@@ -223,7 +223,24 @@ final class NearbyDiscoveryTests: XCTestCase {
 
     override func tearDown() {
         room.all.forEach { $0.discovery.stop() }
+        MainThreadWatch.onMain = nil
         super.tearDown()
+    }
+
+    /// Counts main-thread store operations, from any thread (Q2b).
+    private final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var n = 0
+        func bump() {
+            lock.lock()
+            n += 1
+            lock.unlock()
+        }
+        var value: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return n
+        }
     }
 
     private func until(_ what: String, _ done: () -> Bool) {
@@ -248,9 +265,12 @@ final class NearbyDiscoveryTests: XCTestCase {
         let a = try Phone("a", room: room)
         let b = try Phone("b", room: room)
         XCTAssertTrue(isNotVisible(a), "not started: not visible")
+        let watched = Counter()
+        MainThreadWatch.onMain = { watched.bump() }
         a.discovery.start()
         b.discovery.start()
         until("both phones show one card") { showsOne(a) && showsOne(b) }
+        XCTAssertEqual(watched.value, 0, "the feed, the vetoes and the metric ran on the store queues (Q2b)")
         XCTAssertEqual(a.discovery.state.cardList.first?.peerKey, b.key, "a sees b's real identity")
         XCTAssertEqual(b.discovery.state.cardList.first?.peerKey, a.key, "b sees a's")
 
@@ -283,5 +303,32 @@ final class NearbyDiscoveryTests: XCTestCase {
         XCTAssertTrue(
             b.discovery.state.cardList.isEmpty,
             "and the blocked person never gets a card of a (SRS-SAF-002)")
+    }
+
+    /// Q2b: a HELLO's block-list check waits on the store queue for a bounded
+    /// while. When that queue is parked longer than the wait, the HELLO is
+    /// refused rather than the link queue hanging; the engine keeps that
+    /// refusal for the presence age-out, the discovery's memo does not (a slow
+    /// queue is not a block), so after a restart with a free queue the phones
+    /// see each other.
+    func testAParkedStoreQueueRefusesForAWhileAndThenThePhonesStillMeet() throws {
+        let a = try Phone("a", room: room)
+        let b = try Phone("b", room: room)
+        a.discovery.start()
+        b.discovery.start()
+        let parked = TimeInterval(NearbyDiscovery.refusalWaitSeconds) + 1
+        a.storage.async { Thread.sleep(forTimeInterval: parked) }
+        let started = Date()
+        until("b shows a while a's store queue is parked") { showsOne(b) }
+        let aFree = expectation(description: "a's link queue is free")
+        a.linkQueue.async { aFree.fulfill() }
+        wait(for: [aFree], timeout: parked + 5)
+        XCTAssertLessThan(
+            Date().timeIntervalSince(started), parked + 5, "a bounded wait, not a hang on the parked queue")
+        a.storage.sync {}
+        a.discovery.stop()
+        a.discovery.start()
+        until("a shows b once its store queue is free again") { showsOne(a) }
+        XCTAssertEqual(a.discovery.state.cardList.first?.peerKey, b.key)
     }
 }

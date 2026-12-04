@@ -67,6 +67,7 @@ Also touched because TRS §11 names them:
 3. **The quality bar is "better than the large messengers", and it is measured, not claimed.** Two quality slices, Q1 and Q2, come **before** S5b, S6 and the remaining wiring. Every performance requirement stays unproven until it is measured on the owner's reference phones.
    - **Q1 (Android):** debug builds and the instrumented suite fail on disk or network work on the main thread (StrictMode), and on cryptography on the main thread (a guard on the installed crypto backend). Covers SRS-NFR-PERF-004.
    - **Q2 (iOS):** the store, the chat runtime and the crypto move off the main actor onto one serial queue, so the screens only draw. Debug builds assert it. Covers SRS-NFR-PERF-004.
+     Q2 done 2026-12-02 (#154, the chat lane); Q2b done 2026-12-04: boot, the Nearby desk and the Profile tab on a second serial lane (the desk lane, which never does network), the wipe behind both lanes, and debug builds assert on any key, store or media work on the main thread. SRS-NFR-PERF-004 is `implemented` on both platforms (owner, 2026-12-04); `tested` waits for the reference phones.
    - **Later quality slices**, each with its dependency named before it is added: start-up and scroll benchmarks in CI (SRS-NFR-PERF-001/002/003), and an owner device sheet for latency, battery, soak and a crowded room (SRS-NFR-PERF-006, SRS-NFR-BAT-004, SRS-NFR-REL-010/011).
 4. **Raising the crash-free launch bar** above the spec's 99.5% (SRS-NFR-REL-002) needs a change request. It is not changed here.
 

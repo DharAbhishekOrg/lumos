@@ -19,7 +19,7 @@ import LumosProtocolGenerated
 public final class PresenceTable {
 
     /// One present peer, as the Nearby surfaces may know it.
-    public struct Card: Sendable {
+    public struct Card: Sendable, Equatable {
         /// The hex SRS-IDN-002 identifier - the dedup key, not UI copy.
         public let peerKey: String
         /// The authenticated capability bits.

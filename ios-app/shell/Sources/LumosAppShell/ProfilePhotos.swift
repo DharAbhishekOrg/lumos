@@ -2,7 +2,7 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-PRO-001, SRS-PRO-004, SRS-PRO-005, SRS-PRO-006, SRS-PRO-009
 /// ADRs: ADR-003
-/// Threading: serial-executor (the store's; the main actor in the app)
+/// Threading: serial-executor (the store's; the desk lane in the app, Q2b)
 /// Notes: The Swift twin of Android's ProfilePhotos, step for step. A picked
 /// picture walks one path only: the platform re-encoder draws it again as a
 /// fresh, upright JPEG (no camera metadata survives a re-draw), the sanitiser

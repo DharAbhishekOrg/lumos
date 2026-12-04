@@ -2,7 +2,7 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-MAT-001, SRS-MAT-002, SRS-MAT-004, SRS-MAT-005, SRS-MAT-008, SRS-NBY-009
 /// ADRs: ADR-002, ADR-016
-/// Threading: serial-executor (the store's); snapshot is safe from any thread
+/// Threading: serial-executor (the store's; the desk lane in the app, Q2b); snapshot is safe from any thread
 /// Notes: The Swift twin of the Android ConsentDesk, rule for rule. Tapping
 /// Interested runs the ledger (rate limit first); its one outbound frame goes
 /// to the courier, the engine's fresh keyed consent link (ADR-016). A request

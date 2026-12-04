@@ -2,8 +2,8 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-NBY-003, SRS-NBY-005, SRS-NBY-010, SRS-NBY-012, SRS-NBY-013, SRS-NBY-017, SRS-SAF-002
 /// ADRs: ADR-002, ADR-013
-/// Threading: start, stop, state and hideCard from the app's (main) side; the engine runs on the
-///            serial link queue and the feed on the store's serial queue
+/// Threading: start, stop, state and hideCard from any thread; the engine runs on the serial link
+///            queue and the feed on the store's serial queue (the desk lane in the app, Q2b)
 /// Notes: The Swift twin of the Android NearbyDiscovery (NB-1 step 3c), with
 /// the owner's ruling (2026-11-28): discovery runs exactly while Visible
 /// Nearby's radio runs, so the person looks for and connects to others only
@@ -20,7 +20,7 @@
 /// anything but a clear "not blocked" refuses. A new feed controller is made
 /// at every start, so a block placed elsewhere always applies. Stopping
 /// forgets every card and closes every link at once. The class is
-/// @unchecked Sendable by queue confinement: the main-side flags are behind
+/// @unchecked Sendable by queue confinement: the shared flags are behind
 /// a lock, everything else lives on exactly one of the two queues.
 
 import Foundation
@@ -61,11 +61,15 @@ public final class NearbyDiscovery: @unchecked Sendable {
     private var consentBridge: ConsentBridge?
     private var feed: NearbyFeedController?
 
-    // Main-side state, behind the lock.
+    // Shared state, behind the lock.
     private let lock = NSLock()
     private var runningFlag = false
     private var latestState = FeedState.notVisible
     private var timer: DispatchSourceTimer?
+    /// This session's block-list answers by peer, so only a peer's first HELLO
+    /// waits for the store (Q2b). Cleared at every start, like the feed's own
+    /// veto cache: a block placed meanwhile applies from the next start.
+    private var refusalMemo: [String: Bool] = [:]
 
     /// - Parameters:
     ///   - link: the radio (CoreBluetooth on a device)
@@ -126,6 +130,7 @@ public final class NearbyDiscovery: @unchecked Sendable {
         }
         runningFlag = true
         latestState = .scanningEmpty
+        refusalMemo = [:]
         lock.unlock()
         storage.async {
             self.feedPresence.clear()
@@ -264,10 +269,14 @@ public final class NearbyDiscovery: @unchecked Sendable {
     /// Hides one card, silently (SRS-NBY-012).
     /// - Parameter peerKey: the card's identifier
     public func hideCard(peerKey: String) {
-        storage.async {
-            try? self.feed?.hideCard(peerKey: peerKey, atUtcMillis: self.clock())
-            self.publish()
-        }
+        storage.async { self.hideCardOnStorage(peerKey: peerKey) }
+    }
+
+    /// Store queue: hides one card now, so a caller already there sees the
+    /// result in the same hop (the Nearby desk, Q2b).
+    func hideCardOnStorage(peerKey: String) {
+        try? feed?.hideCard(peerKey: peerKey, atUtcMillis: clock())
+        publish()
     }
 
     /// Store queue: recompute and hand the state to the screen.
@@ -290,16 +299,25 @@ public final class NearbyDiscovery: @unchecked Sendable {
 
     /// Link queue: the block list, read where the store lives, failing closed.
     private func refuses(_ peerKey: String) -> Bool {
+        lock.lock()
+        let known = refusalMemo[peerKey]
+        lock.unlock()
+        if let known { return known }
         let answer = Answer()
         let done = DispatchSemaphore(value: 0)
         storage.async {
             answer.set((try? self.blocked.isBlocked(peerKey: peerKey)) ?? true)
             done.signal()
         }
+        // A store queue that is slow is not a block: refused now, asked again next time.
         if done.wait(timeout: .now() + .seconds(Self.refusalWaitSeconds)) == .timedOut {
             return true
         }
-        return answer.value
+        let refused = answer.value
+        lock.lock()
+        refusalMemo[peerKey] = refused
+        lock.unlock()
+        return refused
     }
 
     private static func nonce() -> Data {

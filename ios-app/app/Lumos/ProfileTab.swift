@@ -24,47 +24,55 @@ import PhotosUI
 import SwiftUI
 import UIKit
 
-/// Publishes the shell's ProfileEditor to SwiftUI.
+/// Publishes the shell's ProfileFeed to SwiftUI: every action runs on the desk
+/// lane and answers with a snapshot; the small pictures it carries become
+/// images here (quality slice Q2b).
 @MainActor
 final class ProfileModel: ObservableObject {
-    @Published private(set) var revision = 0
+    @Published private(set) var shown = ProfileFeed.Snapshot.empty
     /// Decoded thumbnails by photo identifier, rebuilt when the photos change.
     @Published private(set) var thumbnails: [String: UIImage] = [:]
-    let editor: ProfileEditor
+    /// True while a picked picture is being re-drawn, sanitised, encrypted and saved.
+    @Published private(set) var busy = false
     /// The emergency wipe, set by the app once the install is open (SRS-SAF-009).
-    var wipe: (@MainActor (DeliberateConfirmation.Confirmation) -> Bool)?
+    var wipe: (@MainActor (DeliberateConfirmation.Confirmation, @escaping @MainActor (Bool) -> Void) -> Void)?
 
-    init(repository: ProfileRepository?, photos: ProfilePhotos? = nil) {
-        editor = ProfileEditor(repository: repository, photos: photos)
-        refreshThumbnails()
+    private let feed: ProfileFeed
+
+    /// - Parameter feed: the profile feed the bootstrap made
+    init(feed: ProfileFeed) {
+        self.feed = feed
+        reload()
     }
 
-    func reload() { editor.reload(); changed() }
-    func addPhoto(_ picked: Data) { editor.addPhoto(picked); changed() }
-    func makePrimaryPhoto(_ id: String) { editor.makePrimaryPhoto(id); changed() }
-    func movePhoto(_ id: String, to index: Int) { editor.movePhoto(id, to: index); changed() }
-    func removePhoto(_ id: String) { editor.removePhoto(id); changed() }
-
-    private func changed() {
-        refreshThumbnails()
-        revision += 1
-    }
-
-    private func refreshThumbnails() {
-        var next: [String: UIImage] = [:]
-        for media in editor.profile.media {
-            if let image = thumbnails[media.objectId]
-                ?? editor.photoBytes(media.objectId).flatMap({ UIImage(data: $0) })
-            {
-                next[media.objectId] = image
-            }
+    func reload() { feed.refresh { [weak self] next in self?.show(next) } }
+    func addPhoto(_ picked: Data) {
+        guard !busy else { return }
+        busy = true
+        feed.addPhoto(picked) { [weak self] next in
+            self?.busy = false
+            self?.show(next)
         }
-        thumbnails = next
     }
-    func set(_ field: ProfileField, _ value: FieldValue) { editor.set(field, value); revision += 1 }
+    func makePrimaryPhoto(_ id: String) { feed.makePrimaryPhoto(id) { [weak self] next in self?.show(next) } }
+    func movePhoto(_ id: String, to index: Int) {
+        feed.movePhoto(id, to: index) { [weak self] next in self?.show(next) }
+    }
+    func removePhoto(_ id: String) { feed.removePhoto(id) { [weak self] next in self?.show(next) } }
+    func set(_ field: ProfileField, _ value: FieldValue) {
+        feed.set(field, value) { [weak self] next in self?.show(next) }
+    }
     func setAudience(_ field: ProfileField, _ audience: ProfileFieldPolicy.Audience) {
-        editor.setAudience(field, audience)
-        revision += 1
+        feed.setAudience(field, audience) { [weak self] next in self?.show(next) }
+    }
+
+    private func show(_ next: ProfileFeed.Snapshot) {
+        shown = next
+        var images: [String: UIImage] = [:]
+        for (id, bytes) in next.thumbnails {
+            images[id] = thumbnails[id] ?? UIImage(data: bytes)
+        }
+        thumbnails = images
     }
 }
 
@@ -107,15 +115,15 @@ struct ProfileTab: View {
             Section {
                 Text("Only you see this page. Each line says who else can see it, and you choose.")
                     .font(.callout).foregroundColor(.secondary)
-                if model.editor.unreadable {
+                if model.shown.unreadable {
                     Text("Your profile could not be opened just now. Nothing was changed.")
-                } else if model.editor.notSaved {
+                } else if model.shown.notSaved {
                     Text("That change was not saved. Please try again.")
-                } else if !model.editor.isShowable {
+                } else if !model.shown.isShowable {
                     Text("Add your name and age so people nearby can see you.")
                 }
             }
-            if model.editor.photosAvailable {
+            if model.shown.photosAvailable {
                 photosSection
             }
             ForEach(ProfileEditor.edited, id: \.self) { field in
@@ -143,14 +151,16 @@ struct ProfileTab: View {
         }
         .navigationTitle("Profile")
         .sheet(isPresented: $wiping) {
-            WipeScreen { model.wipe?($0) ?? false }
+            WipeScreen { confirmation, done in
+                if let wipe = model.wipe { wipe(confirmation, done) } else { done(false) }
+            }
         }
         .onAppear { model.reload() }
         .sheet(item: $editing) { item in
-            FieldEditor(field: item.field, value: model.editor.profile.value(item.field)) { model.set(item.field, $0) }
+            FieldEditor(field: item.field, value: model.shown.profile.value(item.field)) { model.set(item.field, $0) }
         }
         .alert(item: $previewing) { item in
-            let lines = model.editor.previewLines(for: item.audience)
+            let lines = model.shown.previews[item.audience] ?? []
             return Alert(
                 title: Text(previewTitle(item.audience)),
                 message: Text(
@@ -163,7 +173,7 @@ struct ProfileTab: View {
 
     private var photosSection: some View {
         Section {
-            let media = model.editor.profile.media
+            let media = model.shown.profile.media
             if !media.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -179,11 +189,11 @@ struct ProfileTab: View {
                     : "Your first photo is your main one. Tap a photo to change the order or remove it."
             )
             .font(.footnote).foregroundColor(.secondary)
-            if let notice = model.editor.photoNotice {
+            if let notice = model.shown.photoNotice {
                 Text(notice.text)
             }
             if #available(iOS 16.0, *) {
-                PhotoAddButton { model.addPhoto($0) }
+                PhotoAddButton { model.addPhoto($0) }.disabled(model.busy)
             } else {
                 Text("Adding photos needs iOS 16 or later.").font(.footnote)
             }
@@ -192,7 +202,7 @@ struct ProfileTab: View {
                     Button(ProfileEditor.audienceName(audience)) { model.setAudience(.media, audience) }
                 }
             } label: {
-                Text("Who can see this: \(ProfileEditor.audienceName(model.editor.policy.threshold(.media)))")
+                Text("Who can see this: \(ProfileEditor.audienceName(model.shown.policy.threshold(.media)))")
                     .font(.footnote)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
@@ -248,7 +258,7 @@ struct ProfileTab: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ProfileEditor.label(field)).font(.subheadline.weight(.semibold))
-                    Text(ProfileEditor.shown(model.editor.profile.value(field))).font(.body)
+                    Text(ProfileEditor.shown(model.shown.profile.value(field))).font(.body)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
@@ -258,7 +268,7 @@ struct ProfileTab: View {
                     Button(ProfileEditor.audienceName(audience)) { model.setAudience(field, audience) }
                 }
             } label: {
-                Text("Who can see this: \(ProfileEditor.audienceName(model.editor.policy.threshold(field)))")
+                Text("Who can see this: \(ProfileEditor.audienceName(model.shown.policy.threshold(field)))")
                     .font(.footnote)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }

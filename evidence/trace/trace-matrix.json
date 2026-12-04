@@ -519,8 +519,8 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "SRS-IDN-002",
@@ -2968,13 +2968,36 @@
   },
   {
    "req_id": "SRS-NFR-PERF-004",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/MainThreadPolicy.java",
+    "android-app/app/src/main/java/com/lumos/app/LumosApplication.java",
+    "ios-app/shell/Sources/LumosAppShell/ChatLane.swift",
+    "ios-app/shell/Sources/LumosAppShell/AppBootstrap.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyDesk.swift",
+    "ios-app/shell/Sources/LumosAppShell/ProfileFeed.swift",
+    "ios-app/shell/Sources/LumosAppShell/ConversationFeed.swift"
+   ],
+   "tests": [
+    "java:app-instrumented:MainThreadPolicyInstrumentedTest.theMainThreadRunsUnderThePolicyAndOtherThreadsDoNot",
+    "java:app-dev:MainThreadPolicyTest.aLumosFrameAnywhereInTheStackMakesItOurs",
+    "java:app-dev:MainThreadPolicyTest.platformOnlyStacksTheGuardAndTestsAreNot",
+    "java:app-dev:MainThreadPolicyTest.releaseBuildsInstallTheRealBackendUntouched",
+    "swift:LumosAppShell:ChatLaneTests.testEveryConversationActionRunsOnTheLaneAndAnswersOnTheMainThread",
+    "swift:LumosAppShell:ChatLaneTests.testUnderXCTestAnUnwatchedMainThreadCallDoesNotTrap",
+    "swift:LumosAppShell:AppBootstrapTests.testCreatingTheInstallThenStartingOpensItWithOneKeyRootRead",
+    "swift:LumosAppShell:AppBootstrapTests.testTheWipeWaitsForBothLanesThenLeavesNothingAndTheNextStartIsOnboarding",
+    "swift:LumosAppShell:NearbyDeskTests.testTurningOnNeedsAShowableProfileJudgedInTheSameHop",
+    "swift:LumosAppShell:NearbyDeskTests.testLeavingTheScreenAndTurningOffStopTheRadioOnTheLane",
+    "swift:LumosAppShell:ProfileFeedTests.testAPhotoIsReDrawnSealedSavedAndPicturedOnTheLane",
+    "swift:LumosAppShell:NearbyDiscoveryTests.testTwoVisiblePhonesSeeEachOtherAndStopForgetsAtOnce"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-012"
+   ],
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "SRS-NFR-PERF-005",
@@ -3488,8 +3511,8 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "SRS-NFR-SEC-004",
@@ -8482,8 +8505,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-002",
@@ -8492,8 +8515,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-003",
@@ -8512,8 +8535,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-004",
@@ -8522,8 +8545,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-005",
@@ -8532,8 +8555,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-006",
@@ -8542,8 +8565,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-007",
@@ -8564,8 +8587,8 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-008",
@@ -8574,8 +8597,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-009",
@@ -8584,8 +8607,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-010",
@@ -8594,8 +8617,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-011",
@@ -8604,8 +8627,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-IOS-012",
@@ -8614,8 +8637,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-LOC-001",
@@ -8828,8 +8851,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-LOC-010",
@@ -9846,8 +9869,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-REP-005",
@@ -9921,8 +9944,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "db956d8",
-   "updated": "2026-12-02"
+   "last_commit": "d5afff8",
+   "updated": "2026-12-04"
   },
   {
    "req_id": "TRS-REP-008",
