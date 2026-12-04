@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de
+// constants_hash: sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf
 
 package lumosconstants
 
@@ -14,7 +14,7 @@ package lumosconstants
 const ServiceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
 // ConstantsHash binds generated code to the register that produced it (TRS-CONST-005).
-const ConstantsHash = "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de"
+const ConstantsHash = "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf"
 
 // SchemaVersion is the register schema version.
 const SchemaVersion = 1
@@ -890,11 +890,65 @@ const MeshHopDefaultMin = 1
 // MeshHopDefaultOverridable is mesh_store_forward.MESH_HOP_DEFAULT.overridable.
 const MeshHopDefaultOverridable = true
 
+// MeshRelayConstrainedPCTDefault is mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.default.
+const MeshRelayConstrainedPCTDefault = 50
+
+// MeshRelayConstrainedPCTMax is mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.max.
+const MeshRelayConstrainedPCTMax = 100
+
+// MeshRelayConstrainedPCTMin is mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.min.
+const MeshRelayConstrainedPCTMin = 10
+
+// MeshRelayConstrainedPCTOverridable is mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.overridable.
+const MeshRelayConstrainedPCTOverridable = true
+
 // MeshRelayLayoutInnerOffset is mesh_store_forward.MESH_RELAY_LAYOUT.inner_offset.
 const MeshRelayLayoutInnerOffset = 0
 
 // MeshRelayLayoutOverridable is mesh_store_forward.MESH_RELAY_LAYOUT.overridable.
 const MeshRelayLayoutOverridable = false
+
+// MeshRelayNeighbourTableDefault is mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.default.
+const MeshRelayNeighbourTableDefault = 64
+
+// MeshRelayNeighbourTableMax is mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.max.
+const MeshRelayNeighbourTableMax = 256
+
+// MeshRelayNeighbourTableMin is mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.min.
+const MeshRelayNeighbourTableMin = 16
+
+// MeshRelayNeighbourTableOverridable is mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.overridable.
+const MeshRelayNeighbourTableOverridable = true
+
+// MeshRelayPerNeighbourPerWindowDefault is mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.default.
+const MeshRelayPerNeighbourPerWindowDefault = 20
+
+// MeshRelayPerNeighbourPerWindowMax is mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.max.
+const MeshRelayPerNeighbourPerWindowMax = 120
+
+// MeshRelayPerNeighbourPerWindowMin is mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.min.
+const MeshRelayPerNeighbourPerWindowMin = 5
+
+// MeshRelayPerNeighbourPerWindowOverridable is mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.overridable.
+const MeshRelayPerNeighbourPerWindowOverridable = true
+
+// MeshRelayTotalPerWindowDefault is mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.default.
+const MeshRelayTotalPerWindowDefault = 100
+
+// MeshRelayTotalPerWindowMax is mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.max.
+const MeshRelayTotalPerWindowMax = 600
+
+// MeshRelayTotalPerWindowMin is mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.min.
+const MeshRelayTotalPerWindowMin = 20
+
+// MeshRelayTotalPerWindowOverridable is mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.overridable.
+const MeshRelayTotalPerWindowOverridable = true
+
+// MeshRelayWindowSecDefault is mesh_store_forward.MESH_RELAY_WINDOW_SEC.default.
+const MeshRelayWindowSecDefault = 60
+
+// MeshRelayWindowSecOverridable is mesh_store_forward.MESH_RELAY_WINDOW_SEC.overridable.
+const MeshRelayWindowSecOverridable = false
 
 // MeshTagEpochSecDefault is mesh_store_forward.MESH_TAG_EPOCH_SEC.default.
 const MeshTagEpochSecDefault = 3600

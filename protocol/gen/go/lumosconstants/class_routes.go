@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de
+// constants_hash: sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf
 
 package lumosconstants
 

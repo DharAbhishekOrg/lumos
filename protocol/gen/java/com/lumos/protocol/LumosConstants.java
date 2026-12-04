@@ -7,7 +7,7 @@
  * GENERATED - DO NOT EDIT. Generator: tools/constantsgen
  * Source register: protocol/constants/lumos_constants.json
  * Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
- * constants_hash: sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de
+ * constants_hash: sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf
  */
 package com.lumos.protocol;
 
@@ -24,7 +24,7 @@ public final class LumosConstants {
     public static final String SERVICE_UUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609";
 
     /** Binds generated code to the register that produced it (TRS-CONST-005). */
-    public static final String CONSTANTS_HASH = "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de";
+    public static final String CONSTANTS_HASH = "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf";
 
     /** Register schema version. */
     public static final int SCHEMA_VERSION = 1;
@@ -909,11 +909,65 @@ public final class LumosConstants {
     /** mesh_store_forward.MESH_HOP_DEFAULT.overridable */
     public static final boolean MESH_HOP_DEFAULT_OVERRIDABLE = true;
 
+    /** mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.default */
+    public static final int MESH_RELAY_CONSTRAINED_PCT_DEFAULT = 50;
+
+    /** mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.max */
+    public static final int MESH_RELAY_CONSTRAINED_PCT_MAX = 100;
+
+    /** mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.min */
+    public static final int MESH_RELAY_CONSTRAINED_PCT_MIN = 10;
+
+    /** mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.overridable */
+    public static final boolean MESH_RELAY_CONSTRAINED_PCT_OVERRIDABLE = true;
+
     /** mesh_store_forward.MESH_RELAY_LAYOUT.inner_offset */
     public static final int MESH_RELAY_LAYOUT_INNER_OFFSET = 0;
 
     /** mesh_store_forward.MESH_RELAY_LAYOUT.overridable */
     public static final boolean MESH_RELAY_LAYOUT_OVERRIDABLE = false;
+
+    /** mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.default */
+    public static final int MESH_RELAY_NEIGHBOUR_TABLE_DEFAULT = 64;
+
+    /** mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.max */
+    public static final int MESH_RELAY_NEIGHBOUR_TABLE_MAX = 256;
+
+    /** mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.min */
+    public static final int MESH_RELAY_NEIGHBOUR_TABLE_MIN = 16;
+
+    /** mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.overridable */
+    public static final boolean MESH_RELAY_NEIGHBOUR_TABLE_OVERRIDABLE = true;
+
+    /** mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.default */
+    public static final int MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW_DEFAULT = 20;
+
+    /** mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.max */
+    public static final int MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW_MAX = 120;
+
+    /** mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.min */
+    public static final int MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW_MIN = 5;
+
+    /** mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.overridable */
+    public static final boolean MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW_OVERRIDABLE = true;
+
+    /** mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.default */
+    public static final int MESH_RELAY_TOTAL_PER_WINDOW_DEFAULT = 100;
+
+    /** mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.max */
+    public static final int MESH_RELAY_TOTAL_PER_WINDOW_MAX = 600;
+
+    /** mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.min */
+    public static final int MESH_RELAY_TOTAL_PER_WINDOW_MIN = 20;
+
+    /** mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.overridable */
+    public static final boolean MESH_RELAY_TOTAL_PER_WINDOW_OVERRIDABLE = true;
+
+    /** mesh_store_forward.MESH_RELAY_WINDOW_SEC.default */
+    public static final int MESH_RELAY_WINDOW_SEC_DEFAULT = 60;
+
+    /** mesh_store_forward.MESH_RELAY_WINDOW_SEC.overridable */
+    public static final boolean MESH_RELAY_WINDOW_SEC_OVERRIDABLE = false;
 
     /** mesh_store_forward.MESH_TAG_EPOCH_SEC.default */
     public static final int MESH_TAG_EPOCH_SEC_DEFAULT = 3600;

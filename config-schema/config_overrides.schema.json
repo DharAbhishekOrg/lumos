@@ -106,6 +106,30 @@
    "maximum": 5,
    "description": "mesh_store_forward.MESH_HOP_DEFAULT.default (register default 3)"
   },
+  "MESH_RELAY_CONSTRAINED_PCT": {
+   "type": "integer",
+   "minimum": 10,
+   "maximum": 100,
+   "description": "mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.default (register default 50)"
+  },
+  "MESH_RELAY_NEIGHBOUR_TABLE": {
+   "type": "integer",
+   "minimum": 16,
+   "maximum": 256,
+   "description": "mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.default (register default 64)"
+  },
+  "MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW": {
+   "type": "integer",
+   "minimum": 5,
+   "maximum": 120,
+   "description": "mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.default (register default 20)"
+  },
+  "MESH_RELAY_TOTAL_PER_WINDOW": {
+   "type": "integer",
+   "minimum": 20,
+   "maximum": 600,
+   "description": "mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.default (register default 100)"
+  },
   "ONE_TIME_PREKEYS_UPLOADED": {
    "type": "integer",
    "minimum": 50,
@@ -329,7 +353,7 @@
  },
  "title": "Lumos signed-configuration overrides",
  "type": "object",
- "x-constants-hash": "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de",
+ "x-constants-hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
  "x-cross-field-constraints": [
   {
    "constant": "SCAN_WINDOW_FG_MS",
@@ -355,7 +379,7 @@
    "rule": "on / (on + off) * 100 must fall within the stated duty-cycle range"
   }
  ],
- "x-overridable-count": 40,
+ "x-overridable-count": 44,
  "x-overridable-names": [
   "CONFIG_REFRESH_INTERVAL_HOURS",
   "DEDUP_CACHE",
@@ -371,6 +395,10 @@
   "MESH_CLOCK_SKEW_SEC",
   "MESH_FRAME_TTL_SEC",
   "MESH_HOP_DEFAULT",
+  "MESH_RELAY_CONSTRAINED_PCT",
+  "MESH_RELAY_NEIGHBOUR_TABLE",
+  "MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW",
+  "MESH_RELAY_TOTAL_PER_WINDOW",
   "ONE_TIME_PREKEYS_UPLOADED",
   "PATH_ATTEMPT_TIMEOUT_MS",
   "PREKEY_REPLENISH_THRESHOLD",
