@@ -108,23 +108,31 @@ is success; papering over it is the only real failure mode.
 
 ## 7. Current state
 
-- **WP-01 and WP-02 are both closed.** Records: `evidence/wp01/closeout.md` and
-  `evidence/wp02/closeout.md`, each with a machine-readable twin. **Read the
-  WP-02 closeout before starting WP-03** — §6 lists every deferral with a named
-  destination, and eight of them land in WP-03.
-- Active WP: **WP-03** (EDP §7). Do not start it without its kickoff brief, and
-  note its entry criteria include physical devices the owner supplies.
-- **The first thing WP-03 must fix:** `IdentityKeyGenerator.generate()` runs on
-  the JDK and on **no Android runtime at any API level** — the platform JCA has
-  no Ed25519 `KeyPairGenerator`. Onboarding, identity reset and the restore half
-  of recovery are therefore JVM-proven and device-unproven. ADR-001's answer is
-  libsodium, already in the tree; the owner ruling of 2026-08-14 parked the
-  wiring for WP-03. `PlatformKeyAlgorithmInstrumentedTest` is the tripwire.
-  Closeout §5.1 and threat model §7.6 carry the measurements.
-- Trace matrix: 648 entries — 60 `tested`, 24 `implemented`, 564 `not_started`.
-  Of the 45 IDs in WP-02's declared scope (EDP §7), 22 are `tested`, 6
-  `implemented` and 17 `not_started`. All nine EDP §8 owner gates remain
-  `unproven_owner`; no agent may advance one.
+- **WP-01 to WP-05 are closed.** Records: `evidence/wp0N/closeout.md`, each with
+  a machine-readable twin. `evidence/wp01-05-closure-ledger.md` is what those
+  five packages still owe: the agent's group is **empty**; 28 rows wait on the
+  owner with phones, a BLE sniffer or the cloud (steps in
+  `docs/handover/tuesday-device-checks.md`); 25 belong to WP-06..WP-11 by design.
+- Active WP: **WP-06** (transport orchestrator, mesh, store-and-forward), kicked
+  off 2026-12-01; the ordered plan and the owner's rulings are in
+  `docs/plans/wp06-plan.md`. Done: S1 route health, S2 route state machine, S3
+  send policy, S4 dedup and migration, S5 mesh relay rules (ADR-017 A, CR-013),
+  S7b nearby text, S7c honest reach line, and the quality slices Q1 (Android
+  StrictMode), Q2 (iOS chat lane) and Q2b (iOS boot, Nearby desk, Profile tab and
+  wipe on a second serial lane; debug builds assert). Open, in the plan's order:
+  S5b per-neighbour relay limits, S6 store-and-forward, S7/S8 app wiring, S9
+  LAN, S10 fast local paths, S11 QR, S12 diagnostics, S13 close. Relaying for
+  others waits on G-07 (ADR-015, ADR-017).
+- The Ed25519 gap WP-02 found (no `KeyPairGenerator` in Android's JCA) was
+  resolved in WP-03: libsodium generates and signs on Android devices through
+  the one-method `Hello.Signer` seam, JCA in JVM tests, CryptoKit on iOS
+  (`evidence/wp03/closeout.md` §5.1). `PlatformKeyAlgorithmInstrumentedTest`
+  remains the tripwire.
+- Trace matrix (main at 2026-12-04): 648 entries — 140 `tested`, 87
+  `implemented`, 421 `not_started`. All nine EDP §8 owner gates remain
+  `unproven_owner`; no agent may advance one. Every performance requirement
+  stays unproven until measured on the owner's reference phones (ruling
+  2026-12-02); `SRS-NFR-PERF-004` is `implemented` on both platforms.
 - **The repository ruleset is owner-held (ruling 2026-08-19).** Never modify
   branch protection and do not offer to. Required check names live in
   `docs/ci/required-checks.md`; `tools/cicheck` fails the build if a workflow
@@ -137,23 +145,35 @@ is success; papering over it is the only real failure mode.
 - Toolchains are pinned in `tools/toolchain/toolchain-manifest.json`. **Java 21
   LTS since CR-002**; the Android module still compiles to Java 17 language
   level, deliberately. Swift is unavailable on the Windows authoring host by
-  design; the iOS conformance runner and the iOS shell build on a GitHub Actions
-  `macos-latest` runner.
-- What exists after WP-02: 318 frozen constants with tri-language codegen (no
-  hand-written constant anywhere); the complete TRS §18.4 golden-vector suite
-  plus the recovery-record extension; a device-bound two-key identity per
-  ADR-008; encrypted persistence at schema version 2 with a forward-only ladder
-  and Room behind the cross-platform seam; the inclusive profile, its field
-  policy and derived preview; the EXIF-stripping media sanitiser; the
-  content-only RecoveryRecord with setup and restore; offline no-account
-  onboarding behind an adult gate with legal-version consent; emergency wipe,
-  keys-first, behind an unforgeable confirmation; the first user-facing copy;
-  and the full CI stack with nine required checks.
-- ADRs 005–011 are all Accepted. ADR-010 is **partially discharged** (the
-  capability probe and the confirmation tokens exist; App Lock and the
-  action-level auth prompts are WP-03) and ADR-011 is **not discharged** — both
-  need surfaces WP-02 does not have. CR-001 and CR-002 are both **executed**;
-  see `docs/change-requests/`.
-- The application shells now contain real domain code, but **there is still no
-  activity, no view and no UI anywhere.** Do not assume a surface exists that
-  you have not read.
+  design; the iOS conformance runner, the iOS shell and the unsigned iOS app
+  build on a GitHub Actions `macos-latest` runner, so a Swift change is
+  verified by reading plus that job, never locally. One command runs every
+  check a developer machine can run: `tools/bootstrap/check-all.ps1` / `.sh`.
+- What exists after WP-05: the frozen register with tri-language codegen (no
+  hand-written constant anywhere; a register change needs an accepted CR that
+  records the new hash); the complete golden-vector suite, replayed byte for
+  byte by Go, Java and Swift; a device-bound two-key identity per ADR-008;
+  encrypted persistence at schema version 8 with a forward-only ladder, Room
+  behind the cross-platform seam on Android and raw SQLite on iOS; the profile,
+  its field policy, preview and encrypted photos; offline no-account onboarding
+  behind an adult gate; the keys-first emergency wipe; BLE discovery with the
+  authenticated HELLO v2 and sealed link frames (ADR-013..015); interest,
+  consent links and the match moment (ADR-016); the `lumosd` backend (device
+  registry, prekeys, envelope relay with quotas and rate limits, FCM/APNs wake
+  pushes) on PostgreSQL and Redis with a docker-compose staging stack in CI;
+  X3DH and Double Ratchet sessions, the outbox, receipts and ticks; nearby text
+  over Bluetooth; the Midnight Aurora design tokens (CR-008); and the full CI
+  stack with nine required checks, formatter gates included.
+- **Both apps have real screens.** Android: `OnboardingActivity`, `HomeActivity`
+  (Nearby, Matches, Chats, Profile tabs), `ConversationActivity`, `WipeActivity`.
+  iOS: SwiftUI onboarding, the four home tabs, the conversation and wipe screens,
+  over the `LumosAppShell` library, which never imports SwiftUI. Logic lives in
+  plain-Java presenters and the Swift shell so it is tested on every CI run.
+  Still do not assume a surface exists that you have not read.
+- ADRs 005–017 are Accepted (`docs/adrs/README.md`); ADR-015 and ADR-017 need
+  the G-07 cryptographic review before release. CRs 001–013 are Accepted
+  (`docs/change-requests/README.md`); CR-003, CR-006 and CR-007 are accepted but
+  not yet executed (WP-07 and after WP-05 respectively).
+- **Not deployed:** the staging relay (`docs/ops/staging-deploy.md`, every
+  command the owner's); FCM and APNs credentials; TestFlight builds are a manual
+  workflow. The admin console is an empty shell until WP-08.
