@@ -79,8 +79,8 @@ final class MeshLimiterConformanceTests: XCTestCase {
             let view = MeshRelay.View(neighbourBlocked: false, mine: { _ in (mine: mine, blocked: false) }, seen: { _ in seen })
             let d = limiter.relayStep(
                 envelope: try envelope(try Vectors.object(c, "envelope")), payload: try Vectors.hex(c, "payload_hex"),
-                nowSec: Int64(try Vectors.int(c, "now_sec")), view: view, neighbour: neighbour(try Vectors.int(c, "neighbour")),
-                load: try load(c))
+                nowSec: Int64(try Vectors.int(c, "now_sec")), view: view,
+                from: MeshLimiter.Arrival(neighbour: neighbour(try Vectors.int(c, "neighbour")), load: try load(c)))
             XCTAssertEqual(d.verdict.rawValue, try Vectors.string(c, "expect_verdict"), name)
             XCTAssertEqual(d.forwardHops, try Vectors.int(c, "expect_forward_hops"), "\(name): hops")
             XCTAssertEqual(limiter.totalForwarded, try Vectors.int(c, "expect_total"), "\(name): total")

@@ -46,6 +46,25 @@ public struct MeshLimiter: Sendable {
         case refusedTotal = "refused_total"
     }
 
+    /// The link-side facts of one arrival the limiter needs: who handed it
+    /// over and how this phone is doing. Grouped so ``relayStep(envelope:payload:nowSec:view:from:)``
+    /// keeps the Go and Java steps' order within SwiftLint's parameter budget.
+    public struct Arrival: Sendable {
+        /// From ``neighbour(_:)``: the keyed link the envelope arrived over.
+        public var neighbour: Data
+        /// The phone's state.
+        public var load: Load
+
+        /// Creates an arrival.
+        /// - Parameters:
+        ///   - neighbour: from ``MeshLimiter/neighbour(_:)``
+        ///   - load: the phone's state
+        public init(neighbour: Data, load: Load) {
+            self.neighbour = neighbour
+            self.load = load
+        }
+    }
+
     private struct Seen: Sendable {
         var count: Int
         var tick: UInt64
@@ -165,12 +184,19 @@ public struct MeshLimiter: Sendable {
     /// no hops to pass on. Deliveries and every other verdict are returned as
     /// ``MeshRelay/check(envelope:payload:nowSec:view:)`` gave them, and the
     /// limiter is not asked.
+    /// - Parameters:
+    ///   - envelope: the outer MESH_RELAY header
+    ///   - payload: the sealed original it carries
+    ///   - nowSec: this phone's clock, seconds since 1970
+    ///   - view: what the relay rules ask of this phone
+    ///   - from: the neighbour it arrived from and the phone's state
+    /// - Returns: the relay decision, `.dropLimited` when the limits refuse a forward
     public mutating func relayStep(
-        envelope: FrameHeader, payload: Data, nowSec: Int64, view: MeshRelay.View, neighbour: Data, load: Load
+        envelope: FrameHeader, payload: Data, nowSec: Int64, view: MeshRelay.View, from: Arrival
     ) -> MeshRelay.Decision {
         let d = MeshRelay.check(envelope: envelope, payload: payload, nowSec: nowSec, view: view)
         guard d.verdict == .forward else { return d }
-        if step(neighbour: neighbour, nowSec: nowSec, load: load) != .admitted {
+        if step(neighbour: from.neighbour, nowSec: nowSec, load: from.load) != .admitted {
             return MeshRelay.Decision(verdict: .dropLimited, forwardHops: 0)
         }
         return d
