@@ -77,37 +77,65 @@ public final class ProfileFeed: @unchecked Sendable {
 
     /// Re-reads the stored profile and policy.
     public func refresh(_ answer: @escaping Answer) {
-        lane.run({ self.editor.reload(); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.editor.reload()
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Stores one field's new value (Save or Prefer not to say).
     public func set(_ field: ProfileField, _ value: FieldValue, _ answer: @escaping Answer) {
-        lane.run({ self.editor.set(field, value); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.editor.set(field, value)
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Stores who may see one field.
     public func setAudience(_ field: ProfileField, _ audience: ProfileFieldPolicy.Audience, _ answer: @escaping Answer) {
-        lane.run({ self.editor.setAudience(field, audience); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.editor.setAudience(field, audience)
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Adds a picked picture: re-drawn, sanitised and encrypted on the lane.
     public func addPhoto(_ picked: Data, _ answer: @escaping Answer) {
-        lane.run({ self.editor.addPhoto(picked); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.editor.addPhoto(picked)
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Makes one photo the main one.
     public func makePrimaryPhoto(_ id: String, _ answer: @escaping Answer) {
-        lane.run({ self.editor.makePrimaryPhoto(id); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.editor.makePrimaryPhoto(id)
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Moves one photo to a new place in the order.
     public func movePhoto(_ id: String, to index: Int, _ answer: @escaping Answer) {
-        lane.run({ self.editor.movePhoto(id, to: index); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.editor.movePhoto(id, to: index)
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Removes one photo and deletes its bytes from this phone.
     public func removePhoto(_ id: String, _ answer: @escaping Answer) {
-        lane.run({ self.editor.removePhoto(id); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.editor.removePhoto(id)
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Lane: what the screen draws now. Opens only the photos not yet made small.

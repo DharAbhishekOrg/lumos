@@ -97,7 +97,11 @@ public final class NearbyDesk: @unchecked Sendable {
 
     /// Re-evaluates the window and the radio.
     public func refresh(_ answer: @escaping Answer) {
-        lane.run({ self.controller?.refresh(); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.controller?.refresh()
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Turns visibility on, only for a profile that can be shown (SRS-PRO-010),
@@ -115,32 +119,56 @@ public final class NearbyDesk: @unchecked Sendable {
 
     /// Off, at once.
     public func turnOff(_ answer: @escaping Answer) {
-        lane.run({ self.controller?.turnOff(); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.controller?.turnOff()
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// The app came on screen or left it.
     public func setForeground(_ active: Bool, _ answer: @escaping Answer) {
-        lane.run({ self.controller?.setForeground(active); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.controller?.setForeground(active)
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Hides one card, silently (SRS-NBY-012).
     public func hide(peerKey: String, _ answer: @escaping Answer) {
-        lane.run({ self.discovery?.hideCardOnStorage(peerKey: peerKey); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.discovery?.hideCardOnStorage(peerKey: peerKey)
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Interested in one person nearby (SRS-MAT-001).
     public func interested(peerKey: String, _ answer: @escaping Answer) {
-        lane.run({ self.consent?.interested(peerKey: peerKey, nowMillis: self.clock()); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.consent?.interested(peerKey: peerKey, nowMillis: self.clock())
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Not now: the request goes, nothing is sent (SRS-MAT-004).
     public func notNow(peerKey: String, _ answer: @escaping Answer) {
-        lane.run({ self.consent?.notNow(peerKey: peerKey, nowMillis: self.clock()); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.consent?.notNow(peerKey: peerKey, nowMillis: self.clock())
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// The match moment was shown.
     public func momentShown(_ answer: @escaping Answer) {
-        lane.run({ self.consent?.momentShown(); return self.snapshot() }, then: answer)
+        lane.run(
+            {
+                self.consent?.momentShown()
+                return self.snapshot()
+            }, then: answer)
     }
 
     /// Lane only: the radio and discovery off now, before a wipe.

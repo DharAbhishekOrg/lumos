@@ -176,9 +176,7 @@ final class AppModel: ObservableObject {
         _ confirmation: DeliberateConfirmation.Confirmation, _ done: @escaping @MainActor (Bool) -> Void
     ) {
         let answer = MainActorBox(done)
-        bootstrap.wipe(
-            confirmation: confirmation, cancelWork: { BGTaskScheduler.shared.cancelAllTaskRequests() }
-        ) { [weak self] erased in
+        let finished: @MainActor @Sendable (Bool) -> Void = { [weak self] erased in
             if erased, let self {
                 self.home = nil
                 self.nearby = nil
@@ -189,6 +187,8 @@ final class AppModel: ObservableObject {
             }
             answer.value(erased)
         }
+        bootstrap.wipe(
+            confirmation: confirmation, cancelWork: { BGTaskScheduler.shared.cancelAllTaskRequests() }, finished)
     }
 
     /// Reads a document from the app bundle.
