@@ -633,7 +633,12 @@ func buildTransportVectors(_ string, _ *schema.Register, constantsHash string) (
 	if err != nil {
 		return nil, err
 	}
+	limits, err := buildMeshLimitVectors(constantsHash)
+	if err != nil {
+		return nil, err
+	}
 	return collectVectorFiles(
+		vectorDoc{"test-vectors/transport/mesh_limits.json", limits.implementsIDs(), limits},
 		vectorDoc{"test-vectors/transport/mesh_relay.json", mesh.implementsIDs(), mesh},
 		vectorDoc{"test-vectors/transport/route_health.json", health.implementsIDs(), health},
 		vectorDoc{"test-vectors/transport/dedup_migration.json", migration.implementsIDs(), migration},

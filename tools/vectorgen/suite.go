@@ -106,6 +106,11 @@ var ExtensionFiles = []string{
 	// and ack derivations, the first envelope, and one verdict per drop rule,
 	// so every platform drops the same envelope for the same reason.
 	"test-vectors/transport/mesh_relay.json",
+	// WP-06 S5b: the CR-014 relay limits - limiter timelines (window resets,
+	// the per-neighbour share, the total, the constrained share, paused,
+	// eviction) and the composed relay step, so every platform forwards and
+	// refuses the same envelope on the same step.
+	"test-vectors/transport/mesh_limits.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus

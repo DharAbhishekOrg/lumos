@@ -1,0 +1,917 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+  "implements": [
+    "SRS-MSH-010",
+    "SRS-MSH-004",
+    "SRS-NFR-ENV-007",
+    "TRS-ENV-006",
+    "TRS-TRN-013"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "WP-06 S5b, the CR-014 relay limits. register: the limiter's register values; a consumer asserts them against its generated constants. timelines: a limiter built with the given limits is stepped in order; each step gives the receiver's clock (now_sec), the neighbour the envelope came from (an integer in byte 0 of an otherwise zero 32-byte identity), the phone's load (normal, constrained, paused) and expects the outcome (admitted, refused_paused, refused_neighbour, refused_total) and, after the step, the phone's total this window, that neighbour's count, how many neighbours are remembered, and neighbour 1's count (0 once evicted). Rules, in order: window = floor(now_sec / MESH_RELAY_WINDOW_SEC), 0 for negative time; a higher window resets every count, a lower one changes nothing; paused refuses and touches nothing; under constrained both limits are floor(limit * MESH_RELAY_CONSTRAINED_PCT / 100), never below 1; a neighbour at its share is refused_neighbour before the total is looked at; the total at its limit is refused_total; an admit counts for the neighbour and the phone, and a new neighbour entering a full table evicts the one admitted least recently (ties by admission order). composed: one limiter (per neighbour 1, total 10) shared across the cases in order; the relay step runs the mesh_relay checks and then, only for a forward, the limiter: a refused forward is drop_limited with no hops; deliveries and every other verdict are never limited and never counted.",
+  "register": {
+    "window_sec": 60,
+    "per_neighbour": 20,
+    "total": 100,
+    "constrained_pct": 50,
+    "table": 64
+  },
+  "timelines": [
+    {
+      "name": "the per-neighbour share at the register's values, then another neighbour",
+      "per_neighbour": 20,
+      "total": 100,
+      "constrained_pct": 50,
+      "table": 64,
+      "steps": [
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 2,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 3,
+          "expect_neighbour_count": 3,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 3
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 4,
+          "expect_neighbour_count": 4,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 4
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 5,
+          "expect_neighbour_count": 5,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 5
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 6,
+          "expect_neighbour_count": 6,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 6
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 7,
+          "expect_neighbour_count": 7,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 7
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 8,
+          "expect_neighbour_count": 8,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 8
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 9,
+          "expect_neighbour_count": 9,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 9
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 10,
+          "expect_neighbour_count": 10,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 10
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 11,
+          "expect_neighbour_count": 11,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 11
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 12,
+          "expect_neighbour_count": 12,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 12
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 13,
+          "expect_neighbour_count": 13,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 13
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 14,
+          "expect_neighbour_count": 14,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 14
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 15,
+          "expect_neighbour_count": 15,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 15
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 16,
+          "expect_neighbour_count": 16,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 16
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 17,
+          "expect_neighbour_count": 17,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 17
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 18,
+          "expect_neighbour_count": 18,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 18
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 19,
+          "expect_neighbour_count": 19,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 19
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 20,
+          "expect_neighbour_count": 20,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 20
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "refused_neighbour",
+          "expect_total": 20,
+          "expect_neighbour_count": 20,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 20
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 21,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 20
+        }
+      ]
+    },
+    {
+      "name": "the window resets every count; the last second of a window does not",
+      "per_neighbour": 2,
+      "total": 10,
+      "constrained_pct": 50,
+      "table": 8,
+      "steps": [
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000010,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 2,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000059,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "refused_neighbour",
+          "expect_total": 2,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000060,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000060,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 2,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 2
+        }
+      ]
+    },
+    {
+      "name": "the total is shared and the specific reason wins",
+      "per_neighbour": 3,
+      "total": 5,
+      "constrained_pct": 50,
+      "table": 8,
+      "steps": [
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 2,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 3,
+          "expect_neighbour_count": 3,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 3
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 4,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 3
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 5,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 3
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "refused_total",
+          "expect_total": 5,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 3
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 3,
+          "load": "normal",
+          "expect": "refused_total",
+          "expect_total": 5,
+          "expect_neighbour_count": 0,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 3
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "refused_neighbour",
+          "expect_total": 5,
+          "expect_neighbour_count": 3,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 3
+        }
+      ]
+    },
+    {
+      "name": "constrained halves both limits; counts persist when the load lifts",
+      "per_neighbour": 4,
+      "total": 6,
+      "constrained_pct": 50,
+      "table": 8,
+      "steps": [
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "constrained",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "constrained",
+          "expect": "admitted",
+          "expect_total": 2,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "constrained",
+          "expect": "refused_neighbour",
+          "expect_total": 2,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "constrained",
+          "expect": "admitted",
+          "expect_total": 3,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "constrained",
+          "expect": "refused_total",
+          "expect_total": 3,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 4,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 2
+        }
+      ]
+    },
+    {
+      "name": "the constrained share never falls below one",
+      "per_neighbour": 5,
+      "total": 5,
+      "constrained_pct": 10,
+      "table": 8,
+      "steps": [
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "constrained",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "constrained",
+          "expect": "refused_neighbour",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        }
+      ]
+    },
+    {
+      "name": "paused refuses everything and counts nothing",
+      "per_neighbour": 5,
+      "total": 5,
+      "constrained_pct": 50,
+      "table": 8,
+      "steps": [
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "paused",
+          "expect": "refused_paused",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "paused",
+          "expect": "refused_paused",
+          "expect_total": 1,
+          "expect_neighbour_count": 0,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 2,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 1
+        }
+      ]
+    },
+    {
+      "name": "a full table evicts the neighbour admitted least recently",
+      "per_neighbour": 5,
+      "total": 50,
+      "constrained_pct": 50,
+      "table": 2,
+      "steps": [
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 2,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 3,
+          "expect_neighbour_count": 2,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 3,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 4,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 2
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 5,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 0
+        }
+      ]
+    },
+    {
+      "name": "eviction ties break by admission order",
+      "per_neighbour": 5,
+      "total": 50,
+      "constrained_pct": 50,
+      "table": 3,
+      "steps": [
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 2,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 2,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 3,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 3,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 3,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 4,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 4,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 3,
+          "expect_count_of_neighbour_1": 0
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 5,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 5,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 3,
+          "expect_count_of_neighbour_1": 0
+        }
+      ]
+    },
+    {
+      "name": "a clock going backwards refunds nothing",
+      "per_neighbour": 1,
+      "total": 10,
+      "constrained_pct": 50,
+      "table": 8,
+      "steps": [
+        {
+          "now_sec": 1800000030,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "refused_neighbour",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1799999940,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "refused_neighbour",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 1800000060,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        }
+      ]
+    },
+    {
+      "name": "negative time is window zero",
+      "per_neighbour": 1,
+      "total": 10,
+      "constrained_pct": 50,
+      "table": 8,
+      "steps": [
+        {
+          "now_sec": -5,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 0,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "refused_neighbour",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 59,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "refused_neighbour",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        },
+        {
+          "now_sec": 60,
+          "neighbour": 1,
+          "load": "normal",
+          "expect": "admitted",
+          "expect_total": 1,
+          "expect_neighbour_count": 1,
+          "expect_neighbours": 1,
+          "expect_count_of_neighbour_1": 1
+        }
+      ]
+    }
+  ],
+  "composed": [
+    {
+      "name": "a forward within the share goes on with one hop fewer",
+      "envelope": {
+        "type": 48,
+        "flags": 8,
+        "message_id_hex": "a095657157c109979d29a268a62e054f",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 3
+      },
+      "payload_hex": "4c4d10100004003a1c548ff32fdb519f38fb376bc316b2d6a095657157c109979d29a268a62e054f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine": false,
+      "seen": false,
+      "neighbour": 1,
+      "load": "normal",
+      "expect_verdict": "forward",
+      "expect_forward_hops": 2,
+      "expect_total": 1
+    },
+    {
+      "name": "the same neighbour's next forward is drop_limited",
+      "envelope": {
+        "type": 48,
+        "flags": 8,
+        "message_id_hex": "a095657157c109979d29a268a62e054f",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 3
+      },
+      "payload_hex": "4c4d10100004003a1c548ff32fdb519f38fb376bc316b2d6a095657157c109979d29a268a62e054f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine": false,
+      "seen": false,
+      "neighbour": 1,
+      "load": "normal",
+      "expect_verdict": "drop_limited",
+      "expect_forward_hops": 0,
+      "expect_total": 1
+    },
+    {
+      "name": "a forward while paused is drop_limited",
+      "envelope": {
+        "type": 48,
+        "flags": 8,
+        "message_id_hex": "a095657157c109979d29a268a62e054f",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 3
+      },
+      "payload_hex": "4c4d10100004003a1c548ff32fdb519f38fb376bc316b2d6a095657157c109979d29a268a62e054f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine": false,
+      "seen": false,
+      "neighbour": 2,
+      "load": "paused",
+      "expect_verdict": "drop_limited",
+      "expect_forward_hops": 0,
+      "expect_total": 1
+    },
+    {
+      "name": "a delivery while paused is delivered",
+      "envelope": {
+        "type": 48,
+        "flags": 8,
+        "message_id_hex": "a095657157c109979d29a268a62e054f",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 3
+      },
+      "payload_hex": "4c4d10100004003a1c548ff32fdb519f38fb376bc316b2d6a095657157c109979d29a268a62e054f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine": true,
+      "seen": false,
+      "neighbour": 2,
+      "load": "paused",
+      "expect_verdict": "deliver",
+      "expect_forward_hops": 0,
+      "expect_total": 1
+    },
+    {
+      "name": "a delivery past the share is delivered",
+      "envelope": {
+        "type": 48,
+        "flags": 8,
+        "message_id_hex": "a095657157c109979d29a268a62e054f",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 3
+      },
+      "payload_hex": "4c4d10100004003a1c548ff32fdb519f38fb376bc316b2d6a095657157c109979d29a268a62e054f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine": true,
+      "seen": false,
+      "neighbour": 1,
+      "load": "normal",
+      "expect_verdict": "deliver",
+      "expect_forward_hops": 0,
+      "expect_total": 1
+    },
+    {
+      "name": "an envelope seen before keeps its own reason",
+      "envelope": {
+        "type": 48,
+        "flags": 8,
+        "message_id_hex": "a095657157c109979d29a268a62e054f",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 3
+      },
+      "payload_hex": "4c4d10100004003a1c548ff32fdb519f38fb376bc316b2d6a095657157c109979d29a268a62e054f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine": false,
+      "seen": true,
+      "neighbour": 2,
+      "load": "normal",
+      "expect_verdict": "drop_seen",
+      "expect_forward_hops": 0,
+      "expect_total": 1
+    },
+    {
+      "name": "a malformed envelope while paused keeps its own reason",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "a095657157c109979d29a268a62e054f",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 3
+      },
+      "payload_hex": "4c4d10100004003a1c548ff32fdb519f38fb376bc316b2d6a095657157c109979d29a268a62e054f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine": false,
+      "seen": false,
+      "neighbour": 2,
+      "load": "paused",
+      "expect_verdict": "drop_malformed",
+      "expect_forward_hops": 0,
+      "expect_total": 1
+    },
+    {
+      "name": "another neighbour's first forward goes on",
+      "envelope": {
+        "type": 48,
+        "flags": 8,
+        "message_id_hex": "a095657157c109979d29a268a62e054f",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 3
+      },
+      "payload_hex": "4c4d10100004003a1c548ff32fdb519f38fb376bc316b2d6a095657157c109979d29a268a62e054f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine": false,
+      "seen": false,
+      "neighbour": 2,
+      "load": "normal",
+      "expect_verdict": "forward",
+      "expect_forward_hops": 2,
+      "expect_total": 2
+    }
+  ]
+}
