@@ -1586,11 +1586,26 @@
   },
   {
    "req_id": "SRS-MSH-010",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "protocol/transport/meshlimit.go",
+    "protocol/transport/mesh.go",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/MeshLimiter.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/MeshLimiter.swift",
+    "tools/vectorgen/meshlimits.go",
+    "test-vectors/transport/mesh_limits.json"
+   ],
+   "tests": [
+    "protocol/transport/meshlimit_test.go",
+    "protocol/transport/meshlimit_vectors_test.go",
+    "protocol/transport/meshlimit_sim_test.go",
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/MeshLimiterConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/MeshLimiterConformanceTests.swift"
+   ],
    "evidence": [],
-   "adr": [],
+   "adr": [
+    "ADR-017"
+   ],
    "last_commit": null,
    "updated": null
   },

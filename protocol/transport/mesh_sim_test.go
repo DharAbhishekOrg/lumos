@@ -36,8 +36,11 @@ type simPhone struct {
 	blocked   map[string]bool     // peer names this phone blocked
 	links     map[string]*simLink // neighbour name -> outgoing link
 	dedup     *Dedup
+	limiter   *MeshLimiter // S5b: this phone's forwarding budget (register defaults)
+	load      MeshLoad     // S5b: normal, constrained or paused
 	delivered [][]byte
 	relayed   int
+	limited   int  // S5b: forwards the limiter refused
 	dishonest bool // resets hops left to the sender's budget when forwarding
 	inflate   bool // claims one hop more than the sender's budget when forwarding
 }
@@ -63,8 +66,12 @@ func (a *simAir) phone(t *testing.T, name string, seed byte) *simPhone {
 	if err != nil {
 		t.Fatal(err)
 	}
+	limiter, err := NewMeshLimiter()
+	if err != nil {
+		t.Fatal(err)
+	}
 	p := &simPhone{name: name, dh: k, matches: map[string][32]byte{}, blocked: map[string]bool{},
-		links: map[string]*simLink{}, dedup: NewDedup()}
+		links: map[string]*simLink{}, dedup: NewDedup(), limiter: limiter}
 	a.phones[name] = p
 	return p
 }
@@ -144,6 +151,13 @@ func (a *simAir) put(t *testing.T, l *simLink, env wire.Header, original []byte)
 	a.queue = append(a.queue, simInFlight{via: l, encoded: sealed})
 }
 
+// simNeighbour is the keyed link's peer identity in the simulation: the phone's name.
+func simNeighbour(name string) MeshNeighbour {
+	var n MeshNeighbour
+	copy(n[:], name)
+	return n
+}
+
 // run delivers everything in flight until the air is quiet.
 func (a *simAir) run(t *testing.T) {
 	t.Helper()
@@ -170,11 +184,14 @@ func (a *simAir) receive(t *testing.T, in simInFlight) {
 		Mine:             me.mine(a.nowSec),
 		Seen:             func(k DedupKey) bool { return me.dedup.Contains(k, a.nowSec*1000) },
 	}
-	d := MeshCheck(&opened.Header, opened.Payload, a.nowSec, view)
+	// S5b: the relay rules, then this phone's forwarding budget for the neighbour it came from.
+	d := MeshRelayStep(&opened.Header, opened.Payload, a.nowSec, view, me.limiter, simNeighbour(in.via.from.name), me.load)
 	if d.Verdict == MeshDeliver || d.Verdict == MeshForward {
 		me.dedup.Admit(KeyOf(d.Original.SessionID, d.Original.MessageID), a.nowSec*1000)
 	}
 	switch d.Verdict {
+	case MeshDropLimited:
+		me.limited++
 	case MeshDeliver:
 		inner, err := wire.Decode(opened.Payload)
 		if err != nil {
@@ -210,8 +227,9 @@ func TestAMessageCrossesARelayThatCannotReadItAndArrivesOnce(t *testing.T) {
 	if len(chen.delivered) != 1 || !bytes.Equal(chen.delivered[0], []byte("see you at the gate")) {
 		t.Fatalf("chen got %q", chen.delivered)
 	}
-	if len(bilal.delivered) != 0 || bilal.relayed != 1 {
-		t.Fatalf("bilal relayed %d and delivered %d: a relay passes on, never opens", bilal.relayed, len(bilal.delivered))
+	if len(bilal.delivered) != 0 || bilal.relayed != 1 || bilal.limited != 0 {
+		t.Fatalf("bilal relayed %d, delivered %d, limited %d: a relay passes on, never opens, and one text is far inside its budget",
+			bilal.relayed, len(bilal.delivered), bilal.limited)
 	}
 }
 

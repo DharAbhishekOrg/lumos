@@ -61,7 +61,7 @@ None of this changes who can read a message: the content is end-to-end encrypted
   - A phone recognises frames for itself by computing the current and previous window's tag for each of its matches.
 - **Forwarding:**
   - A relay passes a frame to the neighbours it already has keyed links with, except the one it came from.
-  - It stays within the connection limits and duty cycles TRS §11 and SRS-MSH-010 require.
+  - It stays within the connection limits and duty cycles TRS §11 and SRS-MSH-010 require: S5b's `MeshLimiter` (CR-014) allows at most `MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW` forwards of envelopes from one neighbour and `MESH_RELAY_TOTAL_PER_WINDOW` in all per `MESH_RELAY_WINDOW_SEC`, halved under low battery or heat and none while mesh is paused; deliveries to the phone itself are never limited.
   - It never forwards for a blocked identity (SRS-SAF-002).
   - It never forwards a class that is not mesh-eligible. Previews and profiles are never mesh-eligible (SRS-MSH-005).
 - **Store-and-forward acknowledgement:**
@@ -99,7 +99,7 @@ The recommendation above said B's extra guarantee "matters only against a dishon
 The owner's rulings, on the agent's recommendations:
 
 1. **Option A stays.** B is not adopted, because it narrows RR-8 without closing it, at the cost of a frame-format change and more G-07 surface.
-2. **Per-neighbour relay limits are added** (SRS-MSH-010) as the S5b slice. They bound how many envelopes a phone relays per neighbour per window, so a dishonest relay cannot turn honest phones into an amplifier.
+2. **Per-neighbour relay limits are added** (SRS-MSH-010) as the S5b slice. They bound how many envelopes a phone relays per neighbour per window, so a dishonest relay cannot turn honest phones into an amplifier. Delivered in S5b (2026-12-04) with the CR-014 values.
 3. **TRS-PROTO-012 is read as:** a relay cannot raise TTL or the message id at all, and cannot raise the hop count **above the sender's authenticated budget** or the absolute ceiling. Every honest relay enforces this, and S5 implements and tests it. Resetting within the budget is the accepted residual risk RR-8, not a violation of TRS-PROTO-012 under this reading.
 
 ## Consequences (A accepted)

@@ -120,9 +120,17 @@ Every slice follows the WP-05 pattern:
 - The MESH_RELAY envelope.
 - The hop, ceiling, expiry, skew, dedup, block, size and class drop rules.
 - Rotating tags.
-- Adaptive connection limits.
+- Adaptive connection limits: moved to S5b (owner ruling after S5).
 - A **three-phone mesh simulation over loopback links**, with a dishonest relay.
 - Requirements: SRS-MSH-001..005/010/011, TRS-TRN-013, TRS-PROTO-012, SRS-SAF-002; AT-010 logic.
+
+### S5b: Per-neighbour relay limits (SRS-MSH-010, values from CR-014)
+- A confined limiter per phone: forwards counted per fixed `MESH_RELAY_WINDOW_SEC` window, per neighbour (`MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW`) and in all (`MESH_RELAY_TOTAL_PER_WINDOW`); `MESH_RELAY_CONSTRAINED_PCT` of both under low battery or heat; nothing while paused; a `MESH_RELAY_NEIGHBOUR_TABLE`-bounded table evicting the least recently admitted neighbour.
+- The relay step: the S5 checks, then the limiter for a forward only; a refused forward is `drop_limited`. Deliveries are never limited.
+- The load (normal, constrained, paused) is an input; the OS signals and the off switch are S7/S8.
+- Requirements: SRS-MSH-010, SRS-SAF-002 (RR-8); the input for SRS-NFR-ENV-007 / TRS-ENV-006.
+- Vectors: `transport/mesh_limits.json` (limiter timelines and the composed step). Simulation: a flooding neighbour gets exactly the per-neighbour share forwarded; two neighbours share the total; constrained halves; paused delivers but never forwards; the next window restores the budget.
+- Done 2026-12-04 (CR-014 in #157, the slice in the following pull request).
 
 ### S6: Store-and-forward (ADR-017 A, values from CR-013)
 - Held opaque envelopes, with per-recipient quota (`STORE_FORWARD_QUOTA`) and TTL (`STORE_FORWARD_TTL_SEC`).

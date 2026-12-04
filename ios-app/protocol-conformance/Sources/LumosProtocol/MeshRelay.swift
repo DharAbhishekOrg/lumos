@@ -1,6 +1,7 @@
 /// Lumos - LumosProtocol / The mesh relay rules: rotating tags, the per-hop envelope and the drop checks, mirrored.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: SRS-MSH-001, SRS-MSH-002, SRS-MSH-003, SRS-MSH-004, SRS-MSH-005, TRS-TRN-013, TRS-PROTO-012, SRS-SAF-002
+/// Implements: SRS-MSH-001, SRS-MSH-002, SRS-MSH-003, SRS-MSH-004, SRS-MSH-005, SRS-MSH-010, TRS-TRN-013,
+///             TRS-PROTO-012, SRS-SAF-002
 /// ADRs: ADR-017, ADR-008, ADR-015
 /// Threading: any (static and pure; the caller owns the dedup window)
 /// Notes: The Go reference (protocol/transport/mesh.go) rule for rule, held to
@@ -59,6 +60,8 @@ public enum MeshRelay {
         case dropSeen = "drop_seen"
         /// Valid, not ours, and no hop left to pass it on.
         case dropSpent = "drop_spent"
+        /// A forward this phone's relay limits refuse now (S5b, MeshLimiter).
+        case dropLimited = "drop_limited"
     }
 
     /// What the receiving phone knows, supplied by its caller.

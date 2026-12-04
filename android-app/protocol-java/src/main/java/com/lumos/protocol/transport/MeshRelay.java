@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/protocol-java / The mesh relay rules: rotating tags, the per-hop envelope and the drop checks (ADR-017 A), mirrored.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-MSH-001, SRS-MSH-002, SRS-MSH-003, SRS-MSH-004, SRS-MSH-005, TRS-TRN-013, TRS-PROTO-012, SRS-SAF-002, SRS-MED-017
+ * Implements: SRS-MSH-001, SRS-MSH-002, SRS-MSH-003, SRS-MSH-004, SRS-MSH-005, SRS-MSH-010, TRS-TRN-013, TRS-PROTO-012, SRS-SAF-002, SRS-MED-017
  * ADRs: ADR-017, ADR-008, ADR-015
  * Threading: any (static and pure; the caller owns the dedup window)
  * Notes: The Go reference (protocol/transport/mesh.go) rule for rule, held to
@@ -72,7 +72,9 @@ public final class MeshRelay {
         /** Already relayed or delivered. */
         DROP_SEEN("drop_seen"),
         /** Valid, not ours, and no hop left to pass it on. */
-        DROP_SPENT("drop_spent");
+        DROP_SPENT("drop_spent"),
+        /** A forward this phone's relay limits refuse now (S5b, MeshLimiter). */
+        DROP_LIMITED("drop_limited");
 
         private final String wire;
 

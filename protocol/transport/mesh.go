@@ -1,6 +1,6 @@
 // Lumos - protocol/transport / The mesh relay rules: rotating tags, the per-hop envelope and the drop checks (ADR-017 A).
 // Author: dhar.abhishek.email@gmail.com
-// Implements: SRS-MSH-001, SRS-MSH-002, SRS-MSH-003, SRS-MSH-004, SRS-MSH-005, SRS-MSH-011, TRS-TRN-013, TRS-PROTO-012, SRS-SAF-002, SRS-MED-017
+// Implements: SRS-MSH-001, SRS-MSH-002, SRS-MSH-003, SRS-MSH-004, SRS-MSH-005, SRS-MSH-010, SRS-MSH-011, TRS-TRN-013, TRS-PROTO-012, SRS-SAF-002, SRS-MED-017
 // ADRs: ADR-017, ADR-008, ADR-015
 // Threading: any (pure functions; the caller owns the dedup window)
 // Notes: ADR-017 option A with the CR-013 values. The original frame travels
@@ -136,6 +136,7 @@ const (
 	MeshDropBlocked      MeshVerdict = "drop_blocked"    // from or for a blocked person
 	MeshDropSeen         MeshVerdict = "drop_seen"       // already relayed or delivered
 	MeshDropSpent        MeshVerdict = "drop_spent"      // valid, not ours, and no hop left to pass it on
+	MeshDropLimited      MeshVerdict = "drop_limited"    // a forward this phone's relay limits refuse now (S5b, meshlimit.go)
 )
 
 // meshPass is "no verdict yet": the stage passed and the next one runs.
