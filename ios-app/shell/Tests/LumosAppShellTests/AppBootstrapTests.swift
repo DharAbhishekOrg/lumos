@@ -152,10 +152,14 @@ final class AppBootstrapTests: XCTestCase {
 
     /// The consent onboarding holds after the documents, for the shipped documents at one version.
     private func consent() throws -> ConsentRecord {
-        let shown = try LegalDocuments.load { _ in "# Document
+        let shown = try LegalDocuments.load { _ in
+            """
+            # Document
 
-Document version: 1
-" }
+            Document version: 1
+
+            """
+        }
         return ConsentRecord(
             affirmedAtUtcMillis: clock.now(), minimumAgeYears: AgeGate.minimumAgeYears,
             acceptedVersions: shown.versions)
