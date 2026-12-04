@@ -10,7 +10,8 @@
 /// launch (SRS-ONB-004). The relay job is registered here because iOS only
 /// accepts background-task handlers before launch finishes; it does nothing
 /// until a chat runtime exists, which needs onboarding and a configured relay
-/// (ADR-012). It runs on the chat lane, as every runtime use does (Q2).
+/// (ADR-012). It runs on the chat lane, as every runtime use does (Q2); boot,
+/// the Nearby desk, the Profile tab and the wipe run on the desk lane (Q2b).
 
 import LumosAppShell
 import SwiftUI
@@ -30,7 +31,9 @@ struct LumosApp: App {
         relay.register()
         self.relay = relay
         _model = StateObject(
-            wrappedValue: AppModel(config: BootConfig.device(), lane: lane, kick: { relay.kick() }))
+            wrappedValue: AppModel(
+                config: BootConfig.device(), lane: lane, desk: SerialLane(label: "lumos.desk"),
+                kick: { relay.kick() }))
     }
 
     var body: some Scene {
@@ -74,8 +77,8 @@ extension BootConfig {
     /// was given (empty until the staging deploy).
     static func device() -> BootConfig {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        // The folder is made by AppBoot.openStore, on a lane (Q2b).
         let folder = support.appendingPathComponent("Lumos", isDirectory: true)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let relay = Bundle.main.object(forInfoDictionaryKey: "LumosRelayBaseURL") as? String ?? ""
         return BootConfig(
             relayBaseURL: relay,

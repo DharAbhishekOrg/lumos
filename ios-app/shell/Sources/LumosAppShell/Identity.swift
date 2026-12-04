@@ -58,6 +58,7 @@ public enum IdentityKeyGenerator {
     /// - Returns: the at-rest identity record
     /// - Throws: on wrap failure
     public static func generate(kek: KekStore) throws -> IdentityKeyRecord {
+        MainThreadWatch.note("identity")
         let signing = Curve25519.Signing.PrivateKey()
         let agreement = Curve25519.KeyAgreement.PrivateKey()
 

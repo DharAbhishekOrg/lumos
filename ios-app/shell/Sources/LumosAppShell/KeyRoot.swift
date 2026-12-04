@@ -52,6 +52,7 @@ public struct KeyRoot {
     /// - Parameter preferHardware: use the Secure Enclave when the device has one
     /// - Returns: the opened root
     public static func create(in vault: KeyRootVault, preferHardware: Bool = true) throws -> KeyRoot {
+        MainThreadWatch.note("key root")
         let kek = try makeKek(preferHardware: preferHardware)
         let hierarchy = try DataKeyHierarchy.create(kek: kek)
         try vault.save(try encode(kek: kek, wrappedRoot: hierarchy.wrappedRoot))
@@ -62,6 +63,7 @@ public struct KeyRoot {
     /// - Returns: the opened root, or nil when there is none (not onboarded on this install)
     /// - Throws: ``Unreadable`` when a record exists but cannot be opened
     public static func open(from vault: KeyRootVault) throws -> KeyRoot? {
+        MainThreadWatch.note("key root")
         guard let record = try vault.load() else { return nil }
         let parsed = try decode(record)
         let wrappedRoot = parsed.wrappedRoot

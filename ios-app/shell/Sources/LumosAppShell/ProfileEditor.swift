@@ -2,7 +2,7 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-PRO-001, SRS-PRO-002, SRS-PRO-003, SRS-PRO-008, SRS-PRO-009, SRS-PRO-010, SRS-PRO-012
 /// ADRs: ADR-003
-/// Threading: serial-executor (the store's; the main actor in the app)
+/// Threading: serial-executor (the store's; the desk lane in the app, Q2b)
 /// Notes: The Swift twin of Android's ProfilePanel logic and copy, kept out of
 /// the view so it runs on Linux: the photos (through ProfilePhotos, when the
 /// media store is open), then the eight edited fields in SRS-PRO-001

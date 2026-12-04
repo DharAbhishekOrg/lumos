@@ -18,7 +18,7 @@
 import Foundation
 
 /// One renderable state of the Nearby feed.
-public enum FeedState {
+public enum FeedState: Sendable, Equatable {
     /// Bluetooth is off: the user can turn it on.
     case radioOff
     /// Bluetooth authorization is missing: the user can grant it.

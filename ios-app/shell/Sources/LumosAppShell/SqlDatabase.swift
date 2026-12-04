@@ -100,8 +100,8 @@ public final class Sqlite3Database: SqlDatabase {
             throw StoreError.engine("cannot open database")
         }
         self.handle = handle
-        // Two connections (the chat lane's and the main side's) may write at
-        // once: a writer that finds the file locked waits rather than failing.
+        // Two connections (the chat lane's and the desk lane's, Q2b) may write
+        // at once: a writer that finds the file locked waits rather than failing.
         sqlite3_busy_timeout(handle, Self.busyWaitMillis)
     }
 

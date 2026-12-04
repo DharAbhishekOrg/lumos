@@ -43,6 +43,7 @@ public final class ChatIdentity {
     /// Unwraps the identity's private halves under the KEK.
     /// - Throws: ``KekError`` when the KEK cannot unwrap; ``IdentityError`` on a malformed envelope
     public static func unlock(record: IdentityKeyRecord, kek: KekStore) throws -> ChatIdentity {
+        MainThreadWatch.note("identity")
         let envelope = try kek.unwrap(record.wrappedPrivateKeys, aad: Data(IdentityKeyGenerator.envelopeAad.utf8))
         let keys = try IdentityKeyGenerator.decodeEnvelope(envelope)
         guard let signing = try? Curve25519.Signing.PrivateKey(rawRepresentation: keys.ed25519Raw),

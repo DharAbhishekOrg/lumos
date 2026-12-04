@@ -43,6 +43,7 @@ public enum KeychainBlobStore {
     ///   - account: the item's name within the Lumos service
     /// - Throws: ``KeychainBlobError/failed(_:)`` on a Keychain refusal
     public static func put(_ blob: Data, account: String) throws {
+        MainThreadWatch.note("keychain")
         // Replace-on-write: a previous value under the account is deleted
         // first, and its absence is not an error.
         _ = try? delete(account: account)
@@ -57,6 +58,7 @@ public enum KeychainBlobStore {
     /// - Returns: the stored bytes
     /// - Throws: ``KeychainBlobError/notFound`` when absent
     public static func get(account: String) throws -> Data {
+        MainThreadWatch.note("keychain")
         var query = baseQuery(account: account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -75,6 +77,7 @@ public enum KeychainBlobStore {
     /// - Parameter account: the item's name
     /// - Throws: ``KeychainBlobError/failed(_:)`` on a refusal other than absence
     public static func delete(account: String) throws {
+        MainThreadWatch.note("keychain")
         let status = SecItemDelete(baseQuery(account: account) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainBlobError.failed(status)

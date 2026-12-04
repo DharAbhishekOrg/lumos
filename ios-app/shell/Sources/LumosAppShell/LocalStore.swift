@@ -192,6 +192,7 @@ public final class LocalStore {
         capacity: StorageCapacity,
         now: @escaping @Sendable () -> Int64
     ) throws -> LocalStore {
+        MainThreadWatch.note()
         try migrate(database: database)
         return LocalStore(
             database: database,
@@ -203,6 +204,7 @@ public final class LocalStore {
     /// - Parameter database: the engine seam
     /// - Throws: ``StoreError`` on a malformed ladder, a future schema or engine failure
     public static func migrate(database: SqlDatabase) throws {
+        MainThreadWatch.note()
         let current = storedVersion(database: database)
         guard current <= LocalSchema.version else {
             throw StoreError.schemaFromTheFuture(found: current, understood: LocalSchema.version)
@@ -440,6 +442,7 @@ public final class LocalStore {
     /// tidiness and not its guarantee.
     /// - Throws: ``StoreError`` on engine failure
     public func deleteEverything() throws {
+        MainThreadWatch.note()
         try database.inTransaction {
             for kind in RecordKind.allCases {
                 try database.execute("DELETE FROM \(kind.table)", [])

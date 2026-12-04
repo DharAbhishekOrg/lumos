@@ -124,6 +124,7 @@ public final class SoftwareKekStore: KekStore {
     public var isDestroyed: Bool { kek == nil }
 
     public func wrap(_ plaintext: Data, aad: Data) throws -> Data {
+        MainThreadWatch.note("kek")
         guard let key = kek else { throw KekError.destroyed }
         do {
             let sealed = try AES.GCM.seal(plaintext, using: key, authenticating: aad)
@@ -137,6 +138,7 @@ public final class SoftwareKekStore: KekStore {
     }
 
     public func unwrap(_ wrapped: Data, aad: Data) throws -> Data {
+        MainThreadWatch.note("kek")
         guard let key = kek else { throw KekError.destroyed }
         do {
             let box = try AES.GCM.SealedBox(combined: KekWrapFormat.decode(wrapped))
@@ -199,6 +201,7 @@ public final class SecureEnclaveKekStore: KekStore {
     public var isDestroyed: Bool { enclaveKey == nil }
 
     public func wrap(_ plaintext: Data, aad: Data) throws -> Data {
+        MainThreadWatch.note("kek")
         guard let key = enclaveKey else { throw KekError.destroyed }
         do {
             let ephemeral = P256.KeyAgreement.PrivateKey()
@@ -219,6 +222,7 @@ public final class SecureEnclaveKekStore: KekStore {
     }
 
     public func unwrap(_ wrapped: Data, aad: Data) throws -> Data {
+        MainThreadWatch.note("kek")
         guard let key = enclaveKey else { throw KekError.destroyed }
         // version(1) + x963 P-256 public(65) + nonce(12) + tag(16) minimum.
         let ephemeralLength = 65

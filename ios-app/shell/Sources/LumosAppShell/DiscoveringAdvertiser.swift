@@ -2,7 +2,7 @@
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-NBY-003, SRS-NBY-005, SRS-NBY-017
 /// ADRs: ADR-002, ADR-013
-/// Threading: main-actor callers (VisibleNearbyController drives it on the main thread)
+/// Threading: desk-lane callers (VisibleNearbyController drives it there, Q2b)
 /// Notes: The Swift twin of the Android DiscoveringAdvertiser and the owner's
 /// rule (2026-11-28): a person looks for and connects to others only while
 /// they can be seen themselves and the app is open. VisibleNearbyController

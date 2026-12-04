@@ -32,7 +32,9 @@ import Combine
 import LumosAppShell
 import SwiftUI
 
-/// Publishes the shell's VisibleNearbyController to SwiftUI.
+/// Publishes the shell's NearbyDesk to SwiftUI: every action runs on the desk
+/// lane and answers with a snapshot; changes that start on the lane arrive the
+/// same way (quality slice Q2b).
 @MainActor
 final class VisibilityModel: ObservableObject {
 
@@ -43,74 +45,42 @@ final class VisibilityModel: ObservableObject {
     @Published private(set) var advertising = false
     /// Interest requests both ways (ADR-016).
     @Published private(set) var consent = ConsentDesk.Snapshot.empty
-    /// The consent desk, set by the app once discovery exists; it lives on the main queue.
-    var desk: ConsentDesk?
-
     @Published private(set) var feed = FeedState.notVisible
     /// True after a turn-on was refused because the profile cannot be shown (SRS-PRO-010).
     @Published private(set) var profileNeeded = false
 
-    private var controller: VisibleNearbyController?
-    private let discovery: NearbyDiscovery?
-    private let profiles: ProfileRepository?
+    private let desk: NearbyDesk
 
-    /// - Parameters:
-    ///   - visibility: the persisted state; nil when the store did not open
-    ///   - advertiser: the radio
-    ///   - discovery: live discovery, or nil when the identity could not be unlocked
-    ///   - profiles: the profile store; a missing or unreadable profile keeps Visible Nearby off
-    init(
-        visibility: DiscoveryVisibility?, advertiser: BleAdvertising, discovery: NearbyDiscovery?,
-        profiles: ProfileRepository?
-    ) {
-        self.discovery = discovery
-        self.profiles = profiles
-        guard let visibility else { return }
-        // The failure arrives on the radio's queue: a Sendable, non-isolated
-        // closure hops it to the main actor, where the controller lives.
-        controller = VisibleNearbyController(
-            visibility: visibility, advertiser: advertiser,
-            clock: { Int64(Date().timeIntervalSince1970 * 1000) },
-            failureHop: { @Sendable [weak self] failure in
-                Task { @MainActor in self?.radioFailed(failure) }
-            })
-    }
-
-    private func radioFailed(_ failure: BleAdvertiseFailure) {
-        controller?.radioFailed(failure)
-        publish()
+    /// - Parameter desk: the Nearby desk the bootstrap made
+    init(desk: NearbyDesk) {
+        self.desk = desk
+        desk.onChange { [weak self] next in self?.show(next) }
     }
 
     /// Whether the controls can work at all (the store opened).
-    var available: Bool { controller != nil }
+    var available: Bool { desk.available }
 
-    func refresh() { controller?.refresh(); publish() }
+    func refresh() { desk.refresh { [weak self] next in self?.show(next) } }
     /// Turns visibility on - only for a profile that can be shown (SRS-PRO-010),
-    /// failing closed when it cannot be read.
+    /// failing closed when it cannot be read; both judged on the lane in one hop.
     func turnOn(_ selection: DiscoveryVisibility.Selection) {
-        profileNeeded = !(profiles?.isShowable ?? false)
-        if !profileNeeded {
-            _ = controller?.turnOn(selection)
-        }
-        publish()
+        desk.turnOn(selection) { [weak self] next in self?.show(next) }
     }
-    func turnOff() { controller?.turnOff(); publish() }
-    func setForeground(_ active: Bool) { controller?.setForeground(active); publish() }
-    func hide(_ peerKey: String) { discovery?.hideCard(peerKey: peerKey) }
-    func feedChanged() { feed = discovery?.state ?? .notVisible }
-    func consentChanged() { consent = desk?.snapshot ?? .empty }
-    func interested(_ peerKey: String) { desk?.interested(peerKey: peerKey, nowMillis: Self.nowMillis()) }
-    func notNow(_ peerKey: String) { desk?.notNow(peerKey: peerKey, nowMillis: Self.nowMillis()) }
-    func momentShown() { desk?.momentShown() }
-    private static func nowMillis() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    func turnOff() { desk.turnOff { [weak self] next in self?.show(next) } }
+    func setForeground(_ active: Bool) { desk.setForeground(active) { [weak self] next in self?.show(next) } }
+    func hide(_ peerKey: String) { desk.hide(peerKey: peerKey) { [weak self] next in self?.show(next) } }
+    func interested(_ peerKey: String) { desk.interested(peerKey: peerKey) { [weak self] next in self?.show(next) } }
+    func notNow(_ peerKey: String) { desk.notNow(peerKey: peerKey) { [weak self] next in self?.show(next) } }
+    func momentShown() { desk.momentShown { [weak self] next in self?.show(next) } }
 
-    private func publish() {
-        feedChanged()
-        guard let controller else { return }
-        indicator = controller.indicator
-        problem = controller.problem
-        endedOnItsOwn = controller.endedOnItsOwn
-        advertising = controller.advertising
+    private func show(_ next: NearbyDesk.Snapshot) {
+        indicator = next.indicator
+        problem = next.problem
+        endedOnItsOwn = next.endedOnItsOwn
+        advertising = next.advertising
+        consent = next.consent
+        feed = next.feed
+        profileNeeded = next.profileNeeded
     }
 }
 

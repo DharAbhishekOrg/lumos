@@ -8,16 +8,17 @@
 /// cannot be undone, that keys go first, and the honest platform limit.
 /// Opening the screen issues the challenge; the button acts only when the
 /// typed words match inside the window, and a miss issues a fresh one. The
-/// shell's AppWipe does the erasing (tested on every CI run); afterwards the
-/// app returns to the start of onboarding.
+/// shell's AppWipe does the erasing on the lanes (tested on every CI run),
+/// behind whatever they still had queued, while the screen says so;
+/// afterwards the app returns to the start of onboarding.
 
 import LumosAppShell
 import SwiftUI
 
 /// Emergency wipe.
 struct WipeScreen: View {
-    /// Runs the wipe; true when every key was destroyed.
-    let erase: @MainActor (DeliberateConfirmation.Confirmation) -> Bool
+    /// Runs the wipe on the lanes and answers true when every key was destroyed.
+    let erase: @MainActor (DeliberateConfirmation.Confirmation, @escaping @MainActor (Bool) -> Void) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var typed = ""
@@ -27,7 +28,7 @@ struct WipeScreen: View {
 
     private static let phrase = "erase everything"
 
-    init(erase: @escaping @MainActor (DeliberateConfirmation.Confirmation) -> Bool) {
+    init(erase: @escaping @MainActor (DeliberateConfirmation.Confirmation, @escaping @MainActor (Bool) -> Void) -> Void) {
         self.erase = erase
     }
 
@@ -102,7 +103,8 @@ struct WipeScreen: View {
         }
         running = true
         note = "Erasing…"
-        if !erase(confirmation) {
+        erase(confirmation) { erased in
+            guard !erased else { return }
             running = false
             self.challenge = issue()
             note =

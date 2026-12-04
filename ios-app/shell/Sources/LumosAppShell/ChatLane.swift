@@ -1,42 +1,34 @@
-/// Lumos - ios-app/shell / One serial lane for the chat runtime: screens draw, the lane reads, seals and syncs.
+/// Lumos - ios-app/shell / The app's two serial lanes: screens draw, the lanes read, seal, sync and open keys.
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-NFR-PERF-004, SRS-NFR-PERF-003, SRS-RMT-001, SRS-RMT-018
 /// ADRs: ADR-012
-/// Threading: any for the API; the runtime is only ever touched on the lane's queue
-/// Notes: Quality slice Q2 (owner ruling 2026-12-02). The chat runtime's store,
-/// its sealing and opening, nearby chat and the relay passes all run on this
-/// one serial queue, so the main thread only draws (SRS-NFR-PERF-004) and the
-/// runtime is never used from two threads at once. The booted runtime is set
-/// once and read under a lock; work hands its Sendable result back to the
-/// main actor in order. The Android twin is the app's single relay executor.
+/// Threading: any for the API; what a lane holds is only ever touched on that lane's queue
+/// Notes: Quality slices Q2 and Q2b (owner ruling 2026-12-02). Two serial
+/// queues keep the main thread drawing (SRS-NFR-PERF-004):
+/// - the chat lane ("lumos.chat"): the chat runtime's store, its sealing and
+///   opening, nearby chat, the route exchange and the relay passes. A relay
+///   pass blocks its thread for a whole HTTP round trip, so this lane can be
+///   busy for seconds;
+/// - the desk lane ("lumos.desk"): boot, the Nearby desk (discovery's store
+///   side, the consent desk, Visible Nearby's state), the Profile tab and the
+///   wipe. Nothing on it does network or an unbounded wait, so the Bluetooth
+///   link queue may wait on it, briefly and bounded, for a block-list answer.
+/// Each lane has its own SQLite connection. Work hands its Sendable result
+/// back to the main actor in order. The booted runtime is set once and read
+/// under a lock. The Android twin is the app's single relay executor plus
+/// StrictMode (Q1).
 
 import Foundation
 
-/// The chat runtime's one serial queue.
-public final class ChatLane: @unchecked Sendable {
+/// One serial queue, with the hop back to the main actor.
+public class SerialLane: @unchecked Sendable {
 
-    /// The queue every runtime use runs on.
+    /// The queue every use of what this lane holds runs on.
     public let queue: DispatchQueue
-    private let lock = NSLock()
-    private var current: ChatRuntime?
 
     /// - Parameter label: the queue's label
-    public init(label: String = "lumos.chat") {
+    public init(label: String) {
         queue = DispatchQueue(label: label)
-    }
-
-    /// The booted runtime, or nil. Read anywhere; use only on ``queue``.
-    public var runtime: ChatRuntime? {
-        lock.lock()
-        defer { lock.unlock() }
-        return current
-    }
-
-    /// Sets the booted runtime (nil after a wipe).
-    public func install(_ runtime: ChatRuntime?) {
-        lock.lock()
-        current = runtime
-        lock.unlock()
     }
 
     /// Runs work on the lane.
@@ -55,15 +47,67 @@ public final class ChatLane: @unchecked Sendable {
     }
 }
 
-/// Notes main-thread use of the store, for tests that prove the lane holds.
-/// Release and debug builds leave it unset: nothing is logged, nothing crashes.
+/// The chat runtime's lane: the serial queue plus the runtime it carries.
+public final class ChatLane: SerialLane, @unchecked Sendable {
+
+    private let lock = NSLock()
+    private var current: ChatRuntime?
+
+    /// - Parameter label: the queue's label
+    public override init(label: String = "lumos.chat") {
+        super.init(label: label)
+    }
+
+    /// The booted runtime, or nil. Read anywhere; use only on ``queue``.
+    public var runtime: ChatRuntime? {
+        lock.lock()
+        defer { lock.unlock() }
+        return current
+    }
+
+    /// Sets the booted runtime (nil after a wipe).
+    public func install(_ runtime: ChatRuntime?) {
+        lock.lock()
+        current = runtime
+        lock.unlock()
+    }
+}
+
+/// Notes main-thread use of the store, the keys and the media files.
+///
+/// Tests install ``onMain`` and count. With no watcher, a debug build that is
+/// not running under XCTest stops at the first offender (SRS-NFR-PERF-004's
+/// "runtime strict-mode test", the iPhone twin of Android's StrictMode in Q1);
+/// unit tests drive stores from XCTest's main thread on purpose and are left
+/// alone. A release build compiles the check out: nothing is logged, nothing
+/// crashes.
 public enum MainThreadWatch {
-    /// Called when a store operation runs on the main thread; nil by default.
+    /// Called when a watched operation runs on the main thread; nil by default.
     nonisolated(unsafe) public static var onMain: (@Sendable () -> Void)?
 
-    /// Reports a store operation on the main thread to the watcher, if any.
+    /// Whether this process is an XCTest run, judged once.
+    public static let underXCTest: Bool = {
+        if NSClassFromString("XCTestCase") != nil || NSClassFromString("XCTest.XCTestCase") != nil {
+            return true
+        }
+        let process = ProcessInfo.processInfo
+        if process.environment["XCTestConfigurationFilePath"] != nil { return true }
+        return process.arguments.first.map { $0.hasSuffix(".xctest") || $0.hasSuffix("xctest") } ?? false
+    }()
+
+    /// Reports a watched operation on the main thread.
+    /// - Parameter what: which kind of work, for the assertion's message
     @inline(__always)
-    static func note() {
-        if let onMain, Thread.isMainThread { onMain() }
+    static func note(_ what: StaticString = "store") {
+        guard Thread.isMainThread else { return }
+        if let onMain {
+            onMain()
+            return
+        }
+        #if DEBUG
+            if !underXCTest {
+                assertionFailure("\(what) work on the main thread (SRS-NFR-PERF-004): move it onto a lane")
+            }
+        #endif
     }
 }

@@ -68,6 +68,7 @@ public final class MediaObjectStore: @unchecked Sendable {
     /// - Returns: the new object's random identifier
     /// - Throws: ``Failure``
     public func put(_ sanitised: Data) throws -> String {
+        MainThreadWatch.note("media")
         var raw = [UInt8](repeating: 0, count: Self.idBytes)
         for i in raw.indices { raw[i] = UInt8.random(in: 0...UInt8.max) }
         let id = raw.map { String(format: "%02x", $0) }.joined()
@@ -102,6 +103,7 @@ public final class MediaObjectStore: @unchecked Sendable {
     /// - Returns: the plaintext bytes
     /// - Throws: ``Failure/unreadable`` for every kind of bad file, ``Failure/notAnIdentifier``
     public func get(_ id: String) throws -> Data {
+        MainThreadWatch.note("media")
         let file: Data
         do {
             file = try Data(contentsOf: try path(id))
@@ -123,6 +125,7 @@ public final class MediaObjectStore: @unchecked Sendable {
     /// - Parameter id: the identifier
     /// - Throws: ``Failure``
     public func delete(_ id: String) throws {
+        MainThreadWatch.note("media")
         let url = try path(id)
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         do {
@@ -136,6 +139,7 @@ public final class MediaObjectStore: @unchecked Sendable {
     /// - Returns: every file name in the directory
     /// - Throws: ``Failure/io(_:)``
     public func list() throws -> [String] {
+        MainThreadWatch.note("media")
         do {
             return try FileManager.default.contentsOfDirectory(atPath: directory.path)
         } catch {
