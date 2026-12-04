@@ -181,4 +181,22 @@ final class ChatLaneTests: XCTestCase {
         wait(for: [finished], timeout: 5)
         XCTAssertEqual(try b.query("SELECT COUNT(*) AS n FROM t", []).first?["n"], .integer(2))
     }
+
+    /// Q2b: with no watcher installed, a debug build asserts on main-thread
+    /// store work - except under XCTest, where unit tests drive stores from
+    /// the main thread on purpose. This run is such a process, so the call
+    /// below must return rather than trap, and the detection must say so.
+    func testUnderXCTestAnUnwatchedMainThreadCallDoesNotTrap() throws {
+        XCTAssertTrue(MainThreadWatch.underXCTest, "this process is an XCTest run")
+        XCTAssertNil(MainThreadWatch.onMain)
+        XCTAssertTrue(Thread.isMainThread)
+        // Key root, KEK, store open and a read: every hook point, on the main thread, unwatched.
+        let root = try KeyRoot.create(in: MemoryVault(), preferHardware: false)
+        let clock = self.clock
+        let store = try LocalStore.open(
+            database: try Sqlite3Database(path: file.path),
+            databaseDomainKey: try root.hierarchy.deriveKey(for: .database),
+            capacity: NoCapacityLimit(), now: { clock.now() })
+        XCTAssertNoThrow(try store.count(kind: .identityKeyRecord))
+    }
 }

@@ -71,6 +71,8 @@ targets:
       configs:
         Staging:
           PRODUCT_BUNDLE_IDENTIFIER: in.dharabhishek.lumos.staging
+          # Q2b: the main-thread assertion (MainThreadWatch) is live in every debug build.
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
         Production:
           PRODUCT_BUNDLE_IDENTIFIER: in.dharabhishek.lumos
     info:
