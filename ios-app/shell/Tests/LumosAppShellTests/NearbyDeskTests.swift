@@ -177,8 +177,8 @@ final class NearbyDeskTests: XCTestCase {
         }
         watch()
         let shown = answer("turn on") { desk.turnOn(.defaultSession, $0) }
-        let desk = self.desk!
-        desk.lane.async { desk.changed() }
+        let live: NearbyDesk = desk
+        live.lane.async { live.changed() }
         wait(for: [arrived], timeout: 10)
         XCTAssertTrue(pushed.onMain, "a push arrives on the main thread")
         XCTAssertEqual(pushed.value, shown.value, "built from the same fields the action answered with")
