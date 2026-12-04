@@ -5,7 +5,7 @@
  "$generator": "tools/constantsgen",
  "service_uuid": "E853EB6A-775C-4A49-A6BF-320E6A5CC609",
  "$service_uuid_provenance": "One fixed 128-bit GATT service UUID per ADR-002 / TRS Sec. 9.3, generated once from a CSPRNG as an RFC 4122 version-4 UUID in WP-01 slice S2 and frozen here. Advertised by both platforms and used for scan filtering. No 16-bit alias is registered for flagship. Regenerating this value is a breaking protocol change.",
- "constants_hash": "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de",
+ "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
  "constants_hash_algorithm": {
   "digest": "SHA-256",
   "encoding": "lowercase hex, prefixed 'sha256:'",
@@ -236,6 +236,31 @@
    "ack_message_id_len": 16, "ack_secret_len": 32, "ack_total_len": 49, "overridable": false,
    "notes": "STORE_FORWARD (class 49). Byte 0 is the kind. Hold: commitment (32) then the original frame's exact bytes; kept until expiry, STORE_FORWARD_TTL_SEC or a valid ack, within STORE_FORWARD_QUOTA counted per mesh tag. Ack: message_id (16) then ack_secret (32), 49 bytes in all; a relay deletes the held envelope only when SHA-256(ack_secret) equals its commitment and ignores anything else. CR-013.",
    "anchors": ["SRS-MSH-006", "SRS-MSH-008", "SRS-MSH-011"], "adr": ["ADR-017"], "source": "CR-013"
+  },
+  "MESH_RELAY_WINDOW_SEC": {
+   "default": 60, "overridable": false,
+   "notes": "The fixed relay-limit window: window = floor(unix_seconds / this). Every per-neighbour and per-phone forward count resets when the window number rises; a clock going backwards keeps the current counts. Frozen so a limit means the same on every phone. CR-014.",
+   "anchors": ["SRS-MSH-010", "TRS-TRN-013"], "adr": ["ADR-017"], "source": "CR-014"
+  },
+  "MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW": {
+   "default": 20, "min": 5, "max": 120, "overridable": true,
+   "notes": "Forwards a phone makes, per MESH_RELAY_WINDOW_SEC, of envelopes received from one neighbour. Deliveries to this phone are never limited. Bounds what a dishonest relay can make an honest phone do (ADR-017 ruling 2, threat model RR-8). CR-014.",
+   "anchors": ["SRS-MSH-010", "TRS-TRN-013", "SRS-SAF-002"], "adr": ["ADR-017"], "source": "CR-014"
+  },
+  "MESH_RELAY_TOTAL_PER_WINDOW": {
+   "default": 100, "min": 20, "max": 600, "overridable": true,
+   "notes": "Forwards a phone makes in all per window, across every neighbour: the radio and battery bound SRS-MSH-010 asks for. CR-014.",
+   "anchors": ["SRS-MSH-010", "SRS-NFR-ENV-007", "TRS-ENV-006"], "adr": ["ADR-017"], "source": "CR-014"
+  },
+  "MESH_RELAY_CONSTRAINED_PCT": {
+   "default": 50, "min": 10, "max": 100, "overridable": true,
+   "notes": "The share of both limits (floor of limit * pct / 100, never below 1) that applies while the phone is under low battery or heat: the staged degradation of SRS-NFR-ENV-007 before mesh is paused. The OS signal wiring is WP-06 S7/S8; the limiter takes the state as an input. CR-014.",
+   "anchors": ["SRS-NFR-ENV-007", "TRS-ENV-006", "SRS-MSH-010"], "adr": ["ADR-017"], "source": "CR-014"
+  },
+  "MESH_RELAY_NEIGHBOUR_TABLE": {
+   "default": 64, "min": 16, "max": 256, "overridable": true,
+   "notes": "Neighbours whose forward counts a phone remembers at once; at the cap the least recently admitted is evicted (ties: the earliest admitted). Bounded memory; an evicted neighbour starts a fresh count, which the total cap still bounds. CR-014.",
+   "anchors": ["SRS-MSH-010", "TRS-TRN-013"], "adr": ["ADR-017"], "source": "CR-014"
   }
  },
 

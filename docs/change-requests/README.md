@@ -21,6 +21,7 @@ frozen*, and names the slice that executes it.
 | [011](CR-011.md) | **Accepted** (2026-11-29) | ADR-015 slice (after acceptance) | HELLO v2 with a signed ephemeral X25519 key; the link-key and transcript labels; the per-direction AEAD nonce from the frame sequence |
 | [012](CR-012.md) | **Accepted** (2026-11-29) | WP-01..05 closure, batch 4 (done) | No typing or presence indicator in v1: nothing about typing is sent; the relay refuses `TYPING`; no register change |
 | [013](CR-013.md) | **Accepted** (2026-12-01) | WP-06 S2, S3, S5, S6 | Per-path send timeouts and the fast-path health test (both missing from TRS §23.4); the route class of every message class; the ADR-017 mesh envelope values |
+| [014](CR-014.md) | **Accepted** (2026-12-04) | WP-06 S5b | Per-neighbour and per-phone mesh forward limits per fixed 60 s window, the constrained share under low battery or heat, and the neighbour table (SRS-MSH-010) |
 
 A CR is applied in exactly one slice. Applying one that moves `constants_hash`
 also regenerates every golden vector that embeds it and reruns the full

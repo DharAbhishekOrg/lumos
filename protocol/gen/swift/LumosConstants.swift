@@ -6,7 +6,7 @@
 /// GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 /// Source register: protocol/constants/lumos_constants.json
 /// Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-/// constants_hash: sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de
+/// constants_hash: sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf
 
 public enum LumosConstants {
 
@@ -14,7 +14,7 @@ public enum LumosConstants {
     public static let serviceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
     /// Binds generated code to the register that produced it (TRS-CONST-005).
-    public static let constantsHash = "sha256:15948e8500e2973809d69aaa94d04a7abe6a2011b5ac641aad8dd989629168de"
+    public static let constantsHash = "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf"
 
     /// Register schema version.
     public static let schemaVersion = 1
@@ -899,11 +899,65 @@ public enum LumosConstants {
     /// mesh_store_forward.MESH_HOP_DEFAULT.overridable
     public static let meshHopDefaultOverridable = true
 
+    /// mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.default
+    public static let meshRelayConstrainedPCTDefault = 50
+
+    /// mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.max
+    public static let meshRelayConstrainedPCTMax = 100
+
+    /// mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.min
+    public static let meshRelayConstrainedPCTMin = 10
+
+    /// mesh_store_forward.MESH_RELAY_CONSTRAINED_PCT.overridable
+    public static let meshRelayConstrainedPCTOverridable = true
+
     /// mesh_store_forward.MESH_RELAY_LAYOUT.inner_offset
     public static let meshRelayLayoutInnerOffset = 0
 
     /// mesh_store_forward.MESH_RELAY_LAYOUT.overridable
     public static let meshRelayLayoutOverridable = false
+
+    /// mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.default
+    public static let meshRelayNeighbourTableDefault = 64
+
+    /// mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.max
+    public static let meshRelayNeighbourTableMax = 256
+
+    /// mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.min
+    public static let meshRelayNeighbourTableMin = 16
+
+    /// mesh_store_forward.MESH_RELAY_NEIGHBOUR_TABLE.overridable
+    public static let meshRelayNeighbourTableOverridable = true
+
+    /// mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.default
+    public static let meshRelayPerNeighbourPerWindowDefault = 20
+
+    /// mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.max
+    public static let meshRelayPerNeighbourPerWindowMax = 120
+
+    /// mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.min
+    public static let meshRelayPerNeighbourPerWindowMin = 5
+
+    /// mesh_store_forward.MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW.overridable
+    public static let meshRelayPerNeighbourPerWindowOverridable = true
+
+    /// mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.default
+    public static let meshRelayTotalPerWindowDefault = 100
+
+    /// mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.max
+    public static let meshRelayTotalPerWindowMax = 600
+
+    /// mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.min
+    public static let meshRelayTotalPerWindowMin = 20
+
+    /// mesh_store_forward.MESH_RELAY_TOTAL_PER_WINDOW.overridable
+    public static let meshRelayTotalPerWindowOverridable = true
+
+    /// mesh_store_forward.MESH_RELAY_WINDOW_SEC.default
+    public static let meshRelayWindowSecDefault = 60
+
+    /// mesh_store_forward.MESH_RELAY_WINDOW_SEC.overridable
+    public static let meshRelayWindowSecOverridable = false
 
     /// mesh_store_forward.MESH_TAG_EPOCH_SEC.default
     public static let meshTagEpochSecDefault = 3600
