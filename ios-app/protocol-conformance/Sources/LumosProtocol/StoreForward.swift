@@ -39,7 +39,8 @@ public enum StoreForward {
     private static let kindAck = UInt8(LumosConstants.storeForwardLayoutKindAck)
     private static let classCode = MessageClass.storeForward.rawValue
     private static let classLimit = MessageClassLimits.maxPayloadBytes[.storeForward] ?? 0
-    private static let defaultTTL = Int64(LumosConstants.storeForwardTTLSecDefault)
+    /// The register's hold TTL, the default for the checks and the deadline.
+    public static let defaultTTL = Int64(LumosConstants.storeForwardTTLSecDefault)
 
     /// A hold payload would exceed the class-49 limit, or an input has the wrong length.
     public struct Malformed: Error, Equatable {}
