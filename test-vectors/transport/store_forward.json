@@ -1,0 +1,1602 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
+  "implements": [
+    "SRS-MSH-006",
+    "SRS-MSH-008",
+    "SRS-MSH-011",
+    "SRS-MED-017",
+    "TRS-TRN-013",
+    "TRS-PROTO-012",
+    "SRS-SAF-002"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "WP-06 S6: store-and-forward (ADR-017 A, CR-013 layouts, CR-015 values and readings). register: the store's register values and the two hop bytes; a consumer asserts them against its generated constants. codec: one original addressed to the pair of mesh_relay.json derivation 0; hold payload = kind_hold || SHA-256(ack_secret) || original; the hold envelope repeats the original's message id and expiry, has no session id and hop byte 1; ack payload = kind_ack || message id || ack secret (ack_total_len bytes); the ack envelope names the message id with expiry 0 and hop byte 0; a hold whose original is longer than hold_allowed_for_original_len is refused at the sender; malformed gives each shape's kind (-1 for none) and whether it decodes as a hold or an ack. window: deadline = (expiry_seconds - MESH_FRAME_TTL_SEC) + ttl_sec. holder_timelines: a store built with the given limits and a limiter (per neighbour, total; constrained 50, table 8) are stepped in order. hold: the envelope and payload arrive from neighbour (byte 0 of a zero identity) under load with the view booleans; the checks run as the recipient section says with the store's ttl_sec in place of the register's, then: a delivery or a drop touches nothing; expired holds are swept; paused refuses; a (tag, message id) already held is duplicate; a tag at envelopes is refused_quota_envelopes; a tag whose bytes plus this payload exceed bytes is refused_quota_bytes; a new tag at the tag cap evicts every hold of the tag least recently touched (a hold admitted or an ack accepted); then held. ack: sweep, then every hold with that message id whose commitment is SHA-256(ack_secret) goes, oldest first (deleted); holds with the id and no match stay (no_match); none with the id is unknown. sweep: how many holds past deadline + MESH_CLOCK_SKEW_SEC went. offer: sweep, then nothing while paused, else each hold oldest first that the limiter admits under the neighbour it came from, released with hop byte 0 (the ids in order); refused holds stay. After every step: the store's envelopes, payload bytes, tags and the limiter's total. recipient: HoldReceive on the envelope and payload at now_sec; pair_secret_hex present means the original's tag is mine (the recipient's secret for the ack), mine_blocked that this phone blocked that person. Checks, in order: envelope class 49, payload size, kind_hold with an original behind it, the original decodes, its class may ride the mesh, its flags agree, message id and expiry match, hops (budget \u003c= MESH_HOP_ABSOLUTE_CEILING, hop byte \u003c= 1), not past deadline + skew, expiry not later than now + MESH_FRAME_TTL_SEC + skew, neighbour blocked, mine (blocked, then seen, then deliver), then hop byte 0 is drop_spent and 1 is hold. seen gates the delivery only: a phone that relayed the text live still holds it, and a second hold of one (tag, message id) is the store's duplicate. A delivery answers with the ack derived from the recipient's own pair secret, whatever the carried commitment says.",
+  "register": {
+    "ttl_sec": 1800,
+    "quota_envelopes": 50,
+    "quota_bytes": 2097152,
+    "tags_max": 32,
+    "kind_hold": 1,
+    "kind_ack": 2,
+    "ack_total_len": 49,
+    "hold_hop_fresh": 1,
+    "hold_hop_released": 0
+  },
+  "codec": {
+    "original_hex": "4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+    "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+    "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+    "ack_secret_hex": "55555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be",
+    "commitment_hex": "24c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b",
+    "hold_payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+    "hold_envelope": {
+      "type": 49,
+      "flags": 8,
+      "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+      "expiry_seconds": 1800000300,
+      "hop_limit": 1
+    },
+    "ack_payload_hex": "0256932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be",
+    "ack_envelope": {
+      "type": 49,
+      "flags": 8,
+      "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+      "expiry_seconds": 0,
+      "hop_limit": 0
+    },
+    "hold_refused_for_original_len": 32736,
+    "hold_allowed_for_original_len": 32735,
+    "malformed": [
+      {
+        "name": "empty",
+        "payload_hex": "",
+        "expect_kind": -1,
+        "expect_hold_decodes": false,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "a bare hold kind",
+        "payload_hex": "01",
+        "expect_kind": 1,
+        "expect_hold_decodes": false,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "a hold with no original behind the commitment",
+        "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b",
+        "expect_kind": 1,
+        "expect_hold_decodes": false,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "a hold with one byte of original",
+        "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c",
+        "expect_kind": 1,
+        "expect_hold_decodes": true,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "an unknown kind",
+        "payload_hex": "0324c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+        "expect_kind": 3,
+        "expect_hold_decodes": false,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "an ack one byte short",
+        "payload_hex": "0256932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096",
+        "expect_kind": 2,
+        "expect_hold_decodes": false,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "an ack one byte long",
+        "payload_hex": "0256932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be00",
+        "expect_kind": 2,
+        "expect_hold_decodes": false,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "an ack with the hold kind",
+        "payload_hex": "0156932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be",
+        "expect_kind": 1,
+        "expect_hold_decodes": true,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "the hold itself",
+        "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+        "expect_kind": 1,
+        "expect_hold_decodes": true,
+        "expect_ack_decodes": false
+      },
+      {
+        "name": "the ack itself",
+        "payload_hex": "0256932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be",
+        "expect_kind": 2,
+        "expect_hold_decodes": false,
+        "expect_ack_decodes": true
+      }
+    ]
+  },
+  "window": [
+    {
+      "ttl_sec": 1800,
+      "expiry_seconds": 1800000300,
+      "expect_deadline": 1800001800
+    },
+    {
+      "ttl_sec": 1800,
+      "expiry_seconds": 1800000258,
+      "expect_deadline": 1800001758
+    },
+    {
+      "ttl_sec": 1800,
+      "expiry_seconds": 0,
+      "expect_deadline": 1500
+    },
+    {
+      "ttl_sec": 1800,
+      "expiry_seconds": 4294967295,
+      "expect_deadline": 4294968795
+    },
+    {
+      "ttl_sec": 300,
+      "expiry_seconds": 1800000300,
+      "expect_deadline": 1800000300
+    },
+    {
+      "ttl_sec": 300,
+      "expiry_seconds": 1800000258,
+      "expect_deadline": 1800000258
+    },
+    {
+      "ttl_sec": 300,
+      "expiry_seconds": 0,
+      "expect_deadline": 0
+    },
+    {
+      "ttl_sec": 300,
+      "expiry_seconds": 4294967295,
+      "expect_deadline": 4294967295
+    },
+    {
+      "ttl_sec": 7200,
+      "expiry_seconds": 1800000300,
+      "expect_deadline": 1800007200
+    },
+    {
+      "ttl_sec": 7200,
+      "expiry_seconds": 1800000258,
+      "expect_deadline": 1800007158
+    },
+    {
+      "ttl_sec": 7200,
+      "expiry_seconds": 0,
+      "expect_deadline": 6900
+    },
+    {
+      "ttl_sec": 7200,
+      "expiry_seconds": 4294967295,
+      "expect_deadline": 4294974195
+    }
+  ],
+  "holder_timelines": [
+    {
+      "name": "the tag's envelope quota leaves another tag untouched",
+      "envelopes": 2,
+      "bytes": 1048576,
+      "ttl_sec": 1800,
+      "tags": 8,
+      "limiter_per_neighbour": 5,
+      "limiter_total": 50,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "06d2c03ddd1aa4a22c463f7b103c69ae",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "019af87c5fe8a1dbd526c6b1425f4079a20f0a2727bef159e9195aeea55a34ba8e4c4d10100004003a46c6dc1e1772c409f76f566138cbdc5806d2c03ddd1aa4a22c463f7b103c69ae0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "be9381e3e7973eeb76bbdc8db208d1f6",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "0147de5e698159c44ccdb285eb0aba76f39cdc2af829ca68f18c373ba7cc8f28204c4d10100004003a46c6dc1e1772c409f76f566138cbdc58be9381e3e7973eeb76bbdc8db208d1f60000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "refused_quota_envelopes",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01f57f96bf8b2089a643ffe7b2867f9fe65ea5761879af42ac02fc3b22fca0d3c34c4d10100004003aa2b41b5a1f5ef48293a345bb6da02b78087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        }
+      ]
+    },
+    {
+      "name": "the tag's byte quota counts the stored payload",
+      "envelopes": 50,
+      "bytes": 263,
+      "ttl_sec": 1800,
+      "tags": 8,
+      "limiter_per_neighbour": 5,
+      "limiter_total": 50,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "06d2c03ddd1aa4a22c463f7b103c69ae",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "019af87c5fe8a1dbd526c6b1425f4079a20f0a2727bef159e9195aeea55a34ba8e4c4d10100004003a46c6dc1e1772c409f76f566138cbdc5806d2c03ddd1aa4a22c463f7b103c69ae0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "be9381e3e7973eeb76bbdc8db208d1f6",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "0147de5e698159c44ccdb285eb0aba76f39cdc2af829ca68f18c373ba7cc8f28204c4d10100004003a46c6dc1e1772c409f76f566138cbdc58be9381e3e7973eeb76bbdc8db208d1f60000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "refused_quota_bytes",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01f57f96bf8b2089a643ffe7b2867f9fe65ea5761879af42ac02fc3b22fca0d3c34c4d10100004003aa2b41b5a1f5ef48293a345bb6da02b78087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        }
+      ]
+    },
+    {
+      "name": "a duplicate changes nothing",
+      "envelopes": 50,
+      "bytes": 1048576,
+      "ttl_sec": 1800,
+      "tags": 8,
+      "limiter_per_neighbour": 5,
+      "limiter_total": 50,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "duplicate",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        }
+      ]
+    },
+    {
+      "name": "paused admits nothing new, keeps what it holds and offers nothing; resumed it holds again",
+      "envelopes": 50,
+      "bytes": 1048576,
+      "ttl_sec": 1800,
+      "tags": 8,
+      "limiter_per_neighbour": 5,
+      "limiter_total": 50,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "paused",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "06d2c03ddd1aa4a22c463f7b103c69ae",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "019af87c5fe8a1dbd526c6b1425f4079a20f0a2727bef159e9195aeea55a34ba8e4c4d10100004003a46c6dc1e1772c409f76f566138cbdc5806d2c03ddd1aa4a22c463f7b103c69ae0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "refused_paused",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "sweep",
+          "now_sec": 1800000010,
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "offer",
+          "now_sec": 1800000010,
+          "load": "paused",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "06d2c03ddd1aa4a22c463f7b103c69ae",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "019af87c5fe8a1dbd526c6b1425f4079a20f0a2727bef159e9195aeea55a34ba8e4c4d10100004003a46c6dc1e1772c409f76f566138cbdc5806d2c03ddd1aa4a22c463f7b103c69ae0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "offer",
+          "now_sec": 1800000010,
+          "load": "normal",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [
+            "087b87e8733ff9a233a33231c78c6d2f",
+            "06d2c03ddd1aa4a22c463f7b103c69ae"
+          ],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 1,
+          "expect_limiter_total": 2
+        }
+      ]
+    },
+    {
+      "name": "the sweep deletes one second after the deadline plus the skew",
+      "envelopes": 50,
+      "bytes": 1048576,
+      "ttl_sec": 300,
+      "tags": 8,
+      "limiter_per_neighbour": 5,
+      "limiter_total": 50,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01f57f96bf8b2089a643ffe7b2867f9fe65ea5761879af42ac02fc3b22fca0d3c34c4d10100004003aa2b41b5a1f5ef48293a345bb6da02b78087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "sweep",
+          "now_sec": 1800000420,
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "sweep",
+          "now_sec": 1800000421,
+          "expect_swept": 2,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000421,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "06d2c03ddd1aa4a22c463f7b103c69ae",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "019af87c5fe8a1dbd526c6b1425f4079a20f0a2727bef159e9195aeea55a34ba8e4c4d10100004003a46c6dc1e1772c409f76f566138cbdc5806d2c03ddd1aa4a22c463f7b103c69ae0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "drop_expired",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        }
+      ]
+    },
+    {
+      "name": "the tag cap evicts every hold of the tag least recently touched; an ack touches its tag",
+      "envelopes": 50,
+      "bytes": 1048576,
+      "ttl_sec": 1800,
+      "tags": 2,
+      "limiter_per_neighbour": 5,
+      "limiter_total": 50,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "06d2c03ddd1aa4a22c463f7b103c69ae",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "019af87c5fe8a1dbd526c6b1425f4079a20f0a2727bef159e9195aeea55a34ba8e4c4d10100004003a46c6dc1e1772c409f76f566138cbdc5806d2c03ddd1aa4a22c463f7b103c69ae0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01f57f96bf8b2089a643ffe7b2867f9fe65ea5761879af42ac02fc3b22fca0d3c34c4d10100004003aa2b41b5a1f5ef48293a345bb6da02b78087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "be9381e3e7973eeb76bbdc8db208d1f6",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "0147de5e698159c44ccdb285eb0aba76f39cdc2af829ca68f18c373ba7cc8f28204c4d10100004003a46c6dc1e1772c409f76f566138cbdc58be9381e3e7973eeb76bbdc8db208d1f60000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 4,
+          "expect_bytes": 524,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "016e6a341fc9f303ebaf350d639257d6fc6dcd1e4e59be32ea66cc2fe99823a8504c4d10100004003aaef9bd64de4a484aebfd2687743c26cf087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 4,
+          "expect_bytes": 524,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "ack",
+          "now_sec": 1800000000,
+          "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+          "ack_secret_hex": "86b103065e9461a0a380a361f1a5d7ae2ec264475a78991902828142bbbbcb08",
+          "expect": "deleted",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01505c7af0cf491a1fc487286f87e8f1c840305a010a401f7bceebb860f67c01f84c4d10100004003a3bd0965dd2e95c220fca9bd6d0173855087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        }
+      ]
+    },
+    {
+      "name": "an ack opens only its own commitment",
+      "envelopes": 50,
+      "bytes": 1048576,
+      "ttl_sec": 1800,
+      "tags": 8,
+      "limiter_per_neighbour": 5,
+      "limiter_total": 50,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01f57f96bf8b2089a643ffe7b2867f9fe65ea5761879af42ac02fc3b22fca0d3c34c4d10100004003aa2b41b5a1f5ef48293a345bb6da02b78087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "ack",
+          "now_sec": 1800000000,
+          "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+          "ack_secret_hex": "79b103065e9461a0a380a361f1a5d7ae2ec264475a78991902828142bbbbcb08",
+          "expect": "no_match",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "ack",
+          "now_sec": 1800000000,
+          "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+          "ack_secret_hex": "86b103065e9461a0a380a361f1a5d7ae2ec264475a78991902828142bbbbcb08",
+          "expect": "deleted",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "ack",
+          "now_sec": 1800000000,
+          "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+          "ack_secret_hex": "85ccc43a13b0e755441fdd790a3f1b3c7845d2fff86420003e59d83773d0ec97",
+          "expect": "deleted",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "ack",
+          "now_sec": 1800000000,
+          "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+          "ack_secret_hex": "86b103065e9461a0a380a361f1a5d7ae2ec264475a78991902828142bbbbcb08",
+          "expect": "unknown",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        }
+      ]
+    },
+    {
+      "name": "offers pass the relay limits under the neighbour each hold came from, oldest first",
+      "envelopes": 50,
+      "bytes": 1048576,
+      "ttl_sec": 1800,
+      "tags": 8,
+      "limiter_per_neighbour": 1,
+      "limiter_total": 10,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "06d2c03ddd1aa4a22c463f7b103c69ae",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "019af87c5fe8a1dbd526c6b1425f4079a20f0a2727bef159e9195aeea55a34ba8e4c4d10100004003a46c6dc1e1772c409f76f566138cbdc5806d2c03ddd1aa4a22c463f7b103c69ae0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 2,
+          "expect_bytes": 262,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 2,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01f57f96bf8b2089a643ffe7b2867f9fe65ea5761879af42ac02fc3b22fca0d3c34c4d10100004003aa2b41b5a1f5ef48293a345bb6da02b78087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "offer",
+          "now_sec": 1800000000,
+          "load": "normal",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [
+            "087b87e8733ff9a233a33231c78c6d2f",
+            "087b87e8733ff9a233a33231c78c6d2f"
+          ],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 2
+        },
+        {
+          "op": "offer",
+          "now_sec": 1800000000,
+          "load": "normal",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 2
+        },
+        {
+          "op": "offer",
+          "now_sec": 1800000060,
+          "load": "normal",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [
+            "087b87e8733ff9a233a33231c78c6d2f",
+            "087b87e8733ff9a233a33231c78c6d2f"
+          ],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 2
+        },
+        {
+          "op": "offer",
+          "now_sec": 1800000060,
+          "load": "constrained",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 3,
+          "expect_bytes": 393,
+          "expect_tags": 2,
+          "expect_limiter_total": 2
+        }
+      ]
+    },
+    {
+      "name": "a delivery, a released copy and a drop touch nothing",
+      "envelopes": 50,
+      "bytes": 1048576,
+      "ttl_sec": 1800,
+      "tags": 8,
+      "limiter_per_neighbour": 5,
+      "limiter_total": 50,
+      "steps": [
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "mine": true,
+          "expect": "deliver",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 0
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "drop_spent",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "neighbour_blocked": true,
+          "expect": "drop_blocked",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "mine": true,
+          "seen": true,
+          "expect": "drop_seen",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "mine": true,
+          "mine_blocked": true,
+          "expect": "drop_blocked",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 0,
+          "expect_bytes": 0,
+          "expect_tags": 0,
+          "expect_limiter_total": 0
+        },
+        {
+          "op": "hold",
+          "now_sec": 1800000000,
+          "neighbour": 1,
+          "load": "normal",
+          "envelope": {
+            "type": 49,
+            "flags": 8,
+            "message_id_hex": "087b87e8733ff9a233a33231c78c6d2f",
+            "expiry_seconds": 1800000300,
+            "hop_limit": 1
+          },
+          "payload_hex": "01273210a66ae6d0cb26dc35c2970a1508a865cf05a780e41bf745310c2da28ee44c4d10100004003a46c6dc1e1772c409f76f566138cbdc58087b87e8733ff9a233a33231c78c6d2f0000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+          "expect": "held",
+          "expect_swept": 0,
+          "expect_offered_message_ids_hex": [],
+          "expect_envelopes": 1,
+          "expect_bytes": 131,
+          "expect_tags": 1,
+          "expect_limiter_total": 0
+        }
+      ]
+    }
+  ],
+  "recipient": [
+    {
+      "name": "mine: deliver and ack",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "deliver",
+      "expect_original_hex": "4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "expect_ack_hex": "0256932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be",
+      "expect_ack_envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 0,
+        "hop_limit": 0
+      }
+    },
+    {
+      "name": "mine at the deadline plus the skew, long past the mesh expiry: deliver",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800001920,
+      "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "deliver",
+      "expect_original_hex": "4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "expect_ack_hex": "0256932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be",
+      "expect_ack_envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 0,
+        "hop_limit": 0
+      }
+    },
+    {
+      "name": "mine one second later: expired",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800001921,
+      "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_expired"
+    },
+    {
+      "name": "a spoilt commitment cannot stop delivery or change the ack",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "01dbc9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "deliver",
+      "expect_original_hex": "4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "expect_ack_hex": "0256932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be",
+      "expect_ack_envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 0,
+        "hop_limit": 0
+      }
+    },
+    {
+      "name": "mine, released by a holder: deliver",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 0
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "deliver",
+      "expect_original_hex": "4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "expect_ack_hex": "0256932ace7f7a9709899af7adcdf6332655555d4cf439a6048537f196f490ec27cff1a52208d648002826c23399e096be",
+      "expect_ack_envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 0,
+        "hop_limit": 0
+      }
+    },
+    {
+      "name": "not mine and fresh: hold",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "hold"
+    },
+    {
+      "name": "not mine, released: drop_spent",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 0
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_spent"
+    },
+    {
+      "name": "hop byte above one",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 2
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_hop"
+    },
+    {
+      "name": "budget above the ceiling",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c06005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_hop"
+    },
+    {
+      "name": "from a blocked neighbour",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+      "mine_blocked": false,
+      "neighbour_blocked": true,
+      "seen": false,
+      "expect_verdict": "drop_blocked"
+    },
+    {
+      "name": "for a person this phone blocked",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+      "mine_blocked": true,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_blocked"
+    },
+    {
+      "name": "seen before, mine: delivered once",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "pair_secret_hex": "015f500ac9ad365c710bb75fa34e20717ffc4023d7e939ab90be1c86399ecc2d",
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": true,
+      "expect_verdict": "drop_seen"
+    },
+    {
+      "name": "seen before, not mine: still hold",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": true,
+      "expect_verdict": "hold"
+    },
+    {
+      "name": "not a STORE_FORWARD envelope",
+      "envelope": {
+        "type": 48,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_malformed"
+    },
+    {
+      "name": "an ack is not a hold",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "02000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_malformed"
+    },
+    {
+      "name": "an unknown kind",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0324c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_malformed"
+    },
+    {
+      "name": "no original behind the commitment",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_malformed"
+    },
+    {
+      "name": "the original does not decode",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_malformed"
+    },
+    {
+      "name": "payload over the class limit",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_zeros": 32769,
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_too_large"
+    },
+    {
+      "name": "a profile is never held",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10060008003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_not_mesh"
+    },
+    {
+      "name": "flags disagree with the class",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100008003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_flags"
+    },
+    {
+      "name": "message id differs",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63327",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_mismatch"
+    },
+    {
+      "name": "expiry differs",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000301,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1800000000,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_mismatch"
+    },
+    {
+      "name": "expiry further ahead than TTL plus skew",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1799999879,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "drop_expiry_far"
+    },
+    {
+      "name": "expiry exactly TTL plus skew ahead",
+      "envelope": {
+        "type": 49,
+        "flags": 8,
+        "message_id_hex": "56932ace7f7a9709899af7adcdf63326",
+        "expiry_seconds": 1800000300,
+        "hop_limit": 1
+      },
+      "payload_hex": "0124c9e1a8899c22af8f221d12543dd7bc05e2bc07a467c720bd5cf7a9aefaa99b4c4d10100004003a68888237381eea93ff48f0ca1d9156b356932ace7f7a9709899af7adcdf633260000000000000000000000286b49d32c03005ec94f96966ef15713f0c9bfc596272e6b89d2a9163356f13de5e5d558588d740c7be97f487c5a00",
+      "now_sec": 1799999880,
+      "mine_blocked": false,
+      "neighbour_blocked": false,
+      "seen": false,
+      "expect_verdict": "hold"
+    }
+  ]
+}
