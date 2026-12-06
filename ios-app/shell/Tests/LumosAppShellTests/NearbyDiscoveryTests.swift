@@ -305,10 +305,28 @@ final class NearbyDiscoveryTests: XCTestCase {
             "and the blocked person never gets a card of a (SRS-SAF-002)")
     }
 
+    /// A block placed while both phones are visible refuses that person's very
+    /// next HELLO: the block list is read on every HELLO, never memoised for the
+    /// session (SRS-SAF-002; Android reads it the same way).
+    func testABlockPlacedMidSessionRefusesTheNextHello() throws {
+        let a = try Phone("a", room: room)
+        let b = try Phone("b", room: room)
+        a.discovery.start()
+        b.discovery.start()
+        until("both phones show one card") { showsOne(a) && showsOne(b) }
+        try a.block(b.key)
+        b.discovery.stop()
+        b.discovery.start()
+        for _ in 0..<40 { room.scanRound() }
+        XCTAssertTrue(
+            b.discovery.state.cardList.isEmpty,
+            "the next HELLO is refused: the person a blocked gets no card of a (SRS-SAF-002)")
+    }
+
     /// Q2b: a HELLO's block-list check waits on the store queue for a bounded
     /// while. When that queue is parked longer than the wait, the HELLO is
     /// refused rather than the link queue hanging; the engine keeps that
-    /// refusal for the presence age-out, the discovery's memo does not (a slow
+    /// refusal for the presence age-out, the discovery keeps no memo (a slow
     /// queue is not a block), so after a restart with a free queue the phones
     /// see each other.
     func testAParkedStoreQueueRefusesForAWhileAndThenThePhonesStillMeet() throws {

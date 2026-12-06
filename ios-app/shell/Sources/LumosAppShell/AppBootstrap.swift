@@ -145,7 +145,19 @@ public final class AppBootstrap: @unchecked Sendable {
             self.chat.install(nil)
             // Drain the chat lane, then wipe on the desk lane behind anything it still had queued.
             self.chat.async {
-                self.desk.run({ self.wipeOnLane(confirmation: confirmation, cancelWork: cancelWork) }, then: done)
+                self.desk.async {
+                    let erased = self.wipeOnLane(confirmation: confirmation, cancelWork: cancelWork)
+                    // The chat store's keys go on the chat lane, the only lane that reads them (a
+                    // conversation left open keeps ticking after the drain), and only once the wipe
+                    // held, so a refused confirmation destroys nothing. The store was written on the
+                    // desk lane before this hop; the lanes are serial, so the read is ordered after it.
+                    self.chat.run(
+                        {
+                            if erased { self.chatStore?.destroyKeys() }
+                            self.chatStore = nil
+                            return erased
+                        }, then: done)
+                }
             }
         }
     }
@@ -235,13 +247,11 @@ public final class AppBootstrap: @unchecked Sendable {
             erased =
                 (try? AppWipe.plan(kek: root.kek, store: deskStore, media: media, vault: config.vault, cancelWork: cancelWork)
                     .execute(confirmation: confirmation).cryptoErasureHolds) ?? false
-            chatStore?.destroyKeys()
         } else {
             erased = (try? AppWipe.execute(config, confirmation: confirmation, cancelWork: cancelWork)) ?? false
         }
         root = nil
         deskStore = nil
-        chatStore = nil
         media = nil
         ready = nil
         return erased

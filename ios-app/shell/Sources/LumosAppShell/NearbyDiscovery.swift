@@ -66,11 +66,6 @@ public final class NearbyDiscovery: @unchecked Sendable {
     private var runningFlag = false
     private var latestState = FeedState.notVisible
     private var timer: DispatchSourceTimer?
-    /// This session's block-list answers by peer, so only a peer's first HELLO
-    /// waits for the store (Q2b). Cleared at every start, like the feed's own
-    /// veto cache: a block placed meanwhile applies from the next start.
-    private var refusalMemo: [String: Bool] = [:]
-
     /// - Parameters:
     ///   - link: the radio (CoreBluetooth on a device)
     ///   - scanner: the advertisement scanner
@@ -130,7 +125,6 @@ public final class NearbyDiscovery: @unchecked Sendable {
         }
         runningFlag = true
         latestState = .scanningEmpty
-        refusalMemo = [:]
         lock.unlock()
         storage.async {
             self.feedPresence.clear()
@@ -297,12 +291,11 @@ public final class NearbyDiscovery: @unchecked Sendable {
         changed()
     }
 
-    /// Link queue: the block list, read where the store lives, failing closed.
+    /// Link queue: the block list, read where the store lives on every HELLO as
+    /// Android does, failing closed. Not memoised: a block placed while visible
+    /// must refuse that peer's next HELLO (SRS-SAF-002); the engine's own refusal
+    /// memory already bounds repeat waits for a refused peer.
     private func refuses(_ peerKey: String) -> Bool {
-        lock.lock()
-        let known = refusalMemo[peerKey]
-        lock.unlock()
-        if let known { return known }
         let answer = Answer()
         let done = DispatchSemaphore(value: 0)
         storage.async {
@@ -313,11 +306,7 @@ public final class NearbyDiscovery: @unchecked Sendable {
         if done.wait(timeout: .now() + .seconds(Self.refusalWaitSeconds)) == .timedOut {
             return true
         }
-        let refused = answer.value
-        lock.lock()
-        refusalMemo[peerKey] = refused
-        lock.unlock()
-        return refused
+        return answer.value
     }
 
     private static func nonce() -> Data {

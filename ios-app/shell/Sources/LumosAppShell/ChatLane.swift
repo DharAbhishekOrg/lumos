@@ -80,10 +80,17 @@ public final class ChatLane: SerialLane, @unchecked Sendable {
 /// "runtime strict-mode test", the iPhone twin of Android's StrictMode in Q1);
 /// unit tests drive stores from XCTest's main thread on purpose and are left
 /// alone. A release build compiles the check out: nothing is logged, nothing
-/// crashes.
+/// crashes. Xcode builds a package dependency as Release under any project
+/// configuration not named Debug, so the app's Staging build cannot define
+/// DEBUG here: the app target, where the condition does apply, sets
+/// ``assertsInThisProcess`` instead and the check stays live on the phone.
 public enum MainThreadWatch {
     /// Called when a watched operation runs on the main thread; nil by default.
     nonisolated(unsafe) public static var onMain: (@Sendable () -> Void)?
+
+    /// Set by the app target's debug builds before any lane runs: the first
+    /// offender stops the process even when this package was built as Release.
+    nonisolated(unsafe) public static var assertsInThisProcess = false
 
     /// Whether this process is an XCTest run, judged once.
     public static let underXCTest: Bool = {
@@ -104,9 +111,12 @@ public enum MainThreadWatch {
             onMain()
             return
         }
+        if underXCTest { return }
         #if DEBUG
-            if !underXCTest {
-                assertionFailure("\(what) work on the main thread (SRS-NFR-PERF-004): move it onto a lane")
+            assertionFailure("\(what) work on the main thread (SRS-NFR-PERF-004): move it onto a lane")
+        #else
+            if assertsInThisProcess {
+                preconditionFailure("\(what) work on the main thread (SRS-NFR-PERF-004): move it onto a lane")
             }
         #endif
     }
