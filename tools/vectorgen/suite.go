@@ -111,6 +111,12 @@ var ExtensionFiles = []string{
 	// eviction) and the composed relay step, so every platform forwards and
 	// refuses the same envelope on the same step.
 	"test-vectors/transport/mesh_limits.json",
+	// WP-06 S6: store-and-forward (CR-013 layouts, CR-015 values) - the
+	// class-49 hold and ack codec, the hold window, holder timelines (per-tag
+	// quotas, the tag cap, the commitment-checked ack, the sweep, offers under
+	// the relay limits, paused) and the recipient's receipt, so every platform
+	// keeps, deletes and delivers the same envelope on the same step.
+	"test-vectors/transport/store_forward.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus

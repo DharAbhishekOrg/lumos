@@ -70,7 +70,7 @@ None of this changes who can read a message: the content is end-to-end encrypted
   - A relay deletes the held envelope only if hashing what it received gives `C`.
   - Nobody else can make that ack, and it reveals nothing beyond the message id, which relays could already read.
   - Without an ack, envelopes go at `STORE_FORWARD_TTL_SEC`.
-  - Per-recipient quotas use `STORE_FORWARD_QUOTA`, counted per tag.
+  - Quotas use `STORE_FORWARD_QUOTA`, counted per tag (a holder never learns the recipient; CR-015 corrected the register's earlier "per recipient" note), and a phone holds for at most `STORE_FORWARD_TAGS_MAX` tags (CR-015).
 
 ## Recommendation
 
@@ -102,11 +102,22 @@ The owner's rulings, on the agent's recommendations:
 2. **Per-neighbour relay limits are added** (SRS-MSH-010) as the S5b slice. They bound how many envelopes a phone relays per neighbour per window, so a dishonest relay cannot turn honest phones into an amplifier. Delivered in S5b (2026-12-04) with the CR-014 values.
 3. **TRS-PROTO-012 is read as:** a relay cannot raise TTL or the message id at all, and cannot raise the hop count **above the sender's authenticated budget** or the absolute ceiling. Every honest relay enforces this, and S5 implements and tests it. Resetting within the budget is the accepted residual risk RR-8, not a violation of TRS-PROTO-012 under this reading.
 
+## Owner rulings before S6 (2026-12-06)
+
+The S6 exploration found the documents disagreeing on how long a held envelope lives and what the quota counts, and two gaps nothing had decided. The owner ruled (chat, with the S6 plan; recorded in CR-015):
+
+1. **The hold window is the sender's send time + `STORE_FORWARD_TTL_SEC`.** A held original's expiry is the mesh expiry (send time + `MESH_FRAME_TTL_SEC`), so the 1800 s hold value could never have bound against `MeshCheck`'s expiry rule. The hold deadline is `(original.expiry_seconds - MESH_FRAME_TTL_SEC) + STORE_FORWARD_TTL_SEC`, a pure function of the authenticated expiry, so no hop can lengthen a hold; a holder keeps, and a recipient accepts, while `now <= deadline + MESH_CLOCK_SKEW_SEC`. Live relaying still uses the mesh expiry exactly as S5 checks it.
+2. **The quota is per mesh tag, and the tags are capped.** `STORE_FORWARD_QUOTA` counts envelopes and stored payload bytes per tag; `STORE_FORWARD_TAGS_MAX` (32, 8..128) bounds the tags a phone holds for, the tag least recently touched (a hold admitted or an ack accepted) losing every hold it has.
+3. **The hold's hop byte.** A STORE_FORWARD hold (kind 1) repeats the original's message id and expiry, carries a zero session id, and hop byte 1 when the sender hands it to a keyed neighbour, 0 when a holder releases it. A receiver that is not the recipient drops a 0 as `drop_spent` and anything above 1 as `drop_hop`. Holders are therefore the sender's direct keyed neighbours only; a held copy never becomes a second hold; class 49 is never mesh-forwarded. An ack (kind 2) carries hop byte 0 and expiry 0.
+4. **Who deletes on the ack.** Only a holder adjacent to the recipient sees the ack (class 49 is link-scoped); the others keep their copy to the deadline. The recipient derives the ack from its own pair secret and never trusts the carried commitment (the hold is sealed hop by hop, not end to end); a holder whose stored commitment does not match keeps the envelope. Dedup gates the delivery only: a phone that relayed the text live may still hold it, since relaying it does not mean the recipient got it.
+5. **Paused keeps holds.** A paused phone admits no new hold and offers none; what it already holds stays to its deadline or an ack. Offers are forwards, each gated by the S5b relay limits under the neighbour the hold came from.
+6. **The "may arrive later" wording (SRS-MSH-007) is S7/S8's**, written with the mesh wiring; a hold never raises the sender's message past Queued.
+
 ## Consequences (A accepted)
 
 - S5 builds the relay rules and a three-phone mesh simulation over loopback links.
   - Its tests cover the four drop rules, the ceiling, expiry and skew, dedup, block, quota and the class policy.
   - A dishonest-relay test shows the bound holds at the sender's budget.
-- S6 builds the held-envelope store, with the quota, TTL and commitment-checked ack.
+- S6 builds the held-envelope store, with the quota, TTL and commitment-checked ack. Delivered 2026-12-06 (CR-015, then the slice): the class-49 codec and checks, the store with the per-tag quotas, the tag cap, the ack, the sweep and limiter-gated offers, the `transport/store_forward.json` family on three platforms, and simulation scenes where a message sent while its recipient is away is held past the mesh expiry, delivered once when the recipient appears and deleted on its ack.
 - On real phones, AT-010 (three devices) stays owner-executed and is marked unproven until run.
 - The residual risk in option A is written into the threat model.
