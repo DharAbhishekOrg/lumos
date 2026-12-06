@@ -1,4 +1,4 @@
-/// Lumos - LumosProtocol / Store-and-forward: the class-49 hold and ack payloads, the hold window and the hold checks (ADR-017 A, CR-013, CR-015), mirrored.
+/// Lumos - LumosProtocol / Store-and-forward: the class-49 hold and ack codec, the hold window and the hold checks, mirrored.
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-MSH-006, SRS-MSH-008, SRS-MSH-011, SRS-MED-017, TRS-TRN-013, TRS-PROTO-012, SRS-SAF-002
 /// ADRs: ADR-017, ADR-015

@@ -1,4 +1,4 @@
-/// Lumos - LumosProtocol / The held-envelope store: per-tag quotas, the tag cap, the commitment-checked ack, TTL and offers (SRS-MSH-006/008, CR-015), mirrored.
+/// Lumos - LumosProtocol / The held-envelope store: per-tag quotas, the tag cap, the checked ack, TTL and offers, mirrored.
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-MSH-006, SRS-MSH-008, SRS-MSH-011, TRS-TRN-013, SRS-NFR-ENV-007, SRS-SAF-002
 /// ADRs: ADR-017
@@ -135,8 +135,8 @@ public struct HeldStore: Sendable {
             d.verdict = .refusedPaused
             return d
         }
-        let key = FrameDedup.key(conversation: original.sessionID, messageID: original.messageID)
-            ?? original.sessionID + original.messageID
+        let fallback = original.sessionID + original.messageID
+        let key = FrameDedup.key(conversation: original.sessionID, messageID: original.messageID) ?? fallback
         if byKey[key] != nil {
             d.verdict = .duplicate
             return d
@@ -210,7 +210,8 @@ public struct HeldStore: Sendable {
         _ = sweep(nowSec: nowSec)
         if load == .paused { return [] }
         var out: [HeldEnvelope] = []
-        for e in inTickOrder() where limiter.step(neighbour: e.neighbour, nowSec: nowSec, load: load) == .admitted {
+        for e in inTickOrder() {
+            guard limiter.step(neighbour: e.neighbour, nowSec: nowSec, load: load) == .admitted else { continue }
             var header = e.header
             header.hopLimit = StoreForward.holdHopReleased
             out.append(HeldEnvelope(header: header, payload: e.payload))

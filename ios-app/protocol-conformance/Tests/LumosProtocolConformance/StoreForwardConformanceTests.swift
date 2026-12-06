@@ -129,9 +129,9 @@ final class StoreForwardConformanceTests: XCTestCase {
                 from: MeshLimiter.Arrival(neighbour: neighbour(try Vectors.int(s, "neighbour")), load: try load(s)))
             r.got = d.verdict.rawValue
         case "ack":
-            r.got = store.ack(
-                messageID: try Vectors.hex(s, "message_id_hex"), ackSecret: try Vectors.hex(s, "ack_secret_hex"), nowSec: now
-            ).rawValue
+            let id = try Vectors.hex(s, "message_id_hex")
+            let outcome = store.ack(messageID: id, ackSecret: try Vectors.hex(s, "ack_secret_hex"), nowSec: now)
+            r.got = outcome.rawValue
         case "sweep":
             r.swept = store.sweep(nowSec: now)
         case "offer":
@@ -162,7 +162,8 @@ final class StoreForwardConformanceTests: XCTestCase {
                 XCTAssertEqual(r.offered.count, ids.count, "\(at): offered")
                 for (j, offer) in r.offered.enumerated() where j < ids.count {
                     XCTAssertEqual(offer.header.hopLimit, StoreForward.holdHopReleased, "\(at): released")
-                    XCTAssertEqual(offer.header.messageID.map { String(format: "%02x", $0) }.joined(), ids[j], "\(at): offer \(j)")
+                    let hex = offer.header.messageID.map { String(format: "%02x", $0) }.joined()
+                    XCTAssertEqual(hex, ids[j], "\(at): offer \(j)")
                 }
                 XCTAssertEqual(store.heldEnvelopes, try Vectors.int(s, "expect_envelopes"), "\(at): envelopes")
                 XCTAssertEqual(store.heldBytes, try Vectors.int(s, "expect_bytes"), "\(at): bytes")
@@ -177,9 +178,10 @@ final class StoreForwardConformanceTests: XCTestCase {
         XCTAssertFalse(cases.isEmpty, "an empty section proves nothing")
         for c in cases {
             let name = try Vectors.string(c, "name")
-            let secret = (c["pair_secret_hex"] as? String).map { try? Vectors.hex(["s": $0], "s") } ?? nil
-            let payload = c["payload_zeros"] != nil
-                ? Data(count: try Vectors.int(c, "payload_zeros")) : try Vectors.hex(c, "payload_hex")
+            let secretHex = c["pair_secret_hex"] as? String
+            let secret = try secretHex.map { try Vectors.hex(["s": $0], "s") }
+            let zeros = c["payload_zeros"] as? Int
+            let payload = try zeros.map { Data(count: $0) } ?? Vectors.hex(c, "payload_hex")
             let r = StoreForward.receive(
                 envelope: try envelope(try Vectors.object(c, "envelope")), payload: payload,
                 nowSec: Int64(try Vectors.int(c, "now_sec")), view: view(c, mine: secret != nil), pairSecretFor: { _ in secret })
