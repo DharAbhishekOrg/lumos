@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -1251,13 +1251,33 @@
   },
   {
    "req_id": "SRS-MED-017",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/HeldStore.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/StoreForward.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/HeldStore.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/StoreForward.swift",
+    "protocol/transport/heldstore.go",
+    "protocol/transport/mesh.go",
+    "protocol/transport/storeforward.go",
+    "test-vectors/transport/store_forward.json",
+    "tools/vectorgen/storeforward.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/StoreForwardConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/StoreForwardConformanceTests.swift",
+    "protocol/transport/heldstore_test.go",
+    "protocol/transport/mesh_sim_test.go",
+    "protocol/transport/storeforward_sim_test.go",
+    "protocol/transport/storeforward_test.go",
+    "protocol/transport/storeforward_vectors_test.go"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-017"
+   ],
+   "last_commit": "f738a9c",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "SRS-MED-018",
@@ -1546,13 +1566,31 @@
   },
   {
    "req_id": "SRS-MSH-006",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/HeldStore.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/StoreForward.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/HeldStore.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/StoreForward.swift",
+    "protocol/transport/heldstore.go",
+    "protocol/transport/storeforward.go",
+    "test-vectors/transport/store_forward.json",
+    "tools/vectorgen/storeforward.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/StoreForwardConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/StoreForwardConformanceTests.swift",
+    "protocol/transport/heldstore_test.go",
+    "protocol/transport/storeforward_sim_test.go",
+    "protocol/transport/storeforward_test.go",
+    "protocol/transport/storeforward_vectors_test.go"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-017"
+   ],
+   "last_commit": "f738a9c",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "SRS-MSH-007",
@@ -1566,13 +1604,31 @@
   },
   {
    "req_id": "SRS-MSH-008",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/HeldStore.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/StoreForward.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/HeldStore.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/StoreForward.swift",
+    "protocol/transport/heldstore.go",
+    "protocol/transport/storeforward.go",
+    "test-vectors/transport/store_forward.json",
+    "tools/vectorgen/storeforward.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/StoreForwardConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/StoreForwardConformanceTests.swift",
+    "protocol/transport/heldstore_test.go",
+    "protocol/transport/storeforward_sim_test.go",
+    "protocol/transport/storeforward_test.go",
+    "protocol/transport/storeforward_vectors_test.go"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-017"
+   ],
+   "last_commit": "f738a9c",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "SRS-MSH-009",
@@ -1611,13 +1667,33 @@
   },
   {
    "req_id": "SRS-MSH-011",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/HeldStore.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/StoreForward.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/HeldStore.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/StoreForward.swift",
+    "protocol/transport/heldstore.go",
+    "protocol/transport/mesh.go",
+    "protocol/transport/storeforward.go",
+    "test-vectors/transport/store_forward.json",
+    "tools/vectorgen/storeforward.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/StoreForwardConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/StoreForwardConformanceTests.swift",
+    "protocol/transport/heldstore_test.go",
+    "protocol/transport/mesh_sim_test.go",
+    "protocol/transport/storeforward_sim_test.go",
+    "protocol/transport/storeforward_test.go",
+    "protocol/transport/storeforward_vectors_test.go"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-017"
+   ],
+   "last_commit": "f738a9c",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "SRS-MSH-012",
@@ -2281,8 +2357,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "SRS-NFR-CMP-005",
@@ -3530,7 +3606,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -6495,8 +6571,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-002",
@@ -6505,8 +6581,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-003",
@@ -6515,8 +6591,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-004",
@@ -6539,8 +6615,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-005",
@@ -6561,8 +6637,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-006",
@@ -6580,8 +6656,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-007",
@@ -6590,8 +6666,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-008",
@@ -6600,8 +6676,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-009",
@@ -6610,8 +6686,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-010",
@@ -6620,8 +6696,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-011",
@@ -6630,8 +6706,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-AND-012",
@@ -6640,8 +6716,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-ARCH-001",
@@ -7685,7 +7761,7 @@
     "ADR-005",
     "ADR-006"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -7709,7 +7785,7 @@
     "ADR-004",
     "ADR-006"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -7737,7 +7813,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -7747,7 +7823,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -7775,7 +7851,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -7785,7 +7861,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8307,7 +8383,7 @@
    "adr": [
     "ADR-001"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8524,7 +8600,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8534,7 +8610,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8554,7 +8630,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8564,7 +8640,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8574,7 +8650,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8584,7 +8660,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8606,7 +8682,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8616,7 +8692,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8626,7 +8702,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8636,7 +8712,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8646,7 +8722,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8656,7 +8732,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -8870,7 +8946,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9282,7 +9358,7 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9321,7 +9397,7 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9346,7 +9422,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9377,7 +9453,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9416,7 +9492,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9456,7 +9532,7 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9513,7 +9589,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9523,7 +9599,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9556,7 +9632,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9585,7 +9661,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9602,7 +9678,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9628,7 +9704,7 @@
    "adr": [
     "ADR-017"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9654,7 +9730,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9674,7 +9750,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9704,7 +9780,7 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9720,7 +9796,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9749,7 +9825,7 @@
     "ADR-002",
     "ADR-008"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9771,7 +9847,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9824,7 +9900,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9888,7 +9964,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9963,7 +10039,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "242015e",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {
@@ -9986,8 +10062,8 @@
     "ADR-010",
     "ADR-011"
    ],
-   "last_commit": "c861e10",
-   "updated": "2026-12-04"
+   "last_commit": "2671448",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-TRN-001",
@@ -10242,13 +10318,35 @@
   },
   {
    "req_id": "TRS-TRN-013",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/HeldStore.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/StoreForward.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/HeldStore.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/StoreForward.swift",
+    "protocol/transport/heldstore.go",
+    "protocol/transport/mesh.go",
+    "protocol/transport/meshlimit.go",
+    "protocol/transport/storeforward.go",
+    "test-vectors/transport/store_forward.json",
+    "tools/vectorgen/storeforward.go"
+   ],
+   "tests": [
+    "android-app/protocol-conformance/src/test/java/com/lumos/protocol/conformance/StoreForwardConformanceTest.java",
+    "ios-app/protocol-conformance/Tests/LumosProtocolConformance/StoreForwardConformanceTests.swift",
+    "protocol/transport/heldstore_test.go",
+    "protocol/transport/mesh_sim_test.go",
+    "protocol/transport/meshlimit_test.go",
+    "protocol/transport/storeforward_sim_test.go",
+    "protocol/transport/storeforward_test.go",
+    "protocol/transport/storeforward_vectors_test.go"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-017"
+   ],
+   "last_commit": "f738a9c",
+   "updated": "2026-12-06"
   },
   {
    "req_id": "TRS-TRN-014",
@@ -10349,7 +10447,7 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "ac1ac21",
+   "last_commit": "2671448",
    "updated": "2026-12-06"
   },
   {

@@ -132,11 +132,15 @@ Every slice follows the WP-05 pattern:
 - Vectors: `transport/mesh_limits.json` (limiter timelines and the composed step). Simulation: a flooding neighbour gets exactly the per-neighbour share forwarded; two neighbours share the total; constrained halves; paused delivers but never forwards; the next window restores the budget.
 - Done 2026-12-04 (CR-014 in #157, the slice in the following pull request).
 
-### S6: Store-and-forward (ADR-017 A, values from CR-013)
-- Held opaque envelopes, with per-recipient quota (`STORE_FORWARD_QUOTA`) and TTL (`STORE_FORWARD_TTL_SEC`).
-- Deletion on a commitment-checked acknowledgement or at expiry.
-- UI wording that says "may arrive later", never "delivered" (SRS-MSH-007).
-- Requirements: SRS-MSH-006/007/008.
+### S6: Store-and-forward (ADR-017 A, values from CR-013 and CR-015)
+- Held opaque envelopes, with the quota per mesh tag (`STORE_FORWARD_QUOTA`), the tag cap (`STORE_FORWARD_TAGS_MAX`, CR-015) and the hold window = send time + `STORE_FORWARD_TTL_SEC` (CR-015 reading 1).
+- The class-49 codec: a hold is kind 1, the commitment, the original frame; its header repeats the original's id and expiry with hop byte 1 (fresh) or 0 (released, for the recipient only); an ack is kind 2, the message id, the ack secret.
+- Deletion on a commitment-checked acknowledgement (the recipient derives it from its own pair secret) or at the deadline plus skew; the holder adjacent to the recipient deletes, others keep to the deadline.
+- Paused: no new holds, no offers, existing holds stay (owner decision 4). Offers are forwards gated by the S5b limits.
+- UI wording that says "may arrive later", never "delivered" (SRS-MSH-007): moved to S7/S8 with the wiring (owner decision 3).
+- Requirements: SRS-MSH-006/008/011, SRS-MED-017, TRS-TRN-013; SRS-MSH-007 stays with S7/S8.
+- Vectors: `transport/store_forward.json` (the codec, the window, holder timelines, the recipient's receipt). Simulation: a message sent while its recipient is away is held past the mesh expiry, delivered once when the recipient appears next to the holder and deleted on its ack; a hold past its deadline is gone; quota, paused, blocked, two holders, a released copy.
+- Done 2026-12-06 (CR-015 in #160, the slice in the following pull request).
 
 ### S7: Android wiring
 - The existing BLE link and relay client become route adapters behind the orchestrator (Adapter + Strategy). Chat sends go through it.
