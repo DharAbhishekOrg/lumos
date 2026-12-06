@@ -12,7 +12,7 @@
 // delivered in its own dedup window. Time is fixed. S6 adds a held store
 // per phone: sendHeld hands every neighbour a hold beside the text, linkUp
 // lets both sides offer what they hold onto the new link, and a delivered
-// hold is answered with the ack on every link the recipient has.
+// hold is answered with the ack over the link it came on.
 
 package transport
 
@@ -469,8 +469,7 @@ func (a *simAir) receiveHeld(t *testing.T, me *simPhone, from string, env *wire.
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, l := range me.links {
-			a.put(t, l, header, ack)
-		}
+		// The ack goes back over the link the hold came on (CR-015 reading 3): the adjacent holder deletes, nobody else hears.
+		a.put(t, me.links[from], header, ack)
 	}
 }

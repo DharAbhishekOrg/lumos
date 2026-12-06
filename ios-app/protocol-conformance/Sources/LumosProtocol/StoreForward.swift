@@ -161,10 +161,12 @@ public enum StoreForward {
     }
 
     /// kind_ack || message id || ack secret.
-    public static func ackPayload(messageID: Data, ackSecret: Data) -> Data {
+    /// - Throws: ``Malformed`` unless the id is 16 bytes and the secret 32
+    public static func ackPayload(messageID: Data, ackSecret: Data) throws -> Data {
+        guard messageID.count == idLen, ackSecret.count == secretLen else { throw Malformed() }
         var out = Data([kindAck])
-        out.append(messageID.prefix(idLen))
-        out.append(ackSecret.prefix(secretLen))
+        out.append(messageID)
+        out.append(ackSecret)
         return out
     }
 
@@ -245,7 +247,8 @@ public enum StoreForward {
     /// - Throws: ``MeshRelay/ZeroSecret`` for an all-zero secret: nothing is derived
     public static func ackFor(messageID: Data, pairSecret: Data) throws -> AckFrame {
         let secret = try MeshRelay.ackSecret(pairSecret: pairSecret, messageID: messageID)
-        return AckFrame(header: ackWrap(messageID: messageID), payload: ackPayload(messageID: messageID, ackSecret: secret))
+        let payload = try ackPayload(messageID: messageID, ackSecret: secret)
+        return AckFrame(header: ackWrap(messageID: messageID), payload: payload)
     }
 
     /// Runs ``check(envelope:payload:nowSec:view:ttlSec:)`` and, for a delivery,
