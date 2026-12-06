@@ -140,7 +140,8 @@ var expectedRegister = map[string][]string{
 		"MESH_RELAY_CONSTRAINED_PCT", "MESH_RELAY_LAYOUT", "MESH_RELAY_NEIGHBOUR_TABLE",
 		"MESH_RELAY_PER_NEIGHBOUR_PER_WINDOW", "MESH_RELAY_TOTAL_PER_WINDOW",
 		"MESH_RELAY_WINDOW_SEC", "MESH_TAG_EPOCH_SEC", "MESH_TAG_KDF_INFO",
-		"STORE_FORWARD_LAYOUT", "STORE_FORWARD_QUOTA", "STORE_FORWARD_TTL_SEC",
+		// The held-store tag cap of CR-015 (owner-accepted 2026-12-06), WP-06 S6.
+		"STORE_FORWARD_LAYOUT", "STORE_FORWARD_QUOTA", "STORE_FORWARD_TAGS_MAX", "STORE_FORWARD_TTL_SEC",
 	},
 	"transport": {
 		"BLE_CHUNK_PAYLOAD", "BLE_TARGET_ATT_MTU", "CIRCUIT_BREAKER",
@@ -493,6 +494,7 @@ var adr006Bounds = map[string][2]int64{
 	"sessions_remote_text.DEDUP_CACHE.days":                 {3, 30},
 	"mesh_store_forward.STORE_FORWARD_QUOTA.envelopes":      {10, 200},
 	"mesh_store_forward.STORE_FORWARD_QUOTA.bytes":          {524288, 8388608},
+	"mesh_store_forward.STORE_FORWARD_TAGS_MAX.default":     {8, 128},
 	"media.MEDIA_CACHE_QUOTA_MB.default":                    {128, 2048},
 	"media.MEDIA_CACHE_QUOTA_MB.ttl_days":                   {7, 90},
 	"config_venue_ops.SPONSOR_ASSET_MAX_KB.default":         {100, 512},

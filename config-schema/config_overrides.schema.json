@@ -302,6 +302,12 @@
    "maximum": 200,
    "description": "mesh_store_forward.STORE_FORWARD_QUOTA.envelopes (register default 50)"
   },
+  "STORE_FORWARD_TAGS_MAX": {
+   "type": "integer",
+   "minimum": 8,
+   "maximum": 128,
+   "description": "mesh_store_forward.STORE_FORWARD_TAGS_MAX.default (register default 32)"
+  },
   "STORE_FORWARD_TTL_SEC": {
    "type": "integer",
    "minimum": 300,
@@ -353,7 +359,7 @@
  },
  "title": "Lumos signed-configuration overrides",
  "type": "object",
- "x-constants-hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+ "x-constants-hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
  "x-cross-field-constraints": [
   {
    "constant": "SCAN_WINDOW_FG_MS",
@@ -379,7 +385,7 @@
    "rule": "on / (on + off) * 100 must fall within the stated duty-cycle range"
   }
  ],
- "x-overridable-count": 44,
+ "x-overridable-count": 45,
  "x-overridable-names": [
   "CONFIG_REFRESH_INTERVAL_HOURS",
   "DEDUP_CACHE",
@@ -418,6 +424,7 @@
   "SKIPPED_KEY_TTL_DAYS",
   "SPONSOR_ASSET_MAX_KB",
   "STORE_FORWARD_QUOTA",
+  "STORE_FORWARD_TAGS_MAX",
   "STORE_FORWARD_TTL_SEC",
   "SUPPORT_RING_BUFFER_MB",
   "THUMBNAIL_MAX_KB",

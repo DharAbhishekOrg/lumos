@@ -6,7 +6,7 @@
 /// GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 /// Source register: protocol/constants/lumos_constants.json
 /// Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-/// constants_hash: sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf
+/// constants_hash: sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d
 
 public enum LumosConstants {
 
@@ -14,7 +14,7 @@ public enum LumosConstants {
     public static let serviceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
     /// Binds generated code to the register that produced it (TRS-CONST-005).
-    public static let constantsHash = "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf"
+    public static let constantsHash = "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d"
 
     /// Register schema version.
     public static let schemaVersion = 1
@@ -1015,6 +1015,18 @@ public enum LumosConstants {
 
     /// mesh_store_forward.STORE_FORWARD_QUOTA.overridable
     public static let storeForwardQuotaOverridable = true
+
+    /// mesh_store_forward.STORE_FORWARD_TAGS_MAX.default
+    public static let storeForwardTagsMaxDefault = 32
+
+    /// mesh_store_forward.STORE_FORWARD_TAGS_MAX.max
+    public static let storeForwardTagsMaxMax = 128
+
+    /// mesh_store_forward.STORE_FORWARD_TAGS_MAX.min
+    public static let storeForwardTagsMaxMin = 8
+
+    /// mesh_store_forward.STORE_FORWARD_TAGS_MAX.overridable
+    public static let storeForwardTagsMaxOverridable = true
 
     /// mesh_store_forward.STORE_FORWARD_TTL_SEC.default
     public static let storeForwardTTLSecDefault = 1800

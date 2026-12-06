@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf
+// constants_hash: sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d
 
 package lumosconstants
 
@@ -14,7 +14,7 @@ package lumosconstants
 const ServiceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
 // ConstantsHash binds generated code to the register that produced it (TRS-CONST-005).
-const ConstantsHash = "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf"
+const ConstantsHash = "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d"
 
 // SchemaVersion is the register schema version.
 const SchemaVersion = 1
@@ -1006,6 +1006,18 @@ const StoreForwardQuotaEnvelopesMin = 10
 
 // StoreForwardQuotaOverridable is mesh_store_forward.STORE_FORWARD_QUOTA.overridable.
 const StoreForwardQuotaOverridable = true
+
+// StoreForwardTagsMaxDefault is mesh_store_forward.STORE_FORWARD_TAGS_MAX.default.
+const StoreForwardTagsMaxDefault = 32
+
+// StoreForwardTagsMaxMax is mesh_store_forward.STORE_FORWARD_TAGS_MAX.max.
+const StoreForwardTagsMaxMax = 128
+
+// StoreForwardTagsMaxMin is mesh_store_forward.STORE_FORWARD_TAGS_MAX.min.
+const StoreForwardTagsMaxMin = 8
+
+// StoreForwardTagsMaxOverridable is mesh_store_forward.STORE_FORWARD_TAGS_MAX.overridable.
+const StoreForwardTagsMaxOverridable = true
 
 // StoreForwardTTLSecDefault is mesh_store_forward.STORE_FORWARD_TTL_SEC.default.
 const StoreForwardTTLSecDefault = 1800

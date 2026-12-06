@@ -5,7 +5,7 @@
  "$generator": "tools/constantsgen",
  "service_uuid": "E853EB6A-775C-4A49-A6BF-320E6A5CC609",
  "$service_uuid_provenance": "One fixed 128-bit GATT service UUID per ADR-002 / TRS Sec. 9.3, generated once from a CSPRNG as an RFC 4122 version-4 UUID in WP-01 slice S2 and frozen here. Advertised by both platforms and used for scan filtering. No 16-bit alias is registered for flagship. Regenerating this value is a breaking protocol change.",
- "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+ "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
  "constants_hash_algorithm": {
   "digest": "SHA-256",
   "encoding": "lowercase hex, prefixed 'sha256:'",
@@ -203,8 +203,13 @@
    "envelopes": 50, "envelopes_min": 10, "envelopes_max": 200,
    "bytes": 2097152, "bytes_min": 524288, "bytes_max": 8388608,
    "overridable": true,
-   "notes": "Per recipient.",
+   "notes": "Per mesh tag (ADR-017, CR-013); a holder knows the tag, never the recipient. CR-015 corrected the earlier 'per recipient' wording. The bytes counted are the stored STORE_FORWARD payload.",
    "anchors": ["SRS-MSH-006"], "source": "TRS 23.3"
+  },
+  "STORE_FORWARD_TAGS_MAX": {
+   "default": 32, "min": 8, "max": 128, "overridable": true,
+   "notes": "Mesh tags a phone holds envelopes for at once. At the cap the tag least recently touched (a hold admitted or an ack accepted) loses every hold it has, deterministically, so a crowd of invented tags is bounded in memory while STORE_FORWARD_QUOTA bounds each tag. CR-015.",
+   "anchors": ["SRS-MSH-006", "TRS-TRN-013"], "adr": ["ADR-017"], "source": "CR-015"
   },
   "MESH_CLOCK_SKEW_SEC": {
    "default": 120, "min": 30, "max": 300, "overridable": true,
