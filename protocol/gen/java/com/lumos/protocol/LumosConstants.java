@@ -7,7 +7,7 @@
  * GENERATED - DO NOT EDIT. Generator: tools/constantsgen
  * Source register: protocol/constants/lumos_constants.json
  * Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
- * constants_hash: sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf
+ * constants_hash: sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d
  */
 package com.lumos.protocol;
 
@@ -24,7 +24,7 @@ public final class LumosConstants {
     public static final String SERVICE_UUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609";
 
     /** Binds generated code to the register that produced it (TRS-CONST-005). */
-    public static final String CONSTANTS_HASH = "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf";
+    public static final String CONSTANTS_HASH = "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d";
 
     /** Register schema version. */
     public static final int SCHEMA_VERSION = 1;
@@ -1025,6 +1025,18 @@ public final class LumosConstants {
 
     /** mesh_store_forward.STORE_FORWARD_QUOTA.overridable */
     public static final boolean STORE_FORWARD_QUOTA_OVERRIDABLE = true;
+
+    /** mesh_store_forward.STORE_FORWARD_TAGS_MAX.default */
+    public static final int STORE_FORWARD_TAGS_MAX_DEFAULT = 32;
+
+    /** mesh_store_forward.STORE_FORWARD_TAGS_MAX.max */
+    public static final int STORE_FORWARD_TAGS_MAX_MAX = 128;
+
+    /** mesh_store_forward.STORE_FORWARD_TAGS_MAX.min */
+    public static final int STORE_FORWARD_TAGS_MAX_MIN = 8;
+
+    /** mesh_store_forward.STORE_FORWARD_TAGS_MAX.overridable */
+    public static final boolean STORE_FORWARD_TAGS_MAX_OVERRIDABLE = true;
 
     /** mesh_store_forward.STORE_FORWARD_TTL_SEC.default */
     public static final int STORE_FORWARD_TTL_SEC_DEFAULT = 1800;

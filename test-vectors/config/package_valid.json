@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator": "tools/vectorgen",
-  "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+  "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
   "implements": [
     "TRS-CFG-001",
     "TRS-CRY-009",
@@ -17,7 +17,7 @@
       "payload": {
         "version": 5,
         "environment": "staging",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1800000000,
         "overrides": {
@@ -28,9 +28,9 @@
           "disable_venue_rooms": true
         }
       },
-      "canonical_bytes": "constants_hash=sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf\nenvironment=staging\nkill_switches.disable_venue_rooms=true\noverrides.EID_ROTATION_SEC=900\noverrides.MESH_HOP_DEFAULT=4\nvalid_from=1699000000\nvalid_until=1800000000\nversion=5\n",
-      "payload_hash": "sha256:558d0d13dcc65a44cb717970b9de683489f56441d34b59df06f1f4e2cb94de80",
-      "signature_hex": "26aa87880f729315975d49331c092ef0445de9c6a6e919d3e1a61d6acc96c1d91cfa4b7ae0e3dcb8c1749ccd668aea5f7ede1f7c7ada5c507a6f0e98aa505e0e",
+      "canonical_bytes": "constants_hash=sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d\nenvironment=staging\nkill_switches.disable_venue_rooms=true\noverrides.EID_ROTATION_SEC=900\noverrides.MESH_HOP_DEFAULT=4\nvalid_from=1699000000\nvalid_until=1800000000\nversion=5\n",
+      "payload_hash": "sha256:8fdc658b89788ebee638ce97cb91176ff1978549410f7c614c0b2663ab960222",
+      "signature_hex": "6664ef533dafbb4c0d6c1980ed336d0ee8a517bad2eeaccd29c645d7d0ea1e0d6dde8f68a3e6532f5d49c13b0fe0bc9c5c78a59f8ac9ecf1e4abd73476cc320c",
       "now_unix": 1700000000,
       "active_version": 4
     },
@@ -40,15 +40,15 @@
       "payload": {
         "version": 2,
         "environment": "production",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1800000000,
         "overrides": {},
         "kill_switches": {}
       },
-      "canonical_bytes": "constants_hash=sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf\nenvironment=production\nvalid_from=1699000000\nvalid_until=1800000000\nversion=2\n",
-      "payload_hash": "sha256:a3f77126b8efafd316bc85f186a1a646d8c869141247aa5068ce2f557f6bf170",
-      "signature_hex": "ad643410973eef2a6ed4429e4c290a2bb5857d29f3b5474dbf1d28d88cbdbd8aab18860d256396c95804b723bfd93af0a30741c763a8dd5a056735ef9e1d5a03",
+      "canonical_bytes": "constants_hash=sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d\nenvironment=production\nvalid_from=1699000000\nvalid_until=1800000000\nversion=2\n",
+      "payload_hash": "sha256:4428f804c5b78af2856051a462b1aa4d7c966c31f76c50dae6bce299d830fd44",
+      "signature_hex": "9ab694cdd095ebd7c4020c42c15a2a4cbcc7eec323a535058631cc5bb2d760c010a064778adce586d505850665906817d6d4a48bb74f62e3632f4c0672524700",
       "now_unix": 1700000000,
       "active_version": 1
     }

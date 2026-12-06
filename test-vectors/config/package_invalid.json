@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator": "tools/vectorgen",
-  "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+  "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
   "implements": [
     "TRS-CFG-001",
     "TRS-CONST-005",
@@ -17,7 +17,7 @@
       "payload": {
         "version": 5,
         "environment": "staging",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1800000000,
         "overrides": {
@@ -28,7 +28,7 @@
           "disable_venue_rooms": true
         }
       },
-      "signature_hex": "27aa87880f729315975d49331c092ef0445de9c6a6e919d3e1a61d6acc96c1d91cfa4b7ae0e3dcb8c1749ccd668aea5f7ede1f7c7ada5c507a6f0e98aa505e0e",
+      "signature_hex": "6764ef533dafbb4c0d6c1980ed336d0ee8a517bad2eeaccd29c645d7d0ea1e0d6dde8f68a3e6532f5d49c13b0fe0bc9c5c78a59f8ac9ecf1e4abd73476cc320c",
       "now_unix": 1700000000,
       "active_version": 4,
       "expected_environment": "staging",
@@ -40,7 +40,7 @@
       "payload": {
         "version": 5,
         "environment": "staging",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1800000000,
         "overrides": {
@@ -51,7 +51,7 @@
           "disable_venue_rooms": true
         }
       },
-      "signature_hex": "e7e8cd3290d5e66f41f74a60325f6118b98b8e98cfa32c84e97a0d0bf0d45e567280162bad4aee4cdf0504e433d1cdeeaee0923f2dda6d0cb07383c9ecfe0501",
+      "signature_hex": "71083ee07cd41cba5adce3f59f27a3771d19338e4941a316e0a5438846f646fc9e4d65ca47f30530cb6e6f04e87ffd5cb1dcf2f685d8a2b9b6665e45f2b7c90c",
       "now_unix": 1700000000,
       "active_version": 4,
       "expected_environment": "staging",
@@ -63,7 +63,7 @@
       "payload": {
         "version": 5,
         "environment": "staging",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1800000000,
         "overrides": {
@@ -74,7 +74,7 @@
           "disable_venue_rooms": true
         }
       },
-      "signature_hex": "26aa87880f729315975d49331c092ef0445de9c6a6e919d3e1a61d6acc96c1d91cfa4b7ae0e3dcb8c1749ccd668aea5f7ede1f7c7ada5c507a6f0e98aa505e0e",
+      "signature_hex": "6664ef533dafbb4c0d6c1980ed336d0ee8a517bad2eeaccd29c645d7d0ea1e0d6dde8f68a3e6532f5d49c13b0fe0bc9c5c78a59f8ac9ecf1e4abd73476cc320c",
       "now_unix": 1700000000,
       "active_version": 4,
       "expected_environment": "staging",
@@ -109,7 +109,7 @@
       "payload": {
         "version": 5,
         "environment": "production",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1800000000,
         "overrides": {
@@ -120,7 +120,7 @@
           "disable_venue_rooms": true
         }
       },
-      "signature_hex": "b45238ea145e5d099b383633a9098084d315b2b3fe2ed4152797bd41eebb168ef35c79048d70e1805c29247c285f003df6427a117ac245d0b0d935c3196a6a01",
+      "signature_hex": "fa0e754c3b11bd4c8b1ce42200902c62f64e56700b6fc9f3485526a4c15af930cf897ac8d256fc8176ae5997f7e6a727babd8dbedcb1bc2ab9c8348a89ca8101",
       "now_unix": 1700000000,
       "active_version": 4,
       "expected_environment": "staging",
@@ -132,7 +132,7 @@
       "payload": {
         "version": 5,
         "environment": "staging",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1699997000,
         "overrides": {
@@ -143,7 +143,7 @@
           "disable_venue_rooms": true
         }
       },
-      "signature_hex": "907659e92d89c68540cb22999749e43b22cc213513ec70a64eb3c46fdba6519464268c41538fb30bd22296c37d0a3106c3b527290ed5f0046457e6373951bc00",
+      "signature_hex": "2aaf7e8d57047156081d850df8a87c5a078f125aec95d2a421cc74f22b7dcedc7e02c246676b5fac1f3b0e96f85a5ef0ea233a183174b85443bd07342cc6f705",
       "now_unix": 1700000000,
       "active_version": 4,
       "expected_environment": "staging",
@@ -155,7 +155,7 @@
       "payload": {
         "version": 5,
         "environment": "staging",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1700003000,
         "valid_until": 1800000000,
         "overrides": {
@@ -166,7 +166,7 @@
           "disable_venue_rooms": true
         }
       },
-      "signature_hex": "7d822462ad2d22a17483a746633cfcebda812cda9fdcdf002c16dc7c86b93a5fba5b23a3111e580a6445e7b84fdd86a0499bfaf2609ab99a6143a27b3a427b0a",
+      "signature_hex": "30c613c4c75dc8d23319513bc6ba684381a352b5e8760e8ba97f67cec44351f2dedc7ef19edf9112c85fa8a4fa7464d054109d88ee0e1749e79ad8818dd96608",
       "now_unix": 1700000000,
       "active_version": 4,
       "expected_environment": "staging",
@@ -178,7 +178,7 @@
       "payload": {
         "version": 5,
         "environment": "staging",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1800000000,
         "overrides": {
@@ -189,7 +189,7 @@
           "disable_venue_rooms": true
         }
       },
-      "signature_hex": "26aa87880f729315975d49331c092ef0445de9c6a6e919d3e1a61d6acc96c1d91cfa4b7ae0e3dcb8c1749ccd668aea5f7ede1f7c7ada5c507a6f0e98aa505e0e",
+      "signature_hex": "6664ef533dafbb4c0d6c1980ed336d0ee8a517bad2eeaccd29c645d7d0ea1e0d6dde8f68a3e6532f5d49c13b0fe0bc9c5c78a59f8ac9ecf1e4abd73476cc320c",
       "now_unix": 1700000000,
       "active_version": 5,
       "expected_environment": "staging",
@@ -201,7 +201,7 @@
       "payload": {
         "version": 2,
         "environment": "staging",
-        "constants_hash": "sha256:36d9058b7c183337753c7e057d645a265fdba6d3c31479f457862dbde68fb7bf",
+        "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
         "valid_from": 1699000000,
         "valid_until": 1800000000,
         "overrides": {
@@ -212,7 +212,7 @@
           "disable_venue_rooms": true
         }
       },
-      "signature_hex": "7e73766ba2809678a3dcd1b201e54a09644d7b527e1091c7c82bf1880de70fe39ade982eb7a8c2ea7419c69f9c24ccb09c56a61e3c5a3b2bdd00e53e973d5704",
+      "signature_hex": "8e688979981f0d9118f06522950d9bb81850c7a0081b37b99e1c0556434223d9cb1777210117bbe5f5eb3754a873cc2e495d0623529d4c99ab602ba5ca4caf00",
       "now_unix": 1700000000,
       "active_version": 9,
       "expected_environment": "staging",
