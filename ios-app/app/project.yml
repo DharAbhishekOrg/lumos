@@ -71,7 +71,9 @@ targets:
       configs:
         Staging:
           PRODUCT_BUNDLE_IDENTIFIER: in.dharabhishek.lumos.staging
-          # Q2b: the main-thread assertion (MainThreadWatch) is live in every debug build.
+          # Q2b: the app's debug builds turn on MainThreadWatch.assertsInThisProcess in LumosApp.init;
+          # this condition reaches the app target only (Xcode builds the shell package as Release
+          # under a configuration not named Debug), so the switch is set at runtime, not compiled in.
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
         Production:
           PRODUCT_BUNDLE_IDENTIFIER: in.dharabhishek.lumos

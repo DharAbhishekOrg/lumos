@@ -26,6 +26,10 @@ struct LumosApp: App {
     private let relay: RelayBackground
 
     init() {
+        #if DEBUG
+            // Q2b: the main-thread check is live in Staging even though the shell package is built Release.
+            MainThreadWatch.assertsInThisProcess = true
+        #endif
         let lane = ChatLane()
         let relay = RelayBackground(lane: lane)
         relay.register()
