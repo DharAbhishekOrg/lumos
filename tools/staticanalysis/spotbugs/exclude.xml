@@ -528,4 +528,13 @@
     <Field name="presence"/>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
+  <!--
+    WP-06 S7b: MeshSwitch stores the injected LocalStore, exactly as
+    ChatSettings does (the long-lived-service rationale above).
+  -->
+  <Match>
+    <Class name="com.lumos.app.mesh.MeshSwitch"/>
+    <Method name="&lt;init&gt;"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
 </FindBugsFilter>
