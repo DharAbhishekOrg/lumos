@@ -80,6 +80,12 @@ The person's mesh switch (SRS-NFR-BAT-008), the "help relay" control:
 3. **Not offered at all until G-07 has passed,** because relaying for people beyond the owner's phones waits on that review.
 4. **Default-on inside venues** may be proposed later by a change request, if venue tests after G-07 show the mesh is too sparse.
 
+**Built 2026-12-07 (S7b/S8b), on both phones:**
+- `MeshSwitch` (stored choice, off by default; offered once; an unreadable row is off and never asks again).
+- `MeshGate` (closed until G-07, flipped only by a pull request citing the owner's sign-off).
+- The choice feeds `MeshLoadPolicy`, so with the gate closed the mesh is paused whatever is stored.
+- The on-screen offer and switch are drawn when the gate opens; until then nothing is shown, as ruled.
+
 Reasons: off costs the person nothing; relaying spends their battery and radio on strangers' traffic, so privacy by default applies; and an active Android mesh needs a permanent notification (TRS-AND-006), which a default-on switch would show unasked.
 
 ## Slices
