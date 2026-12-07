@@ -71,6 +71,17 @@ Also touched because TRS §11 names them:
    - **Later quality slices**, each with its dependency named before it is added: start-up and scroll benchmarks in CI (SRS-NFR-PERF-001/002/003), and an owner device sheet for latency, battery, soak and a crowded room (SRS-NFR-PERF-006, SRS-NFR-BAT-004, SRS-NFR-REL-010/011).
 4. **Raising the crash-free launch bar** above the spec's 99.5% (SRS-NFR-REL-002) needs a change request. It is not changed here.
 
+## Owner ruling on the mesh switch (2026-12-07)
+
+The person's mesh switch (SRS-NFR-BAT-008), the "help relay" control:
+
+1. **Off on a fresh install.** Off means the load is paused: the phone still receives messages meant for it and never forwards anyone else's.
+2. **Offered once, in plain words,** the first time the person turns Visible Nearby on, for example: "Help messages reach people nearby? Uses a little battery. You can turn this off anytime." The answer is kept, and the switch can be changed at any time.
+3. **Not offered at all until G-07 has passed,** because relaying for people beyond the owner's phones waits on that review.
+4. **Default-on inside venues** may be proposed later by a change request, if venue tests after G-07 show the mesh is too sparse.
+
+Reasons: off costs the person nothing; relaying spends their battery and radio on strangers' traffic, so privacy by default applies; and an active Android mesh needs a permanent notification (TRS-AND-006), which a default-on switch would show unasked.
+
 ## Slices
 
 Every slice follows the WP-05 pattern:
