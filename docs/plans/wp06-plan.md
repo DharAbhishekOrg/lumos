@@ -149,8 +149,11 @@ Every slice follows the WP-05 pattern:
 - A foreground service with a clear notification runs while mesh is active (TRS-AND-006, SRS-NOT-003).
 - Kill-switch hooks.
 
+- **S7a, done 2026-12-07:** the load input. `MeshLoadPolicy` turns the phone's own state into the limiter's load. Switch off or severe heat → paused; moderate heat, battery saver or the OS battery-low flag → constrained; otherwise normal. `MeshLoadSignals` reads the OS. Only states the OS reports are used, so there are no thresholds to calibrate; the mapping is the agent's and the owner may change it. Wiring it to the running mesh, the switch UI and its default stay with S7.
+
 ### S8: iOS wiring
 - The same on iOS.
+- **S8a, done 2026-12-07:** the same rule in the shell. Low Power Mode stands in for the battery saver; iOS has no battery-low flag; serious heat → constrained, critical heat → paused.
 - Mesh participation is opportunistic and foreground-bound (SRS-NOT-002). Nothing assumes it.
 
 ### S9: Local network path
