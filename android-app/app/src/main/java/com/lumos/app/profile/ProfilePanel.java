@@ -2,7 +2,7 @@
  * Lumos - android-app/app / The Profile tab: edit each field, choose who sees it, see what others see.
  * Author: dhar.abhishek.email@gmail.com
  * Implements: SRS-PRO-001, SRS-PRO-002, SRS-PRO-003, SRS-PRO-004, SRS-PRO-008, SRS-PRO-010,
- *             SRS-PRO-012, SRS-NFR-A11Y-001
+ *             SRS-PRO-012, SRS-NFR-A11Y-001, SRS-TRN-015
  * ADRs: ADR-003
  * Threading: main for the views; every read and write on the store's executor
  * Notes: Photos first (ProfilePhotoStrip, when the media store is open), then
@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.function.Supplier;
 
 /** Binds the Profile tab's views to a ProfileSource. */
 public final class ProfilePanel {
@@ -65,6 +66,7 @@ public final class ProfilePanel {
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile ProfileSource.Editing current;
     private ProfilePhotoStrip photos;
+    private Supplier<String> diagnostics;
 
     /**
      * @param root the panel_profile view
@@ -84,13 +86,31 @@ public final class ProfilePanel {
                         v -> preview(ProfileFieldPolicy.Audience.REQUESTER, R.string.profile_preview_as_requester));
         root.findViewById(R.id.profile_preview_match)
                 .setOnClickListener(v -> preview(ProfileFieldPolicy.Audience.MATCH, R.string.profile_preview_as_match));
-        ((TextView) root.findViewById(R.id.profile_build)).setText(BuildProvenance.summary());
+        drawBuildLine();
         root.findViewById(R.id.profile_wipe)
                 .setOnClickListener(v -> context.startActivity(new Intent(context, WipeActivity.class)));
     }
 
+    /**
+     * Debug builds only (SRS-TRN-015): a second line under the build line,
+     * read again each time the tab is shown.
+     *
+     * @param line the transport counts, in plain words
+     */
+    public void showDiagnostics(final Supplier<String> line) {
+        diagnostics = line;
+        drawBuildLine();
+    }
+
+    private void drawBuildLine() {
+        final Supplier<String> extra = diagnostics;
+        ((TextView) root.findViewById(R.id.profile_build))
+                .setText(extra == null ? BuildProvenance.summary() : BuildProvenance.summary() + "\n" + extra.get());
+    }
+
     /** Reads the stored profile and draws it. Main thread. */
     public void load() {
+        drawBuildLine();
         worker.execute(() -> {
             final Optional<ProfileSource.Editing> read = source.load();
             main.post(() -> {

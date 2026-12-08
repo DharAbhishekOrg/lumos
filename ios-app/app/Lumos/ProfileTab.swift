@@ -1,7 +1,7 @@
 /// Lumos - ios-app/app / The Profile tab: edit each field, choose who sees it, see what others see.
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-PRO-001, SRS-PRO-002, SRS-PRO-003, SRS-PRO-005, SRS-PRO-008, SRS-PRO-009, SRS-PRO-010,
-///             SRS-PRO-012, SRS-NFR-A11Y-001, SRS-SAF-009
+///             SRS-PRO-012, SRS-NFR-A11Y-001, SRS-SAF-009, SRS-TRN-015
 /// ADRs: ADR-003
 /// Threading: main actor
 /// Notes: The iPhone twin of Android's Profile tab, over the shell's
@@ -38,6 +38,8 @@ final class ProfileModel: ObservableObject {
     var wipe: (@MainActor (DeliberateConfirmation.Confirmation, @escaping @MainActor (Bool) -> Void) -> Void)?
 
     private let feed: ProfileFeed
+    /// Debug builds only (SRS-TRN-015): the transport counts, read each time the tab is shown.
+    var diagnostics: (() -> String)?
 
     /// - Parameter feed: the profile feed the bootstrap made
     init(feed: ProfileFeed) {
@@ -147,6 +149,9 @@ struct ProfileTab: View {
             }
             Section {
                 Text(Self.buildLine).font(.footnote).foregroundColor(.secondary)
+                if let diagnostics = model.diagnostics {
+                    Text(diagnostics()).font(.footnote).foregroundColor(.secondary)
+                }
             }
         }
         .navigationTitle("Profile")

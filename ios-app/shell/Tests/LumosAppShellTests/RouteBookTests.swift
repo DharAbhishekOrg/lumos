@@ -1,6 +1,6 @@
 /// Lumos - ios-app/shell / Tests: the route book follows the orchestrator, whatever order the adapters speak in.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: TRS-TRN-009, SRS-TRN-003, SRS-TRN-008, TRS-TST-001
+/// Implements: TRS-TRN-009, SRS-TRN-003, SRS-TRN-008, TRS-TRN-015, TRS-TST-001
 /// ADRs: ADR-004, ADR-017
 /// Threading: test-only
 /// Notes: The Android RouteBookTest, case for case. The states asserted here
@@ -80,5 +80,34 @@ final class RouteBookTests: XCTestCase {
         let framed = Data([0xFF]) + id(1)
         book.linkUp(matchID: framed.dropFirst())
         XCTAssertTrue(book.here(matchID: id(1)), "Data slices key by their bytes")
+    }
+
+    func testTheCountsFollowRealChangesAndHoldNoIdentifiers() {
+        let book = RouteBook()
+        book.visible(true)
+        book.linkUp(matchID: id(1))
+        book.linkUp(matchID: id(1))
+        book.linkUp(matchID: id(2))
+        book.linkLost(matchID: id(1))
+        book.linkLost(matchID: id(1))
+        book.visible(false)
+        book.relay(up: true)
+        book.relay(up: true)
+        book.relay(up: false)
+        book.metrics.nearbyOutcome(delivered: true)
+        book.metrics.nearbyOutcome(delivered: false)
+        book.metrics.nearbyDuplicate()
+        let counts = book.metrics.snapshot
+        XCTAssertEqual(counts.linksUp, 2, "a repeated report is not a new link")
+        XCTAssertEqual(counts.linksLost, 2, "one card gone, one ended by Visible Nearby going off")
+        XCTAssertEqual(counts.relayAnswered, 2, "every run counts, not only changes")
+        XCTAssertEqual(counts.relayDown, 1)
+        XCTAssertEqual(counts.nearbySent, 1)
+        XCTAssertEqual(counts.nearbyFailed, 1)
+        XCTAssertEqual(counts.nearbyDuplicates, 1)
+        XCTAssertEqual(
+            counts.summary,
+            "Nearby: 1 sent, 1 failed, 1 repeats dropped · Links: 2 up, 2 lost · Internet: 2 answered, 1 not",
+            "numbers and plain words only, the same line as Android")
     }
 }

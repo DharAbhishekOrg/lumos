@@ -29,6 +29,9 @@ public final class RouteBook: @unchecked Sendable {
     private var visibleNow = false
     private var relayUpNow = false
 
+    /// The transport counts (debug builds show them; S12a).
+    public let metrics = TransportMetrics()
+
     public init() {}
 
     private func routeOf(_ key: Data) -> PeerRoute {
@@ -45,7 +48,15 @@ public final class RouteBook: @unchecked Sendable {
     }
 
     private func stepAll(_ event: PeerRoute.Event) {
-        for (key, route) in routes { routes[key] = route.step(event) }
+        for (key, route) in routes {
+            let next = route.step(event)
+            if Self.local(route.state) && !Self.local(next.state) { metrics.linkLost() }
+            routes[key] = next
+        }
+    }
+
+    private static func local(_ state: PeerRoute.State) -> Bool {
+        state == .secureSession || state == .localActive || state == .fastLocal
     }
 
     /// Visible Nearby turned on or off.
@@ -61,6 +72,7 @@ public final class RouteBook: @unchecked Sendable {
     public func relay(up: Bool) {
         lock.lock()
         defer { lock.unlock() }
+        metrics.relayRun(answered: up)
         guard up != relayUpNow else { return }
         relayUpNow = up
         stepAll(up ? .relayUp : .relayDown)
@@ -71,15 +83,20 @@ public final class RouteBook: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let key = Data(matchID)
+        let was = Self.local(routeOf(key).state)
         step(key, .peerDiscovered)
         step(key, .sessionEstablished)
+        if !was && Self.local(routeOf(key).state) { metrics.linkUp() }
     }
 
     /// Their card left the feed: the local link is gone.
     public func linkLost(matchID: Data) {
         lock.lock()
         defer { lock.unlock() }
-        step(Data(matchID), .localLinkLost)
+        let key = Data(matchID)
+        let was = Self.local(routeOf(key).state)
+        step(key, .localLinkLost)
+        if was && !Self.local(routeOf(key).state) { metrics.linkLost() }
     }
 
     /// Where the conversation's route stands now.
@@ -91,7 +108,6 @@ public final class RouteBook: @unchecked Sendable {
 
     /// Whether they are reachable on a local link now ("Here now").
     public func here(matchID: Data) -> Bool {
-        let state = stateOf(matchID: matchID)
-        return state == .secureSession || state == .localActive || state == .fastLocal
+        Self.local(stateOf(matchID: matchID))
     }
 }
