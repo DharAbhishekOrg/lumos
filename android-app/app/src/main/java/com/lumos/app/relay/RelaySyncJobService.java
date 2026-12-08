@@ -19,6 +19,7 @@ import android.app.Application;
 import android.app.job.JobParameters;
 import android.app.job.JobService;
 import com.lumos.app.LumosApplication;
+import com.lumos.app.killswitch.KillSwitches;
 
 /** Runs relay passes when the platform says a network is there. */
 public final class RelaySyncJobService extends JobService {
@@ -39,6 +40,12 @@ public final class RelaySyncJobService extends JobService {
         try {
             final ChatRuntime runtime = app.runtime();
             if (runtime == null) {
+                return false;
+            }
+            if (!app.killSwitches().current().allows(KillSwitches.Feature.REMOTE_RELAY)) {
+                // The owner switched the relay off (SRS-OPS-004): no pass, no
+                // reschedule; messages stay queued and lifting the switch
+                // kicks a pass (LumosApplication).
                 return false;
             }
             for (int pass = 1; ; pass++) {

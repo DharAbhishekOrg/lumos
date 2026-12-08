@@ -24,6 +24,8 @@ struct LumosApp: App {
     /// The relay passes: when the network returns, after a send, and in the
     /// background (BGAppRefreshTask) - the iPhone twin of Android's RelayJobs.
     private let relay: RelayBackground
+    /// The owner's kill switches; WP-08's config client will apply validated packages here.
+    private let kills: KillSwitchState
 
     init() {
         #if DEBUG
@@ -31,7 +33,15 @@ struct LumosApp: App {
             MainThreadWatch.assertsInThisProcess = true
         #endif
         let lane = ChatLane()
-        let relay = RelayBackground(lane: lane)
+        // The owner's kill switches (SRS-OPS-004), at the safe baseline until
+        // WP-08's config client applies a validated package. Lifting the
+        // remote relay's switch kicks a pass at once.
+        let kills = KillSwitchState()
+        let relay = RelayBackground(lane: lane, kills: kills)
+        kills.whenLifted { lifted in
+            if lifted.contains(.remoteRelay) { relay.kick() }
+        }
+        self.kills = kills
         relay.register()
         self.relay = relay
         _model = StateObject(

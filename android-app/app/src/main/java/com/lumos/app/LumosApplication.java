@@ -22,6 +22,8 @@ import android.app.Application;
 import androidx.appcompat.app.AppCompatDelegate;
 import com.lumos.app.crypto.LibsodiumCryptoBackend;
 import com.lumos.app.identity.LibsodiumIdentityCrypto;
+import com.lumos.app.killswitch.KillSwitchState;
+import com.lumos.app.killswitch.KillSwitches;
 import com.lumos.app.nearby.NearbyActivity;
 import com.lumos.app.onboarding.OnboardingMachine;
 import com.lumos.app.onboarding.OnboardingService;
@@ -44,6 +46,13 @@ public final class LumosApplication extends Application {
     private final ExecutorService relayExecutor = Executors.newSingleThreadExecutor();
     private final AppHost host = new AppHost();
     private final NearbyPresence nearbyPresence = new NearbyPresence();
+    /** The owner's kill switches (SRS-OPS-004); lifting the relay's kicks a pass. */
+    private final KillSwitchState killSwitches = new KillSwitchState(lifted -> {
+        if (lifted.contains(KillSwitches.Feature.REMOTE_RELAY)) {
+            RelayJobs.kick(this);
+        }
+    });
+
     private OnboardingService onboarding;
     private ChatRuntime runtime;
     private boolean booted;
@@ -102,6 +111,11 @@ public final class LumosApplication extends Application {
 
     public ExecutorService relayExecutor() {
         return relayExecutor;
+    }
+
+    /** @return the kill switches in force; WP-08's config client applies them */
+    public KillSwitchState killSwitches() {
+        return killSwitches;
     }
 
     /** @return which matched people are near now, for the conversation screen */
