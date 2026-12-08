@@ -511,21 +511,21 @@
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
   <!--
-    WP-06 S7c: NearbyPresence is the composition root's one record of which
-    matched people are near (memory only). NearbyChat writes it and the
-    conversation screen reads it, so LumosApplication hands out its one
+    WP-06 S7c/S7f: RouteBook is the composition root's one record of the
+    route toward each matched person (memory only). NearbyChat reports link
+    events into it and the conversation screen reads it, so LumosApplication hands out its one
     instance, as host() does, and NearbyChat keeps the one it is given -
     sharing it is the point. Both are named to the field and method.
   -->
   <Match>
     <Class name="com.lumos.app.LumosApplication"/>
-    <Method name="nearbyPresence"/>
+    <Method name="routeBook"/>
     <Bug pattern="EI_EXPOSE_REP"/>
   </Match>
   <Match>
     <Class name="com.lumos.app.relay.NearbyChat"/>
     <Method name="&lt;init&gt;"/>
-    <Field name="presence"/>
+    <Field name="routes"/>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
   <!--

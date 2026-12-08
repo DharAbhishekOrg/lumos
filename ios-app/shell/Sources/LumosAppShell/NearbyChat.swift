@@ -47,7 +47,7 @@ public final class NearbyChat: MatchedLinks.Chat, @unchecked Sendable {
     private let clock: () -> Int64
     private let draws: () -> UInt16
     private let sender: Sender
-    private let presence: NearbyPresence
+    private let routes: RouteBook
 
     // Runtime-queue state.
     private var inFlight: [String: InFlight] = [:]
@@ -63,11 +63,11 @@ public final class NearbyChat: MatchedLinks.Chat, @unchecked Sendable {
     ///   - clock: wall clock, milliseconds
     ///   - draws: uniform 16-bit random numbers for the retry jitter
     ///   - sender: the desk's chat sender
-    ///   - presence: where the conversation screen reads who is near
+    ///   - routes: the orchestrator's route book, told when a link comes and goes
     public init(
         runtimeQueue: @escaping Hop, deskQueue: @escaping Hop, chat: @escaping () -> ChatStore?,
         clock: @escaping () -> Int64, draws: @escaping () -> UInt16, sender: @escaping Sender,
-        presence: NearbyPresence
+        routes: RouteBook
     ) {
         self.runtimeQueue = runtimeQueue
         self.deskQueue = deskQueue
@@ -75,16 +75,21 @@ public final class NearbyChat: MatchedLinks.Chat, @unchecked Sendable {
         self.clock = clock
         self.draws = draws
         self.sender = sender
-        self.presence = presence
+        self.routes = routes
     }
 
     public func reachable(peerKey: String, matchID: Data) {
-        presence.saw(matchID: matchID, nowMillis: clock())
+        routes.visible(true)
+        routes.linkUp(matchID: matchID)
         runtimeQueue { self.offerNext(peerKey, matchID) }
     }
 
     public func allGone() {
-        presence.clear()
+        routes.visible(false)
+    }
+
+    public func linkGone(peerKey: String, matchID: Data) {
+        routes.linkLost(matchID: matchID)
     }
 
     public func chatOutcome(peerKey: String, delivered: Bool) {

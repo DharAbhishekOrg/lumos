@@ -37,7 +37,10 @@ struct LumosApp: App {
         // WP-08's config client applies a validated package. Lifting the
         // remote relay's switch kicks a pass at once.
         let kills = KillSwitchState()
-        let relay = RelayBackground(lane: lane, kills: kills)
+        // The route toward each matched person (WP-06 S8f): nearby chat
+        // reports links, the relay job reports whether the relay answered.
+        let routes = RouteBook()
+        let relay = RelayBackground(lane: lane, kills: kills, routes: routes)
         kills.whenLifted { lifted in
             if lifted.contains(.remoteRelay) { relay.kick() }
         }
@@ -47,7 +50,7 @@ struct LumosApp: App {
         _model = StateObject(
             wrappedValue: AppModel(
                 config: BootConfig.device(), lane: lane, desk: SerialLane(label: "lumos.desk"),
-                kick: { relay.kick() }, kills: kills))
+                kick: { relay.kick() }, kills: kills, routes: routes))
     }
 
     var body: some Scene {

@@ -43,7 +43,7 @@ final class NearbyChatTests: XCTestCase {
         let me: String
         let device: RelayDevice
         var desk: ConsentDesk!
-        let presence = NearbyPresence()
+        let routes = RouteBook()
         var written: [UInt8] = []
         var attempts = 0
         weak var other: Phone?
@@ -65,7 +65,7 @@ final class NearbyChatTests: XCTestCase {
                 courier: { [unowned self] to, cls, id, payload in self.carry(to, cls, id, payload) },
                 changed: {})
             let device = self.device
-            let presence = self.presence
+            let routes = self.routes
             desk.attachRoutes(
                 NearbyRoutes(
                     runtimeQueue: { $0() }, deskQueue: { $0() }, exchange: { device.exchange },
@@ -76,7 +76,7 @@ final class NearbyChatTests: XCTestCase {
                     draws: { 0 },
                     sender: { [unowned self] key, cls, id, envelope in
                         self.desk.sendChat(peerKey: key, messageClass: cls, messageID: id, envelope: envelope)
-                    }, presence: presence))
+                    }, routes: routes))
         }
 
         /// The engine's sendConsent: one item per person, refused at once when busy or away.
@@ -169,27 +169,26 @@ final class NearbyChatTests: XCTestCase {
         XCTAssertTrue(
             try asha.device.chat.pendingOutbox().isEmpty, "delivered nearby, so accepted: nothing left for the relay")
 
-        XCTAssertTrue(asha.presence.near(matchID: matchID, nowMillis: clock.now()), "the conversation can say Here now")
+        XCTAssertTrue(asha.routes.here(matchID: matchID), "the conversation can say Here now")
         seeEachOther(asha, ravi)
         XCTAssertEqual(
             try asha.messages(matchID)[0].state, .delivered, "Ravi's delivery receipt came back over the link too")
     }
 
-    func testHereNowLastsAsLongAsACardAndEndsWhenVisibleNearbyGoesOff() throws {  // SRS-TRN-008
+    func testHereNowIsTheOrchestratorsRouteAndEndsWhenTheCardGoesOrVisibleNearbyGoesOff() throws {  // SRS-TRN-008
         let (asha, ravi) = try pair()
         let matchID = try conversation(asha, ravi)
-        let now = clock.now()
-        XCTAssertTrue(asha.presence.near(matchID: matchID, nowMillis: now), "the match itself showed them reachable")
-        XCTAssertFalse(
-            asha.presence.near(matchID: matchID, nowMillis: now + NearbyPresence.windowMillis + 1),
-            "gone once a card would be")
+        XCTAssertTrue(asha.routes.here(matchID: matchID), "the match itself showed them reachable on the link")
+        XCTAssertEqual(asha.routes.stateOf(matchID: matchID), .localActive)
+        asha.desk.present([ravi.me])
+        XCTAssertTrue(asha.routes.here(matchID: matchID), "still on a card: still here")
+        asha.desk.present([])
+        XCTAssertFalse(asha.routes.here(matchID: matchID), "their card left the feed: the link is gone")
         asha.desk.seen(peerKey: ravi.me)
-        XCTAssertTrue(asha.presence.near(matchID: matchID, nowMillis: now))
+        XCTAssertTrue(asha.routes.here(matchID: matchID), "seen again: here again")
         asha.desk.clear()
-        XCTAssertFalse(asha.presence.near(matchID: matchID, nowMillis: now), "Visible Nearby off: nobody is near")
-        XCTAssertFalse(
-            asha.presence.near(matchID: Data(count: matchID.count), nowMillis: now),
-            "another conversation was never seen")
+        XCTAssertFalse(asha.routes.here(matchID: matchID), "Visible Nearby off: nobody is near")
+        XCTAssertFalse(asha.routes.here(matchID: Data(count: matchID.count)), "another conversation was never seen")
     }
 
     func testOneMessageOverBothPathsShowsOnce() throws {

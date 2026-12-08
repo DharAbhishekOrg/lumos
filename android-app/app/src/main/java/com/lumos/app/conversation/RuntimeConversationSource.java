@@ -13,7 +13,7 @@
  * (ChatSettings, SRS-RMT-014); delivery receipts never depend on it.
  * The peer's name is not stored yet (CS4), so displayName is empty. They
  * are "here now" while NearbyChat has seen them reachable on a consent link
- * within the presence window (NearbyPresence). Ending
+ * the orchestrator holds their route in a local session (RouteBook). Ending
  * a conversation asks for a pass too: that pass revokes the peer's
  * capability at the relay.
  */
@@ -69,17 +69,13 @@ public final class RuntimeConversationSource implements ConversationSource {
 
     @Override
     public PeerSummary peer(final byte[] matchId) {
-        return new PeerSummary(
-                "",
-                reachOf(
-                        app.nearbyPresence().near(matchId, System.currentTimeMillis()),
-                        !BuildConfig.RELAY_BASE_URL.isEmpty()));
+        return new PeerSummary("", reachOf(app.routeBook().here(matchId), !BuildConfig.RELAY_BASE_URL.isEmpty()));
     }
 
     /**
      * How a message reaches them, as an outcome (SRS-UX-002).
      *
-     * @param near whether they were reachable nearby within the presence window
+     * @param near whether the route book holds them on a local link now
      * @param relayConfigured whether this build has an internet path at all
      * @return here now, still reaching them over the internet, or waiting until they meet
      */

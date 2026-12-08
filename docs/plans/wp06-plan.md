@@ -175,6 +175,12 @@ Every slice follows the WP-05 pattern:
   - **The Nearby-discovery hook, done 2026-12-08:** while Lumos has paused Nearby, Visible Nearby cannot be turned on, a running window is turned off and stored off, and the screen says so. Lifting the switch turns nothing back on by itself; the person turns it on again.
   - Still to do: mapping the signed package's key names onto the features (WP-08, names agreed then).
 
+- **S7f/S8f, done 2026-12-08, the route book (first adapter step):**
+  - `RouteBook` on both phones holds one orchestrator `PeerRoute` per conversation. Only it writes route state; adapters only report events.
+  - Nearby chat reports Visible Nearby on and off and a matched person's consent link coming up. The desk reports their card leaving the feed as the link being lost. The relay job reports after each run whether the relay answered (waiting for the network or backing off means no).
+  - "Here now" on the conversation screen is now the route being in a local session. This replaces the timer-based `NearbyPresence`, which is removed.
+  - Still to do: chat sends choosing their path through the orchestrator, and the queued / waiting-for-peer states in the conversation (AT-025).
+
 ### S8: iOS wiring
 - The same on iOS.
 - **S8a, done 2026-12-07:** the same rule in the shell. Low Power Mode stands in for the battery saver; iOS has no battery-low flag; serious heat → constrained, critical heat → paused.

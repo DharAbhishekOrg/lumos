@@ -47,8 +47,8 @@ final class AppModel: ObservableObject {
     private var documents: LegalDocuments?
     private var started = false
     private var creating = false
-    /// Who NearbyChat saw near, for the conversation screen's "Here now".
-    private let presence: NearbyPresence
+    /// The orchestrator's route book, for the conversation screen's "Here now".
+    private let routes: RouteBook
     /// Whether the phone is online, for the conversation screen's offline line.
     private let connectivity = Connectivity()
     /// The chat runtime's one serial queue (quality slice Q2): the store, the
@@ -65,20 +65,21 @@ final class AppModel: ObservableObject {
     ///   - desk: the desk lane: boot, the Nearby desk, the Profile tab and the wipe
     ///   - kick: asks the relay job for a pass now
     ///   - kills: the owner's kill switches (SRS-OPS-004), shared with the relay job
+    ///   - routes: the route book (WP-06 S8f), shared with the relay job
     init(
         config: BootConfig, lane: ChatLane = ChatLane(), desk: SerialLane = SerialLane(label: "lumos.desk"),
-        kick: @escaping @Sendable () -> Void = {}, kills: KillSwitchState = KillSwitchState()
+        kick: @escaping @Sendable () -> Void = {}, kills: KillSwitchState = KillSwitchState(),
+        routes: RouteBook = RouteBook()
     ) {
-        let presence = NearbyPresence()
         self.config = config
         self.onboarding = OnboardingService(clock: config.clock)
         self.lane = lane
         self.kick = kick
-        self.presence = presence
+        self.routes = routes
         self.bootstrap = AppBootstrap(
             config: config, chat: lane, desk: desk, links: DispatchQueue(label: "lumos.ble.link"),
             radios: Self.coreBluetooth, reencoder: ImageIOPhotoReencoder(), thumbnailer: ImageIOPhotoThumbnailer(),
-            presence: presence, kills: kills)
+            routes: routes, kills: kills)
     }
 
     /// The phone's radios, each on its own serial queue.
@@ -149,7 +150,7 @@ final class AppModel: ObservableObject {
     private func becomeReady(_ ready: AppBootstrap.Ready) {
         let connectivity = self.connectivity
         home = HomeModel(
-            runtime: ready.runtime, lane: lane, presence: presence, online: { @Sendable in connectivity.online },
+            runtime: ready.runtime, lane: lane, routes: routes, online: { @Sendable in connectivity.online },
             kick: kick)
         kick()
         nearby = VisibilityModel(desk: ready.nearby)

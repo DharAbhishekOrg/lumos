@@ -95,6 +95,8 @@ public final class ConsentDesk: @unchecked Sendable {
     private var names: [String: String] = [:]
     private var moment: Moment?
     private let links = MatchedLinks()
+    /// Matched people told reachable and still on a card: peer key to match id.
+    private var reachableNow: [String: Data] = [:]
     private let lock = NSLock()
     private var latest = Snapshot.empty
 
@@ -192,6 +194,17 @@ public final class ConsentDesk: @unchecked Sendable {
         tellReachable(peerKey)
     }
 
+    /// The feed's cards now. A matched person told reachable whose card is no
+    /// longer here has lost their consent link (the route book's
+    /// localLinkLost, WP-06 S8f). Desk queue.
+    /// - Parameter onCards: the peer keys on the feed's cards
+    public func present(_ onCards: Set<String>) {
+        for (peerKey, matchID) in reachableNow where !onCards.contains(peerKey) {
+            reachableNow[peerKey] = nil
+            links.linkGone(peerKey: peerKey, matchID: matchID)
+        }
+    }
+
     /// Sends this phone's RELAY_ROUTE to a matched person through the consent
     /// gate. Desk queue. The outcome arrives through routeOutcome.
     /// - Returns: false when the gate refused or it could not be encoded: nothing was sent
@@ -203,6 +216,7 @@ public final class ConsentDesk: @unchecked Sendable {
         guard links.listening, (try? ledger.stateOf(peerKey: peerKey)) == .matched,
             let id = Self.bytes(matchIDOf(peerKey))
         else { return }
+        reachableNow[peerKey] = id
         links.reachable(peerKey: peerKey, matchID: id)
     }
 
@@ -345,6 +359,7 @@ public final class ConsentDesk: @unchecked Sendable {
         incoming.removeAll()
         names.removeAll()
         moment = nil
+        reachableNow.removeAll()
         links.allGone()
         publish()
     }

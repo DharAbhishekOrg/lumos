@@ -47,6 +47,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /** Interest requests, both ways, for the Nearby screen. */
@@ -148,6 +150,9 @@ public final class ConsentDesk {
     private static final int MESSAGE_ID_BYTES = 16;
 
     private final MatchedLinks links = new MatchedLinks();
+    /** Matched people told reachable and still on a card: peer key to match id (hex). */
+    private final Map<String, String> reachableNow = new ConcurrentHashMap<>();
+
     private volatile Snapshot snapshot = Snapshot.EMPTY;
 
     /**
@@ -269,6 +274,23 @@ public final class ConsentDesk {
     }
 
     /**
+     * The feed's cards now. A matched person told reachable whose card is no
+     * longer here has lost their consent link (the route book's
+     * LOCAL_LINK_LOST, WP-06 S7f).
+     *
+     * @param onCards the peer keys on the feed's cards
+     */
+    public void present(final Set<String> onCards) {
+        reachableNow.entrySet().removeIf(e -> {
+            if (onCards.contains(e.getKey())) {
+                return false;
+            }
+            links.linkGone(e.getKey(), fromHex(e.getValue()));
+            return true;
+        });
+    }
+
+    /**
      * Sends this phone's RELAY_ROUTE to a matched person, through the consent
      * gate. Desk executor. The outcome arrives through routeOutcome.
      *
@@ -294,6 +316,7 @@ public final class ConsentDesk {
             }
             final String matchIdHex = matchIdOf(peerKey);
             if (!matchIdHex.isEmpty()) {
+                reachableNow.put(peerKey, matchIdHex);
                 links.reachable(peerKey, fromHex(matchIdHex));
             }
         } catch (final StoreException unreadable) {
@@ -498,6 +521,7 @@ public final class ConsentDesk {
         incoming.clear();
         names.clear();
         moment = null;
+        reachableNow.clear();
         links.allGone();
         publish();
     }

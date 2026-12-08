@@ -259,20 +259,19 @@ final class RuntimeConversationSourceTests: XCTestCase {
         XCTAssertEqual(ConversationReach.of(near: false, relayConfigured: false), .waitsUntilNearby)
 
         let rt = try runtime()
-        let presence = NearbyPresence()
+        let routes = RouteBook()
         var online = false
-        var now: Int64 = 1_000_000
-        let source = RuntimeConversationSource(
-            runtime: rt, presence: presence, online: { online }, clock: { now })
+        let source = RuntimeConversationSource(runtime: rt, routes: routes, online: { online })
         let match = randomBytes(16)
         let presenter = ConversationPresenter(source: source, matchID: match)
         XCTAssertEqual(presenter.reach, .remote)
         XCTAssertEqual(presenter.offline, .waits)
-        presence.saw(matchID: match, nowMillis: now)
+        routes.visible(true)
+        routes.linkUp(matchID: match)
         XCTAssertEqual(presenter.reach, .hereNow)
         XCTAssertEqual(presenter.offline, .stillReachesThem)
-        now += NearbyPresence.windowMillis + 1
-        XCTAssertEqual(presenter.reach, .remote, "gone once a card would be")
+        routes.linkLost(matchID: match)
+        XCTAssertEqual(presenter.reach, .remote, "gone once their card is")
         online = true
         XCTAssertEqual(presenter.offline, ConversationOffline.none)
     }
