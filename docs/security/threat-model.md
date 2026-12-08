@@ -374,6 +374,8 @@ day a platform update makes them available the emulator job fails and says so.
 ### 7.7 Owner-executed, not ours to close
 - **G-07** — external penetration test and cryptographic review. ADR-008 and
   ADR-009 already carry flags for it.
+  The reviewer's index of every construction, its vectors and the flags
+  already recorded is [g07-review-dossier.md](g07-review-dossier.md).
 - **Physical StrongBox / Secure Enclave behaviour** on real hardware; the WP-02
   brief lists it as owner-executed.
 - **Backup/restore verification** on a real platform account (RR-4).
