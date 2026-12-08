@@ -1,0 +1,76 @@
+# Lumos - CI / Screenshots of every Android screen, for design review.
+# Author: dhar.abhishek.email@gmail.com
+# Implements: SRS-UX-003, SRS-UX-005, TRS-TST-001
+# ADRs: -
+# Threading: n/a
+# Notes: Runs on every push to a ui/ branch, or by hand (Actions -> "screens").
+# Boots a Pixel-sized emulator with Google's system image, installs the dev
+# debug app and its tests, runs ONLY ScreenTourInstrumentedTest with the
+# lumosTour argument (the conformance job never passes it, so the tour skips
+# there), pulls the PNGs off the device and uploads them as the
+# "android-screens" artifact. No secrets are used; the tour shows no names
+# and no photos.
+
+name: screens
+
+on:
+  workflow_dispatch:
+  # Every push to a design branch renders its screens automatically.
+  push:
+    branches: ['ui/**']
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: android screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-36 build-tools;36.1.0 platform-tools'
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: build the app and its tests
+        run: ./gradlew -PlumosAndroid=true :app:assembleDevDebug :app:assembleDevDebugAndroidTest --no-daemon --console=plain
+
+      - name: tour the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r -t android-app/app/build/outputs/apk/dev/debug/app-dev-debug.apk
+            adb install -r -t android-app/app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk
+            adb shell am instrument -w -e lumosTour true -e class com.lumos.app.tour.ScreenTourInstrumentedTest com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee tour.txt
+            mkdir -p screens && adb pull /sdcard/Android/data/com.lumos.app.dev/files/screens screens/ || true
+            ls -R screens
+
+      - name: upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-screens
+          path: |
+            screens
+            tour.txt
+          retention-days: 14
