@@ -1,6 +1,6 @@
 /// Lumos - ios-app/app / The app's entry point and its launch configuration.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: TRS-IOS-001, SRS-ONB-001
+/// Implements: TRS-IOS-001, SRS-ONB-001, SRS-NFR-SEC-013
 /// ADRs: ADR-012
 /// Threading: main-actor
 /// Notes: The app shows exactly one of three things: onboarding, the home
@@ -15,6 +15,7 @@
 
 import LumosAppShell
 import SwiftUI
+import UIKit
 
 @main
 @MainActor
@@ -64,6 +65,7 @@ struct LumosApp: App {
 struct RootView: View {
 
     @ObservedObject var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -84,6 +86,34 @@ struct RootView: View {
             }
         }
         .onAppear { model.start() }
+        // ADR-011 ruling 1: the app-switcher snapshot iOS writes to disk shows
+        // nothing. Screenshots the person takes are never blocked (ruling 3).
+        .overlay {
+            if ScreenPrivacyPolicy.covered(Self.activity(scenePhase)) {
+                PrivacyCover()
+            }
+        }
+    }
+
+    private static func activity(_ phase: ScenePhase) -> ScreenPrivacyPolicy.Activity {
+        switch phase {
+        case .active: return .active
+        case .inactive: return .inactive
+        case .background: return .background
+        @unknown default: return .background
+        }
+    }
+}
+
+/// What the app switcher shows: the app's name on a plain background, nothing else.
+struct PrivacyCover: View {
+
+    var body: some View {
+        ZStack {
+            Color(uiColor: .systemBackground).ignoresSafeArea()
+            Text("Lumos").font(.title2).foregroundColor(.secondary)
+        }
+        .accessibilityHidden(true)
     }
 }
 
