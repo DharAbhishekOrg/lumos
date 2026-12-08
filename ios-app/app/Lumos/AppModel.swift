@@ -155,6 +155,11 @@ final class AppModel: ObservableObject {
         kick()
         nearby = VisibilityModel(desk: ready.nearby)
         let profile = ProfileModel(feed: ready.profile)
+        #if DEBUG
+            // SRS-TRN-015: transport counts, in debug builds only (S12a).
+            let routes = self.routes
+            profile.diagnostics = { routes.metrics.snapshot.summary }
+        #endif
         profile.wipe = { [weak self] confirmation, done in
             guard let self else {
                 done(false)
