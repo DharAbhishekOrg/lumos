@@ -42,6 +42,7 @@ import com.lumos.app.ble.NearbyIdentity;
 import com.lumos.app.ble.TaskScheduler;
 import com.lumos.app.identity.IdentityKeyRecord;
 import com.lumos.app.identity.IdentityRepository;
+import com.lumos.app.killswitch.KillSwitches;
 import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.match.InterestLedger;
 import com.lumos.app.match.PersistedBudget;
@@ -126,6 +127,10 @@ public final class AppHost implements NearbyHost {
                     }
                 }),
                 storage);
+        // The owner's Nearby-discovery kill switch (SRS-OPS-004).
+        if (context.getApplicationContext() instanceof LumosApplication app) {
+            controller.pauseWhen(() -> !app.killSwitches().current().allows(KillSwitches.Feature.NEARBY_DISCOVERY));
+        }
         profiles = new ProfileSource.Stored(new ProfileRepository(store));
         this.storage = storage;
         storage.execute(() -> {

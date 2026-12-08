@@ -75,6 +75,37 @@ final class VisibleNearbyControllerTest {
     }
 
     @Test
+    void whileLumosHasPausedNearbyNothingStartsARunningWindowStopsAndTheScreenSaysSo() throws Exception {
+        final boolean[] killed = {false};
+        controller.pauseWhen(() -> killed[0]);
+        final DiscoveryVisibility stored = new DiscoveryVisibility(stack.store());
+
+        controller.turnOn(DiscoveryVisibility.Selection.defaultSession());
+        assertTrue(radio.running, "no kill switch: the person's tap starts it");
+        killed[0] = true;
+        controller.refresh();
+        assertFalse(radio.running, "the kill switch stops the radio at the next evaluation");
+        assertFalse(controller.visible());
+        assertEquals(VisibleNearbyController.RadioProblem.PAUSED_BY_LUMOS, controller.problem());
+        assertFalse(controller.endedOnItsOwn(), "said as paused by Lumos, never as the window ending");
+        assertFalse(stored.isVisibleNearby(clock.nowUtcMillis()), "and it is stored off");
+
+        final int starts = radio.starts;
+        controller.turnOn(DiscoveryVisibility.Selection.defaultSession());
+        assertEquals(starts, radio.starts, "a tap while paused starts nothing");
+        assertFalse(controller.visible());
+        assertFalse(stored.isVisibleNearby(clock.nowUtcMillis()), "and writes nothing");
+        assertEquals(VisibleNearbyController.RadioProblem.PAUSED_BY_LUMOS, controller.problem());
+
+        killed[0] = false;
+        controller.refresh();
+        assertFalse(radio.running, "lifting the switch turns nothing back on by itself");
+        controller.turnOn(DiscoveryVisibility.Selection.defaultSession());
+        assertTrue(radio.running, "the person turns it on again");
+        assertEquals(null, controller.problem());
+    }
+
+    @Test
     void theRadioStaysSilentUntilThePersonTurnsItOn() {
         controller.refresh();
         controller.setForeground(true);

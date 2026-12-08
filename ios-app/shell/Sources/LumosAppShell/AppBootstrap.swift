@@ -83,6 +83,7 @@ public final class AppBootstrap: @unchecked Sendable {
     private var chatStore: LocalStore?
     private var media: MediaObjectStore?
     private var ready: Ready?
+    private let kills: KillSwitchState
 
     /// - Parameters:
     ///   - config: this install's configuration
@@ -93,10 +94,13 @@ public final class AppBootstrap: @unchecked Sendable {
     ///   - reencoder: re-draws a picked photo (on the desk lane)
     ///   - thumbnailer: makes the small pictures the Profile tab draws (on the desk lane)
     ///   - presence: who nearby chat saw near, for the conversation screen
+    ///   - kills: the owner's kill switches (SRS-OPS-004)
     public init(
         config: BootConfig, chat: ChatLane, desk: SerialLane, links: DispatchQueue, radios: Radios,
-        reencoder: PhotoReencoder, thumbnailer: PhotoThumbnailer, presence: NearbyPresence
+        reencoder: PhotoReencoder, thumbnailer: PhotoThumbnailer, presence: NearbyPresence,
+        kills: KillSwitchState = KillSwitchState()
     ) {
+        self.kills = kills
         self.config = config
         self.chat = chat
         self.desk = desk
@@ -208,7 +212,7 @@ public final class AppBootstrap: @unchecked Sendable {
         let nearby = NearbyDesk(
             lane: desk, visibility: DiscoveryVisibility(store: deskStore),
             advertiser: DiscoveringAdvertiser(advertiser: radios.advertiser(), discovery: discovery),
-            discovery: discovery, consent: consent, profiles: profiles, clock: config.clock)
+            discovery: discovery, consent: consent, profiles: profiles, clock: config.clock, kills: kills)
         relay.desk = nearby
         // Photos: the encrypted media store beside the database. A crash
         // between a photo's two steps can leave an unreferenced object; the
