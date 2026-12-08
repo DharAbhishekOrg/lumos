@@ -108,7 +108,10 @@ public final class NearbyChat: MatchedLinks.Chat, @unchecked Sendable {
             return
         }
         let now = clock()
-        guard !dedup.contains(key, nowMS: now) else { return }
+        guard !dedup.contains(key, nowMS: now) else {
+            routes.metrics.nearbyDuplicate()
+            return
+        }
         do {
             if cls == .textMessage {
                 _ = try store.receive(matchID: matchID, outerID: messageID, envelope: envelope)
@@ -124,6 +127,7 @@ public final class NearbyChat: MatchedLinks.Chat, @unchecked Sendable {
     /// Runtime queue.
     private func outcome(_ peerKey: String, _ delivered: Bool) {
         guard let sent = inFlight.removeValue(forKey: peerKey) else { return }
+        routes.metrics.nearbyOutcome(delivered: delivered)
         if let s = senders[sent.messageID] {
             let (next, h) = s.report(accepted: delivered, health: healthOf(peerKey), nowMS: clock())
             health[peerKey] = h

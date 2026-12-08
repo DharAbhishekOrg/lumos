@@ -149,6 +149,7 @@ public final class NearbyChat implements MatchedLinks.Chat {
         final ByteBuffer key = FrameDedup.keyOf(matchId, messageId);
         final long now = clock.getAsLong();
         if (dedup.contains(key, now)) {
+            routes.metrics().nearbyDuplicate();
             return;
         }
         try {
@@ -169,6 +170,7 @@ public final class NearbyChat implements MatchedLinks.Chat {
         if (sent == null) {
             return;
         }
+        routes.metrics().nearbyOutcome(delivered);
         final String idHex = Hex.encode(sent.messageId());
         final FrameSender s = senders.get(idHex);
         if (s != null) {
