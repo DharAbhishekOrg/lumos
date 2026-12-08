@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Lumos - android-app/app / A small tonal pill, for a setting that sits under a row ("Who can see this").
+  Lumos - android-app/app / A small neutral pill, for a setting that sits under a row ("Who can see this").
   Author: dhar.abhishek.email@gmail.com
   Implements: SRS-UX-003, SRS-PRO-003
   ADRs: -
@@ -11,7 +11,7 @@
     android:insetTop="8dp"
     android:insetBottom="8dp">
     <shape android:shape="rectangle">
-        <solid android:color="@color/lumos_violet_soft" />
+        <solid android:color="@color/lumos_surface_high" />
         <corners android:radius="@dimen/lumos_radius_pill" />
     </shape>
 </inset>

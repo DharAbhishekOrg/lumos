@@ -58,7 +58,7 @@
             android:src="@drawable/ic_chevron_right" />
     </LinearLayout>
 
-    <!-- Who can see it: a compact tonal pill, 48dp tall to touch. -->
+    <!-- Who can see it: a compact neutral pill in muted text, 48dp tall to touch. -->
     <TextView
         android:id="@+id/profile_field_audience"
         android:layout_width="wrap_content"
@@ -71,5 +71,5 @@
         android:paddingStart="@dimen/lumos_space_3"
         android:paddingEnd="@dimen/lumos_space_3"
         android:textAppearance="@style/TextAppearance.Lumos.Footnote"
-        android:textColor="@color/lumos_ink" />
+        android:textColor="@color/lumos_ink_muted" />
 </LinearLayout>
