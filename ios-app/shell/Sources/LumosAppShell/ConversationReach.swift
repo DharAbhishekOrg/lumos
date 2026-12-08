@@ -6,7 +6,7 @@
 /// Notes: The Swift twin of the Android PeerSummary.Reach, the
 /// ConversationPresenter.Offline rule and their copy in strings_chat.xml, word
 /// for word. Reach is an outcome, never a transport (SRS-UX-002): here now (a
-/// matched person reachable nearby within the presence window), not nearby
+/// matched person on a local link, as the route book holds it), not nearby
 /// but still reachable over the internet, or not nearby with messages waiting
 /// until they meet. Offline is a waiting state, never a fatal error
 /// (SRS-TRN-008): while they are near, messages still reach them; otherwise

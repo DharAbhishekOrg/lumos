@@ -76,7 +76,7 @@ public final class AppBootstrap: @unchecked Sendable {
     private let radios: Radios
     private let reencoder: PhotoReencoder
     private let thumbnailer: PhotoThumbnailer
-    private let presence: NearbyPresence
+    private let routes: RouteBook
     // Desk-lane state: what an open install holds, for the wipe.
     private var root: KeyRoot?
     private var deskStore: LocalStore?
@@ -93,11 +93,11 @@ public final class AppBootstrap: @unchecked Sendable {
     ///   - radios: makes the radios
     ///   - reencoder: re-draws a picked photo (on the desk lane)
     ///   - thumbnailer: makes the small pictures the Profile tab draws (on the desk lane)
-    ///   - presence: who nearby chat saw near, for the conversation screen
+    ///   - routes: the orchestrator's route book, for the conversation screen
     ///   - kills: the owner's kill switches (SRS-OPS-004)
     public init(
         config: BootConfig, chat: ChatLane, desk: SerialLane, links: DispatchQueue, radios: Radios,
-        reencoder: PhotoReencoder, thumbnailer: PhotoThumbnailer, presence: NearbyPresence,
+        reencoder: PhotoReencoder, thumbnailer: PhotoThumbnailer, routes: RouteBook,
         kills: KillSwitchState = KillSwitchState()
     ) {
         self.kills = kills
@@ -108,7 +108,7 @@ public final class AppBootstrap: @unchecked Sendable {
         self.radios = radios
         self.reencoder = reencoder
         self.thumbnailer = thumbnailer
-        self.presence = presence
+        self.routes = routes
     }
 
     /// Decides the first screen and, for an onboarded install, opens it: one hop on the desk lane.
@@ -206,7 +206,7 @@ public final class AppBootstrap: @unchecked Sendable {
         if let consent, let discovery {
             discovery.attachConsent(consent)
             if let runtime {
-                Self.attachRoutes(desk: consent, runtime: runtime, chat: chat, deskQueue: desk.queue, presence: presence)
+                Self.attachRoutes(desk: consent, runtime: runtime, chat: chat, deskQueue: desk.queue, routes: routes)
             }
         }
         let nearby = NearbyDesk(
@@ -266,7 +266,7 @@ public final class AppBootstrap: @unchecked Sendable {
     /// where its store lives; the route exchange and the chat store run on
     /// the chat lane.
     private static func attachRoutes(
-        desk: ConsentDesk, runtime: ChatRuntime, chat: ChatLane, deskQueue: DispatchQueue, presence: NearbyPresence
+        desk: ConsentDesk, runtime: ChatRuntime, chat: ChatLane, deskQueue: DispatchQueue, routes: RouteBook
     ) {
         let onDesk: NearbyRoutes.Hop = { work in deskQueue.async(execute: work) }
         let onChat: NearbyRoutes.Hop = { work in chat.queue.async(execute: work) }
@@ -283,7 +283,7 @@ public final class AppBootstrap: @unchecked Sendable {
                 draws: { UInt16.random(in: UInt16.min...UInt16.max) },
                 sender: { [weak desk] key, cls, id, envelope in
                     desk?.sendChat(peerKey: key, messageClass: cls, messageID: id, envelope: envelope) ?? false
-                }, presence: presence))
+                }, routes: routes))
     }
 }
 

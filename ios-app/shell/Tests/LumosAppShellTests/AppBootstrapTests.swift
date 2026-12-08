@@ -133,7 +133,7 @@ final class AppBootstrapTests: XCTestCase {
             config: config(vault), chat: lanes.chat, desk: lanes.desk, links: DispatchQueue(label: "test.links"),
             radios: Radios(
                 link: { _, _ in InertRadio() }, scanner: { _, _ in InertRadio() }, advertiser: { InertRadio() }),
-            reencoder: Passthrough(), thumbnailer: Passthrough(), presence: NearbyPresence())
+            reencoder: Passthrough(), thumbnailer: Passthrough(), routes: RouteBook())
     }
 
     /// Waits for a main-actor callback, spinning the main run loop.

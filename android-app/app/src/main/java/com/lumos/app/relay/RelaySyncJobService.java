@@ -51,6 +51,10 @@ public final class RelaySyncJobService extends JobService {
             for (int pass = 1; ; pass++) {
                 final RelaySchedule.Next next =
                         RelaySchedule.after(runtime.sync().run(), pass);
+                // The route book hears whether the relay answered (S7f).
+                app.routeBook()
+                        .relay(next.kind() != RelaySchedule.Kind.WHEN_ONLINE
+                                && next.kind() != RelaySchedule.Kind.BACKOFF);
                 switch (next.kind()) {
                     case AGAIN:
                         continue;
@@ -71,6 +75,8 @@ public final class RelaySyncJobService extends JobService {
                 | com.lumos.app.store.StoreException e) {
             // A local engine, keystore or store failure: no detail leaves the
             // device (TRS-OBS-002); the platform backs off and tries again.
+            // The relay cannot carry anything until then (the iOS rule too).
+            app.routeBook().relay(false);
             return true;
         }
     }

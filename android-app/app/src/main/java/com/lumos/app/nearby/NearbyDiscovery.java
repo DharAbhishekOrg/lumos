@@ -45,6 +45,8 @@ import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.hello.Hello;
 import com.lumos.protocol.hello.HelloExchange;
 import java.security.SecureRandom;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -333,9 +335,13 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
         if (consent != null) {
             // A matched person on a card is reachable: a route swap not yet
             // delivered (CR-005) is offered again.
+            final Set<String> onCards = new HashSet<>();
             for (final PresenceTable.Card card : latest.cards()) {
+                onCards.add(card.peerKey());
                 consent.seen(card.peerKey());
             }
+            // A matched person whose card left: their link is gone (S7f).
+            consent.present(onCards);
         }
         changed.run();
     }

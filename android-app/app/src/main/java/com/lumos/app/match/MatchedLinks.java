@@ -86,6 +86,14 @@ public final class MatchedLinks {
 
         /** Visible Nearby went off: nobody is reachable on a consent link any more. */
         void allGone();
+
+        /**
+         * A matched person's card left the feed: their consent link is gone.
+         *
+         * @param peerKey their card key
+         * @param matchId the conversation
+         */
+        void linkGone(String peerKey, byte[] matchId);
     }
 
     private Routes routes;
@@ -121,6 +129,13 @@ public final class MatchedLinks {
         }
         if (chat != null) {
             chat.reachable(peerKey, matchId);
+        }
+    }
+
+    /** A matched person's card left the feed. */
+    void linkGone(final String peerKey, final byte[] matchId) {
+        if (chat != null) {
+            chat.linkGone(peerKey, matchId);
         }
     }
 
