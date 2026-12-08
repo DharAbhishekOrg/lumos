@@ -117,19 +117,23 @@ is success; papering over it is the only real failure mode.
   off 2026-12-01; the ordered plan and the owner's rulings are in
   `docs/plans/wp06-plan.md`. Done: S1 route health, S2 route state machine, S3
   send policy, S4 dedup and migration, S5 mesh relay rules (ADR-017 A, CR-013),
-  S7b nearby text, S7c honest reach line, and the quality slices Q1 (Android
-  StrictMode), Q2 (iOS chat lane) and Q2b (iOS boot, Nearby desk, Profile tab and
-  wipe on a second serial lane; debug builds assert). Open, in the plan's order:
-  S5b per-neighbour relay limits, S6 store-and-forward, S7/S8 app wiring, S9
-  LAN, S10 fast local paths, S11 QR, S12 diagnostics, S13 close. Relaying for
-  others waits on G-07 (ADR-015, ADR-017).
+  S5b per-neighbour relay limits (CR-014), S6 store-and-forward (CR-015), the
+  quality slices Q1 / Q2 / Q2b, and on both phones S7a/S8a mesh load input,
+  S7b/S8b the help-relay switch (off, offered once, behind G-07), S7b nearby
+  text, S7c honest reach line, S7d/S8d and S7e/S8e kill-switch hooks, S7f/S8f
+  the route book (only the orchestrator writes route state; "Here now" is the
+  route), S7g no network plumbing in UI copy, and S12a debug-only transport
+  counts. Open: S9 LAN (waits on **ADR-018, proposed** 2026-12-08), S10 fast
+  local paths, S11 QR, the rest of S12, S13 close. Relaying for others and
+  previews beyond the owner's phones wait on G-07 (ADR-015, ADR-017); the
+  reviewer's index is `docs/security/g07-review-dossier.md`.
 - The Ed25519 gap WP-02 found (no `KeyPairGenerator` in Android's JCA) was
   resolved in WP-03: libsodium generates and signs on Android devices through
   the one-method `Hello.Signer` seam, JCA in JVM tests, CryptoKit on iOS
   (`evidence/wp03/closeout.md` §5.1). `PlatformKeyAlgorithmInstrumentedTest`
   remains the tripwire.
-- Trace matrix (main at 2026-12-04): 648 entries — 140 `tested`, 87
-  `implemented`, 421 `not_started`. All nine EDP §8 owner gates remain
+- Trace matrix (main at 2026-12-08): 648 entries — 140 `tested`, 94
+  `implemented`, 414 `not_started`. All nine EDP §8 owner gates remain
   `unproven_owner`; no agent may advance one. Every performance requirement
   stays unproven until measured on the owner's reference phones (ruling
   2026-12-02); `SRS-NFR-PERF-004` is `implemented` on both platforms.
