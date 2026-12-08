@@ -168,8 +168,13 @@ public final class ProfilePanel {
             final View row = inflater.inflate(R.layout.item_profile_field, fields, false);
             final String label = context.getString(labelOf(field));
             ((TextView) row.findViewById(R.id.profile_field_label)).setText(label);
-            ((TextView) row.findViewById(R.id.profile_field_value))
-                    .setText(shown(editing.profile().value(field)));
+            final TextView value = row.findViewById(R.id.profile_field_value);
+            final FieldValue stored = editing.profile().value(field);
+            value.setText(shown(stored));
+            // An answer reads in full ink; "Not added" reads quieter, so the
+            // eye finds what is filled in.
+            value.setTextColor(context.getColor(
+                    stored.kind() == FieldValue.Kind.STATED ? R.color.lumos_ink : R.color.lumos_ink_subtle));
             final TextView audience = row.findViewById(R.id.profile_field_audience);
             audience.setText(context.getString(
                     R.string.profile_audience_label,

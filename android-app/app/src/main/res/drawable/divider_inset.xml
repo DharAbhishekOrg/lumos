@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A hairline between grouped rows, inset from the leading edge.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: Decorative only; rows are told apart by their own content.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="16dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/lumos_divider" />
+        <size android:height="1dp" />
+    </shape>
+</inset>
