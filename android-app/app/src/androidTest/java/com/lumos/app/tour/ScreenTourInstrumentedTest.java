@@ -80,6 +80,10 @@ public final class ScreenTourInstrumentedTest {
                 "the tour runs only from the screens workflow",
                 "true".equals(InstrumentationRegistry.getArguments().getString(TOUR_ARGUMENT)));
         wipeInstall();
+        // The workflow unlocks the emulator with key presses, which leaves it
+        // in keyboard-navigation mode and draws focus highlights on every
+        // screen; people use touch, so the tour does too.
+        instrumentation.setInTouchMode(true);
         NearbyActivity.setHost(((LumosApplication) context).host());
         final File dir = screensDir();
         final File[] old = dir.listFiles();
