@@ -180,6 +180,7 @@ Every slice follows the WP-05 pattern:
 - Mesh participation is opportunistic and foreground-bound (SRS-NOT-002). Nothing assumes it.
 
 ### S9: Local network path
+- **Waits on ADR-018 (proposed 2026-12-08):** who the Wi-Fi path is for, what goes on the network, and the stream layout.
 - LAN discovery over `_lumos._tcp` (NSD / Bonjour).
 - The same HELLO v2 and sealed framing over TCP, with `LAN_CHUNK_PAYLOAD_BYTES`.
 - Loopback tests on both apps.
