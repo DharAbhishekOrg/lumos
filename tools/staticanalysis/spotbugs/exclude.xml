@@ -546,4 +546,17 @@
     <Method name="killSwitches"/>
     <Bug pattern="EI_EXPOSE_REP"/>
   </Match>
+
+  <!--
+    LegalText.Block holds List.copyOf(runs) from its compact constructor, an
+    unmodifiable list, so handing it out exposes nothing mutable. SpotBugs
+    cannot see through List.copyOf on a record component.
+  -->
+  <Match>
+    <Class name="com.lumos.app.onboarding.LegalText$Block"/>
+    <Or>
+      <Bug pattern="EI_EXPOSE_REP"/>
+      <Bug pattern="EI_EXPOSE_REP2"/>
+    </Or>
+  </Match>
 </FindBugsFilter>

@@ -30,7 +30,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.lumos.app.AppBoot;
 import com.lumos.app.DeviceInstallation;
 import com.lumos.app.LumosApplication;
@@ -38,10 +37,7 @@ import com.lumos.app.R;
 import com.lumos.app.home.HomeActivity;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.time.LocalDate;
 import java.util.concurrent.ExecutorService;
@@ -111,26 +107,8 @@ public final class OnboardingActivity extends AppCompatActivity {
     }
 
     private void bindDocument(final int id, final LegalDocument document, final int title) {
-        findViewById(id)
-                .setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
-                        .setTitle(title)
-                        .setMessage(read(document))
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show());
-    }
-
-    private String read(final LegalDocument document) {
-        try (InputStream in = getAssets().open(document.assetName())) {
-            final ByteArrayOutputStream out = new ByteArrayOutputStream();
-            final byte[] buffer = new byte[4096];
-            int n;
-            while ((n = in.read(buffer)) != -1) {
-                out.write(buffer, 0, n);
-            }
-            return out.toString(StandardCharsets.UTF_8.name());
-        } catch (IOException unreadable) {
-            return "";
-        }
+        // A full reading screen (LegalDocumentActivity), not a dialog of raw Markdown.
+        findViewById(id).setOnClickListener(view -> startActivity(LegalDocumentActivity.intent(this, document)));
     }
 
     /** The action button's meaning for the current step. */
