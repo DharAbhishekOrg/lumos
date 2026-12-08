@@ -14,7 +14,7 @@
   everything else stays the platform face so font scaling behaves natively.
   NoActionBar because each screen owns its own top area.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.Lumos" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/lumos_violet</item>
         <item name="colorOnPrimary">@color/lumos_on_violet</item>
@@ -27,6 +27,16 @@
         <item name="colorError">@color/lumos_danger</item>
         <item name="colorOnError">@color/lumos_canvas</item>
         <item name="android:colorBackground">@color/lumos_canvas</item>
+        <!--
+          The system bars take the page's own colour, so no brand-coloured
+          strip sits above a dark page (Material's default paints the status
+          bar in colorPrimary). Icon contrast follows the theme: light icons
+          on Midnight, dark icons on Daylight (lumos_light_bars).
+        -->
+        <item name="android:statusBarColor">@color/lumos_canvas</item>
+        <item name="android:navigationBarColor">@color/lumos_canvas</item>
+        <item name="android:windowLightStatusBar">@bool/lumos_light_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/lumos_light_bars</item>
         <item name="colorOnBackground">@color/lumos_ink</item>
         <item name="colorSurface">@color/lumos_surface</item>
         <item name="colorOnSurface">@color/lumos_ink</item>
