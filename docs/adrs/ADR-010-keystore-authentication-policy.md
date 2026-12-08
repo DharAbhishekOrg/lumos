@@ -60,9 +60,24 @@ The documents did not settle it, so implementation stopped and asked
 - Keys are generated **without** `setUserAuthenticationRequired` (Android) and
   **without** user-presence access control (iOS). This is deliberate and this
   ADR is the record of why; a reviewer meeting the bare flag should be pointed
-  here. `setUnlockedDeviceRequired(true)` (Android P+) is still set where
-  available — data at rest stays inaccessible on a locked, rebooted device
-  without breaking unlocked background work.
+  here. ~~`setUnlockedDeviceRequired(true)` (Android P+) is still set where
+  available~~ — **superseded by the owner ruling of 2026-12-09, below.**
+
+## Owner ruling, 2026-12-09: no `setUnlockedDeviceRequired` on Android
+
+The flag did the opposite of what this ADR wanted. It makes the key unusable
+whenever the phone is **locked**, not only after a reboot, so the background
+work promised above (Bluetooth, store-and-forward, push-triggered pull) could
+not decrypt with the phone in a pocket. And on a phone with **no secure lock
+screen** key generation fails outright ("User ECDH key missing"), which crashed
+setup; the screenshot tour found this on 2026-12-08. The iPhone never had the
+problem: its key root is `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
+
+Ruling (owner, option A): Android creates the KEK **without**
+`setUnlockedDeviceRequired`, so it is usable after the first unlock, as on the
+iPhone. The person-facing protection stays App Lock and the action-level
+prompts. Keys already created with the flag keep it (a key's parameters cannot
+change); those installs pick up the new behaviour on their next fresh setup.
 
 ## Alternatives considered
 
