@@ -443,6 +443,12 @@ func TestUICopyRefusesPlumbingOnBothApps(t *testing.T) {
 		"android-app/app/src/main/res/values/plurals.xml":         "<resources><plurals name=\"p\"><item quantity=\"one\">One mesh hop</item></plurals></resources>",
 		"ios-app/app/Lumos/A.swift":                               "Text(\"Link MTU is low\")\n",
 		"ios-app/shell/Sources/LumosAppShell/ProfileEditor.swift": "let s = \"Your id is 0a1b2c3d4e5f6a7b\"\n",
+		// SRS-MSH-012: the network's plumbing stays out of the mainstream UI.
+		"android-app/app/src/main/res/values/relay.xml":           "<resources><string name=\"r\">Sent to the relay</string></resources>",
+		"android-app/app/src/main/res/values/hops.xml":            "<resources><string name=\"h\">3 hops left</string></resources>",
+		"ios-app/app/Lumos/C.swift":                               "Text(\"Waiting for the server\")\n",
+		"ios-app/app/Lumos/D.swift":                               "Text(\"Uploading your message\")\n",
+		"ios-app/shell/Sources/LumosAppShell/DeliveryTicks.swift": "let s = \"TTL expired on the way\"\n",
 	}
 	for rel, body := range refused {
 		if got := CheckUICopy(root, write(rel, body)); len(got) != 1 {
@@ -454,6 +460,8 @@ func TestUICopyRefusesPlumbingOnBothApps(t *testing.T) {
 		"ios-app/app/Lumos/B.swift":                            "// the GATT link\nlet q = DispatchQueue(label: \"lumos.ble.link\")\nText(\"Nobody nearby yet\")\n",
 		"ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift": "throw Bad(\"peer key hex has odd length\")\n",
 		"android-app/app/src/main/java/com/x/A.java":           "String s = \"mesh packet\";\n",
+		"ios-app/app/Lumos/E.swift":                            "// the relay job\nText(\"Not nearby. Messages still get through.\")\n",
+		"android-app/app/src/main/res/values/report.xml":       "<resources><string name=\"p\">Report this person</string></resources>",
 	}
 	for rel, body := range silent {
 		if got := CheckUICopy(root, write(rel, body)); len(got) != 0 {
