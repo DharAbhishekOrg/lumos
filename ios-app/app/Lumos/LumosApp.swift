@@ -79,10 +79,10 @@ struct RootView: View {
                 if let home = model.home, let nearby = model.nearby, let profile = model.profile {
                     HomeScreen(model: home, nearby: nearby, profile: profile)
                 } else {
-                    FailureScreen()
+                    FailureScreen(code: BootFailure.assembly.code)
                 }
-            case .failed:
-                FailureScreen()
+            case .failed(let code):
+                FailureScreen(code: code)
             }
         }
         .onAppear { model.start() }
