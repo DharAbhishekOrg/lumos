@@ -168,6 +168,12 @@ Every slice follows the WP-05 pattern:
 
 - **S7a, done 2026-12-07:** the load input. `MeshLoadPolicy` turns the phone's own state into the limiter's load. Switch off or severe heat → paused; moderate heat, battery saver or the OS battery-low flag → constrained; otherwise normal. `MeshLoadSignals` reads the OS. Only states the OS reports are used, so there are no thresholds to calibrate; the mapping is the agent's and the owner may change it. Wiring it to the running mesh, the switch UI and its default stay with S7.
 
+- **S7d/S8d, done 2026-12-08, the kill-switch hooks (SRS-OPS-004):**
+  - `KillSwitches` and `KillSwitchState` on both phones, starting at the safe baseline (nothing killed; TRS-ARCH-010).
+  - The remote relay job runs no pass while the relay is killed (messages stay queued), and is kicked when the switch is lifted.
+  - A killed mesh stays paused (`MeshSwitch.allowsRelaying`).
+  - Still to do: the Nearby-discovery hook, which needs an honest on-screen state; mapping the signed package's key names onto the features (WP-08, names agreed then).
+
 ### S8: iOS wiring
 - The same on iOS.
 - **S8a, done 2026-12-07:** the same rule in the shell. Low Power Mode stands in for the battery saver; iOS has no battery-low flag; serious heat → constrained, critical heat → paused.

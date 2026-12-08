@@ -222,20 +222,26 @@ public enum RelayRunner {
 
         private let queue: DispatchQueue
         private let runtime: () -> ChatRuntime?
+        private let kills: KillSwitchState
         private let monitor = NWPathMonitor()
 
         /// - Parameter runtime: the booted runtime, or nil when there is none
         public init(runtime: @escaping () -> ChatRuntime?) {
             self.runtime = runtime
             queue = DispatchQueue(label: "com.lumos.relay")
+            kills = KillSwitchState()
         }
 
         /// Passes run on the chat lane, the one queue every runtime use shares
         /// (quality slice Q2), so a pass never races the screens or nearby chat.
-        /// - Parameter lane: the app's chat lane
-        public init(lane: ChatLane) {
+        /// - Parameters:
+        ///   - lane: the app's chat lane
+        ///   - kills: the owner's kill switches; no pass runs while the remote
+        ///     relay is switched off (SRS-OPS-004), and messages stay queued
+        public init(lane: ChatLane, kills: KillSwitchState) {
             runtime = { lane.runtime }
             queue = lane.queue
+            self.kills = kills
         }
 
         /// Registers the refresh handler and starts watching the network.
@@ -289,7 +295,7 @@ public enum RelayRunner {
 
         @discardableResult
         private func runPasses(expired: @escaping () -> Bool) -> RelayRunner.After? {
-            guard let rt = runtime() else { return nil }
+            guard let rt = runtime(), kills.current.allows(.remoteRelay) else { return nil }
             let after: RelayRunner.After
             do {
                 after = try RelayRunner.run(pass: { try rt.sync.run() }, expired: expired).after

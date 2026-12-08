@@ -537,4 +537,13 @@
     <Method name="&lt;init&gt;"/>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
+  <!--
+    WP-06 S7d: the composition root hands out its one KillSwitchState, as
+    nearbyPresence() does: WP-08's config client writes it, the hooks read it.
+  -->
+  <Match>
+    <Class name="com.lumos.app.LumosApplication"/>
+    <Method name="killSwitches"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
 </FindBugsFilter>

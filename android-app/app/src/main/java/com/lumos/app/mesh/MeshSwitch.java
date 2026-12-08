@@ -21,6 +21,7 @@
 
 package com.lumos.app.mesh;
 
+import com.lumos.app.killswitch.KillSwitches;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.RecordKind;
 import com.lumos.app.store.StoreException;
@@ -102,5 +103,18 @@ public final class MeshSwitch {
      */
     public static boolean allowsRelaying(final boolean gateCleared, final Choice stored) {
         return gateCleared && stored.help();
+    }
+
+    /**
+     * As {@link #allowsRelaying(boolean, Choice)}, and the owner has not
+     * switched mesh relay off (SRS-OPS-004).
+     *
+     * @param gateCleared G-07 has cleared relaying for others
+     * @param stored what is stored
+     * @param kills the kill switches in force
+     * @return true only with the gate open, the person's yes, and no kill switch
+     */
+    public static boolean allowsRelaying(final boolean gateCleared, final Choice stored, final KillSwitches kills) {
+        return allowsRelaying(gateCleared, stored) && kills.allows(KillSwitches.Feature.MESH_RELAY);
     }
 }
