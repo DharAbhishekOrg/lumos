@@ -68,10 +68,12 @@ public final class NearbyDesk: @unchecked Sendable {
     ///   - consent: the consent desk, or nil without discovery
     ///   - profiles: the profile store; a missing or unreadable profile keeps Visible Nearby off
     ///   - clock: UTC milliseconds
+    ///   - kills: the owner's kill switches; while Nearby discovery is switched
+    ///     off, Visible Nearby stays off and says Lumos has paused it (SRS-OPS-004)
     public init(
         lane: SerialLane, visibility: DiscoveryVisibility?, advertiser: BleAdvertising,
         discovery: NearbyDiscovery?, consent: ConsentDesk?, profiles: ProfileRepository?,
-        clock: @escaping @Sendable () -> Int64
+        clock: @escaping @Sendable () -> Int64, kills: KillSwitchState? = nil
     ) {
         self.lane = lane
         self.discovery = discovery
@@ -83,6 +85,9 @@ public final class NearbyDesk: @unchecked Sendable {
         controller = VisibleNearbyController(
             visibility: visibility, advertiser: advertiser, clock: { clock() },
             failureHop: { [weak self] failure in self?.radioFailed(failure) })
+        if let kills {
+            controller?.pauseWhen { !kills.current.allows(.nearbyDiscovery) }
+        }
     }
 
     /// Whether the controls can work at all (the store opened).

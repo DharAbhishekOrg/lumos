@@ -17,7 +17,11 @@
 ///   the chosen window keeps running and the screen says nobody can see them
 ///   until it is on;
 /// - a window that ran out is reported once, so the screen can say Visible
-///   Nearby turned itself off.
+///   Nearby turned itself off;
+/// - while the owner's Nearby-discovery kill switch is on (SRS-OPS-004,
+///   KillSwitches), visibility cannot be turned on, a running window is
+///   turned off at the next evaluation, and the screen says Lumos has paused
+///   it; nothing comes back on by itself when the switch is lifted.
 
 import Foundation
 
@@ -34,6 +38,8 @@ public final class VisibleNearbyController {
         case unsupported
         /// Bluetooth refused; visibility was turned off.
         case refused
+        /// Lumos has paused Nearby for everyone for now (the owner's kill switch); visibility is off.
+        case pausedByLumos
     }
 
     /// The indicator from the last evaluation.
@@ -50,6 +56,7 @@ public final class VisibleNearbyController {
     private let clock: () -> Int64
     private let onFailure: @Sendable (BleAdvertiseFailure) -> Void
     private var foreground = true
+    private var paused: () -> Bool = { false }
 
     /// - Parameters:
     ///   - visibility: the persisted state
@@ -68,8 +75,19 @@ public final class VisibleNearbyController {
         self.onFailure = failureHop
     }
 
+    /// Connects the owner's Nearby-discovery kill switch (SRS-OPS-004).
+    public func pauseWhen(_ killed: @escaping () -> Bool) {
+        paused = killed
+    }
+
     /// Re-evaluates, and starts or stops the radio to match.
     public func refresh() {
+        if indicator.visible && paused() {
+            // The kill switch: off now and stored off, said plainly, never as
+            // the window ending on its own.
+            problem = .pausedByLumos
+            try? visibility.disable(nowMillis: clock())
+        }
         let was = indicator.visible
         indicator = (try? visibility.indicator(nowMillis: clock())) ?? .off
         if was && !indicator.visible && problem == nil {
@@ -82,8 +100,14 @@ public final class VisibleNearbyController {
     /// - Returns: false when the state could not be saved (nothing changed)
     @discardableResult
     public func turnOn(_ selection: DiscoveryVisibility.Selection) -> Bool {
-        problem = nil
         endedOnItsOwn = false
+        if paused() {
+            // Nothing starts and nothing is written while Lumos has paused Nearby.
+            problem = .pausedByLumos
+            refresh()
+            return false
+        }
+        problem = nil
         let saved = (try? visibility.enableAfterExplicitUserRequest(selection, nowMillis: clock())) != nil
         refresh()
         return saved

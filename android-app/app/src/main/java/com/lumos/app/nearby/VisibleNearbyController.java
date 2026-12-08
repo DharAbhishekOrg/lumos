@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / Drives the advertiser from Visible Nearby's one evaluation.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-ONB-004, SRS-ONB-008, SRS-NBY-001, SRS-NBY-002, SRS-NBY-003
+ * Implements: SRS-ONB-004, SRS-ONB-008, SRS-NBY-001, SRS-NBY-002, SRS-NBY-003, SRS-OPS-004
  * ADRs: ADR-002
  * Threading: main (callers hop radio failures here)
  * Notes: The Java twin of the iOS VisibleNearbyController (CS3c), so both apps
@@ -15,7 +15,12 @@
  * - if Bluetooth is not allowed, unsupported, or refuses, visibility turns OFF
  *   and the reason is kept for the screen; if Bluetooth is merely off, the
  *   chosen window keeps running and the screen says nobody can see them;
- * - a window that ran out is reported once ("turned itself off").
+ * - a window that ran out is reported once ("turned itself off");
+ * - while the owner's Nearby-discovery kill switch is on (SRS-OPS-004,
+ *   KillSwitches), visibility cannot be turned on, a running window is
+ *   turned off at the next evaluation, and the screen says Lumos has paused
+ *   it; nothing comes back on by itself when the switch is lifted - the
+ *   person turns it on again.
  *
  * The decisions are made on the main thread from the state held here; the
  * store is only touched on the storage executor (Room refuses the main
@@ -41,6 +46,7 @@ import com.lumos.app.onboarding.DiscoveryVisibility;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
 import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
 
 /** Visible Nearby's radio and indicator, together. */
 public final class VisibleNearbyController {
@@ -54,7 +60,9 @@ public final class VisibleNearbyController {
         /** This phone cannot advertise; visibility was turned off. */
         UNSUPPORTED,
         /** Bluetooth refused; visibility was turned off. */
-        REFUSED
+        REFUSED,
+        /** Lumos has paused Nearby for everyone for now (the owner's kill switch); visibility is off. */
+        PAUSED_BY_LUMOS
     }
 
     private final DiscoveryVisibility visibility;
@@ -70,6 +78,7 @@ public final class VisibleNearbyController {
     private boolean endedOnItsOwn;
     private boolean advertising;
     private boolean foreground = true;
+    private BooleanSupplier paused = () -> false;
 
     /**
      * Off until the first {@link #refresh}, which reads the stored state.
@@ -141,8 +150,31 @@ public final class VisibleNearbyController {
         return advertising;
     }
 
+    /**
+     * Connects the owner's Nearby-discovery kill switch (SRS-OPS-004).
+     *
+     * @param killed true while Lumos has paused Nearby
+     */
+    public void pauseWhen(final BooleanSupplier killed) {
+        this.paused = killed;
+    }
+
     /** Re-evaluates the held state against the clock, and starts or stops the radio to match. */
     public void refresh() {
+        if (on && paused.getAsBoolean()) {
+            // The kill switch: off now and stored off, said plainly, never as
+            // the window ending on its own.
+            problem = RadioProblem.PAUSED_BY_LUMOS;
+            on = false;
+            final long now = clock.nowUtcMillis();
+            storage.execute(() -> {
+                try {
+                    visibility.disable(now);
+                } catch (StoreException notSaved) {
+                    // The radio stops below; the record reads off at its window's end.
+                }
+            });
+        }
         final boolean was = visible;
         visible = on && (mode == DiscoveryVisibility.Mode.UNTIL_VENUE_EXIT || clock.nowUtcMillis() < expiresAtMillis);
         if (!visible) {
@@ -165,8 +197,14 @@ public final class VisibleNearbyController {
      * @param selection what they chose
      */
     public void turnOn(final DiscoveryVisibility.Selection selection) {
-        problem = null;
         endedOnItsOwn = false;
+        if (paused.getAsBoolean()) {
+            // Nothing starts and nothing is written while Lumos has paused Nearby.
+            problem = RadioProblem.PAUSED_BY_LUMOS;
+            refresh();
+            return;
+        }
+        problem = null;
         final long now = clock.nowUtcMillis();
         on = true;
         mode = selection.mode();

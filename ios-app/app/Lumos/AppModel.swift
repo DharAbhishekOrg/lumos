@@ -64,9 +64,10 @@ final class AppModel: ObservableObject {
     ///   - lane: the chat lane the relay job also runs on
     ///   - desk: the desk lane: boot, the Nearby desk, the Profile tab and the wipe
     ///   - kick: asks the relay job for a pass now
+    ///   - kills: the owner's kill switches (SRS-OPS-004), shared with the relay job
     init(
         config: BootConfig, lane: ChatLane = ChatLane(), desk: SerialLane = SerialLane(label: "lumos.desk"),
-        kick: @escaping @Sendable () -> Void = {}
+        kick: @escaping @Sendable () -> Void = {}, kills: KillSwitchState = KillSwitchState()
     ) {
         let presence = NearbyPresence()
         self.config = config
@@ -77,7 +78,7 @@ final class AppModel: ObservableObject {
         self.bootstrap = AppBootstrap(
             config: config, chat: lane, desk: desk, links: DispatchQueue(label: "lumos.ble.link"),
             radios: Self.coreBluetooth, reencoder: ImageIOPhotoReencoder(), thumbnailer: ImageIOPhotoThumbnailer(),
-            presence: presence)
+            presence: presence, kills: kills)
     }
 
     /// The phone's radios, each on its own serial queue.

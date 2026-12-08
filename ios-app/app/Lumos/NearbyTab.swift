@@ -209,6 +209,8 @@ struct NearbyTab: View {
             return "This phone cannot be visible over Bluetooth, so Visible Nearby is off."
         case .refused:
             return "Bluetooth did not start, so Visible Nearby is off. Try again in a moment."
+        case .pausedByLumos:
+            return "Lumos has paused Nearby for now, so nobody can see you and you cannot see anyone. Try again later."
         }
     }
 }

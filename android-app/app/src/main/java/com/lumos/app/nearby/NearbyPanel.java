@@ -235,6 +235,8 @@ public final class NearbyPanel {
                 return R.string.visible_nearby_problem_not_allowed;
             case UNSUPPORTED:
                 return R.string.visible_nearby_problem_unsupported;
+            case PAUSED_BY_LUMOS:
+                return R.string.visible_nearby_problem_paused;
             case REFUSED:
             default:
                 return R.string.visible_nearby_problem_refused;

@@ -142,6 +142,32 @@ final class VisibleNearbyControllerTests: XCTestCase {
 
     private var hour: Int64 { Int64(LumosConstants.visibleNearbyDurationSecDefault) * 1000 }
 
+    func testWhileLumosHasPausedNearbyNothingStartsARunningWindowStopsAndTheScreenSaysSo() {
+        var killed = false
+        controller.pauseWhen { killed }
+        controller.turnOn(.defaultSession)
+        XCTAssertTrue(radio.running, "no kill switch: the person's tap starts it")
+        killed = true
+        controller.refresh()
+        XCTAssertFalse(radio.running, "the kill switch stops the radio at the next evaluation")
+        XCTAssertFalse(controller.indicator.visible, "and it is stored off")
+        XCTAssertEqual(controller.problem, .pausedByLumos)
+        XCTAssertFalse(controller.endedOnItsOwn, "said as paused by Lumos, never as the window ending")
+
+        let starts = radio.starts
+        XCTAssertFalse(controller.turnOn(.defaultSession), "a tap while paused saves nothing")
+        XCTAssertEqual(radio.starts, starts, "and starts nothing")
+        XCTAssertFalse(controller.indicator.visible)
+        XCTAssertEqual(controller.problem, .pausedByLumos)
+
+        killed = false
+        controller.refresh()
+        XCTAssertFalse(radio.running, "lifting the switch turns nothing back on by itself")
+        controller.turnOn(.defaultSession)
+        XCTAssertTrue(radio.running, "the person turns it on again")
+        XCTAssertNil(controller.problem)
+    }
+
     func testTheRadioStaysSilentUntilThePersonTurnsItOn() {
         controller.refresh()
         controller.setForeground(true)
