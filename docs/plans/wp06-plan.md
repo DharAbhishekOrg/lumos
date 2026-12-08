@@ -172,7 +172,8 @@ Every slice follows the WP-05 pattern:
   - `KillSwitches` and `KillSwitchState` on both phones, starting at the safe baseline (nothing killed; TRS-ARCH-010).
   - The remote relay job runs no pass while the relay is killed (messages stay queued), and is kicked when the switch is lifted.
   - A killed mesh stays paused (`MeshSwitch.allowsRelaying`).
-  - Still to do: the Nearby-discovery hook, which needs an honest on-screen state; mapping the signed package's key names onto the features (WP-08, names agreed then).
+  - **The Nearby-discovery hook, done 2026-12-08:** while Lumos has paused Nearby, Visible Nearby cannot be turned on, a running window is turned off and stored off, and the screen says so. Lifting the switch turns nothing back on by itself; the person turns it on again.
+  - Still to do: mapping the signed package's key names onto the features (WP-08, names agreed then).
 
 ### S8: iOS wiring
 - The same on iOS.

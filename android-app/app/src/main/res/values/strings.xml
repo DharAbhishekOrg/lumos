@@ -201,6 +201,8 @@
         Bluetooth, so Visible Nearby is off.</string>
     <string name="visible_nearby_problem_refused">Bluetooth did not start, so Visible Nearby is
         off. Try again in a moment.</string>
+    <string name="visible_nearby_problem_paused">Lumos has paused Nearby for now, so nobody can
+        see you and you cannot see anyone. Try again later.</string>
     <string name="visible_nearby_custom_value">%1$d h %2$02d min</string>
     <string name="visible_nearby_custom_note">It turns itself off when this time is up.</string>
     <string name="visible_nearby_expired">Visible Nearby turned itself off. Turn it on again

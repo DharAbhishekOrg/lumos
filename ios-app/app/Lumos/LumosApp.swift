@@ -47,7 +47,7 @@ struct LumosApp: App {
         _model = StateObject(
             wrappedValue: AppModel(
                 config: BootConfig.device(), lane: lane, desk: SerialLane(label: "lumos.desk"),
-                kick: { relay.kick() }))
+                kick: { relay.kick() }, kills: kills))
     }
 
     var body: some Scene {
