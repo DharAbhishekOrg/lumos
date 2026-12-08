@@ -28,8 +28,8 @@ import com.lumos.app.nearby.NearbyActivity;
 import com.lumos.app.onboarding.OnboardingMachine;
 import com.lumos.app.onboarding.OnboardingService;
 import com.lumos.app.relay.ChatRuntime;
-import com.lumos.app.relay.NearbyPresence;
 import com.lumos.app.relay.RelayJobs;
+import com.lumos.app.relay.RouteBook;
 import com.lumos.app.store.LocalStore;
 import com.lumos.protocol.wire.LumosCrypto;
 import java.io.IOException;
@@ -45,7 +45,7 @@ public final class LumosApplication extends Application {
 
     private final ExecutorService relayExecutor = Executors.newSingleThreadExecutor();
     private final AppHost host = new AppHost();
-    private final NearbyPresence nearbyPresence = new NearbyPresence();
+    private final RouteBook routeBook = new RouteBook();
     /** The owner's kill switches (SRS-OPS-004); lifting the relay's kicks a pass. */
     private final KillSwitchState killSwitches = new KillSwitchState(lifted -> {
         if (lifted.contains(KillSwitches.Feature.REMOTE_RELAY)) {
@@ -118,9 +118,9 @@ public final class LumosApplication extends Application {
         return killSwitches;
     }
 
-    /** @return which matched people are near now, for the conversation screen */
-    public NearbyPresence nearbyPresence() {
-        return nearbyPresence;
+    /** @return the route toward each matched person; only PeerRoute writes it (WP-06 S7f) */
+    public RouteBook routeBook() {
+        return routeBook;
     }
 
     /**

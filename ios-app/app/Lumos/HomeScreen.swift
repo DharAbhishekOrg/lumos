@@ -50,17 +50,17 @@ final class HomeModel: ObservableObject {
     /// - Parameters:
     ///   - runtime: the chat runtime, or nil when this build has no relay
     ///   - lane: the chat lane every runtime use runs on (quality slice Q2)
-    ///   - presence: who NearbyChat saw near, for "Here now"
+    ///   - routes: the orchestrator's route book, for "Here now"
     ///   - online: whether the phone is online, for the offline line; called on the lane
     ///   - kick: asks the relay job for a pass now; called on the lane
     init(
-        runtime: ChatRuntime?, lane: ChatLane, presence: NearbyPresence? = nil,
+        runtime: ChatRuntime?, lane: ChatLane, routes: RouteBook? = nil,
         online: @escaping @Sendable () -> Bool = { true }, kick: @escaping @Sendable () -> Void = {}
     ) {
         self.lane = lane
         self.feed = HomeFeed(lane: lane, zone: .current, locale: .current)
         self.conversations = runtime.map {
-            RuntimeConversationSource(runtime: $0, kick: kick, presence: presence, online: online)
+            RuntimeConversationSource(runtime: $0, kick: kick, routes: routes, online: online)
         }
     }
 

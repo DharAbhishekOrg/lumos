@@ -38,10 +38,12 @@ import com.lumos.protocol.MessageClass;
 import com.lumos.protocol.TextEventKind;
 import com.lumos.protocol.chat.DeliveryMachine;
 import com.lumos.protocol.chat.RemoteText;
+import com.lumos.protocol.transport.PeerRoute;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +79,7 @@ public class NearbyChatTest {
         final String me;
         final RelayDevice device;
         final ConsentDesk desk;
-        final NearbyPresence presence = new NearbyPresence();
+        final RouteBook routes = new RouteBook();
         final List<Integer> written = new ArrayList<>();
         int attempts;
         Phone other;
@@ -105,7 +107,7 @@ public class NearbyChatTest {
                     clock::nowUtcMillis,
                     () -> 0,
                     desk::sendChat,
-                    presence));
+                    routes));
         }
 
         private boolean carry(final String to, final int messageClass, final byte[] messageId, final byte[] payload) {
@@ -203,7 +205,7 @@ public class NearbyChatTest {
                 asha.device.chat.pendingOutbox().isEmpty(),
                 "delivered nearby, so accepted: nothing left for the relay");
 
-        assertTrue(asha.presence.near(matchId, clock.nowUtcMillis()), "the conversation can say Here now");
+        assertTrue(asha.routes.here(matchId), "the conversation can say Here now");
         seeEachOther(asha, ravi);
         assertEquals(
                 DeliveryMachine.State.DELIVERED,
@@ -212,19 +214,22 @@ public class NearbyChatTest {
     }
 
     @Test
-    void hereNowLastsAsLongAsACardAndEndsWhenVisibleNearbyGoesOff() throws Exception { // SRS-TRN-008
+    void hereNowIsTheOrchestratorsRouteAndEndsWhenTheCardGoesOrVisibleNearbyGoesOff() throws Exception {
         final Phone[] p = pair();
         final Phone asha = p[0];
         final Phone ravi = p[1];
         final byte[] matchId = conversation(asha, ravi);
-        final long now = clock.nowUtcMillis();
-        assertTrue(asha.presence.near(matchId, now), "the match itself showed them reachable");
-        assertFalse(asha.presence.near(matchId, now + NearbyPresence.WINDOW_MILLIS + 1), "gone once a card would be");
+        assertTrue(asha.routes.here(matchId), "the match itself showed them reachable on the link");
+        assertEquals(PeerRoute.State.LOCAL_ACTIVE, asha.routes.stateOf(matchId));
+        asha.desk.present(Set.of(ravi.me));
+        assertTrue(asha.routes.here(matchId), "still on a card: still here");
+        asha.desk.present(Set.of());
+        assertFalse(asha.routes.here(matchId), "their card left the feed: the link is gone");
         asha.desk.seen(ravi.me);
-        assertTrue(asha.presence.near(matchId, now));
+        assertTrue(asha.routes.here(matchId), "seen again: here again");
         asha.desk.clear();
-        assertFalse(asha.presence.near(matchId, now), "Visible Nearby off: nobody is near");
-        assertFalse(asha.presence.near(new byte[matchId.length], now), "another conversation was never seen");
+        assertFalse(asha.routes.here(matchId), "Visible Nearby off: nobody is near");
+        assertFalse(asha.routes.here(new byte[matchId.length]), "another conversation was never seen");
     }
 
     @Test

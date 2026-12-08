@@ -287,6 +287,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
         // delivered (CR-005) is offered again.
         if let desk {
             for card in next.cardList { desk.seen(peerKey: card.peerKey) }
+            // A matched person whose card left: their link is gone (S8f).
+            desk.present(Set(next.cardList.map(\.peerKey)))
         }
         changed()
     }

@@ -183,32 +183,28 @@ public final class RuntimeConversationSource: ConversationSource {
 
     private let runtime: ChatRuntime
     private let kick: () -> Void
-    private let presence: NearbyPresence?
+    private let routes: RouteBook?
     private let isOnline: () -> Bool
-    private let clock: () -> Int64
 
     /// - Parameters:
     ///   - runtime: the booted chat runtime
     ///   - kick: asks for a relay pass soon (the app's relay job)
-    ///   - presence: who NearbyChat saw near; nil means nobody is ever "here now"
+    ///   - routes: the orchestrator's route book; nil means nobody is ever "here now"
     ///   - online: whether the phone is online now
-    ///   - clock: wall clock, milliseconds
     public init(
-        runtime: ChatRuntime, kick: @escaping () -> Void = {}, presence: NearbyPresence? = nil,
-        online: @escaping () -> Bool = { true },
-        clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+        runtime: ChatRuntime, kick: @escaping () -> Void = {}, routes: RouteBook? = nil,
+        online: @escaping () -> Bool = { true }
     ) {
         self.runtime = runtime
         self.kick = kick
-        self.presence = presence
+        self.routes = routes
         self.isOnline = online
-        self.clock = clock
     }
 
     public func reach(_ matchID: Data) -> ConversationReach {
         // A runtime exists only when this build has a relay (ADR-012).
         ConversationReach.of(
-            near: presence?.near(matchID: matchID, nowMillis: clock()) ?? false, relayConfigured: true)
+            near: routes?.here(matchID: matchID) ?? false, relayConfigured: true)
     }
 
     public func online() -> Bool { isOnline() }

@@ -223,6 +223,7 @@ public enum RelayRunner {
         private let queue: DispatchQueue
         private let runtime: () -> ChatRuntime?
         private let kills: KillSwitchState
+        private let routes: RouteBook
         private let monitor = NWPathMonitor()
 
         /// - Parameter runtime: the booted runtime, or nil when there is none
@@ -230,6 +231,7 @@ public enum RelayRunner {
             self.runtime = runtime
             queue = DispatchQueue(label: "com.lumos.relay")
             kills = KillSwitchState()
+            routes = RouteBook()
         }
 
         /// Passes run on the chat lane, the one queue every runtime use shares
@@ -238,10 +240,13 @@ public enum RelayRunner {
         ///   - lane: the app's chat lane
         ///   - kills: the owner's kill switches; no pass runs while the remote
         ///     relay is switched off (SRS-OPS-004), and messages stay queued
-        public init(lane: ChatLane, kills: KillSwitchState) {
+        ///   - routes: the orchestrator's route book, told after each job
+        ///     whether the relay answered (WP-06 S8f)
+        public init(lane: ChatLane, kills: KillSwitchState, routes: RouteBook = RouteBook()) {
             runtime = { lane.runtime }
             queue = lane.queue
             self.kills = kills
+            self.routes = routes
         }
 
         /// Registers the refresh handler and starts watching the network.
@@ -302,6 +307,9 @@ public enum RelayRunner {
             } catch {
                 after = .backoff
             }
+            // The relay is reachable unless the passes ended waiting for the
+            // network or backing off (the Android RelaySyncJobService rule).
+            routes.relay(up: after != .whenOnline && after != .backoff)
             schedule(after)
             return after
         }
