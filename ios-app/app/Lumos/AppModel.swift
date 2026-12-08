@@ -29,8 +29,8 @@ final class AppModel: ObservableObject {
         case onboarding(OnboardingState)
         /// Onboarding is done.
         case ready
-        /// Something went wrong that the person cannot fix from here.
-        case failed
+        /// Something went wrong; the code names the stage (``BootFailure``).
+        case failed(String)
     }
 
     @Published private(set) var phase: Phase = .starting
@@ -101,8 +101,8 @@ final class AppModel: ObservableObject {
             phase = .onboarding(onboarding.machine.state)
         case .ready(let ready):
             becomeReady(ready)
-        case .failed:
-            phase = .failed
+        case .failed(let code):
+            phase = .failed(code)
         }
     }
 
@@ -123,7 +123,7 @@ final class AppModel: ObservableObject {
             documents = shown
             phase = .onboarding(onboarding.acceptDocuments(shown))
         } catch {
-            phase = .failed
+            phase = .failed(BootFailure.line(for: error, at: .documents))
         }
     }
 
@@ -132,11 +132,11 @@ final class AppModel: ObservableObject {
     func createIdentity() {
         guard !creating, let consent = try? onboarding.takeConsentForIdentityCreation() else { return }
         creating = true
-        bootstrap.createInstall(consent: consent) { [weak self] created in
+        bootstrap.createInstall(consent: consent) { [weak self] failure in
             guard let self else { return }
             self.creating = false
-            guard created else {
-                self.phase = .failed
+            if let failure {
+                self.phase = .failed(failure)
                 return
             }
             self.onboarding.identityCreated()

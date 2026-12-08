@@ -65,8 +65,9 @@ public final class AppBootstrap: @unchecked Sendable {
         case notOnboarded
         /// Onboarded; the handles.
         case ready(Ready)
-        /// A key root or store that exists but cannot be opened.
-        case failed
+        /// A key root or store that exists but cannot be opened; the
+        /// screen's code (``BootFailure/line(for:at:)``).
+        case failed(String)
     }
 
     private let config: BootConfig
@@ -120,14 +121,19 @@ public final class AppBootstrap: @unchecked Sendable {
     /// Creates the key root, the store and the identity for the accepted consent, on the desk lane.
     /// - Parameters:
     ///   - consent: the consent held by onboarding
-    ///   - done: true on the main actor when the install exists; false leaves nothing behind
-    public func createInstall(consent: ConsentRecord, _ done: @escaping @MainActor @Sendable (Bool) -> Void) {
+    ///   - done: on the main actor, nil when the install exists, otherwise the
+    ///     failure screen's code; a failure leaves nothing behind
+    public func createInstall(consent: ConsentRecord, _ done: @escaping @MainActor @Sendable (String?) -> Void) {
         desk.run(
             {
                 let config = self.config
-                return
-                    (try? OnboardingService.createInstall(
-                        consent: consent, vault: config.vault, openStore: { try AppBoot.openStore($0, config) })) != nil
+                do {
+                    _ = try OnboardingService.createInstall(
+                        consent: consent, vault: config.vault, openStore: { try AppBoot.openStore($0, config) })
+                    return nil
+                } catch {
+                    return BootFailure.line(for: error, at: .identity)
+                }
             }, then: done)
     }
 
@@ -169,10 +175,15 @@ public final class AppBootstrap: @unchecked Sendable {
     // MARK: desk lane
 
     private func boot() -> Outcome {
+        // Each stage names itself, so the failure screen can say which one failed.
+        var stage = BootFailure.keys
         do {
             guard let root = try KeyRoot.open(from: config.vault) else { return .notOnboarded }
+            stage = .store
             let store = try AppBoot.openStore(root, config)
+            stage = .identity
             guard let record = try IdentityRepository(store: store).load() else { return .notOnboarded }
+            stage = .assembly
             let opened = try assemble(root: root, deskStore: store, record: record)
             self.root = root
             self.deskStore = store
@@ -180,7 +191,7 @@ public final class AppBootstrap: @unchecked Sendable {
             chat.install(opened.runtime)
             return .ready(opened)
         } catch {
-            return .failed
+            return .failed(BootFailure.line(for: error, at: stage))
         }
     }
 

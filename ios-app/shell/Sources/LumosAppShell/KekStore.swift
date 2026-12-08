@@ -33,13 +33,16 @@ public enum KeyProtection: String, Sendable, Equatable {
 
 /// Errors the KEK boundary reports. Deliberately coarse: a tampered blob, a
 /// wrong AAD and an unknown version are indistinguishable (TRS-CRY-013).
-public enum KekError: Error, Sendable {
+public enum KekError: Error, Sendable, BootFailureClassified {
     /// The wrapped blob failed to open or parse.
     case unwrapFailed
     /// The store was destroyed; crypto-erasure has already happened.
     case destroyed
     /// The wrap operation itself failed.
     case wrapFailed
+
+    /// The key root's stage on the failure screen.
+    public var bootFailure: BootFailure { .keys }
 }
 
 /// The narrow boundary of TRS-ARCH-005: wrap, unwrap, destroy - and nothing

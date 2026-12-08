@@ -24,11 +24,20 @@ import Foundation
 import Security
 
 /// Errors the Keychain adapter reports.
-public enum KeychainBlobError: Error, Sendable {
+public enum KeychainBlobError: Error, Sendable, BootFailureClassified {
     /// The item was not found.
     case notFound
     /// The Keychain refused the operation; carries the OSStatus.
     case failed(OSStatus)
+
+    /// The key root's stage on the failure screen.
+    public var bootFailure: BootFailure { .keys }
+
+    /// The OSStatus, the one number that tells a Keychain refusal's cause.
+    public var bootDetail: String? {
+        if case .failed(let status) = self { return String(status) }
+        return nil
+    }
 }
 
 /// Stores wrapped key blobs as ThisDeviceOnly generic-password items.
