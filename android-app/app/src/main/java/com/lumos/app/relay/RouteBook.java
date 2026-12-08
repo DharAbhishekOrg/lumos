@@ -30,6 +30,7 @@ import java.util.Map;
 public final class RouteBook {
 
     private final Map<String, PeerRoute> routes = new HashMap<>();
+    private final TransportMetrics metrics = new TransportMetrics();
     private boolean visible;
     private boolean relayUp;
 
@@ -53,7 +54,13 @@ public final class RouteBook {
     }
 
     private void stepAll(final PeerRoute.Event event) {
-        routes.replaceAll((key, r) -> r.step(event, false, 0));
+        routes.replaceAll((key, r) -> {
+            final PeerRoute next = r.step(event, false, 0);
+            if (local(r.state()) && !local(next.state())) {
+                metrics.linkLost();
+            }
+            return next;
+        });
     }
 
     /**
@@ -74,6 +81,7 @@ public final class RouteBook {
      * @param up whether it answered
      */
     public synchronized void relay(final boolean up) {
+        metrics.relayRun(up);
         if (up != relayUp) {
             relayUp = up;
             stepAll(up ? PeerRoute.Event.RELAY_UP : PeerRoute.Event.RELAY_DOWN);
@@ -87,8 +95,12 @@ public final class RouteBook {
      */
     public synchronized void linkUp(final byte[] matchId) {
         final String key = Hex.encode(matchId);
+        final boolean was = local(routeOf(key).state());
         step(key, PeerRoute.Event.PEER_DISCOVERED);
         step(key, PeerRoute.Event.SESSION_ESTABLISHED);
+        if (!was && local(routes.get(key).state())) {
+            metrics.linkUp();
+        }
     }
 
     /**
@@ -97,7 +109,17 @@ public final class RouteBook {
      * @param matchId the conversation
      */
     public synchronized void linkLost(final byte[] matchId) {
-        step(Hex.encode(matchId), PeerRoute.Event.LOCAL_LINK_LOST);
+        final String key = Hex.encode(matchId);
+        final boolean was = local(routeOf(key).state());
+        step(key, PeerRoute.Event.LOCAL_LINK_LOST);
+        if (was && !local(routes.get(key).state())) {
+            metrics.linkLost();
+        }
+    }
+
+    /** @return the transport counts (debug builds show them; S12a) */
+    public TransportMetrics metrics() {
+        return metrics;
     }
 
     /**
@@ -113,7 +135,10 @@ public final class RouteBook {
      * @return whether they are reachable on a local link now ("Here now")
      */
     public synchronized boolean here(final byte[] matchId) {
-        final PeerRoute.State s = stateOf(matchId);
+        return local(stateOf(matchId));
+    }
+
+    private static boolean local(final PeerRoute.State s) {
         return s == PeerRoute.State.SECURE_SESSION
                 || s == PeerRoute.State.LOCAL_ACTIVE
                 || s == PeerRoute.State.FAST_LOCAL;

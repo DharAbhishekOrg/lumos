@@ -42,6 +42,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import com.lumos.app.BuildConfig;
 import com.lumos.app.LumosApplication;
 import com.lumos.app.R;
 import com.lumos.app.conversation.ConversationActivity;
@@ -163,6 +164,11 @@ public final class HomeActivity extends AppCompatActivity {
                     .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
                     .build()));
             profile.attachPhotos(photoStrip);
+            if (BuildConfig.DEBUG) {
+                // SRS-TRN-015: transport counts, in debug builds only (S12a).
+                profile.showDiagnostics(
+                        () -> app.routeBook().metrics().snapshot().summary());
+            }
         }
         // SRS-ONB-004: the Bluetooth permission is asked when the person turns
         // Visible Nearby on, and only then.

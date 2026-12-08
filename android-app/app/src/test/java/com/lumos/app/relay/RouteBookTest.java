@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / Tests: the route book follows the orchestrator, whatever order the adapters speak in.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: TRS-TRN-009, SRS-TRN-003, SRS-TRN-008, TRS-TST-001
+ * Implements: TRS-TRN-009, SRS-TRN-003, SRS-TRN-008, TRS-TRN-015, TRS-TST-001
  * ADRs: ADR-004, ADR-017
  * Threading: test-only
  * Notes: The states asserted here are the ones the Go reference gives for
@@ -81,5 +81,35 @@ final class RouteBookTest {
         a.relay(true);
         a.visible(true);
         assertEquals(PeerRoute.State.LOCAL_ACTIVE, a.stateOf(id(1)), "repeating a book-wide fact changes nothing");
+    }
+
+    @Test
+    void theCountsFollowRealChangesAndHoldNoIdentifiers() {
+        final RouteBook book = new RouteBook();
+        book.visible(true);
+        book.linkUp(id(1));
+        book.linkUp(id(1));
+        book.linkUp(id(2));
+        book.linkLost(id(1));
+        book.linkLost(id(1));
+        book.visible(false);
+        book.relay(true);
+        book.relay(true);
+        book.relay(false);
+        book.metrics().nearbyOutcome(true);
+        book.metrics().nearbyOutcome(false);
+        book.metrics().nearbyDuplicate();
+        final TransportMetrics.Snapshot s = book.metrics().snapshot();
+        assertEquals(2, s.linksUp(), "a repeated report is not a new link");
+        assertEquals(2, s.linksLost(), "one card gone, one ended by Visible Nearby going off");
+        assertEquals(2, s.relayAnswered(), "every run counts, not only changes");
+        assertEquals(1, s.relayDown());
+        assertEquals(1, s.nearbySent());
+        assertEquals(1, s.nearbyFailed());
+        assertEquals(1, s.nearbyDuplicates());
+        assertEquals(
+                "Nearby: 1 sent, 1 failed, 1 repeats dropped · Links: 2 up, 2 lost · Internet: 2 answered, 1 not",
+                s.summary(),
+                "numbers and plain words only");
     }
 }

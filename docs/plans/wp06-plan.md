@@ -206,6 +206,12 @@ Every slice follows the WP-05 pattern:
 - Capability memory that is short-lived and scoped, with no cross-user tracking (SRS-TRN-011, TRS-TRN-016).
 - Diagnostics only in non-production builds.
 - Privacy-scrubbed transport metrics that never log payload content (SRS-TRN-015, TRS-TRN-015).
+- **S12a, done 2026-12-08, the transport counts on both phones:**
+  - `TransportMetrics` is owned by the route book. It holds counts only, since the app started, in memory: nearby items sent, failed and repeats dropped; links up and lost (on the change, not each report); relay runs answered or not.
+  - It records no person, conversation, message, time, address or payload.
+  - Shown as one plain line under the build line on the Profile tab, in debug builds only (SRS-TRN-015).
+  - The apps still log nothing (lumoslint's no-logging rule).
+  - Still to do: capability memory (with S10) and counts for the Wi-Fi path (with S9).
 
 ### S13: WP-06 close
 - Full regression of WP-01..05.
