@@ -1,6 +1,6 @@
 // Lumos - tools/lumoslint / SRS-NBY-008: no hardware or protocol plumbing in any production UI text.
 // Author: dhar.abhishek.email@gmail.com
-// Implements: SRS-NBY-008, SRS-NBY-014
+// Implements: SRS-NBY-008, SRS-NBY-014, SRS-MSH-012
 // ADRs: ADR-002
 // Threading: any
 // Notes: The UI inspection SRS-NBY-008 asks for, run on every pull request
@@ -12,7 +12,10 @@
 //
 // The banned words are the requirement's own: hardware MAC addresses, raw
 // UUIDs, cryptographic IDs, MTU values and mesh terminology, plus the radio
-// nouns around them. "Bluetooth" stays legal: it is the name people know.
+// nouns around them. SRS-MSH-012 (WP-06) adds the network's own plumbing:
+// relays and relay lists, servers, uploads, ACKs, hops and hop counts, TTLs,
+// IRC and IP addresses. The copy says what happens ("Messages still get
+// through"), never how. "Bluetooth" stays legal: it is the name people know.
 // The app also never formats an identifier into text; a hex run of 12 or
 // more characters in copy fails too. And the Nearby screens never show an
 // indefinite spinner (SRS-NBY-014): every state there is a sentence.
@@ -26,7 +29,7 @@ import (
 )
 
 var (
-	plumbingWords = regexp.MustCompile(`(?i)\b(MAC address|MAC|UUID|MTU|mesh|GATT|RSSI|dBm|EID|packet|hex|nonce|ephemeral|X25519|Ed25519|fingerprint hash)\b`)
+	plumbingWords = regexp.MustCompile(`(?i)\b(MAC address|MAC|UUID|MTU|mesh|GATT|RSSI|dBm|EID|packet|hex|nonce|ephemeral|X25519|Ed25519|fingerprint hash|relays?|servers?|upload(s|ed|ing)?|ACK|hops?|TTL|IRC|IP address)\b`)
 	hexRun        = regexp.MustCompile(`\b[0-9A-Fa-f]{12,}\b`)
 	androidText   = regexp.MustCompile(`(?s)<(string|item)\b[^>]*>(.*?)</(string|item)>`)
 	swiftLiteral  = regexp.MustCompile(`"((?:[^"\\\n]|\\.)*)"`)
