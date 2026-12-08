@@ -189,8 +189,8 @@ final class AppBootstrapTests: XCTestCase {
         let boot = bootstrap(vault, lanes: lanes)
         let consent = try consent()
         watch()
-        let created: Box<Bool> = result("create") { boot.createInstall(consent: consent, $0) }
-        XCTAssertEqual(created.value, true)
+        let created: Box<String?> = result("create") { boot.createInstall(consent: consent, $0) }
+        XCTAssertEqual(created.value, .some(nil), "no failure code: the install exists")
         XCTAssertTrue(created.onMain)
         XCTAssertFalse(vault.isEmpty, "the key root exists")
         vault.resetCount()
@@ -215,8 +215,8 @@ final class AppBootstrapTests: XCTestCase {
         let lanes = Lanes()
         let boot = bootstrap(vault, lanes: lanes)
         let consent = try consent()
-        let created: Box<Bool> = result("create") { boot.createInstall(consent: consent, $0) }
-        XCTAssertEqual(created.value, true)
+        let created: Box<String?> = result("create") { boot.createInstall(consent: consent, $0) }
+        XCTAssertEqual(created.value, .some(nil), "no failure code: the install exists")
         let opened: Box<AppBootstrap.Outcome> = result("start") { boot.start($0) }
         XCTAssertNotNil(isReady(opened.value))
         watch()

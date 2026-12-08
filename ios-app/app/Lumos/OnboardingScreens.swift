@@ -218,13 +218,25 @@ struct IdentityScreen: View {
     }
 }
 
-/// A failure the person cannot fix from inside the app.
+/// A failure, with a short code naming the stage that failed (``BootFailure``):
+/// two characters the person can read out, never a message or anything of theirs.
 struct FailureScreen: View {
+    let code: String
+
     var body: some View {
         StepLayout {
             Heading(text: "Something went wrong")
-            Text("Lumos could not finish setting up on this phone. Close the app and open it again.")
-                .font(.body)
+            if code.hasPrefix(BootFailure.storage.code) {
+                Text("Your iPhone is almost full. Free up some space, then close Lumos and open it again.")
+                    .font(.body)
+            } else {
+                Text("Lumos could not finish setting up on this phone. Close the app and open it again.")
+                    .font(.body)
+            }
+            Text("Code: \(code)")
+                .font(.footnote.monospaced())
+                .foregroundColor(.secondary)
+                .textSelection(.enabled)
         } action: {
             EmptyView()
         }
