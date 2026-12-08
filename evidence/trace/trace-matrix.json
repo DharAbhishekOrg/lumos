@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -3291,7 +3291,8 @@
    ],
    "tests": [
     "java:app-dev:PostWipeRemnantScanTest.aCompletedWipeLeavesNoPlaintextRemnantOfAnyStoredValue",
-    "java:app-instrumented:EmergencyWipeInstrumentedTest.at019TheWipeRunsEndToEndOnDeviceAndLeavesNoPlaintextRemnant"
+    "java:app-instrumented:EmergencyWipeInstrumentedTest.at019TheWipeRunsEndToEndOnDeviceAndLeavesNoPlaintextRemnant",
+    "swift:LumosAppShell:PostWipeRemnantScanTests.testACompletedWipeLeavesNoPlaintextRemnantOfAnyStoredValue"
    ],
    "evidence": [],
    "adr": [
@@ -3612,7 +3613,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -3845,7 +3846,9 @@
     "android-app/app/src/main/java/com/lumos/app/store/SealedRecordCodec.java",
     "ios-app/shell/Sources/LumosAppShell/DiscoverySuccessMetric.swift",
     "ios-app/shell/Sources/LumosAppShell/LocalSchema.swift",
-    "tools/lumoslint/nologs.go"
+    "tools/lumoslint/nologs.go",
+    "ios-app/shell/Sources/LumosAppShell/ScreenPrivacyPolicy.swift",
+    "ios-app/app/Lumos/LumosApp.swift"
    ],
    "tests": [
     "java:app-dev:AppLockTest.absentRecordMeansNotEnabledAndBackgroundingChangesNothing",
@@ -3867,7 +3870,10 @@
     "go:tools/lumoslint:TestTheAppsNeitherLogNorShipACrashReporter",
     "java:app-dev:BackupExclusionTest.dataExtractionRulesExcludeEveryDomainInBothSections",
     "swift:LumosAppShell:BackupExclusionTests.testSqliteSidecarsAreExcludedAlongsideTheDatabase",
-    "java:app-dev:StorageEncryptionTest.noSensitiveValueAppearsInTheDatabaseFile"
+    "java:app-dev:StorageEncryptionTest.noSensitiveValueAppearsInTheDatabaseFile",
+    "swift:LumosAppShell:ScreenPrivacyPolicyTests.testTheRecentsSnapshotIsRedactedOnEverySurface",
+    "swift:LumosAppShell:ScreenPrivacyPolicyTests.testCaptureIsNeverBlockedBecauseEvidenceCaptureIsASafetyFeature",
+    "swift:LumosAppShell:ScreenPrivacyPolicyTests.testTheCoverIsDrawnWheneverTheAppIsNotActive"
    ],
    "evidence": [],
    "adr": [
@@ -8606,7 +8612,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8616,7 +8622,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8636,7 +8642,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8646,7 +8652,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8656,7 +8662,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8666,7 +8672,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8688,7 +8694,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8698,7 +8704,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8708,7 +8714,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8718,7 +8724,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8728,7 +8734,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8738,7 +8744,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -8952,7 +8958,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -9970,7 +9976,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
@@ -10045,7 +10051,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "53da4b4",
    "updated": "2026-12-08"
   },
   {
