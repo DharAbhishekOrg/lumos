@@ -61,11 +61,19 @@ jobs:
           script: |
             adb shell locksettings set-pin 1111 || true
             # The emulator's own launcher can raise "isn't responding" over the
-            # app; hide system error dialogs and park the launcher so every
+            # app; hide system error dialogs and keep the screen awake so every
             # screenshot shows only Lumos.
             adb shell settings put global hide_error_dialogs 1 || true
-            adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+            adb shell svc power stayon true || true
+            adb shell settings put system screen_off_timeout 1800000 || true
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            # Setting the PIN can lock the screen; unlock it, or the tour photographs the lock screen.
+            adb shell input keyevent 224 || true
+            adb shell input keyevent 82 || true
+            sleep 1
+            adb shell input text 1111 || true
+            adb shell input keyevent 66 || true
+            sleep 2
             adb install -r -t android-app/app/build/outputs/apk/dev/debug/app-dev-debug.apk
             adb install -r -t android-app/app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk
             adb shell am instrument -w -e lumosTour true -e class com.lumos.app.tour.ScreenTourInstrumentedTest com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee tour.txt
