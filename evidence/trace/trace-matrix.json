@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -3595,7 +3595,9 @@
     "android-app/app/src/main/java/com/lumos/app/safety/AppLock.java",
     "android-app/app/src/main/java/com/lumos/app/safety/DeviceAuth.java",
     "ios-app/shell/Sources/LumosAppShell/KekStore.swift",
-    "ios-app/shell/Sources/LumosAppShell/KeychainBlobStore.swift"
+    "ios-app/shell/Sources/LumosAppShell/KeychainBlobStore.swift",
+    "ios-app/shell/Sources/LumosAppShell/AppLock.swift",
+    "ios-app/shell/Sources/LumosAppShell/DeviceAuth.swift"
    ],
    "tests": [
     "java:app-dev:AppLockTest.enabledLockShutsOnBackgroundAndOpensOnlyOnConfirmed",
@@ -3605,14 +3607,17 @@
     "java:app-dev:KekStoreContractTest.noMethodReturnsKeyMaterialTypes",
     "java:app-dev:SoftwareKekStoreTest.destroyedStoreRefusesEverything",
     "swift:LumosAppShell:IdentityKeyTests.testPrivateKeysExistOnlyInsideTheWrappedEnvelope",
-    "swift:LumosAppShell:KekStoreTests.testDestroyedStoreRefusesEverything"
+    "swift:LumosAppShell:KekStoreTests.testDestroyedStoreRefusesEverything",
+    "swift:LumosAppShell:AppLockTests.testEnabledLockShutsOnBackgroundAndOpensOnlyOnConfirmed",
+    "swift:LumosAppShell:AppLockTests.testTheStoredRecordCarriesTheChoiceAndNothingThatCouldUnlockIt",
+    "swift:LumosAppShell:AppLockTests.testEveryDeviceAuthPurposeRequiresThePrompt"
    ],
    "evidence": [],
    "adr": [
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8606,7 +8611,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8616,7 +8621,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8636,7 +8641,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8646,7 +8651,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8656,7 +8661,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8666,7 +8671,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8688,7 +8693,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8698,7 +8703,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8708,7 +8713,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8718,7 +8723,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8728,7 +8733,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8738,7 +8743,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -8952,7 +8957,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -9970,7 +9975,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
@@ -10045,7 +10050,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "81526cd",
+   "last_commit": "045fbc1",
    "updated": "2026-12-08"
   },
   {
