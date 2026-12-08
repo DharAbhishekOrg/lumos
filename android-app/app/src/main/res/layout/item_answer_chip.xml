@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / One tappable answer in the profile answer sheet.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-PRO-002, SRS-UX-007
+  ADRs: -
+  Threading: n/a
+  Notes: A Material 3 filter chip: checkable, with a check mark when picked,
+  48dp touch target from the chip's minimum touch size.
+-->
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Material3.Chip.Filter"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:checkable="true"
+    android:textAppearance="@style/TextAppearance.Lumos.Callout"
+    android:textColor="@color/lumos_ink" />

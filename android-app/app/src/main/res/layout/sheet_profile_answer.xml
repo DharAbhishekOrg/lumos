@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / The bottom sheet that edits one profile answer.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-PRO-001, SRS-PRO-002, SRS-UX-003, SRS-UX-007
+  ADRs: -
+  Threading: n/a
+  Notes: Replaces the bare text box in an alert dialog. Questions with a list
+  (ProfileChoices) show tappable chips and a "Self-describe" chip that opens
+  a labelled field for the person's own words; typed questions (name, bio)
+  show only the labelled field. The label sits above the text, never as grey
+  placeholder text that vanishes on typing. Actions at the bottom: Save, and
+  Prefer not to say where the question allows it.
+-->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/lumos_space_6"
+        android:paddingTop="@dimen/lumos_space_2"
+        android:paddingEnd="@dimen/lumos_space_6"
+        android:paddingBottom="@dimen/lumos_space_6">
+
+        <TextView
+            android:id="@+id/answer_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Lumos.Title2" />
+
+        <TextView
+            android:id="@+id/answer_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_1"
+            android:textAppearance="@style/TextAppearance.Lumos.Callout" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/answer_choices"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_4"
+            app:chipSpacingHorizontal="@dimen/lumos_space_2"
+            app:chipSpacingVertical="@dimen/lumos_space_1" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/answer_own_layout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_4"
+            app:boxCornerRadiusBottomEnd="@dimen/lumos_radius_md"
+            app:boxCornerRadiusBottomStart="@dimen/lumos_radius_md"
+            app:boxCornerRadiusTopEnd="@dimen/lumos_radius_md"
+            app:boxCornerRadiusTopStart="@dimen/lumos_radius_md"
+            app:counterEnabled="true">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/answer_own"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Lumos.Body"
+                android:textColor="@color/lumos_ink" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/answer_save"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_6"
+            android:minHeight="56dp"
+            android:text="@string/profile_save"
+            android:textAppearance="@style/TextAppearance.Lumos.Headline"
+            android:textColor="@color/lumos_on_violet" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/answer_decline"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_1"
+            android:minHeight="@dimen/lumos_space_12"
+            android:text="@string/profile_decline" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -20,6 +20,7 @@
 
 package com.lumos.app.profile;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
@@ -32,7 +33,12 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.view.ViewCompat;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 import com.lumos.app.BuildProvenance;
 import com.lumos.app.R;
 import com.lumos.app.safety.WipeActivity;
@@ -211,31 +217,129 @@ public final class ProfilePanel {
             editAge();
             return;
         }
+        answerSheet(field);
+    }
+
+    /**
+     * The bottom sheet for one answer: chips for questions with a list
+     * (ProfileChoices) plus "Self-describe", or a labelled field for typed
+     * questions; Save, and Prefer not to say where the question allows it.
+     *
+     * @param field the question
+     */
+    private void answerSheet(final ProfileField field) {
         final FieldValue now = current.profile().value(field);
-        final EditText input = new EditText(context);
-        input.setHint(hintOf(field));
-        input.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.lumos_space_12));
-        final boolean longText = field == ProfileField.BIO || field == ProfileField.INTERESTS;
-        input.setInputType(InputType.TYPE_CLASS_TEXT
+        final String stored = now.kind() == FieldValue.Kind.STATED ? now.text() : "";
+        final BottomSheetDialog sheet = new BottomSheetDialog(context);
+        // A bottom sheet's content has no parent until setContentView: the
+        // documented case for inflating with a null root.
+        @SuppressLint("InflateParams")
+        final View view = LayoutInflater.from(context).inflate(R.layout.sheet_profile_answer, null, false);
+        final TextView title = view.findViewById(R.id.answer_title);
+        title.setText(labelOf(field));
+        ViewCompat.setAccessibilityHeading(title, true);
+        final TextInputLayout ownLayout = view.findViewById(R.id.answer_own_layout);
+        final EditText own = view.findViewById(R.id.answer_own);
+        final boolean longText = field == ProfileField.BIO;
+        final int max = longText ? LONG_MAX_CHARS : SHORT_MAX_CHARS;
+        own.setFilters(new InputFilter[] {new InputFilter.LengthFilter(max)});
+        ownLayout.setCounterMaxLength(max);
+        own.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | (longText ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
-        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(longText ? LONG_MAX_CHARS : SHORT_MAX_CHARS)});
-        if (now.kind() == FieldValue.Kind.STATED) {
-            input.setText(now.text());
+        final java.util.function.Supplier<String> answer =
+                ProfileChoices.of(field).isPresent()
+                        ? bindChoices(field, view, stored, own)
+                        : bindTyped(field, view, stored, own);
+        view.findViewById(R.id.answer_save).setOnClickListener(v -> {
+            final String text = answer.get().strip();
+            sheet.dismiss();
+            setValue(field, text.isEmpty() ? FieldValue.unset() : FieldValue.stated(text));
+        });
+        final View decline = view.findViewById(R.id.answer_decline);
+        decline.setVisibility(field.isRequiredForCompleteness() ? View.GONE : View.VISIBLE);
+        decline.setOnClickListener(v -> {
+            sheet.dismiss();
+            setValue(field, FieldValue.preferNotToSay());
+        });
+        sheet.setContentView(view);
+        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        sheet.show();
+    }
+
+    /** A typed question (name, bio): a labelled field. @return what Save stores */
+    private java.util.function.Supplier<String> bindTyped(
+            final ProfileField field, final View view, final String stored, final EditText own) {
+        ((TextView) view.findViewById(R.id.answer_subtitle)).setText(hintOf(field));
+        view.findViewById(R.id.answer_choices).setVisibility(View.GONE);
+        ((TextInputLayout) view.findViewById(R.id.answer_own_layout)).setHint(labelOf(field));
+        own.setText(stored);
+        own.requestFocus();
+        return () -> own.getText().toString();
+    }
+
+    /** A question with a list: chips plus Self-describe. @return what Save stores */
+    private java.util.function.Supplier<String> bindChoices(
+            final ProfileField field, final View view, final String stored, final EditText own) {
+        final int max = ProfileChoices.maxPicks(field);
+        ((TextView) view.findViewById(R.id.answer_subtitle))
+                .setText(
+                        max == 1
+                                ? context.getString(R.string.profile_pick_one)
+                                : context.getString(R.string.profile_pick_up_to, max));
+        final ChipGroup group = view.findViewById(R.id.answer_choices);
+        group.setSingleSelection(max == 1);
+        final ProfileChoices.Selection picked = ProfileChoices.read(field, stored);
+        final java.util.Map<Chip, String> chips = new java.util.LinkedHashMap<>();
+        for (final String option : ProfileChoices.of(field).orElseThrow()) {
+            final Chip chip = chip(group, option);
+            chip.setChecked(picked.chosen().contains(option));
+            chips.put(chip, option);
         }
-        final MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(context)
-                .setTitle(labelOf(field))
-                .setView(input)
-                .setPositiveButton(
-                        R.string.profile_save,
-                        (d, which) -> setValue(
-                                field, FieldValue.stated(input.getText().toString())))
-                .setNegativeButton(R.string.profile_cancel, null);
-        if (!field.isRequiredForCompleteness()) {
-            dialog.setNeutralButton(
-                    R.string.profile_decline, (d, which) -> setValue(field, FieldValue.preferNotToSay()));
+        final Chip selfDescribe = chip(group, context.getString(R.string.profile_self_describe));
+        final TextInputLayout ownLayout = view.findViewById(R.id.answer_own_layout);
+        ownLayout.setHint(R.string.profile_own_words);
+        own.setText(picked.selfDescribed());
+        selfDescribe.setChecked(!picked.selfDescribed().isEmpty());
+        ownLayout.setVisibility(selfDescribe.isChecked() ? View.VISIBLE : View.GONE);
+        group.setOnCheckedStateChangeListener((g, checked) -> {
+            ownLayout.setVisibility(selfDescribe.isChecked() ? View.VISIBLE : View.GONE);
+            limitPicks(group, max);
+        });
+        limitPicks(group, max);
+        return () -> {
+            final java.util.Set<String> chosen = new java.util.HashSet<>();
+            chips.forEach((chip, option) -> {
+                if (chip.isChecked()) {
+                    chosen.add(option);
+                }
+            });
+            return ProfileChoices.write(
+                    field, chosen, selfDescribe.isChecked() ? own.getText().toString() : "");
+        };
+    }
+
+    private Chip chip(final ChipGroup group, final String text) {
+        final View inflated = LayoutInflater.from(context).inflate(R.layout.item_answer_chip, group, false);
+        if (!(inflated instanceof Chip chip)) {
+            throw new IllegalStateException("item_answer_chip must be a Chip");
         }
-        dialog.show();
+        chip.setText(text);
+        group.addView(chip);
+        return chip;
+    }
+
+    /** With several picks allowed, unpicked chips switch off once the limit is reached. */
+    private static void limitPicks(final ChipGroup group, final int max) {
+        if (max == 1) {
+            return;
+        }
+        final int count = group.getCheckedChipIds().size();
+        for (int i = 0; i < group.getChildCount(); i++) {
+            if (group.getChildAt(i) instanceof Chip c) {
+                c.setEnabled(c.isChecked() || count < max);
+            }
+        }
     }
 
     private void editAge() {

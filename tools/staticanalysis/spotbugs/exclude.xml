@@ -553,7 +553,10 @@
     cannot see through List.copyOf on a record component.
   -->
   <Match>
-    <Class name="com.lumos.app.onboarding.LegalText$Block"/>
+    <Or>
+      <Class name="com.lumos.app.onboarding.LegalText$Block"/>
+      <Class name="com.lumos.app.profile.ProfileChoices$Selection"/>
+    </Or>
     <Or>
       <Bug pattern="EI_EXPOSE_REP"/>
       <Bug pattern="EI_EXPOSE_REP2"/>
