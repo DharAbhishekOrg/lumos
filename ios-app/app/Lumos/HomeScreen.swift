@@ -165,7 +165,7 @@ private struct EmptyListNote: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: symbol)
-                .font(.system(size: 34, weight: .regular))
+                .font(.system(size: 48, weight: .light))
                 .foregroundColor(.accentColor)
                 .accessibilityHidden(true)
             Text(text)

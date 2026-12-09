@@ -97,7 +97,7 @@
                 android:textAppearance="@style/TextAppearance.Lumos.Body"
                 android:textColor="@color/lumos_ink_muted"
                 app:drawableTint="@color/lumos_violet"
-                app:drawableTopCompat="@drawable/ic_tab_matches"
+                app:drawableTopCompat="@drawable/ic_empty_matches"
                 android:visibility="gone" />
         </FrameLayout>
 
@@ -161,7 +161,7 @@
                     android:textAppearance="@style/TextAppearance.Lumos.Body"
                     android:textColor="@color/lumos_ink_muted"
                     app:drawableTint="@color/lumos_violet"
-                    app:drawableTopCompat="@drawable/ic_tab_chats"
+                    app:drawableTopCompat="@drawable/ic_empty_chats"
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
