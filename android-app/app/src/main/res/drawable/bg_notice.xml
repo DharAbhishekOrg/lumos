@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A notice card: one sentence the person should act on.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-PRO-008, SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: Premium pass (2026-12-09): the tonal violet container, so a nudge
+  such as "Add your name and age" reads as a card, not as stray body text.
+  Ink on violet-soft is a promised pair in the token gate.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/lumos_violet_soft" />
+    <corners android:radius="@dimen/lumos_radius_md" />
+</shape>
