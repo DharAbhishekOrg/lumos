@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / Add a photo: a plus.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-PRO-009, SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: A 28dp stroke plus, tinted violet by the tile.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12,5 L12,19 M5,12 L19,12"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>

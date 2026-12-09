@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A photo thumbnail's shape.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-PRO-009, SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: The thumbnail clips to this outline: the photo's own rounded corners,
+  on surface-high while it decodes.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/lumos_surface_high" />
+    <corners android:radius="@dimen/lumos_radius_md" />
+</shape>

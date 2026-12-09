@@ -155,14 +155,17 @@ public final class ProfilePhotoStrip {
         final LinearLayout strip = root.findViewById(R.id.profile_photos);
         strip.removeAllViews();
         final List<ProfileMedia> media = editing.profile().media();
-        final int side = context.getResources().getDimensionPixelSize(R.dimen.profile_photo_thumb);
+        final int width = context.getResources().getDimensionPixelSize(R.dimen.profile_photo_thumb);
+        final int height = context.getResources().getDimensionPixelSize(R.dimen.profile_photo_thumb_height);
         for (int i = 0; i < media.size(); i++) {
             final ImageView thumb = new ImageView(context);
-            final LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(side, side);
+            final LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(width, height);
             size.setMarginEnd(context.getResources().getDimensionPixelSize(R.dimen.lumos_space_2));
             thumb.setLayoutParams(size);
             thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            thumb.setBackgroundResource(R.color.lumos_surface_high);
+            // Rounded like the add slot: the photo clips to its background's outline.
+            thumb.setBackgroundResource(R.drawable.bg_photo_thumb);
+            thumb.setClipToOutline(true);
             thumb.setContentDescription(describe(i, media.size()));
             final String objectId = media.get(i).objectId();
             final int place = i;
@@ -170,6 +173,9 @@ public final class ProfilePhotoStrip {
             strip.addView(thumb);
             loadThumb(thumb, objectId);
         }
+        // A full set has no empty slot to tap (askToAdd still guards the limit).
+        root.findViewById(R.id.profile_photo_add)
+                .setVisibility(media.size() >= ProfilePhotos.MAX_PHOTOS ? View.GONE : View.VISIBLE);
         ((TextView) root.findViewById(R.id.profile_photos_hint))
                 .setText(media.isEmpty() ? R.string.profile_photos_none : R.string.profile_photos_hint);
         final TextView audience = root.findViewById(R.id.profile_photos_audience);

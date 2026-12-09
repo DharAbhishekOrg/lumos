@@ -5,8 +5,10 @@
   Implements: SRS-PRO-009, SRS-NFR-A11Y-001
   ADRs: -
   Threading: n/a
-  Notes: A photo thumbnail is well above the 48 dp touch target.
+  Notes: A photo thumbnail is well above the 48 dp touch target. Photos are
+  portrait, 3:4, like a person's photo is taken (premium pass, 2026-12-09).
 -->
 <resources>
     <dimen name="profile_photo_thumb">96dp</dimen>
+    <dimen name="profile_photo_thumb_height">128dp</dimen>
 </resources>
