@@ -110,6 +110,11 @@ public final class OnboardingService {
     ) throws -> LocalStore {
         let root = try KeyRoot.create(in: vault, preferHardware: preferHardware)
         let store = try openStore(root)
+        // A new key root can find a database left by an earlier install (a
+        // setup that failed part-way, a Keychain item lost): its records are
+        // sealed under the OLD key and could never be read again, so every
+        // later start would fail with S4. Setup starts from an empty store.
+        try store.deleteEverything()
         let identity = try IdentityKeyGenerator.generate(kek: root.kek)
         try store.transaction {
             try ConsentRepository(store: store).save(consent)
