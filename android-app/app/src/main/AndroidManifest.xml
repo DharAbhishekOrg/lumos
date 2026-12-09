@@ -107,6 +107,11 @@
             android:name="com.lumos.app.nearby.NearbyActivity"
             android:exported="false" />
 
+        <!-- One legal document, as a reading screen. Not exported. -->
+        <activity
+            android:name="com.lumos.app.onboarding.LegalDocumentActivity"
+            android:exported="false" />
+
         <!-- The home shell (CS2c): Nearby, Matches and Chats under one tab
              bar. Gated like Nearby; OnboardingActivity opens it. -->
         <activity

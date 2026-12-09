@@ -14,7 +14,7 @@
   everything else stays the platform face so font scaling behaves natively.
   NoActionBar because each screen owns its own top area.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.Lumos" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/lumos_violet</item>
         <item name="colorOnPrimary">@color/lumos_on_violet</item>
@@ -27,6 +27,16 @@
         <item name="colorError">@color/lumos_danger</item>
         <item name="colorOnError">@color/lumos_canvas</item>
         <item name="android:colorBackground">@color/lumos_canvas</item>
+        <!--
+          The system bars take the page's own colour, so no brand-coloured
+          strip sits above a dark page (Material's default paints the status
+          bar in colorPrimary). Icon contrast follows the theme: light icons
+          on Midnight, dark icons on Daylight (lumos_light_bars).
+        -->
+        <item name="android:statusBarColor">@color/lumos_canvas</item>
+        <item name="android:navigationBarColor">@color/lumos_canvas</item>
+        <item name="android:windowLightStatusBar">@bool/lumos_light_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/lumos_light_bars</item>
         <item name="colorOnBackground">@color/lumos_ink</item>
         <item name="colorSurface">@color/lumos_surface</item>
         <item name="colorOnSurface">@color/lumos_ink</item>
@@ -82,5 +92,41 @@
         <item name="android:textSize">@dimen/lumos_type_title_1_size</item>
         <item name="lineHeight">@dimen/lumos_type_title_1_line_height</item>
         <item name="android:letterSpacing">-0.007</item>
+    </style>
+
+    <!--
+      The rest of the token type scale (CR-008), one style per role, so every
+      screen draws text the same way instead of setting sizes one by one.
+    -->
+    <style name="TextAppearance.Lumos.Title2" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">@dimen/lumos_type_title_2_size</item>
+        <item name="lineHeight">@dimen/lumos_type_title_2_line_height</item>
+        <item name="android:textColor">@color/lumos_ink</item>
+    </style>
+
+    <style name="TextAppearance.Lumos.Headline" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">@dimen/lumos_type_headline_size</item>
+        <item name="lineHeight">@dimen/lumos_type_headline_line_height</item>
+        <item name="android:textColor">@color/lumos_ink</item>
+    </style>
+
+    <style name="TextAppearance.Lumos.Body" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textSize">@dimen/lumos_type_body_size</item>
+        <item name="lineHeight">@dimen/lumos_type_body_line_height</item>
+        <item name="android:textColor">@color/lumos_ink_muted</item>
+    </style>
+
+    <style name="TextAppearance.Lumos.Callout" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textSize">@dimen/lumos_type_callout_size</item>
+        <item name="lineHeight">@dimen/lumos_type_callout_line_height</item>
+        <item name="android:textColor">@color/lumos_ink_muted</item>
+    </style>
+
+    <style name="TextAppearance.Lumos.Footnote" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">@dimen/lumos_type_footnote_size</item>
+        <item name="lineHeight">@dimen/lumos_type_footnote_line_height</item>
+        <item name="android:textColor">@color/lumos_ink_subtle</item>
     </style>
 </resources>

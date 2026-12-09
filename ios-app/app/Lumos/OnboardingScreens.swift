@@ -13,6 +13,7 @@
 
 import LumosAppShell
 import SwiftUI
+import UIKit
 
 /// The step the onboarding machine is on.
 struct OnboardingFlow: View {
@@ -135,19 +136,25 @@ struct ConsentScreen: View {
                             text: model.text(of: document))
                     ) {
                         HStack {
-                            Text(Self.title(of: document)).font(.body)
+                            Text(Self.title(of: document)).font(.body.weight(.semibold))
                             Spacer()
                             Image(systemName: "chevron.right")
                                 .foregroundColor(.secondary)
                                 .accessibilityHidden(true)
                         }
-                        .padding(.vertical, 12)
+                        .padding(.vertical, 16)
+                        .padding(.horizontal, 16)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    Divider()
+                    if document != LegalDocument.allCases.last {
+                        Divider().padding(.leading, 16)
+                    }
                 }
             }
+            .background(Color(uiColor: .secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .padding(.top, 8)
         } action: {
             Button {
                 model.acceptDocuments()
@@ -171,21 +178,64 @@ struct ConsentScreen: View {
     }
 }
 
-/// One document, in full.
+/// One document, in full, laid out like an article (LegalText): a large
+/// title, the version small under it, headings with room above, body text at
+/// a comfortable line height, violet bullets with a hanging indent. The text
+/// is the shipped file's, unchanged.
 struct DocumentScreen: View {
     let title: LocalizedStringKey
     let text: String
 
     var body: some View {
         ScrollView {
-            Text(verbatim: text)
-                .font(.body)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(LegalText.parse(text).enumerated()), id: \.offset) { _, block in
+                    Self.view(of: block)
+                }
+            }
+            .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 48)
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private static func styled(_ block: LegalText.Block) -> Text {
+        block.runs.reduce(Text(verbatim: "")) { sum, run in
+            sum + (run.bold ? Text(verbatim: run.text).bold().foregroundColor(.primary) : Text(verbatim: run.text))
+        }
+    }
+
+    @ViewBuilder
+    private static func view(of block: LegalText.Block) -> some View {
+        switch block.kind {
+        case .title:
+            styled(block).font(.title.bold()).foregroundColor(.primary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 8)
+        case .version:
+            styled(block).font(.footnote).foregroundColor(.secondary)
+                .padding(.top, 6).padding(.bottom, 16)
+        case .heading:
+            styled(block).font(.title3.bold()).foregroundColor(.primary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 28).padding(.bottom, 10)
+        case .bullet:
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Circle().fill(Color.accentColor).frame(width: 6, height: 6)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                    .accessibilityHidden(true)
+                styled(block).font(.body).foregroundColor(.secondary).lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.leading, 4).padding(.bottom, 10)
+        case .paragraph:
+            styled(block).font(.body).foregroundColor(.secondary).lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 16)
+        }
     }
 }
 

@@ -266,4 +266,6 @@
     <string name="delivery_failed">Not sent. Tap to retry.</string>
     <string name="delivery_local_only_waiting">Sends when you\'re near each other</string>
 
+    <!-- Closes a legal document's reading screen (spoken by TalkBack). -->
+    <string name="legal_close">Close</string>
 </resources>

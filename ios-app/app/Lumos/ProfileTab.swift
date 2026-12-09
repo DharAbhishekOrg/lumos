@@ -314,41 +314,37 @@ private struct PhotoAddButton: View {
     }
 }
 
-/// One field's editor sheet.
+/// One field's editor sheet: a Settings-style list of the answers Lumos
+/// offers (ProfileChoices) with "Self-describe" for the person's own words,
+/// or a labelled field for a typed answer; age keeps its band list. Labels sit
+/// above fields as section headers, never as vanishing placeholder text.
 private struct FieldEditor: View {
     let field: ProfileField
     let value: FieldValue
     let save: (FieldValue) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @State private var chosen = Set<String>()
+    @State private var selfDescribing = false
+
+    private var limit: Int {
+        field == .bio || field == .interests ? ProfileEditor.longMaxCharacters : ProfileEditor.shortMaxCharacters
+    }
 
     var body: some View {
         NavigationView {
             Form {
                 if field == .ageBand {
-                    ForEach(ProfileEditor.ageBands, id: \.self) { band in
-                        Button {
-                            save(.statement(band)); dismiss()
-                        } label: {
-                            HStack {
-                                Text(band)
-                                Spacer()
-                                if value == .stated(band) { Image(systemName: "checkmark") }
-                            }
-                        }
-                        .foregroundColor(.primary)
-                    }
+                    ageBands
+                } else if let options = ProfileChoices.of(field) {
+                    choices(options)
                 } else {
-                    Section {
-                        TextField(ProfileEditor.hint(field), text: $text)
-                            .onChange(of: text) { next in
-                                let limit =
-                                    field == .bio || field == .interests
-                                    ? ProfileEditor.longMaxCharacters : ProfileEditor.shortMaxCharacters
-                                if next.count > limit { text = String(next.prefix(limit)) }
-                            }
+                    Section(header: Text(ProfileEditor.label(field))) {
+                        ownWords(ProfileEditor.hint(field))
                     }
-                    if !field.isRequiredForCompleteness {
+                }
+                if field != .ageBand && !field.isRequiredForCompleteness {
+                    Section {
                         Button("Prefer not to say") {
                             save(.preferNotToSay); dismiss()
                         }
@@ -356,6 +352,7 @@ private struct FieldEditor: View {
                 }
             }
             .navigationTitle(ProfileEditor.label(field))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 // The condition sits inside the item: a conditional toolbar
@@ -363,12 +360,102 @@ private struct FieldEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     if field != .ageBand {
                         Button("Save") {
-                            save(.statement(text)); dismiss()
+                            save(.statement(answer)); dismiss()
                         }
+                        .font(.body.weight(.semibold))
                     }
                 }
             }
-            .onAppear { text = value.text }
+            .onAppear(perform: load)
         }
+    }
+
+    private var answer: String {
+        guard ProfileChoices.of(field) != nil else { return text }
+        return ProfileChoices.write(field, chosen, selfDescribing ? text : "")
+    }
+
+    private func load() {
+        guard ProfileChoices.of(field) != nil else {
+            text = value.text
+            return
+        }
+        let picked = ProfileChoices.read(field, value.text)
+        chosen = picked.chosen
+        text = picked.selfDescribed
+        selfDescribing = !picked.selfDescribed.isEmpty
+    }
+
+    private var ageBands: some View {
+        ForEach(ProfileEditor.ageBands, id: \.self) { band in
+            Button {
+                save(.statement(band)); dismiss()
+            } label: {
+                row(band, picked: value == .stated(band))
+            }
+            .foregroundColor(.primary)
+        }
+    }
+
+    private func choices(_ options: [String]) -> some View {
+        let max = ProfileChoices.maxPicks(field)
+        let count = chosen.count + (selfDescribing ? 1 : 0)
+        return Group {
+            Section(footer: Text(max == 1 ? "Pick one." : "Pick up to \(max).")) {
+                ForEach(options, id: \.self) { option in
+                    let picked = chosen.contains(option)
+                    Button {
+                        toggle(option, max: max)
+                    } label: {
+                        row(option, picked: picked)
+                    }
+                    .foregroundColor(.primary)
+                    .disabled(!picked && max > 1 && count >= max)
+                }
+                Button {
+                    if max == 1 { chosen.removeAll() }
+                    selfDescribing.toggle()
+                } label: {
+                    row("Self-describe…", picked: selfDescribing)
+                }
+                .foregroundColor(.primary)
+                .disabled(!selfDescribing && max > 1 && count >= max)
+            }
+            if selfDescribing {
+                Section(header: Text("In your own words")) {
+                    ownWords("")
+                }
+            }
+        }
+    }
+
+    private func toggle(_ option: String, max: Int) {
+        if chosen.contains(option) {
+            chosen.remove(option)
+        } else if max == 1 {
+            chosen = [option]
+            selfDescribing = false
+        } else {
+            chosen.insert(option)
+        }
+    }
+
+    private func row(_ label: String, picked: Bool) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            if picked {
+                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundColor(.accentColor)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityAddTraits(picked ? .isSelected : [])
+    }
+
+    private func ownWords(_ prompt: String) -> some View {
+        TextField(prompt, text: $text)
+            .onChange(of: text) { next in
+                if next.count > limit { text = String(next.prefix(limit)) }
+            }
     }
 }

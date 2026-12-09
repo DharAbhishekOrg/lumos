@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / Whether the system bars draw dark icons (Daylight).
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: Read by Theme.Lumos for windowLightStatusBar and
+  windowLightNavigationBar, so the bars' icons stay readable on the page colour.
+-->
+<resources>
+    <bool name="lumos_light_bars">true</bool>
+</resources>

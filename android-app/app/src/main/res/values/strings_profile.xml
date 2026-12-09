@@ -82,4 +82,9 @@
         <item>55–64</item>
         <item>65 or over</item>
     </string-array>
+    <!-- The profile answer sheet (ProfileChoices). -->
+    <string name="profile_pick_one">Pick one.</string>
+    <string name="profile_pick_up_to">Pick up to %1$d.</string>
+    <string name="profile_self_describe">Self-describe…</string>
+    <string name="profile_own_words">In your own words</string>
 </resources>

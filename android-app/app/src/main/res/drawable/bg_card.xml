@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A grouped card: rows that belong together sit on one raised surface.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: The settings-style grouping (iOS inset-grouped lists, Material 3
+  cards): raised surface, large radius, no stroke.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/lumos_surface_raised" />
+    <corners android:radius="@dimen/lumos_radius_lg" />
+</shape>
