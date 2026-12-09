@@ -86,6 +86,10 @@ struct RootView: View {
             }
         }
         .onAppear { model.start() }
+        // Midnight is the default theme on both phones (Android: DEFAULT_NIGHT_MODE),
+        // and violet is the one accent: links, toggles, the selected tab.
+        .preferredColorScheme(.dark)
+        .tint(Color(LumosTokens.Color.violet))
         // ADR-011 ruling 1: the app-switcher snapshot iOS writes to disk shows
         // nothing. Screenshots the person takes are never blocked (ruling 3).
         .overlay {

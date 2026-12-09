@@ -74,8 +74,7 @@
             android:layout_marginTop="@dimen/lumos_space_6"
             android:minHeight="56dp"
             android:text="@string/profile_save"
-            android:textAppearance="@style/TextAppearance.Lumos.Headline"
-            android:textColor="@color/lumos_on_violet" />
+            android:textAppearance="@style/TextAppearance.Lumos.Headline" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/answer_decline"

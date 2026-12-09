@@ -26,9 +26,9 @@ struct IncomingRequests: View {
                 HStack {
                     Spacer()
                     Button("Not now") { answer(request.peerKey, false) }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(LumosSecondaryButtonStyle(fullWidth: false))
                     Button("Interested") { answer(request.peerKey, true) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(LumosPrimaryButtonStyle(fullWidth: false))
                 }
                 .frame(minHeight: 44)
             }

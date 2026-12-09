@@ -59,6 +59,11 @@ public enum LumosTokens {
         public static let violet = ThemedColor(midnight: 0x9D86FFFF, daylight: 0x5A3BE0FF)
         /// Text and icons ON a violet fill (6.7:1 in both themes).
         public static let onViolet = ThemedColor(midnight: 0x0A0D1AFF, daylight: 0xFFFFFFFF)
+        /// Filled primary buttons and the sent bubble: a rich, saturated violet that carries white text
+        /// (premium pass, 2026-12-09). Never text on canvas: use violet for that.
+        public static let violetFill = ThemedColor(midnight: 0x6E4CFFFF, daylight: 0x5A3BE0FF)
+        /// Text and icons ON violet-fill (5.1:1 dark, 6.9:1 light).
+        public static let onVioletFill = ThemedColor(midnight: 0xFFFFFFFF, daylight: 0xFFFFFFFF)
         /// Tonal containers: selected chips, the visibility pill, prompt cards. Ink and violet both pass on
         /// it.
         public static let violetSoft = ThemedColor(midnight: 0x2A2360FF, daylight: 0xECE7FFFF)

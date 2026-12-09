@@ -66,6 +66,8 @@ targets:
     settings:
       base:
         LUMOS_RELAY_BASE_URL: ""
+        # Premium pass (2026-12-09): the violet accent (Assets.xcassets/AccentColor) for system controls.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # TRS-REP-007: the source revision; the TestFlight job sets it, a local build says "local".
         LUMOS_REVISION: local
       configs:

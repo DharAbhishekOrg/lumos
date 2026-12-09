@@ -90,13 +90,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/lumos_space_2"
                 android:background="@drawable/bg_field"
-                android:backgroundTint="@color/lumos_violet"
+                android:backgroundTint="@color/lumos_violet_fill"
                 android:gravity="center"
                 android:minWidth="24dp"
                 android:paddingStart="6dp"
                 android:paddingEnd="6dp"
                 android:textAppearance="?attr/textAppearanceLabelMedium"
-                android:textColor="@color/lumos_on_violet"
+                android:textColor="@color/lumos_on_violet_fill"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>

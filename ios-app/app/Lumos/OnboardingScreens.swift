@@ -91,8 +91,7 @@ struct AgeGateScreen: View {
             } label: {
                 Text("Continue").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(LumosPrimaryButtonStyle())
             .disabled(!chosen)
         }
         .navigationBarHidden(true)
@@ -161,8 +160,7 @@ struct ConsentScreen: View {
             } label: {
                 Text("I have read these and I accept them").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(LumosPrimaryButtonStyle())
         }
         .navigationBarHidden(true)
     }
