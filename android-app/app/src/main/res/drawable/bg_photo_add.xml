@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / The empty photo slot that adds a photo.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-PRO-009, SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: Premium pass (2026-12-09): a raised tile with a dashed outline, the
+  dating-app pattern for "put a photo here"; same size and radius as a photo.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/lumos_surface_raised" />
+    <corners android:radius="@dimen/lumos_radius_md" />
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/lumos_outline"
+        android:dashWidth="6dp"
+        android:dashGap="4dp" />
+</shape>
