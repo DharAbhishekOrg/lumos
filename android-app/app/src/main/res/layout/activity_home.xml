@@ -23,9 +23,9 @@
         android:id="@+id/home_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="@dimen/lumos_space_4"
+        android:paddingStart="@dimen/lumos_space_6"
         android:paddingTop="@dimen/lumos_space_4"
-        android:paddingEnd="@dimen/lumos_space_4"
+        android:paddingEnd="@dimen/lumos_space_6"
         android:paddingBottom="@dimen/lumos_space_2"
         android:textAppearance="?attr/textAppearanceHeadlineLarge"
         android:textColor="@color/lumos_ink" />
@@ -40,8 +40,8 @@
         android:accessibilityLiveRegion="polite"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/lumos_space_4"
-        android:paddingEnd="@dimen/lumos_space_4"
+        android:paddingStart="@dimen/lumos_space_6"
+        android:paddingEnd="@dimen/lumos_space_6"
         android:visibility="gone">
 
         <TextView
