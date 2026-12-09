@@ -158,16 +158,24 @@ private extension View {
     }
 }
 
-/// An empty list's one line, centred where the rows would be.
+/// An empty list's one line, centred where the rows would be, under its tab's symbol in violet.
 private struct EmptyListNote: View {
+    let symbol: String
     let text: LocalizedStringKey
     var body: some View {
-        Text(text)
-            .font(.body)
-            .foregroundColor(.secondary)
-            .multilineTextAlignment(.center)
-            .padding(32)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 16) {
+            Image(systemName: symbol)
+                .font(.system(size: 34, weight: .regular))
+                .foregroundColor(.accentColor)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.body)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 32)
+        .padding(.bottom, 48)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -180,6 +188,7 @@ struct MatchesTab: View {
         Group {
             if rows.isEmpty {
                 EmptyListNote(
+                    symbol: "heart",
                     text: """
                         No matches yet. When you and someone nearby are both interested, they show here.
                         """)
@@ -211,7 +220,8 @@ struct ChatsTab: View {
                 ReadReceiptsSwitch(isOn: $home.readReceiptsOn)
             }
             if rows.isEmpty {
-                EmptyListNote(text: "No chats yet. Say hi to a match and the chat shows here.")
+                EmptyListNote(
+                    symbol: "bubble.left", text: "No chats yet. Say hi to a match and the chat shows here.")
             } else {
                 List(rows) { row in
                     OpensConversation(home: home, matchID: row.matchID) { ChatRowView(row: row) }
@@ -285,7 +295,8 @@ struct ChatRowView: View {
                         .foregroundColor(.white)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.accentColor))
+                        // White on violet-fill is 5.1:1; the pale accent violet would not carry it.
+                        .background(Capsule().fill(Color(LumosTokens.Color.violetFill)))
                         .accessibilityLabel(Text("\(row.unread) unread"))
                 }
             }
