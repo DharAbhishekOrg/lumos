@@ -155,6 +155,11 @@ public final class OnboardingService {
         final IdentityKeyRecord record = IdentityKeyGenerator.generate(crypto, kek);
         install.persistRoot(new KeyRootFile.Root(kek.protection(), hierarchy.wrappedRoot()));
         final LocalStore store = install.openStore(hierarchy);
+        // A new key root can find a database left by an earlier install (a
+        // setup that failed part-way): its records are sealed under the OLD
+        // key and could never be read again, so every later start would fail.
+        // Setup starts from an empty store (the iOS twin does the same).
+        store.deleteEverything();
         store.transaction(() -> {
             new ConsentRepository(store).save(consent);
             new IdentityRepository(store).replace(record);

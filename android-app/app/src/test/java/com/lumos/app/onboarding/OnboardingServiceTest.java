@@ -146,6 +146,32 @@ final class OnboardingServiceTest {
     }
 
     @Test
+    void aSecondSetupOverLeftoversStartsCleanSoNothingIsLockedUnderAnOldKey() throws Exception {
+        // The iPhone's S4: a setup that failed part-way left records sealed
+        // under a key root that was then replaced, so every start failed.
+        final LegalDocuments shipped = LegalDocuments.load(RepoFiles.shippedDocuments());
+        final OnboardingService first = service();
+        first.declareAge(ADULT, TODAY);
+        first.acceptDocuments(shipped);
+        final LocalStore firstStore = first.createIdentity(install);
+        firstStore.put(com.lumos.app.store.RecordKind.LOCAL_PROFILE, "left-behind", new byte[] {1, 2, 3}, null);
+        assertEquals(1, firstStore.count(com.lumos.app.store.RecordKind.LOCAL_PROFILE));
+
+        final OnboardingService second = service();
+        second.declareAge(ADULT, TODAY);
+        second.acceptDocuments(shipped);
+        second.createIdentity(install);
+
+        final LocalStore store = relaunch();
+        assertEquals(
+                0,
+                store.count(com.lumos.app.store.RecordKind.LOCAL_PROFILE),
+                "a record sealed under the old key would be unreadable forever");
+        assertTrue(new IdentityRepository(store).load().isPresent(), "the new identity opens");
+        assertTrue(new ConsentRepository(store).load().isPresent());
+    }
+
+    @Test
     void aRefusedUserGetsNoKeyNoRootAndNoStore() throws Exception {
         final OnboardingService service = service();
         assertSame(OnboardingState.BLOCKED_UNDER_AGE, service.declareAge(CHILD, TODAY));

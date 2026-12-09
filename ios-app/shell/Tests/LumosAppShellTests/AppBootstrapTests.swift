@@ -210,6 +210,29 @@ final class AppBootstrapTests: XCTestCase {
         XCTAssertEqual(watched.value, 0)
     }
 
+    func testASecondSetupOverLeftoversStartsCleanSoTheNextStartIsNotS4() throws {
+        // The owner's iPhone showed S4 on every start: a setup that failed
+        // part-way had left records sealed under a key root that a later
+        // setup replaced. Setup must start from an empty store.
+        let vault = MemoryVault()
+        let config = self.config(vault)
+        let first = try OnboardingService.createInstall(
+            consent: try consent(), vault: vault, preferHardware: false,
+            openStore: { try AppBoot.openStore($0, config) })
+        try first.put(kind: .localProfile, id: "left-behind", plaintext: Data([1, 2, 3]))
+        XCTAssertEqual(try first.count(kind: .localProfile), 1)
+
+        let second = try OnboardingService.createInstall(
+            consent: try consent(), vault: vault, preferHardware: false,
+            openStore: { try AppBoot.openStore($0, config) })
+        XCTAssertEqual(
+            try second.count(kind: .localProfile), 0, "a record sealed under the old key would be unreadable forever")
+
+        let reopened = try XCTUnwrap(try KeyRoot.open(from: vault))
+        let store = try AppBoot.openStore(reopened, config)
+        XCTAssertNotNil(try IdentityRepository(store: store).load(), "the next start opens the new identity")
+    }
+
     func testTheWipeWaitsForBothLanesThenLeavesNothingAndTheNextStartIsOnboarding() throws {
         let vault = CountingVault()
         let lanes = Lanes()
