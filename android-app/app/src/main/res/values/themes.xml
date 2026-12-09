@@ -53,6 +53,33 @@
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.Lumos.ExtraLarge</item>
         <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Lumos.Display</item>
         <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Lumos.Title1</item>
+        <item name="materialButtonStyle">@style/Widget.Lumos.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Lumos.Button.Outlined</item>
+    </style>
+
+    <!--
+      Premium pass (2026-12-09): one primary action per screen, a tall pill in
+      the saturated violet-fill with a white label (the Hinge / Airbnb pattern);
+      secondary actions are quiet outlined pills in ink.
+    -->
+    <style name="Widget.Lumos.Button" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/lumos_button_fill</item>
+        <item name="android:textColor">@color/lumos_button_on_fill</item>
+        <item name="iconTint">@color/lumos_button_on_fill</item>
+        <item name="cornerRadius">@dimen/lumos_radius_pill</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Lumos.Headline</item>
+    </style>
+    <style name="Widget.Lumos.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/lumos_button_outlined_text</item>
+        <item name="strokeColor">@color/lumos_outline</item>
+        <item name="cornerRadius">@dimen/lumos_radius_pill</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Lumos.Headline</item>
     </style>
 
     <!-- A conversation sits on surface, not canvas: the window paints it once. -->

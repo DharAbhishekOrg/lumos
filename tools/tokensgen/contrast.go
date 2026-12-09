@@ -45,6 +45,7 @@ func PromisedPairs() []Pair {
 	text(inks, "canvas", "surface", "surface-raised")
 	text([]string{"ink", "ink-muted"}, "surface-high", "violet-soft", "bubble-out", "bubble-in")
 	text([]string{"on-violet"}, "violet")
+	text([]string{"on-violet-fill"}, "violet-fill")
 	// The Material theme's on-colours: text on a filled aqua, coral or danger control.
 	text([]string{"canvas"}, "aqua", "coral", "danger")
 	text([]string{"violet"}, "canvas", "surface", "violet-soft")

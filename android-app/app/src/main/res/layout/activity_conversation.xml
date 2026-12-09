@@ -191,9 +191,9 @@
             android:layout_height="56dp"
             android:layout_marginStart="@dimen/lumos_space_2"
             android:background="@drawable/bg_field"
-            android:backgroundTint="@color/lumos_violet"
+            android:backgroundTint="@color/lumos_violet_fill"
             android:contentDescription="@string/composer_send"
             android:src="@drawable/ic_send"
-            app:tint="@color/lumos_on_violet" />
+            app:tint="@color/lumos_on_violet_fill" />
     </LinearLayout>
 </LinearLayout>
