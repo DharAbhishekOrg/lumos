@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / The fill of a primary button.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-UX-003, TRS-UX-002
+  ADRs: -
+  Threading: n/a
+  Notes: Premium pass (2026-12-09): the saturated violet-fill token; a disabled button
+  fades to a 12% wash of ink, as Material 3 does.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.12" android:color="@color/lumos_ink" android:state_enabled="false" />
+    <item android:color="@color/lumos_violet_fill" />
+</selector>

@@ -31,6 +31,10 @@
     <color name="lumos_violet">#FF9D86FF</color>
     <!-- Text and icons ON a violet fill (6.7:1 in both themes). -->
     <color name="lumos_on_violet">#FF0A0D1A</color>
+    <!-- Filled primary buttons and the sent bubble: a rich, saturated violet that carries white text (premium pass, 2026-12-09). Never text on canvas: use violet for that. -->
+    <color name="lumos_violet_fill">#FF6E4CFF</color>
+    <!-- Text and icons ON violet-fill (5.1:1 dark, 6.9:1 light). -->
+    <color name="lumos_on_violet_fill">#FFFFFFFF</color>
     <!-- Tonal containers: selected chips, the visibility pill, prompt cards. Ink and violet both pass on it. -->
     <color name="lumos_violet_soft">#FF2A2360</color>
     <!-- Nearby and live: someone is here now, the Bluetooth/Wi-Fi path, nearby-only media. Never used for danger or for brand CTAs. -->

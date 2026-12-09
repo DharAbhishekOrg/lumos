@@ -180,16 +180,14 @@ struct NearbyTab: View {
         } label: {
             Text("For an hour").frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(LumosPrimaryButtonStyle())
         .disabled(!model.available)
         Button {
             choosingTime = true
         } label: {
             Text("For a time you choose").frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonStyle(LumosSecondaryButtonStyle())
         .disabled(!model.available)
     }
 
@@ -287,10 +285,10 @@ struct PeopleNearby: View {
                     Spacer()
                     if sent[card.peerKey] == nil || sent[card.peerKey] == .unreachable {
                         Button("Interested") { interested(card.peerKey) }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(LumosPrimaryButtonStyle(fullWidth: false))
                     }
                     Button("Hide") { hide(card.peerKey) }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(LumosSecondaryButtonStyle(fullWidth: false))
                 }
                 .frame(minHeight: 44)
             }

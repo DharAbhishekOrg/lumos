@@ -208,6 +208,5 @@
         android:layout_marginEnd="@dimen/lumos_space_6"
         android:layout_marginBottom="@dimen/lumos_space_6"
         android:minHeight="56dp"
-        android:textAppearance="@style/TextAppearance.Lumos.Headline"
-        android:textColor="@color/lumos_on_violet" />
+        android:textAppearance="@style/TextAppearance.Lumos.Headline" />
 </LinearLayout>

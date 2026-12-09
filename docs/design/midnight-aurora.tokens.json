@@ -105,6 +105,22 @@
     "usage": "Text and icons ON a violet fill (6.7:1 in both themes)."
    },
    {
+    "name": "violet-fill",
+    "value": {
+     "dark": "#6E4CFF",
+     "light": "#5A3BE0"
+    },
+    "usage": "Filled primary buttons and the sent bubble: a rich, saturated violet that carries white text (premium pass, 2026-12-09). Never text on canvas: use violet for that."
+   },
+   {
+    "name": "on-violet-fill",
+    "value": {
+     "dark": "#FFFFFF",
+     "light": "#FFFFFF"
+    },
+    "usage": "Text and icons ON violet-fill (5.1:1 dark, 6.9:1 light)."
+   },
+   {
     "name": "violet-soft",
     "value": {
      "dark": "#2A2360",

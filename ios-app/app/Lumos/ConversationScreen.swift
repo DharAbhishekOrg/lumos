@@ -348,7 +348,8 @@ struct BubbleView: View {
 
     private var fill: Color {
         if bubble.deleted { return Color(.secondarySystemBackground) }
-        return bubble.outgoing ? .accentColor : Color(.secondarySystemBackground)
+        // White text on violet-fill is 5.1:1 (token gate); the pale accent violet would not carry it.
+        return bubble.outgoing ? Color(LumosTokens.Color.violetFill) : Color(.secondarySystemBackground)
     }
 
     @ViewBuilder private var words: some View {
