@@ -15,9 +15,14 @@
  *
  * ADR-010 is load-bearing in generateKek: the KEK is created WITHOUT
  * setUserAuthenticationRequired, because background decrypt (WP-03 BLE, WP-05
- * push pull) must run with no person present. setUnlockedDeviceRequired(true)
- * is still set where the API exists - at-rest protection on a locked, rebooted
- * device without breaking unlocked background work.
+ * push pull) must run with no person present. Nor is it created with
+ * setUnlockedDeviceRequired (owner ruling 2026-12-09, ADR-010): that flag made
+ * the KEK unusable whenever the phone was locked - the opposite of the
+ * background work above - and key generation FAILED outright on a phone with
+ * no secure lock screen ("User ECDH key missing"), crashing setup. The key is
+ * now usable after the first unlock, as the iPhone's
+ * kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly is. The person-facing
+ * protection is App Lock and the action-level prompts.
  */
 
 package com.lumos.app.keystore;
@@ -108,11 +113,11 @@ public final class AndroidKekStore implements KekStore {
         // ADR-010: deliberately NO setUserAuthenticationRequired - key-level
         // auth gating breaks background decrypt, and the user-facing protection
         // is App Lock plus action-level device auth, layered above the keys.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            builder.setUnlockedDeviceRequired(true);
-            if (strongBox) {
-                builder.setIsStrongBoxBacked(true);
-            }
+        // Owner ruling 2026-12-09 (ADR-010): no setUnlockedDeviceRequired. It
+        // made the key unusable while locked and failed outright on phones
+        // with no screen lock, crashing setup.
+        if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            builder.setIsStrongBoxBacked(true);
         }
         final KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER);
         generator.init(builder.build());
