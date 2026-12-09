@@ -87,10 +87,17 @@
                 android:id="@+id/matches_empty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="@dimen/lumos_space_6"
+                android:layout_gravity="center"
+                android:drawablePadding="@dimen/lumos_space_4"
+                android:gravity="center"
+                android:paddingStart="@dimen/lumos_space_8"
+                android:paddingEnd="@dimen/lumos_space_8"
+                android:paddingBottom="@dimen/lumos_space_12"
                 android:text="@string/matches_empty"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textAppearance="@style/TextAppearance.Lumos.Body"
                 android:textColor="@color/lumos_ink_muted"
+                app:drawableTint="@color/lumos_violet"
+                app:drawableTopCompat="@drawable/ic_tab_matches"
                 android:visibility="gone" />
         </FrameLayout>
 
@@ -144,10 +151,17 @@
                     android:id="@+id/chats_empty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="@dimen/lumos_space_6"
+                    android:layout_gravity="center"
+                    android:drawablePadding="@dimen/lumos_space_4"
+                    android:gravity="center"
+                    android:paddingStart="@dimen/lumos_space_8"
+                    android:paddingEnd="@dimen/lumos_space_8"
+                    android:paddingBottom="@dimen/lumos_space_12"
                     android:text="@string/chats_empty"
-                    android:textAppearance="?attr/textAppearanceBodyLarge"
+                    android:textAppearance="@style/TextAppearance.Lumos.Body"
                     android:textColor="@color/lumos_ink_muted"
+                    app:drawableTint="@color/lumos_violet"
+                    app:drawableTopCompat="@drawable/ic_tab_chats"
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
