@@ -179,14 +179,19 @@ struct ProfileTab: View {
     private var photosSection: some View {
         Section {
             let media = model.shown.profile.media
-            if !media.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(media.enumerated()), id: \.element.objectId) { place, photo in
-                            thumbnail(photo.objectId, place: place, count: media.count)
+            // The photos, then the dashed slot that adds one (gone when full), as on Android.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(media.enumerated()), id: \.element.objectId) { place, photo in
+                        thumbnail(photo.objectId, place: place, count: media.count)
+                    }
+                    if media.count < ProfilePhotos.maxPhotos {
+                        if #available(iOS 16.0, *) {
+                            PhotoAddButton { model.addPhoto($0) }.disabled(model.busy)
                         }
                     }
                 }
+                .padding(.vertical, 4)
             }
             Text(
                 media.isEmpty
@@ -198,7 +203,7 @@ struct ProfileTab: View {
                 Text(notice.text)
             }
             if #available(iOS 16.0, *) {
-                PhotoAddButton { model.addPhoto($0) }.disabled(model.busy)
+                EmptyView()
             } else {
                 Text("Adding photos needs iOS 16 or later.").font(.footnote)
             }
@@ -245,12 +250,12 @@ struct ProfileTab: View {
                 if let image = model.thumbnails[id] {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
-                    Color(.secondarySystemBackground)
+                    Color(LumosTokens.Color.surfaceHigh)
                 }
             }
-            .frame(width: 96, height: 96)
-            .clipped()
-            .cornerRadius(8)
+            // Portrait 3:4, rounded like the add slot (premium pass, 2026-12-09).
+            .frame(width: 96, height: 128)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(ProfileEditor.photoDescription(place: place, count: count)))
@@ -300,8 +305,23 @@ private struct PhotoAddButton: View {
 
     var body: some View {
         PhotosPicker(selection: $item, matching: .images) {
-            Text("Add a photo").frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            // A raised tile with a dashed outline: the dating-app "put a photo here" slot.
+            VStack(spacing: 8) {
+                Image(systemName: "plus").font(.title2.weight(.medium)).foregroundColor(.accentColor)
+                Text("Add a photo").font(.footnote).foregroundColor(.secondary)
+            }
+            .frame(width: 96, height: 128)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(LumosTokens.Color.surfaceRaised))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color(LumosTokens.Color.outline), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Add a photo"))
         .onChange(of: item) { next in
             guard let next else { return }
             item = nil
