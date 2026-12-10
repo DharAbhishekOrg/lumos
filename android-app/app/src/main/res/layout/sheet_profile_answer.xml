@@ -47,25 +47,36 @@
             app:chipSpacingHorizontal="@dimen/lumos_space_2"
             app:chipSpacingVertical="@dimen/lumos_space_1" />
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/answer_own_layout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        <!-- The Lumos text field: label above, then the field (Widget.Lumos.TextField). -->
+        <LinearLayout
+            android:id="@+id/answer_own_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/lumos_space_4"
-            app:boxCornerRadiusBottomEnd="@dimen/lumos_radius_md"
-            app:boxCornerRadiusBottomStart="@dimen/lumos_radius_md"
-            app:boxCornerRadiusTopEnd="@dimen/lumos_radius_md"
-            app:boxCornerRadiusTopStart="@dimen/lumos_radius_md"
-            app:counterEnabled="true">
+            android:orientation="vertical">
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/answer_own"
+            <TextView
+                android:id="@+id/answer_own_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.Lumos.Body"
-                android:textColor="@color/lumos_ink" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:labelFor="@+id/answer_own"
+                android:paddingBottom="@dimen/lumos_space_2"
+                android:text="@string/profile_own_words"
+                android:textAppearance="@style/TextAppearance.Lumos.FieldLabel" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/answer_own_layout"
+                style="@style/Widget.Lumos.TextField"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:counterEnabled="true">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/answer_own"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/answer_save"

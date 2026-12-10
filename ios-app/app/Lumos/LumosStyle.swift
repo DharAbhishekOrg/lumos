@@ -83,3 +83,91 @@ struct LumosSecondaryButtonStyle: ButtonStyle {
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
+
+/// The one text field (design v2, 2026-12-10). The label sits above the field and never moves; the
+/// field is 52 pt tall with a 16 pt continuous corner, a 1 pt outline at rest (the outline token, 3:1
+/// against the field) and a 2 pt violet ring with a soft glow while focused. A clear button shows while
+/// there is text, the counter and helper sit under it in ink-subtle, and an error replaces the helper
+/// in danger with an icon, so the state is never colour alone.
+struct LumosTextField: View {
+
+    let label: String
+    @Binding var text: String
+    var placeholder = ""
+    var helper: String?
+    var error: String?
+    var limit: Int?
+    @FocusState private var focused: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    private var ring: Color {
+        if error != nil { return Color(LumosTokens.Color.danger) }
+        if focused { return Color(LumosTokens.Color.violet) }
+        return Color(LumosTokens.Color.outline).opacity(isEnabled ? 1 : 0.38)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label)
+                .font(.footnote.weight(.medium))
+                .foregroundColor(focused ? Color(LumosTokens.Color.violet) : Color(LumosTokens.Color.inkMuted))
+                .accessibilityHidden(true)
+            HStack(spacing: 10) {
+                TextField(placeholder, text: $text)
+                    .focused($focused)
+                    .font(.body)
+                    .foregroundColor(Color(LumosTokens.Color.ink))
+                    .accessibilityLabel(Text(label))
+                    .accessibilityHint(Text(error ?? helper ?? ""))
+                if focused && !text.isEmpty {
+                    Button {
+                        text = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundColor(Color(LumosTokens.Color.inkSubtle))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Clear"))
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(LumosTokens.Color.surfaceRaised))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(ring, lineWidth: focused || error != nil ? 2 : 1)
+            )
+            .background(
+                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                    .stroke(Color(LumosTokens.Color.violet).opacity(focused && error == nil ? 0.18 : 0), lineWidth: 4)
+                    .padding(-2)
+            )
+            .contentShape(Rectangle())
+            .onTapGesture { focused = true }
+            .animation(.easeOut(duration: 0.15), value: focused)
+            footer
+        }
+    }
+
+    @ViewBuilder private var footer: some View {
+        if error != nil || helper != nil || limit != nil {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                if let error {
+                    Label(error, systemImage: "exclamationmark.circle")
+                        .foregroundColor(Color(LumosTokens.Color.danger))
+                } else if let helper {
+                    Text(helper).foregroundColor(Color(LumosTokens.Color.inkSubtle))
+                }
+                Spacer(minLength: 0)
+                if let limit {
+                    Text("\(text.count)/\(limit)")
+                        .monospacedDigit()
+                        .foregroundColor(Color(LumosTokens.Color.inkSubtle))
+                        .accessibilityLabel(Text("\(text.count) of \(limit) characters"))
+                }
+            }
+            .font(.footnote)
+        }
+    }
+}

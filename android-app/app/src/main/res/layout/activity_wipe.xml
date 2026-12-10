@@ -10,6 +10,7 @@
   the honest platform limit. The button only acts when the typed words match.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
@@ -64,17 +65,23 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:labelFor="@+id/wipe_phrase"
+            android:paddingBottom="@dimen/lumos_space_2"
             android:text="@string/wipe_confirm_prompt"
-            android:textColor="@color/lumos_ink" />
+            android:textAppearance="@style/TextAppearance.Lumos.FieldLabel" />
 
-        <EditText
-            android:id="@+id/wipe_phrase"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Lumos.TextField"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:autofillHints=""
-            android:importantForAutofill="no"
-            android:inputType="text|textNoSuggestions"
-            android:minHeight="48dp" />
+            android:layout_height="wrap_content">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/wipe_phrase"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autofillHints=""
+                android:importantForAutofill="no"
+                android:inputType="text|textNoSuggestions" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
             android:id="@+id/wipe_status"
