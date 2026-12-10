@@ -62,6 +62,52 @@
       the saturated violet-fill with a white label (the Hinge / Airbnb pattern);
       secondary actions are quiet outlined pills in ink.
     -->
+    <!--
+      Design v2 (2026-12-10): the one text field. The label sits ABOVE the
+      field as its own TextView (TextAppearance.Lumos.FieldLabel, labelFor the
+      edit text), never inside it, so it never moves or shrinks. 52dp tall,
+      16dp radius, a 1dp outline at rest and 2dp violet when focused, the
+      counter and helper in ink-subtle, an error in danger with its icon, and
+      a clear button while there is text.
+    -->
+    <style name="Widget.Lumos.TextField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="hintEnabled">false</item>
+        <item name="boxBackgroundColor">@color/lumos_surface_raised</item>
+        <item name="boxStrokeColor">@color/lumos_field_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxStrokeErrorColor">@color/lumos_danger</item>
+        <item name="boxCornerRadiusTopStart">@dimen/lumos_radius_md</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/lumos_radius_md</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/lumos_radius_md</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/lumos_radius_md</item>
+        <item name="counterTextColor">@color/lumos_ink_subtle</item>
+        <item name="counterOverflowTextColor">@color/lumos_danger</item>
+        <item name="helperTextTextColor">@color/lumos_ink_subtle</item>
+        <item name="errorTextColor">@color/lumos_danger</item>
+        <item name="errorIconTint">@color/lumos_danger</item>
+        <item name="endIconMode">clear_text</item>
+        <item name="endIconTint">@color/lumos_ink_muted</item>
+        <item name="cursorColor">@color/lumos_violet</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.Lumos.TextField</item>
+    </style>
+    <style name="ThemeOverlay.Lumos.TextField" parent="">
+        <item name="editTextStyle">@style/Widget.Lumos.TextField.EditText</item>
+    </style>
+    <style name="Widget.Lumos.TextField.EditText" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Lumos.Body</item>
+        <item name="android:textColor">@color/lumos_ink</item>
+        <item name="android:textColorHint">@color/lumos_ink_subtle</item>
+    </style>
+    <!-- The label above a text field: 13sp medium, ink-muted. -->
+    <style name="TextAppearance.Lumos.FieldLabel" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/lumos_ink_muted</item>
+    </style>
+
     <style name="Widget.Lumos.Button" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/lumos_button_fill</item>
         <item name="android:textColor">@color/lumos_button_on_fill</item>

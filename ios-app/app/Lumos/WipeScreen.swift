@@ -58,10 +58,12 @@ struct WipeScreen: View {
                     .foregroundColor(.secondary)
                 }
                 Section {
-                    TextField("Type the words: \(Self.phrase)", text: $typed)
+                    LumosTextField(label: "Type the words: \(Self.phrase)", text: $typed)
                         .textInputAutocapitalization(.never)
                         .disableAutocorrection(true)
                         .disabled(running)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                     if let note {
                         Text(note)
                     }

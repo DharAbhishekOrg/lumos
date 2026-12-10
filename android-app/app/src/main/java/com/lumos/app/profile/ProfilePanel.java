@@ -277,7 +277,7 @@ public final class ProfilePanel {
             final ProfileField field, final View view, final String stored, final EditText own) {
         ((TextView) view.findViewById(R.id.answer_subtitle)).setText(hintOf(field));
         view.findViewById(R.id.answer_choices).setVisibility(View.GONE);
-        ((TextInputLayout) view.findViewById(R.id.answer_own_layout)).setHint(labelOf(field));
+        ((TextView) view.findViewById(R.id.answer_own_label)).setText(labelOf(field));
         own.setText(stored);
         own.requestFocus();
         return () -> own.getText().toString();
@@ -302,13 +302,13 @@ public final class ProfilePanel {
             chips.put(chip, option);
         }
         final Chip selfDescribe = chip(group, context.getString(R.string.profile_self_describe));
-        final TextInputLayout ownLayout = view.findViewById(R.id.answer_own_layout);
-        ownLayout.setHint(R.string.profile_own_words);
+        // The label (the layout's default, "In your own words") and its field show and hide together.
+        final View ownGroup = view.findViewById(R.id.answer_own_group);
         own.setText(picked.selfDescribed());
         selfDescribe.setChecked(!picked.selfDescribed().isEmpty());
-        ownLayout.setVisibility(selfDescribe.isChecked() ? View.VISIBLE : View.GONE);
+        ownGroup.setVisibility(selfDescribe.isChecked() ? View.VISIBLE : View.GONE);
         group.setOnCheckedStateChangeListener((g, checked) -> {
-            ownLayout.setVisibility(selfDescribe.isChecked() ? View.VISIBLE : View.GONE);
+            ownGroup.setVisibility(selfDescribe.isChecked() ? View.VISIBLE : View.GONE);
             limitPicks(group, max);
         });
         limitPicks(group, max);
