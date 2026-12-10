@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / The outline of a text field, by state.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-UX-003, TRS-UX-002, SRS-NFR-A11Y-001
+  ADRs: -
+  Threading: n/a
+  Notes: Design v2 (2026-12-10): violet while focused, the outline token at rest
+  (3:1 against the field, WCAG 1.4.11), faded when disabled. Errors use
+  boxStrokeErrorColor (danger).
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.38" android:color="@color/lumos_outline" android:state_enabled="false" />
+    <item android:color="@color/lumos_violet" android:state_focused="true" />
+    <item android:color="@color/lumos_violet" android:state_hovered="true" />
+    <item android:color="@color/lumos_outline" />
+</selector>

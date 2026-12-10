@@ -361,8 +361,8 @@ private struct FieldEditor: View {
                 } else if let options = ProfileChoices.of(field) {
                     choices(options)
                 } else {
-                    Section(header: Text(ProfileEditor.label(field))) {
-                        ownWords(ProfileEditor.hint(field))
+                    Section {
+                        ownWords(label: ProfileEditor.label(field), helper: ProfileEditor.hint(field))
                     }
                 }
                 if field != .ageBand && !field.isRequiredForCompleteness {
@@ -444,8 +444,8 @@ private struct FieldEditor: View {
                 .disabled(!selfDescribing && max > 1 && count >= max)
             }
             if selfDescribing {
-                Section(header: Text("In your own words")) {
-                    ownWords("")
+                Section {
+                    ownWords(label: "In your own words", helper: nil)
                 }
             }
         }
@@ -474,10 +474,12 @@ private struct FieldEditor: View {
         .accessibilityAddTraits(picked ? .isSelected : [])
     }
 
-    private func ownWords(_ prompt: String) -> some View {
-        TextField(prompt, text: $text)
+    private func ownWords(label: String, helper: String?) -> some View {
+        LumosTextField(label: label, text: $text, helper: helper, limit: limit)
             .onChange(of: text) { next in
                 if next.count > limit { text = String(next.prefix(limit)) }
             }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
     }
 }
