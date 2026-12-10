@@ -127,6 +127,25 @@ targets:
           Lumos uses Bluetooth to find people near you who are also using
           Lumos, and only while you have Visible Nearby turned on.
 
+  # Design review only: walks every screen on a simulator and saves screenshots
+  # (.github/workflows/screens.yml). Not part of the app, never archived.
+  LumosUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Lumos
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: in.dharabhishek.lumos.uitests
+        TEST_TARGET_NAME: Lumos
+        # A harness, not shipped code: Swift 5 language mode keeps XCTest's
+        # pre-concurrency API usable without per-call isolation annotations.
+        SWIFT_VERSION: "5.0"
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+
 schemes:
   Lumos:
     build:
@@ -136,6 +155,8 @@ schemes:
       config: Staging
     test:
       config: Staging
+      targets:
+        - LumosUITests
     profile:
       config: Production
     analyze:
