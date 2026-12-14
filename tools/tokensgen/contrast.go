@@ -43,15 +43,15 @@ func PromisedPairs() []Pair {
 	}
 	inks := []string{"ink", "ink-muted", "ink-subtle"}
 	text(inks, "canvas", "surface", "surface-raised")
-	text([]string{"ink", "ink-muted"}, "surface-high", "violet-soft", "bubble-out", "bubble-in")
-	text([]string{"on-violet"}, "violet")
-	text([]string{"on-violet-fill"}, "violet-fill")
-	// The Material theme's on-colours: text on a filled aqua, coral or danger control.
-	text([]string{"canvas"}, "aqua", "coral", "danger")
-	text([]string{"violet"}, "canvas", "surface", "violet-soft")
-	text([]string{"aqua", "coral", "amber", "danger"}, "surface")
+	text([]string{"ink", "ink-muted"}, "surface-high", "accent-soft", "bubble-out", "bubble-in")
+	text([]string{"on-accent"}, "accent")
+	text([]string{"on-accent-fill"}, "accent-fill")
+	// The Material theme's on-colours: text on a filled live, match or danger control.
+	text([]string{"canvas"}, "live", "match", "danger")
+	text([]string{"accent"}, "canvas", "surface", "accent-soft")
+	text([]string{"live", "match", "amber", "danger"}, "surface")
 	text([]string{"danger"}, "surface-high", "surface-raised")
-	text([]string{"aqua"}, "canvas", "bubble-in")
+	text([]string{"live"}, "canvas", "bubble-in")
 	graphic([]string{"outline"}, "canvas", "surface", "surface-high")
 	graphic([]string{"read", "tick"}, "surface", "bubble-out", "bubble-in")
 	return out

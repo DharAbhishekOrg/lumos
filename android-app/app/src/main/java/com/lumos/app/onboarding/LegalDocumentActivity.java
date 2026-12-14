@@ -121,8 +121,8 @@ public final class LegalDocumentActivity extends AppCompatActivity {
         if (block.kind() == LegalText.Kind.BULLET) {
             final BulletSpan bullet = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
                     ? new BulletSpan(
-                            px(R.dimen.lumos_space_3), getColor(R.color.lumos_violet), px(R.dimen.lumos_space_1))
-                    : new BulletSpan(px(R.dimen.lumos_space_3), getColor(R.color.lumos_violet));
+                            px(R.dimen.lumos_space_3), getColor(R.color.lumos_accent), px(R.dimen.lumos_space_1))
+                    : new BulletSpan(px(R.dimen.lumos_space_3), getColor(R.color.lumos_accent));
             text.setSpan(bullet, 0, text.length(), Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
         }
         view.setText(text);

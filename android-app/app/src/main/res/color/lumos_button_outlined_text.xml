@@ -5,7 +5,7 @@
   Implements: SRS-UX-003, TRS-UX-002
   ADRs: -
   Threading: n/a
-  Notes: Ink, not violet: secondary actions stay quiet so the one primary action leads.
+  Notes: Ink, not the accent: secondary actions stay quiet so the one primary action leads.
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:alpha="0.38" android:color="@color/lumos_ink" android:state_enabled="false" />

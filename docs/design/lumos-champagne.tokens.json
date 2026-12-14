@@ -1,0 +1,400 @@
+{
+  "name": "Lumos — Champagne",
+  "version": 2,
+  "meta": {
+    "source": "Lumos SRS-UX-003 / TRS-UX-002 as amended by the owner's colour ruling of 2026-12-10 (CR-016): warm near-black surfaces with one champagne-gold accent, sage for presence, rose for the match moment. Supersedes the Midnight Aurora values of CR-008 (navy surfaces, violet accent). Contrast-checked 2026-12-14."
+  },
+  "color": {
+    "themes": [
+      {
+        "id": "dark",
+        "name": "Midnight (default)"
+      },
+      {
+        "id": "light",
+        "name": "Daylight"
+      }
+    ],
+    "tokens": [
+      {
+        "name": "canvas",
+        "value": {
+          "dark": "#0F0E0D",
+          "light": "#FAF8F5"
+        },
+        "usage": "The page behind everything: app background, under the floating navigation layer."
+      },
+      {
+        "name": "surface",
+        "value": {
+          "dark": "#171513",
+          "light": "#FFFFFF"
+        },
+        "usage": "Cards, list rows, the chat background. Body text (ink, ink-muted, ink-subtle) passes AA on it."
+      },
+      {
+        "name": "surface-raised",
+        "value": {
+          "dark": "#201D1A",
+          "light": "#FFFFFF"
+        },
+        "usage": "Sheets, menus, the safety sheet, incoming chat bubbles' neighbourhood. In light it is white with a shadow."
+      },
+      {
+        "name": "surface-high",
+        "value": {
+          "dark": "#2A2622",
+          "light": "#F1ECE5"
+        },
+        "usage": "Pressed rows, chips at rest, the composer field. Danger text passes on it (4.7:1 dark)."
+      },
+      {
+        "name": "divider",
+        "value": {
+          "dark": "#2E2A25",
+          "light": "#E3DCD2"
+        },
+        "usage": "Hairlines between list rows. Decorative only: never the only boundary of a control."
+      },
+      {
+        "name": "outline",
+        "value": {
+          "dark": "#7D7468",
+          "light": "#857C70"
+        },
+        "usage": "Borders of controls and inputs, focus rings' outer ring. 3:1 or more on canvas, surface and surface-high (WCAG 1.4.11)."
+      },
+      {
+        "name": "ink",
+        "value": {
+          "dark": "#F4F0EA",
+          "light": "#1C1A17"
+        },
+        "usage": "Primary text and icons."
+      },
+      {
+        "name": "ink-muted",
+        "value": {
+          "dark": "#B8B0A6",
+          "light": "#4F4941"
+        },
+        "usage": "Secondary text: bios, prompt questions, timestamps beside a name."
+      },
+      {
+        "name": "ink-subtle",
+        "value": {
+          "dark": "#9A9288",
+          "light": "#6A6259"
+        },
+        "usage": "Tertiary text: captions, placeholder text, sent and delivered ticks. Still 4.5:1 on canvas and surface."
+      },
+      {
+        "name": "accent",
+        "value": {
+          "dark": "#E2C28E",
+          "light": "#7A5A22"
+        },
+        "usage": "The one accent: links, selection, focus, the selected tab, and text that must stand out. Champagne gold (owner ruling 2026-12-10)."
+      },
+      {
+        "name": "on-accent",
+        "value": {
+          "dark": "#141210",
+          "light": "#FFFFFF"
+        },
+        "usage": "Text and icons ON accent."
+      },
+      {
+        "name": "accent-fill",
+        "value": {
+          "dark": "#E2C28E",
+          "light": "#7A5A22"
+        },
+        "usage": "Filled main buttons (one per screen) and the unread badge: champagne with near-black text."
+      },
+      {
+        "name": "on-accent-fill",
+        "value": {
+          "dark": "#141210",
+          "light": "#FFFFFF"
+        },
+        "usage": "Text and icons ON accent-fill."
+      },
+      {
+        "name": "accent-soft",
+        "value": {
+          "dark": "#2E281E",
+          "light": "#F4EAD8"
+        },
+        "usage": "Tonal accent containers: selected chips, notices, the outgoing perk card."
+      },
+      {
+        "name": "live",
+        "value": {
+          "dark": "#8FD1A6",
+          "light": "#276B4E"
+        },
+        "usage": "Presence: 'Here now', nearby-only media, the Nearby tick. Sage. Always with words, never colour alone."
+      },
+      {
+        "name": "match",
+        "value": {
+          "dark": "#E8A29A",
+          "light": "#B4473C"
+        },
+        "usage": "The match moment and interest hearts. Rose."
+      },
+      {
+        "name": "amber",
+        "value": {
+          "dark": "#FFBE5C",
+          "light": "#8A5A00"
+        },
+        "usage": "Venues and perks, and gentle caution (not danger): 'only visible to people here', expiring visibility."
+      },
+      {
+        "name": "danger",
+        "value": {
+          "dark": "#FF6B7A",
+          "light": "#C21F35"
+        },
+        "usage": "Block, report, emergency wipe, failed sends. Always paired with an icon and a word: never colour alone (SRS-NFR-A11Y-005)."
+      },
+      {
+        "name": "read",
+        "value": {
+          "dark": "#5AB4FF",
+          "light": "#0A66C2"
+        },
+        "usage": "The owner's ruling: two blue ticks when read. Only for the read state, on every bubble colour (4.7:1 dark, 4.4:1 light)."
+      },
+      {
+        "name": "tick",
+        "value": {
+          "dark": "{ink-subtle}",
+          "light": "{ink-subtle}"
+        },
+        "usage": "Queued, sent and delivered ticks: the same glyph family, told apart by shape and by their spoken labels, not by colour."
+      },
+      {
+        "name": "bubble-out",
+        "value": {
+          "dark": "#3A3226",
+          "light": "#F4EAD8"
+        },
+        "usage": "Messages I sent. Ink and every tick colour pass on it."
+      },
+      {
+        "name": "bubble-in",
+        "value": {
+          "dark": "#201D1A",
+          "light": "#F1ECE5"
+        },
+        "usage": "Messages I received."
+      },
+      {
+        "name": "glow-start",
+        "value": {
+          "dark": "#E2C28E",
+          "light": "#C9A46A"
+        },
+        "usage": "First stop of the glow: ONLY the match moment and the brand mark."
+      },
+      {
+        "name": "glow-end",
+        "value": {
+          "dark": "#B8875F",
+          "light": "#8F6A3C"
+        },
+        "usage": "Second stop of the glow; same restrictions."
+      },
+      {
+        "name": "scrim",
+        "value": {
+          "dark": "rgba(8, 7, 6, 0.64)",
+          "light": "rgba(28, 26, 23, 0.40)"
+        },
+        "usage": "Behind sheets and dialogs. With Reduce Transparency it becomes opaque canvas."
+      }
+    ]
+  },
+  "type": {
+    "fonts": [],
+    "families": {
+      "display": "\"Fraunces\", Georgia, \"New York\", serif",
+      "ui": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", Roboto, \"Inter\", system-ui, sans-serif"
+    },
+    "groups": [
+      {
+        "name": "Display",
+        "family": "display",
+        "styles": [
+          {
+            "name": "display",
+            "fontSize": "34px",
+            "lineHeight": "41px",
+            "fontWeight": 500,
+            "letterSpacing": "-0.3px",
+            "sample": "People here now",
+            "usage": "Screen titles at the top of a scroll view (iOS Large Title size). One per screen."
+          },
+          {
+            "name": "title-1",
+            "fontSize": "28px",
+            "lineHeight": "34px",
+            "fontWeight": 500,
+            "letterSpacing": "-0.2px",
+            "sample": "It's a match",
+            "usage": "Moments: the match screen, onboarding steps, empty states."
+          }
+        ]
+      },
+      {
+        "name": "Interface",
+        "family": "ui",
+        "styles": [
+          {
+            "name": "title-2",
+            "fontSize": "22px",
+            "lineHeight": "28px",
+            "fontWeight": 600,
+            "sample": "Aanya, 27",
+            "usage": "A person's name on their profile; section heads."
+          },
+          {
+            "name": "headline",
+            "fontSize": "17px",
+            "lineHeight": "22px",
+            "fontWeight": 600,
+            "sample": "Kai",
+            "usage": "Row titles, chat header name, button labels."
+          },
+          {
+            "name": "body",
+            "fontSize": "17px",
+            "lineHeight": "24px",
+            "fontWeight": 400,
+            "sample": "Are you still at the bookshop café?",
+            "usage": "Chat messages, bios, prompt answers. Android maps to Body Large 16/24."
+          },
+          {
+            "name": "callout",
+            "fontSize": "15px",
+            "lineHeight": "20px",
+            "fontWeight": 400,
+            "sample": "Here for the jazz night",
+            "usage": "Card subtitles, prompt questions."
+          },
+          {
+            "name": "footnote",
+            "fontSize": "13px",
+            "lineHeight": "18px",
+            "fontWeight": 400,
+            "sample": "Seen just now · nearby",
+            "usage": "Metadata under a row; timestamps in chat."
+          },
+          {
+            "name": "caption",
+            "fontSize": "12px",
+            "lineHeight": "16px",
+            "fontWeight": 500,
+            "letterSpacing": "0.2px",
+            "sample": "ONLY VISIBLE HERE",
+            "usage": "Smallest allowed text: badges and labels. Nothing in the app is smaller."
+          }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "note": "A 4-point grid. Screen edge margin is space-4 on phones and space-6 on tablets.",
+    "tokens": [
+      {
+        "name": "space-1",
+        "value": "4px",
+        "usage": "Icon-to-label gap, tick spacing."
+      },
+      {
+        "name": "space-2",
+        "value": "8px",
+        "usage": "Between related items: chips, bubble groups from one sender."
+      },
+      {
+        "name": "space-3",
+        "value": "12px",
+        "usage": "Inside compact controls; between list row text lines."
+      },
+      {
+        "name": "space-4",
+        "value": "16px",
+        "usage": "Screen edge margin on phones; card padding."
+      },
+      {
+        "name": "space-6",
+        "value": "24px",
+        "usage": "Between sections; sheet padding; tablet edge margin."
+      },
+      {
+        "name": "space-8",
+        "value": "32px",
+        "usage": "Above a screen's primary action; around the match moment."
+      },
+      {
+        "name": "space-12",
+        "value": "48px",
+        "usage": "Minimum touch target on Android (48dp); iOS uses 44pt."
+      }
+    ]
+  },
+  "radius": {
+    "note": "Soft and friendly. Material 3 Expressive allows larger shape contrast; iOS controls take the system's own shapes.",
+    "tokens": [
+      {
+        "name": "radius-sm",
+        "value": "10px",
+        "usage": "Chips, small buttons, the composer's send button container."
+      },
+      {
+        "name": "radius-md",
+        "value": "16px",
+        "usage": "Cards, photo tiles, list groups."
+      },
+      {
+        "name": "radius-lg",
+        "value": "22px",
+        "usage": "Chat bubbles (with a 6px tail corner), sheets' top corners."
+      },
+      {
+        "name": "radius-xl",
+        "value": "32px",
+        "usage": "Profile hero photo, the match card."
+      },
+      {
+        "name": "radius-pill",
+        "value": "999px",
+        "usage": "Primary buttons, the visibility pill, the floating tab bar."
+      }
+    ]
+  },
+  "shadow": {
+    "note": "Dark theme leans on surface steps, not shadows; light theme uses two soft shadows.",
+    "tokens": [
+      {
+        "name": "shadow-card",
+        "value": {
+          "dark": "0 1px 0 rgba(255, 255, 255, 0.04)",
+          "light": "0 1px 2px rgba(18, 21, 42, 0.08), 0 4px 16px rgba(18, 21, 42, 0.06)"
+        },
+        "usage": "Cards and list groups."
+      },
+      {
+        "name": "shadow-float",
+        "value": {
+          "dark": "0 12px 32px rgba(0, 0, 0, 0.45)",
+          "light": "0 12px 32px rgba(18, 21, 42, 0.16)"
+        },
+        "usage": "The floating tab bar, sheets, the match card."
+      }
+    ]
+  }
+}

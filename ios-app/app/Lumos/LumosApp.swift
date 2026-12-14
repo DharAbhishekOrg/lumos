@@ -29,6 +29,8 @@ struct LumosApp: App {
     private let kills: KillSwitchState
 
     init() {
+        // Screen titles in the display face (Fraunces, CR-016), before any screen draws.
+        LumosDisplayFont.applyToNavigationBars()
         #if DEBUG
             // Q2b: the main-thread check is live in Staging even though the shell package is built Release.
             MainThreadWatch.assertsInThisProcess = true
@@ -87,9 +89,9 @@ struct RootView: View {
         }
         .onAppear { model.start() }
         // Midnight is the default theme on both phones (Android: DEFAULT_NIGHT_MODE),
-        // and violet is the one accent: links, toggles, the selected tab.
+        // and champagne is the one accent: links, toggles, the selected tab.
         .preferredColorScheme(.dark)
-        .tint(Color(LumosTokens.Color.violet))
+        .tint(Color(LumosTokens.Color.accent))
         // ADR-011 ruling 1: the app-switcher snapshot iOS writes to disk shows
         // nothing. Screenshots the person takes are never blocked (ruling 3).
         .overlay {

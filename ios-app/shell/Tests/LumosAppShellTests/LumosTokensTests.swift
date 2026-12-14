@@ -37,8 +37,8 @@ final class LumosTokensTests: XCTestCase {
     }
 
     func testTheBrandValuesAreTheOnesTheOwnerAccepted() {
-        XCTAssertEqual(LumosTokens.Color.canvas, .init(midnight: 0x0A0D_1AFF, daylight: 0xF6F6_FBFF))
-        XCTAssertEqual(LumosTokens.Color.violet, .init(midnight: 0x9D86_FFFF, daylight: 0x5A3B_E0FF))
+        XCTAssertEqual(LumosTokens.Color.canvas, .init(midnight: 0x0F0E_0DFF, daylight: 0xFAF8_F5FF))
+        XCTAssertEqual(LumosTokens.Color.accent, .init(midnight: 0xE2C2_8EFF, daylight: 0x7A5A_22FF))
         XCTAssertEqual(LumosTokens.Color.scrim.midnight & 0xFF, 0xA3, "the scrim keeps its alpha")
         XCTAssertEqual(LumosTokens.Color.tick, LumosTokens.Color.inkSubtle, "tick aliases ink-subtle")
         XCTAssertEqual(LumosTokens.Text.display.size, 34)
@@ -53,7 +53,7 @@ final class LumosTokensTests: XCTestCase {
             assertReadable(color.inkMuted, on: bg, min: 4.5, "ink-muted on \(name)")
             assertReadable(color.inkSubtle, on: bg, min: 4.5, "ink-subtle on \(name)")
         }
-        assertReadable(color.onViolet, on: color.violet, min: 4.5, "on-violet on violet")
+        assertReadable(color.onAccent, on: color.accent, min: 4.5, "on-accent on accent")
         assertReadable(color.ink, on: color.bubbleOut, min: 4.5, "ink on my bubbles")
         assertReadable(color.ink, on: color.bubbleIn, min: 4.5, "ink on their bubbles")
         assertReadable(color.danger, on: color.surface, min: 4.5, "danger on surface")

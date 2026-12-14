@@ -5,10 +5,10 @@
   Implements: SRS-UX-003, TRS-UX-002
   ADRs: -
   Threading: n/a
-  Notes: Premium pass (2026-12-09): the saturated violet-fill token; a disabled button
+  Notes: Premium pass (2026-12-09): the accent-fill token (champagne since 2026-12-14); a disabled button
   fades to a 12% wash of ink, as Material 3 does.
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:alpha="0.12" android:color="@color/lumos_ink" android:state_enabled="false" />
-    <item android:color="@color/lumos_violet_fill" />
+    <item android:color="@color/lumos_accent_fill" />
 </selector>

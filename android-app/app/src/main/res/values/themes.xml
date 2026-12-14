@@ -9,20 +9,20 @@
   tools/tokensgen writes into values/ (Daylight) and values-night/ (Midnight),
   so DayNight picks the right set and the app picks Midnight by default
   (LumosApplication). Every on-colour below is a pair the token gate holds to
-  WCAG AA. Shapes take the token radii. Display text takes Sora (SIL OFL 1.1,
-  owner-approved 2026-11-23, unmodified) from API 28 (values-v28), and
+  WCAG AA. Shapes take the token radii. Display text takes Fraunces (SIL OFL 1.1,
+  owner-approved 2026-12-11 in CR-016, unmodified) from API 28 (values-v28), and
   everything else stays the platform face so font scaling behaves natively.
   NoActionBar because each screen owns its own top area.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.Lumos" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/lumos_violet</item>
-        <item name="colorOnPrimary">@color/lumos_on_violet</item>
-        <item name="colorPrimaryContainer">@color/lumos_violet_soft</item>
+        <item name="colorPrimary">@color/lumos_accent</item>
+        <item name="colorOnPrimary">@color/lumos_on_accent</item>
+        <item name="colorPrimaryContainer">@color/lumos_accent_soft</item>
         <item name="colorOnPrimaryContainer">@color/lumos_ink</item>
-        <item name="colorSecondary">@color/lumos_aqua</item>
+        <item name="colorSecondary">@color/lumos_live</item>
         <item name="colorOnSecondary">@color/lumos_canvas</item>
-        <item name="colorTertiary">@color/lumos_coral</item>
+        <item name="colorTertiary">@color/lumos_match</item>
         <item name="colorOnTertiary">@color/lumos_canvas</item>
         <item name="colorError">@color/lumos_danger</item>
         <item name="colorOnError">@color/lumos_canvas</item>
@@ -59,14 +59,14 @@
 
     <!--
       Premium pass (2026-12-09): one primary action per screen, a tall pill in
-      the saturated violet-fill with a white label (the Hinge / Airbnb pattern);
+      the champagne accent-fill with a near-black label (the Hinge / Airbnb pattern);
       secondary actions are quiet outlined pills in ink.
     -->
     <!--
       Design v2 (2026-12-10): the one text field. The label sits ABOVE the
       field as its own TextView (TextAppearance.Lumos.FieldLabel, labelFor the
       edit text), never inside it, so it never moves or shrinks. 52dp tall,
-      16dp radius, a 1dp outline at rest and 2dp violet when focused, the
+      16dp radius, a 1dp outline at rest and 2dp accent when focused, the
       counter and helper in ink-subtle, an error in danger with its icon, and
       a clear button while there is text.
     -->
@@ -88,7 +88,7 @@
         <item name="errorIconTint">@color/lumos_danger</item>
         <item name="endIconMode">clear_text</item>
         <item name="endIconTint">@color/lumos_ink_muted</item>
-        <item name="cursorColor">@color/lumos_violet</item>
+        <item name="cursorColor">@color/lumos_accent</item>
         <item name="materialThemeOverlay">@style/ThemeOverlay.Lumos.TextField</item>
     </style>
     <style name="ThemeOverlay.Lumos.TextField" parent="">
@@ -147,12 +147,13 @@
     </style>
 
     <!--
-      Screen titles at the token size. On API 26-27 the platform face in bold:
-      choosing a weight of a variable font from XML needs API 28, and Sora's
-      default instance is regular, which would turn titles thin. values-v28
-      replaces both styles with Sora at the token weights.
+      Screen titles at the token size. On API 26-27 the platform serif in bold:
+      choosing an instance of a variable font from XML needs API 28, and
+      Fraunces's default instance is 9pt Black. values-v28 replaces both styles
+      with Fraunces at the token size and weight (CR-016).
     -->
     <style name="TextAppearance.Lumos.Display" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">serif</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">@dimen/lumos_type_display_size</item>
         <item name="lineHeight">@dimen/lumos_type_display_line_height</item>
@@ -161,6 +162,7 @@
 
     <!-- Moments: the match, onboarding steps, empty states. -->
     <style name="TextAppearance.Lumos.Title1" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">serif</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">@dimen/lumos_type_title_1_size</item>
         <item name="lineHeight">@dimen/lumos_type_title_1_line_height</item>

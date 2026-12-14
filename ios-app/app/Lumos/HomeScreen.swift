@@ -158,7 +158,7 @@ private extension View {
     }
 }
 
-/// An empty list's one line, centred where the rows would be, under its tab's symbol in violet.
+/// An empty list's one line, centred where the rows would be, under its tab's symbol in the accent colour.
 private struct EmptyListNote: View {
     let symbol: String
     let text: LocalizedStringKey
@@ -292,11 +292,11 @@ struct ChatRowView: View {
                 if row.unread > 0 {
                     Text(row.unreadCapped ? "99+" : "\(row.unread)")
                         .font(.caption.bold())
-                        .foregroundColor(.white)
+                        .foregroundColor(Color(LumosTokens.Color.onAccentFill))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        // White on violet-fill is 5.1:1; the pale accent violet would not carry it.
-                        .background(Capsule().fill(Color(LumosTokens.Color.violetFill)))
+                        // on-accent-fill on accent-fill: a promised pair in the token gate.
+                        .background(Capsule().fill(Color(LumosTokens.Color.accentFill)))
                         .accessibilityLabel(Text("\(row.unread) unread"))
                 }
             }

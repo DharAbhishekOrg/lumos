@@ -16,5 +16,5 @@
     <color name="tick_sent">@color/lumos_tick</color>
     <color name="tick_read">@color/lumos_read</color>
     <color name="tick_failed">@color/lumos_danger</color>
-    <color name="tick_nearby">@color/lumos_aqua</color>
+    <color name="tick_nearby">@color/lumos_live</color>
 </resources>
