@@ -1,4 +1,4 @@
-# Lumos - CI / Screenshots of every Android screen, for design review.
+# Lumos - CI / Screenshots of every Android and iPhone screen, for design review.
 # Author: dhar.abhishek.email@gmail.com
 # Implements: SRS-UX-003, SRS-UX-005, TRS-TST-001
 # ADRs: -
@@ -8,8 +8,11 @@
 # debug app and its tests, runs ONLY ScreenTourInstrumentedTest with the
 # lumosTour argument (the conformance job never passes it, so the tour skips
 # there), pulls the PNGs off the device and uploads them as the
-# "android-screens" artifact. No secrets are used; the tour shows no names
-# and no photos.
+# "android-screens" artifact. The ios job builds the Staging app for an
+# iPhone simulator (ad-hoc signed for the simulator only: no team, no
+# certificate, no secrets), runs ONLY the LumosUITests screen tour and uploads
+# the PNGs as "ios-screens". No secrets are used; the tours show no names and
+# no photos.
 
 name: screens
 
@@ -88,4 +91,75 @@ jobs:
           path: |
             screens
             tour.txt
+          retention-days: 14
+
+  ios:
+    name: iphone screens
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      # Same pinned XcodeGen as the conformance job (2.46.0, MIT, build-time only).
+      - name: install xcodegen (pinned)
+        env:
+          XCODEGEN_VERSION: "2.46.0"
+          XCODEGEN_SHA256: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: run the screen tour on an iPhone simulator
+        env:
+          TEST_RUNNER_LUMOS_SCREENS_DIR: ${{ runner.temp }}/ios-screens
+        run: |
+          set -euo pipefail
+          mkdir -p "$TEST_RUNNER_LUMOS_SCREENS_DIR"
+          xcodegen generate --spec ios-app/app/project.yml
+          # The newest plain "iPhone NN Pro" simulator this runner has (6.1-inch, like most phones).
+          udid="$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          d = json.load(sys.stdin)["devices"]
+          best = None
+          for rt, devs in d.items():
+              if "iOS" not in rt:
+                  continue
+              for dev in devs:
+                  m = re.fullmatch(r"iPhone (\d+) Pro", dev["name"])
+                  if m and (best is None or int(m.group(1)) > best[0]):
+                      best = (int(m.group(1)), dev["udid"], dev["name"], rt)
+          print(best[1]); print(best[2], best[3], file=sys.stderr)
+          ')"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 \
+            --cellularBars 4 --wifiBars 3 || true
+          log="$RUNNER_TEMP/ios-tour.log"
+          status=0
+          xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
+            -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/tour.xcresult" \
+            -only-testing:LumosUITests/ScreenTourUITests \
+            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
+            test > "$log" 2>&1 || status=$?
+          grep -E "error:|Test Case|failed|XCTAssert" "$log" | head -60 || true
+          tail -n 25 "$log"
+          ls -la "$TEST_RUNNER_LUMOS_SCREENS_DIR"
+          if [ -z "$(ls -A "$TEST_RUNNER_LUMOS_SCREENS_DIR")" ]; then
+            # Fall back to the kept attachments in the result bundle.
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/tour.xcresult" \
+              --output-path "$TEST_RUNNER_LUMOS_SCREENS_DIR" || true
+          fi
+          test -n "$(ls -A "$TEST_RUNNER_LUMOS_SCREENS_DIR")" || exit "${status:-1}"
+          exit 0
+
+      - name: upload the iPhone screens
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-screens
+          path: ${{ runner.temp }}/ios-screens
           retention-days: 14
