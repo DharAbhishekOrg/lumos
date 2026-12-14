@@ -66,7 +66,7 @@ targets:
     settings:
       base:
         LUMOS_RELAY_BASE_URL: ""
-        # Premium pass (2026-12-09): the violet accent (Assets.xcassets/AccentColor) for system controls.
+        # Premium pass (2026-12-09): the accent colour (Assets.xcassets/AccentColor, champagne since 2026-12-14) for system controls.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # TRS-REP-007: the source revision; the TestFlight job sets it, a local build says "local".
         LUMOS_REVISION: local
@@ -86,6 +86,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        # The display face (Fraunces, SIL OFL 1.1, CR-016), bundled unmodified from Lumos/Fonts.
+        UIAppFonts:
+          - Fraunces.ttf
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

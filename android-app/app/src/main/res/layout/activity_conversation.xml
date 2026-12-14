@@ -45,7 +45,7 @@
             android:layout_height="40dp"
             android:layout_marginStart="@dimen/lumos_space_1"
             android:background="@drawable/bg_field"
-            android:backgroundTint="@color/lumos_violet_soft"
+            android:backgroundTint="@color/lumos_accent_soft"
             android:gravity="center"
             android:importantForAccessibility="no"
             android:textAppearance="?attr/textAppearanceTitleMedium"
@@ -191,9 +191,9 @@
             android:layout_height="56dp"
             android:layout_marginStart="@dimen/lumos_space_2"
             android:background="@drawable/bg_field"
-            android:backgroundTint="@color/lumos_violet_fill"
+            android:backgroundTint="@color/lumos_accent_fill"
             android:contentDescription="@string/composer_send"
             android:src="@drawable/ic_send"
-            app:tint="@color/lumos_on_violet_fill" />
+            app:tint="@color/lumos_on_accent_fill" />
     </LinearLayout>
 </LinearLayout>

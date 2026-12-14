@@ -334,7 +334,7 @@ struct BubbleView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(fill))
-                .foregroundColor(bubble.outgoing && !bubble.deleted ? .white : .primary)
+                .foregroundColor(bubble.deleted ? .secondary : Color(LumosTokens.Color.ink))
                 if !bubble.myReaction.isEmpty || !bubble.peerReaction.isEmpty {
                     Text(verbatim: bubble.peerReaction + bubble.myReaction).font(.callout)
                 }
@@ -348,8 +348,8 @@ struct BubbleView: View {
 
     private var fill: Color {
         if bubble.deleted { return Color(.secondarySystemBackground) }
-        // White text on violet-fill is 5.1:1 (token gate); the pale accent violet would not carry it.
-        return bubble.outgoing ? Color(LumosTokens.Color.violetFill) : Color(.secondarySystemBackground)
+        // My bubbles sit on bubble-out and theirs on bubble-in, with ink text on both (token gate pairs).
+        return Color(bubble.outgoing ? LumosTokens.Color.bubbleOut : LumosTokens.Color.bubbleIn)
     }
 
     @ViewBuilder private var words: some View {

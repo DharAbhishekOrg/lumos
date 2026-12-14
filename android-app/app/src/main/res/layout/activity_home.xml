@@ -96,7 +96,7 @@
                 android:text="@string/matches_empty"
                 android:textAppearance="@style/TextAppearance.Lumos.Body"
                 android:textColor="@color/lumos_ink_muted"
-                app:drawableTint="@color/lumos_violet"
+                app:drawableTint="@color/lumos_accent"
                 app:drawableTopCompat="@drawable/ic_empty_matches"
                 android:visibility="gone" />
         </FrameLayout>
@@ -160,7 +160,7 @@
                     android:text="@string/chats_empty"
                     android:textAppearance="@style/TextAppearance.Lumos.Body"
                     android:textColor="@color/lumos_ink_muted"
-                    app:drawableTint="@color/lumos_violet"
+                    app:drawableTint="@color/lumos_accent"
                     app:drawableTopCompat="@drawable/ic_empty_chats"
                     android:visibility="gone" />
             </FrameLayout>

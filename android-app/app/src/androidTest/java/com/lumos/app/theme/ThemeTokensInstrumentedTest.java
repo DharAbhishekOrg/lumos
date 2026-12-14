@@ -9,7 +9,7 @@
  * device: that the resource system resolves them as designed - Midnight
  * under night mode, Daylight otherwise - that the Material theme's roles point
  * at the tokens, that the ticks follow them, that the app defaults to
- * Midnight, and that Sora is a font the platform can load.
+ * Midnight, and that Fraunces is a font the platform can load.
  */
 
 package com.lumos.app.theme;
@@ -55,19 +55,19 @@ public final class ThemeTokensInstrumentedTest {
     public void midnightAndDaylightResolveToTheTokenValues() {
         final Context night = inMode(Configuration.UI_MODE_NIGHT_YES);
         final Context day = inMode(Configuration.UI_MODE_NIGHT_NO);
-        assertEquals(0xFF0A0D1A, color(night, R.color.lumos_canvas));
-        assertEquals(0xFFF6F6FB, color(day, R.color.lumos_canvas));
-        assertEquals(0xFF9D86FF, color(night, R.color.lumos_violet));
-        assertEquals(0xFF5A3BE0, color(day, R.color.lumos_violet));
-        assertEquals("the scrim keeps its alpha", 0xA305070F, color(night, R.color.lumos_scrim));
+        assertEquals(0xFF0F0E0D, color(night, R.color.lumos_canvas));
+        assertEquals(0xFFFAF8F5, color(day, R.color.lumos_canvas));
+        assertEquals(0xFFE2C28E, color(night, R.color.lumos_accent));
+        assertEquals(0xFF7A5A22, color(day, R.color.lumos_accent));
+        assertEquals("the scrim keeps its alpha", 0xA3080706, color(night, R.color.lumos_scrim));
     }
 
     @Test
     public void theMaterialRolesPointAtTheTokens() {
         for (final int mode : new int[] {Configuration.UI_MODE_NIGHT_YES, Configuration.UI_MODE_NIGHT_NO}) {
             final Context c = inMode(mode);
-            assertEquals(color(c, R.color.lumos_violet), attr(c, androidx.appcompat.R.attr.colorPrimary));
-            assertEquals(color(c, R.color.lumos_on_violet), attr(c, com.google.android.material.R.attr.colorOnPrimary));
+            assertEquals(color(c, R.color.lumos_accent), attr(c, androidx.appcompat.R.attr.colorPrimary));
+            assertEquals(color(c, R.color.lumos_on_accent), attr(c, com.google.android.material.R.attr.colorOnPrimary));
             assertEquals(color(c, R.color.lumos_surface), attr(c, com.google.android.material.R.attr.colorSurface));
             assertEquals(color(c, R.color.lumos_ink), attr(c, com.google.android.material.R.attr.colorOnSurface));
             assertEquals(color(c, R.color.lumos_danger), attr(c, androidx.appcompat.R.attr.colorError));
@@ -82,7 +82,7 @@ public final class ThemeTokensInstrumentedTest {
             assertEquals(color(c, R.color.lumos_read), color(c, R.color.tick_read));
             assertEquals(color(c, R.color.lumos_tick), color(c, R.color.tick_sent));
             assertEquals(color(c, R.color.lumos_danger), color(c, R.color.tick_failed));
-            assertEquals(color(c, R.color.lumos_aqua), color(c, R.color.tick_nearby));
+            assertEquals(color(c, R.color.lumos_live), color(c, R.color.tick_nearby));
         }
     }
 
@@ -93,11 +93,11 @@ public final class ThemeTokensInstrumentedTest {
     }
 
     @Test
-    public void soraLoadsAsAFont() {
-        final Typeface sora = InstrumentationRegistry.getInstrumentation()
+    public void frauncesLoadsAsAFont() {
+        final Typeface fraunces = InstrumentationRegistry.getInstrumentation()
                 .getTargetContext()
                 .getResources()
-                .getFont(R.font.sora);
-        assertNotNull("the display face must load on the device", sora);
+                .getFont(R.font.fraunces);
+        assertNotNull("the display face must load on the device", fraunces);
     }
 }

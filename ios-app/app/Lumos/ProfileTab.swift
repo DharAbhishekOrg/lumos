@@ -122,9 +122,9 @@ struct ProfileTab: View {
                 } else if model.shown.notSaved {
                     Text("That change was not saved. Please try again.")
                 } else if !model.shown.isShowable {
-                    // A nudge on the tonal violet card, as on Android (ink on violet-soft passes AA).
+                    // A nudge on the tonal accent card, as on Android (ink on accent-soft passes AA).
                     Label("Add your name and age so people nearby can see you.", systemImage: "sparkles")
-                        .listRowBackground(Color(LumosTokens.Color.violetSoft))
+                        .listRowBackground(Color(LumosTokens.Color.accentSoft))
                 }
             }
             if model.shown.photosAvailable {
@@ -156,6 +156,7 @@ struct ProfileTab: View {
                 }
             }
         }
+        .lumosCanvasBackground()
         .navigationTitle("Profile")
         .sheet(isPresented: $wiping) {
             WipeScreen { confirmation, done in
@@ -373,6 +374,7 @@ private struct FieldEditor: View {
                     }
                 }
             }
+            .lumosCanvasBackground()
             .navigationTitle(ProfileEditor.label(field))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

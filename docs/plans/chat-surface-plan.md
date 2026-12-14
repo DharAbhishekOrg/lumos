@@ -21,7 +21,7 @@
   motion, not Compose.
 
 **Design source:** the CR-008 design system, whose tokens are committed at
-`docs/design/midnight-aurora.tokens.json`.
+`docs/design/lumos-champagne.tokens.json`.
 
 ## Slices
 

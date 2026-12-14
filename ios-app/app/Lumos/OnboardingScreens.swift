@@ -35,6 +35,8 @@ struct OnboardingFlow: View {
             }
         }
         .navigationViewStyle(.stack)
+        // The Champagne canvas behind every onboarding step (screens that scroll set it themselves).
+        .background(Color(LumosTokens.Color.canvas).ignoresSafeArea())
     }
 }
 
@@ -43,7 +45,7 @@ private struct Heading: View {
     let text: LocalizedStringKey
     var body: some View {
         Text(text)
-            .font(.largeTitle.bold())
+            .font(.lumosLargeTitle)
             .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -178,7 +180,7 @@ struct ConsentScreen: View {
 
 /// One document, in full, laid out like an article (LegalText): a large
 /// title, the version small under it, headings with room above, body text at
-/// a comfortable line height, violet bullets with a hanging indent. The text
+/// a comfortable line height, accent-coloured bullets with a hanging indent. The text
 /// is the shipped file's, unchanged.
 struct DocumentScreen: View {
     let title: LocalizedStringKey
@@ -210,7 +212,7 @@ struct DocumentScreen: View {
     private static func view(of block: LegalText.Block) -> some View {
         switch block.kind {
         case .title:
-            styled(block).font(.title.bold()).foregroundColor(.primary)
+            styled(block).font(.lumosTitle).foregroundColor(.primary)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 8)
         case .version:

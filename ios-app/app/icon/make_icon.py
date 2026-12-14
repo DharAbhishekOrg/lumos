@@ -10,9 +10,9 @@ N = 1024
 y, x = np.mgrid[0:N, 0:N].astype(np.float64)
 cx, cy = N * 0.5, N * 0.54
 r = np.hypot(x - cx, y - cy) / N
-# background: deep indigo at the top, violet toward the bottom
+# background: warm near-black, a touch lighter at the top (Champagne, 2026-12-14)
 t = (y / N)[..., None]
-top = np.array([18, 16, 52.]); bottom = np.array([74, 32, 112.])
+top = np.array([42, 36, 32.]); bottom = np.array([15, 14, 13.])
 img = top * (1 - t) + bottom * t
 # soft halo
 halo = np.exp(-(r / 0.22) ** 2)[..., None]

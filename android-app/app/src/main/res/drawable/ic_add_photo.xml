@@ -5,7 +5,7 @@
   Implements: SRS-PRO-009, SRS-UX-003
   ADRs: -
   Threading: n/a
-  Notes: A 28dp stroke plus, tinted violet by the tile.
+  Notes: A 28dp stroke plus, tinted with the accent by the tile.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">

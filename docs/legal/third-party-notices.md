@@ -705,25 +705,27 @@ text of that option is reproduced below. Used unmodified.
 
 ---
 
-## Sora 2.000 (font) - SIL Open Font License 1.1
+## Fraunces 1.000 (font) - SIL Open Font License 1.1
 
-Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font).
-Designed by Jonathan Barnbrook and Julián Moncada.
+Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces).
+Designed by Phaedra Charles and Flavia Zimbardi (Undercase Type).
 
-Used UNMODIFIED for display text, as the variable font `Sora[wght].ttf`
-(sha256 `84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c`),
-taken from the Google Fonts repository (`google/fonts`, `ofl/sora`, main at
-`06bfe0d62a98375cb09c942fa18e68bd32cff057` on 2026-11-23). The Android app
-ships it as `res/font/sora.ttf`; renaming the file is not a modification of
-the Font Software. No Reserved Font Name is declared. Approved by the owner on
-2026-11-23 (CR-008).
+Used UNMODIFIED for display text (screen titles and headings), as the variable
+font `Fraunces[SOFT,WONK,opsz,wght].ttf`, version 1.000 [b76b70a41]
+(sha256 `177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb`),
+taken from the Google Fonts repository (`google/fonts`, `ofl/fraunces`, main
+on 2026-12-14). The Android app ships it as `res/font/fraunces.ttf` and the
+iPhone app as `Fonts/Fraunces.ttf`; renaming the file is not a modification of
+the Font Software, and choosing an instance by its axes at run time is not
+either. No Reserved Font Name is declared. Approved by the owner on 2026-12-11
+(CR-016). It replaces Sora (CR-008), which the apps no longer ship.
 
 ```
-Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
-
-This license is copied below, and is also available with a FAQ at: https://scripts.sil.org/OFL
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
 
 
 -----------------------------------------------------------

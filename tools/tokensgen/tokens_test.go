@@ -47,7 +47,7 @@ func TestTheCommittedTokensKeepEveryPromisedPairReadableInBothThemes(t *testing.
 
 func TestAnUnreadableTokenIsRefusedNamingThemeAndPair(t *testing.T) {
 	// Daylight's subtle ink lightened until captions would be unreadable.
-	data := bytes.Replace(committed(t), []byte(`"light": "#5E637F"`), []byte(`"light": "#A0A3B5"`), 1)
+	data := bytes.Replace(committed(t), []byte(`"light": "#6A6259"`), []byte(`"light": "#B0A99F"`), 1)
 	tok, err := Parse(data)
 	if err != nil {
 		t.Fatal(err)
@@ -86,7 +86,7 @@ func TestColoursResolveAndAnythingAmbiguousIsAnError(t *testing.T) {
 		"a short hex":        `"dark": "#FFF"`,
 		"a channel over 255": `"dark": "rgba(300, 0, 0, 0.5)"`,
 	} {
-		data := strings.Replace(base, `"dark": "#0A0D1A"`, bad, 1)
+		data := strings.Replace(base, `"dark": "#0F0E0D"`, bad, 1)
 		if data == base {
 			t.Fatal("fixture did not apply")
 		}
@@ -122,7 +122,7 @@ func TestAPlatformFileEditedByHandFailsTheGate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(night, bytes.Replace(data, []byte("#FF0A0D1A"), []byte("#FF000000"), 1), 0o600); err != nil {
+	if err := os.WriteFile(night, bytes.Replace(data, []byte("#FF0F0E0D"), []byte("#FF000000"), 1), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := run(root, true); err == nil || !strings.Contains(err.Error(), AndroidNightPath) {

@@ -4,7 +4,7 @@
 /// ADRs: -
 /// Threading: any
 /// GENERATED - DO NOT EDIT. Generator: tools/tokensgen
-/// Source: docs/design/midnight-aurora.tokens.json (CR-008, accepted 2026-11-23)
+/// Source: docs/design/lumos-champagne.tokens.json (CR-008, accepted 2026-11-23)
 
 /// The design tokens as plain values, so they compile and test on any host.
 public enum LumosTokens {
@@ -19,7 +19,7 @@ public enum LumosTokens {
 
     /// A text style. Sizes are points at the default Dynamic Type size.
     public struct TextStyle: Equatable, Sendable {
-        /// True for the display face (Sora), false for the platform UI face.
+        /// True for the display face (Fraunces, CR-016), false for the platform UI face.
         public let display: Bool
         /// The point size.
         public let size: Double
@@ -34,68 +34,64 @@ public enum LumosTokens {
     /// Colours.
     public enum Color {
         /// The page behind everything: app background, under the floating navigation layer.
-        public static let canvas = ThemedColor(midnight: 0x0A0D1AFF, daylight: 0xF6F6FBFF)
+        public static let canvas = ThemedColor(midnight: 0x0F0E0DFF, daylight: 0xFAF8F5FF)
         /// Cards, list rows, the chat background. Body text (ink, ink-muted, ink-subtle) passes AA on it.
-        public static let surface = ThemedColor(midnight: 0x121629FF, daylight: 0xFFFFFFFF)
+        public static let surface = ThemedColor(midnight: 0x171513FF, daylight: 0xFFFFFFFF)
         /// Sheets, menus, the safety sheet, incoming chat bubbles' neighbourhood. In light it is white with a
         /// shadow.
-        public static let surfaceRaised = ThemedColor(midnight: 0x1A1F38FF, daylight: 0xFFFFFFFF)
+        public static let surfaceRaised = ThemedColor(midnight: 0x201D1AFF, daylight: 0xFFFFFFFF)
         /// Pressed rows, chips at rest, the composer field. Danger text passes on it (4.7:1 dark).
-        public static let surfaceHigh = ThemedColor(midnight: 0x242A4AFF, daylight: 0xECEDF6FF)
+        public static let surfaceHigh = ThemedColor(midnight: 0x2A2622FF, daylight: 0xF1ECE5FF)
         /// Hairlines between list rows. Decorative only: never the only boundary of a control.
-        public static let divider = ThemedColor(midnight: 0x262C4CFF, daylight: 0xDADCEAFF)
+        public static let divider = ThemedColor(midnight: 0x2E2A25FF, daylight: 0xE3DCD2FF)
         /// Borders of controls and inputs, focus rings' outer ring. 3:1 or more on canvas, surface and
         /// surface-high (WCAG 1.4.11).
-        public static let outline = ThemedColor(midnight: 0x6E779EFF, daylight: 0x767C99FF)
+        public static let outline = ThemedColor(midnight: 0x7D7468FF, daylight: 0x857C70FF)
         /// Primary text and icons.
-        public static let ink = ThemedColor(midnight: 0xF3F4FAFF, daylight: 0x12152AFF)
+        public static let ink = ThemedColor(midnight: 0xF4F0EAFF, daylight: 0x1C1A17FF)
         /// Secondary text: bios, prompt questions, timestamps beside a name.
-        public static let inkMuted = ThemedColor(midnight: 0xB6BBD3FF, daylight: 0x454A66FF)
+        public static let inkMuted = ThemedColor(midnight: 0xB8B0A6FF, daylight: 0x4F4941FF)
         /// Tertiary text: captions, placeholder text, sent and delivered ticks. Still 4.5:1 on canvas and
         /// surface.
-        public static let inkSubtle = ThemedColor(midnight: 0x959BB8FF, daylight: 0x5E637FFF)
-        /// THE brand colour: primary buttons, selected tab, links, the outgoing bubble's family. Text in
-        /// violet passes on canvas and surface.
-        public static let violet = ThemedColor(midnight: 0x9D86FFFF, daylight: 0x5A3BE0FF)
-        /// Text and icons ON a violet fill (6.7:1 in both themes).
-        public static let onViolet = ThemedColor(midnight: 0x0A0D1AFF, daylight: 0xFFFFFFFF)
-        /// Filled primary buttons and the sent bubble: a rich, saturated violet that carries white text
-        /// (premium pass, 2026-12-09). Never text on canvas: use violet for that.
-        public static let violetFill = ThemedColor(midnight: 0x6E4CFFFF, daylight: 0x5A3BE0FF)
-        /// Text and icons ON violet-fill (5.1:1 dark, 6.9:1 light).
-        public static let onVioletFill = ThemedColor(midnight: 0xFFFFFFFF, daylight: 0xFFFFFFFF)
-        /// Tonal containers: selected chips, the visibility pill, prompt cards. Ink and violet both pass on
-        /// it.
-        public static let violetSoft = ThemedColor(midnight: 0x2A2360FF, daylight: 0xECE7FFFF)
-        /// Nearby and live: someone is here now, the Bluetooth/Wi-Fi path, nearby-only media. Never used for
-        /// danger or for brand CTAs.
-        public static let aqua = ThemedColor(midnight: 0x3DDCC4FF, daylight: 0x00796BFF)
-        /// Interest and the match moment: the 'Interested' action, the match celebration. Kept away from
-        /// danger controls; always with an icon.
-        public static let coral = ThemedColor(midnight: 0xFF8A7AFF, daylight: 0xC2412FFF)
+        public static let inkSubtle = ThemedColor(midnight: 0x9A9288FF, daylight: 0x6A6259FF)
+        /// The one accent: links, selection, focus, the selected tab, and text that must stand out. Champagne
+        /// gold (owner ruling 2026-12-10).
+        public static let accent = ThemedColor(midnight: 0xE2C28EFF, daylight: 0x7A5A22FF)
+        /// Text and icons ON accent.
+        public static let onAccent = ThemedColor(midnight: 0x141210FF, daylight: 0xFFFFFFFF)
+        /// Filled main buttons (one per screen) and the unread badge: champagne with near-black text.
+        public static let accentFill = ThemedColor(midnight: 0xE2C28EFF, daylight: 0x7A5A22FF)
+        /// Text and icons ON accent-fill.
+        public static let onAccentFill = ThemedColor(midnight: 0x141210FF, daylight: 0xFFFFFFFF)
+        /// Tonal accent containers: selected chips, notices, the outgoing perk card.
+        public static let accentSoft = ThemedColor(midnight: 0x2E281EFF, daylight: 0xF4EAD8FF)
+        /// Presence: 'Here now', nearby-only media, the Nearby tick. Sage. Always with words, never colour
+        /// alone.
+        public static let live = ThemedColor(midnight: 0x8FD1A6FF, daylight: 0x276B4EFF)
+        /// The match moment and interest hearts. Rose.
+        public static let match = ThemedColor(midnight: 0xE8A29AFF, daylight: 0xB4473CFF)
         /// Venues and perks, and gentle caution (not danger): 'only visible to people here', expiring
         /// visibility.
         public static let amber = ThemedColor(midnight: 0xFFBE5CFF, daylight: 0x8A5A00FF)
         /// Block, report, emergency wipe, failed sends. Always paired with an icon and a word: never colour
         /// alone (SRS-NFR-A11Y-005).
-        public static let danger = ThemedColor(midnight: 0xFF5F72FF, daylight: 0xC21F35FF)
+        public static let danger = ThemedColor(midnight: 0xFF6B7AFF, daylight: 0xC21F35FF)
         /// The owner's ruling: two blue ticks when read. Only for the read state, on every bubble colour
         /// (4.7:1 dark, 4.4:1 light).
         public static let read = ThemedColor(midnight: 0x5AB4FFFF, daylight: 0x0A66C2FF)
         /// Queued, sent and delivered ticks: the same glyph family, told apart by shape and by their spoken
         /// labels, not by colour.
-        public static let tick = ThemedColor(midnight: 0x959BB8FF, daylight: 0x5E637FFF)
+        public static let tick = ThemedColor(midnight: 0x9A9288FF, daylight: 0x6A6259FF)
         /// Messages I sent. Ink and every tick colour pass on it.
-        public static let bubbleOut = ThemedColor(midnight: 0x3B2F8FFF, daylight: 0xE4DDFFFF)
+        public static let bubbleOut = ThemedColor(midnight: 0x3A3226FF, daylight: 0xF4EAD8FF)
         /// Messages I received.
-        public static let bubbleIn = ThemedColor(midnight: 0x1A1F38FF, daylight: 0xECEDF6FF)
-        /// First stop of the aurora: used ONLY for the match moment's glow and the brand mark. Never a
-        /// full-screen wash, never behind text.
-        public static let auroraStart = ThemedColor(midnight: 0x9D86FFFF, daylight: 0x5A3BE0FF)
-        /// Second stop of the aurora; same restrictions.
-        public static let auroraEnd = ThemedColor(midnight: 0x3DDCC4FF, daylight: 0x00796BFF)
+        public static let bubbleIn = ThemedColor(midnight: 0x201D1AFF, daylight: 0xF1ECE5FF)
+        /// First stop of the glow: ONLY the match moment and the brand mark.
+        public static let glowStart = ThemedColor(midnight: 0xE2C28EFF, daylight: 0xC9A46AFF)
+        /// Second stop of the glow; same restrictions.
+        public static let glowEnd = ThemedColor(midnight: 0xB8875FFF, daylight: 0x8F6A3CFF)
         /// Behind sheets and dialogs. With Reduce Transparency it becomes opaque canvas.
-        public static let scrim = ThemedColor(midnight: 0x05070FA3, daylight: 0x12152A66)
+        public static let scrim = ThemedColor(midnight: 0x080706A3, daylight: 0x1C1A1766)
     }
 
     /// Spacing, in points.
@@ -134,10 +130,10 @@ public enum LumosTokens {
     public enum Text {
         /// Screen titles at the top of a scroll view (iOS Large Title size). One per screen.
         public static let display = TextStyle(
-            display: true, size: 34, lineHeight: 41, weight: 700, letterSpacing: -0.4)
+            display: true, size: 34, lineHeight: 41, weight: 500, letterSpacing: -0.3)
         /// Moments: the match screen, onboarding steps, empty states.
         public static let title1 = TextStyle(
-            display: true, size: 28, lineHeight: 34, weight: 600, letterSpacing: -0.2)
+            display: true, size: 28, lineHeight: 34, weight: 500, letterSpacing: -0.2)
         /// A person's name on their profile; section heads.
         public static let title2 = TextStyle(
             display: false, size: 22, lineHeight: 28, weight: 600, letterSpacing: 0)

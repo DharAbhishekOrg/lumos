@@ -22,7 +22,7 @@ import (
 )
 
 // SourcePath is the token source, relative to the repository root.
-const SourcePath = "docs/design/midnight-aurora.tokens.json"
+const SourcePath = "docs/design/lumos-champagne.tokens.json"
 
 // The CSS font-weight range a type style must sit in.
 // lumoslint:allow-literal - CSS's weight scale, not a protocol value.

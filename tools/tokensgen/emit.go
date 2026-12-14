@@ -139,7 +139,7 @@ public enum LumosTokens {
 
     /// A text style. Sizes are points at the default Dynamic Type size.
     public struct TextStyle: Equatable, Sendable {
-        /// True for the display face (Sora), false for the platform UI face.
+        /// True for the display face (Fraunces, CR-016), false for the platform UI face.
         public let display: Bool
         /// The point size.
         public let size: Double

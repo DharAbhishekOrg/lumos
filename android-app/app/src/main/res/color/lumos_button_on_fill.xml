@@ -5,9 +5,9 @@
   Implements: SRS-UX-003, TRS-UX-002
   ADRs: -
   Threading: n/a
-  Notes: White on violet-fill (5.1:1, token gate); a disabled label at 38% ink.
+  Notes: on-accent-fill on accent-fill (11:1, token gate); a disabled label at 38% ink.
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:alpha="0.38" android:color="@color/lumos_ink" android:state_enabled="false" />
-    <item android:color="@color/lumos_on_violet_fill" />
+    <item android:color="@color/lumos_on_accent_fill" />
 </selector>

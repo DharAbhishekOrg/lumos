@@ -39,7 +39,7 @@ public struct DeliveryTickStyle: Equatable, Sendable {
             case .pending, .grey: return LumosTokens.Color.tick
             case .read: return LumosTokens.Color.read
             case .failed: return LumosTokens.Color.danger
-            case .nearby: return LumosTokens.Color.aqua
+            case .nearby: return LumosTokens.Color.live
             }
         }
     }
