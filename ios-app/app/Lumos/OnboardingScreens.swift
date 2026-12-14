@@ -35,6 +35,8 @@ struct OnboardingFlow: View {
             }
         }
         .navigationViewStyle(.stack)
+        // The Champagne canvas behind every onboarding step (screens that scroll set it themselves).
+        .background(Color(LumosTokens.Color.canvas).ignoresSafeArea())
     }
 }
 

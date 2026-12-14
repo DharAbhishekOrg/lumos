@@ -176,6 +176,7 @@ private struct EmptyListNote: View {
         .padding(.horizontal, 32)
         .padding(.bottom, 48)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(LumosTokens.Color.canvas).ignoresSafeArea())
     }
 }
 
@@ -203,6 +204,7 @@ struct MatchesTab: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+                .lumosCanvasBackground()
             }
         }
         .navigationTitle("Matches")
@@ -226,6 +228,7 @@ struct ChatsTab: View {
                 List(rows) { row in
                     OpensConversation(home: home, matchID: row.matchID) { ChatRowView(row: row) }
                 }
+                .lumosCanvasBackground()
             }
         }
         .navigationTitle("Chats")

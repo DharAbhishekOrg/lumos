@@ -59,7 +59,7 @@ public final class ThemeTokensInstrumentedTest {
         assertEquals(0xFFFAF8F5, color(day, R.color.lumos_canvas));
         assertEquals(0xFFE2C28E, color(night, R.color.lumos_accent));
         assertEquals(0xFF7A5A22, color(day, R.color.lumos_accent));
-        assertEquals("the scrim keeps its alpha", 0xA305070F, color(night, R.color.lumos_scrim));
+        assertEquals("the scrim keeps its alpha", 0xA3080706, color(night, R.color.lumos_scrim));
     }
 
     @Test

@@ -10,7 +10,7 @@
   so DayNight picks the right set and the app picks Midnight by default
   (LumosApplication). Every on-colour below is a pair the token gate holds to
   WCAG AA. Shapes take the token radii. Display text takes Fraunces (SIL OFL 1.1,
-  owner-approved 2026-12-11 in CR-016, unmodified) from API 28 (values-v28), and
+  owner-approved 2026-12-11 in CR-016, unmodified) through res/font, and
   everything else stays the platform face so font scaling behaves natively.
   NoActionBar because each screen owns its own top area.
 -->
@@ -147,14 +147,14 @@
     </style>
 
     <!--
-      Screen titles at the token size. On API 26-27 the platform serif in bold:
-      choosing an instance of a variable font from XML needs API 28, and
-      Fraunces's default instance is 9pt Black. values-v28 replaces both styles
-      with Fraunces at the token size and weight (CR-016).
+      Screen titles at the token size, in Fraunces (CR-016). The instance
+      (optical size and weight) is chosen by the font families in res/font,
+      which every supported API level honours.
     -->
     <style name="TextAppearance.Lumos.Display" parent="TextAppearance.Material3.HeadlineLarge">
-        <item name="android:fontFamily">serif</item>
-        <item name="android:textStyle">bold</item>
+        <item name="fontFamily">@font/lumos_display</item>
+        <item name="android:fontFamily">@font/lumos_display</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textSize">@dimen/lumos_type_display_size</item>
         <item name="lineHeight">@dimen/lumos_type_display_line_height</item>
         <item name="android:letterSpacing">-0.012</item>
@@ -162,8 +162,9 @@
 
     <!-- Moments: the match, onboarding steps, empty states. -->
     <style name="TextAppearance.Lumos.Title1" parent="TextAppearance.Material3.HeadlineMedium">
-        <item name="android:fontFamily">serif</item>
-        <item name="android:textStyle">bold</item>
+        <item name="fontFamily">@font/lumos_title</item>
+        <item name="android:fontFamily">@font/lumos_title</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textSize">@dimen/lumos_type_title_1_size</item>
         <item name="lineHeight">@dimen/lumos_type_title_1_line_height</item>
         <item name="android:letterSpacing">-0.007</item>

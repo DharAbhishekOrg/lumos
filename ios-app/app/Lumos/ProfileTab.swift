@@ -156,6 +156,7 @@ struct ProfileTab: View {
                 }
             }
         }
+        .lumosCanvasBackground()
         .navigationTitle("Profile")
         .sheet(isPresented: $wiping) {
             WipeScreen { confirmation, done in
@@ -373,6 +374,7 @@ private struct FieldEditor: View {
                     }
                 }
             }
+            .lumosCanvasBackground()
             .navigationTitle(ProfileEditor.label(field))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

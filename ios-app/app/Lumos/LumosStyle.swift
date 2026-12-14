@@ -227,3 +227,18 @@ extension Font {
     /// The display face at the moment/title size.
     static var lumosTitle: Font { Font(LumosDisplayFont.title as CTFont) }
 }
+
+extension View {
+
+    /// A list or form on the Champagne canvas instead of the system's grouped black (iOS 16 and later,
+    /// where SwiftUI lets the scroll background be replaced). Rows keep their own background until the
+    /// screens are rebuilt from the Design v2 components.
+    @ViewBuilder func lumosCanvasBackground() -> some View {
+        if #available(iOS 16.0, *) {
+            self.scrollContentBackground(.hidden)
+                .background(Color(LumosTokens.Color.canvas).ignoresSafeArea())
+        } else {
+            self
+        }
+    }
+}

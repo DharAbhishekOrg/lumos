@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / Screen titles in Fraunces (opsz 72, weight 500).
+  Author: dhar.abhishek.email@gmail.com
+  Implements: TRS-UX-001, SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: CR-016. Fraunces ships as one variable font whose default instance is
+  9pt Black, so this family names the instance: the font element's
+  fontVariationSettings is honoured on every supported API level (the
+  android: copy by the platform from API 28, the app: copy by AppCompat's
+  font loader from API 26), unlike a TextAppearance's, which AppCompat drops
+  when it loads the font itself.
+-->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+    <font
+        android:font="@font/fraunces"
+        android:fontStyle="normal"
+        android:fontVariationSettings="'opsz' 72, 'wght' 500"
+        android:fontWeight="500"
+        tools:targetApi="28"
+        app:font="@font/fraunces"
+        app:fontStyle="normal"
+        app:fontVariationSettings="'opsz' 72, 'wght' 500"
+        app:fontWeight="500" />
+</font-family>

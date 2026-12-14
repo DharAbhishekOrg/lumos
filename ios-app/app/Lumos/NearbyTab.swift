@@ -129,6 +129,7 @@ struct NearbyTab: View {
                 Text("People nearby")
             }
         }
+        .lumosCanvasBackground()
         .navigationTitle("Nearby")
         .alert(
             item: Binding(
@@ -234,6 +235,7 @@ struct ChooseTimeSheet: View {
                     Text("It turns itself off when this time is up.")
                 }
             }
+            .lumosCanvasBackground()
             .navigationTitle("For a time you choose")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

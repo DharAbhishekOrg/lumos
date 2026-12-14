@@ -74,6 +74,7 @@ struct WipeScreen: View {
                         .frame(minHeight: 44)
                 }
             }
+            .lumosCanvasBackground()
             .navigationTitle("Emergency wipe")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
