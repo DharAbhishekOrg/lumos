@@ -14,6 +14,7 @@
   NearbyPanel binds it, so both hosts render it the same way (CS2c).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nearby_panel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -22,7 +23,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
+        android:gravity="end|center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/lumos_space_6"
         android:paddingTop="@dimen/lumos_space_2"
@@ -38,39 +39,92 @@
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:visibility="gone" />
 
+        <!-- SRS-NBY-017: the one-action stop is always here, but quiet, so the
+             screen's one main action stays the Visible Nearby button. -->
         <Button
             android:id="@+id/stop_nearby"
-            style="?attr/materialButtonOutlinedStyle"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/nearby_stop_everything" />
+            android:minHeight="48dp"
+            android:text="@string/nearby_stop_everything"
+            android:textColor="@color/lumos_ink_muted" />
     </LinearLayout>
 
-    <!-- Visible Nearby (SRS-NBY-001/002/003, NB-1 step 1): the choice of a
-         while, the end time while visible, and why the radio is silent when
-         it is. Hidden when the host has no Visible Nearby (the state demo). -->
+    <!-- Visible Nearby (SRS-NBY-001/002/003, NB-1 step 1), Design v2
+         (2026-12-15). Not visible: a quiet hero, one line of state, one main
+         button and one secondary; the full wording (never automatic, how it
+         works) moves word for word into the "How this works" sheet. Visible:
+         the card turns tonal and shows the end time and Turn off. Why the
+         radio is silent (vn_problem) shows in both. Hidden when the host has
+         no Visible Nearby (the state demo). -->
     <LinearLayout
         android:id="@+id/visible_nearby_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/lumos_space_6"
         android:layout_marginEnd="@dimen/lumos_space_6"
-        android:background="@drawable/bg_card"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="@dimen/lumos_space_4"
+        android:paddingTop="@dimen/lumos_space_2"
+        android:paddingBottom="@dimen/lumos_space_2"
         android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/vn_hero"
+            android:layout_width="208dp"
+            android:layout_height="208dp"
+            android:importantForAccessibility="noHideDescendants">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_ring_dashed" />
+
+            <View
+                android:layout_width="144dp"
+                android:layout_height="144dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_ring_dashed" />
+
+            <ImageView
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_hero_core"
+                android:importantForAccessibility="no"
+                android:padding="24dp"
+                android:src="@drawable/ic_tab_nearby"
+                app:tint="@color/lumos_ink_subtle" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/vn_state_chip"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginTop="@dimen/lumos_space_4"
+            android:background="@drawable/bg_chip_quiet"
+            android:gravity="center"
+            android:paddingStart="@dimen/lumos_space_4"
+            android:paddingEnd="@dimen/lumos_space_4"
+            android:text="@string/visible_nearby_state_off"
+            android:textAppearance="@style/TextAppearance.Lumos.Footnote"
+            android:textColor="@color/lumos_ink_muted" />
 
         <TextView
             android:id="@+id/vn_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/visible_nearby_title"
-            android:textAppearance="@style/TextAppearance.Lumos.Title2" />
+            android:layout_marginTop="@dimen/lumos_space_4"
+            android:gravity="center"
+            android:text="@string/visible_nearby_hero_title"
+            android:textAppearance="@style/TextAppearance.Lumos.Title1" />
 
         <TextView
             android:id="@+id/vn_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:paddingTop="@dimen/lumos_space_2"
             android:textAppearance="@style/TextAppearance.Lumos.Body"
             android:textColor="@color/lumos_ink_muted" />
@@ -79,9 +133,10 @@
             android:id="@+id/vn_problem"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="4dp"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="?attr/colorError"
+            android:gravity="center"
+            android:paddingTop="@dimen/lumos_space_2"
+            android:textAppearance="@style/TextAppearance.Lumos.Callout"
+            android:textColor="@color/lumos_danger"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
@@ -89,7 +144,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/lumos_space_6"
-            android:text="@string/visible_nearby_duration_default" />
+            android:text="@string/visible_nearby_action_hour" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/vn_custom"
@@ -97,23 +152,25 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/lumos_space_2"
-            android:text="@string/visible_nearby_duration_custom" />
+            android:text="@string/visible_nearby_action_custom" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/vn_off"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/lumos_space_2"
+            android:layout_marginTop="@dimen/lumos_space_4"
             android:text="@string/visibility_turn_off" />
 
-        <TextView
-            android:layout_width="match_parent"
+        <Button
+            android:id="@+id/vn_how"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingTop="@dimen/lumos_space_4"
-            android:text="@string/visibility_never_automatic"
-            android:textAppearance="@style/TextAppearance.Lumos.Footnote"
-            android:textColor="@color/lumos_ink_subtle" />
+            android:layout_marginTop="@dimen/lumos_space_1"
+            android:minHeight="48dp"
+            android:text="@string/visible_nearby_how"
+            android:textColor="@color/lumos_accent" />
     </LinearLayout>
 
     <TextView

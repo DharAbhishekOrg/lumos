@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / The Visible Nearby card while you are visible.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-NBY-001, SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: Design v2: the tonal accent container, so 'visible' reads at a glance;
+  ink on accent-soft is a promised pair.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/lumos_accent_soft" />
+    <corners android:radius="@dimen/lumos_radius_lg" />
+</shape>

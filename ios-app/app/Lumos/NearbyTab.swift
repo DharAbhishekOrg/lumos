@@ -90,24 +90,22 @@ struct NearbyTab: View {
     @ObservedObject var model: VisibilityModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var choosingTime = false
+    @State private var showingHow = false
     private let ticks = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
     var body: some View {
         List {
+            // Design v2 (2026-12-15): not visible is a quiet hero with one main action; visible is a
+            // tonal card with the end time. The full wording lives in the "How this works" sheet.
             Section {
                 if model.indicator.visible {
                     onControls
+                        .listRowBackground(Color(LumosTokens.Color.accentSoft))
                 } else {
                     offControls
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                 }
-            } header: {
-                Text("Visible Nearby")
-            } footer: {
-                Text(
-                    """
-                    Lumos never turns this on by itself — not when you install it, not when it updates, not \
-                    when you restart your phone, and not when you allow Bluetooth. Only you turn it on.
-                    """)
             }
             if let problem = model.problem {
                 Section { Text(problemText(problem)).foregroundColor(.red) }
@@ -141,55 +139,92 @@ struct NearbyTab: View {
                 dismissButton: .default(Text("OK")) { model.momentShown() })
         }
         .sheet(isPresented: $choosingTime) { ChooseTimeSheet(model: model) }
+        .sheet(isPresented: $showingHow) { NearbyHowSheet() }
         .onAppear { model.refresh() }
         .onReceive(ticks) { _ in model.refresh() }
         .onChange(of: scenePhase) { phase in model.setForeground(phase == .active) }
     }
 
     @ViewBuilder private var onControls: some View {
-        Label("You are visible to people nearby", systemImage: "dot.radiowaves.left.and.right")
-            .font(.headline)
-            .foregroundColor(.accentColor)
-        Text(until).font(.body)
-        Text("You can turn this off at any time and it stops immediately.")
-            .font(.callout)
-            .foregroundColor(.secondary)
-        Button(role: .destructive) {
-            model.turnOff()
-        } label: {
-            Text("Turn off").frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Circle().fill(Color(LumosTokens.Color.live)).frame(width: 10, height: 10)
+                Text("Visible to people here").font(.headline).foregroundColor(Color(LumosTokens.Color.ink))
+            }
+            Text(until).font(.body).foregroundColor(Color(LumosTokens.Color.ink))
+            Text("You can turn this off at any time and it stops immediately.")
+                .font(.callout)
+                .foregroundColor(Color(LumosTokens.Color.inkMuted))
+            Button {
+                model.turnOff()
+            } label: {
+                Text("Turn off")
+            }
+            .buttonStyle(LumosSecondaryButtonStyle())
+            .padding(.top, 4)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .padding(.vertical, 8)
     }
 
     @ViewBuilder private var offControls: some View {
-        Label("Visible Nearby is off", systemImage: "eye.slash").font(.headline)
-        Text("You are not visible to anyone right now. Nothing is being broadcast from your phone.")
-            .font(.body)
-        if model.profileNeeded {
-            Text("Add your name and age in Profile first, so people nearby can see who you are.")
-                .font(.callout)
+        VStack(spacing: 0) {
+            NearbyHero()
+            Text("You're not visible")
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(Color(LumosTokens.Color.inkMuted))
+                .padding(.horizontal, 14)
+                .frame(height: 32)
+                .background(Capsule().fill(Color(LumosTokens.Color.surfaceRaised)))
+                .padding(.top, 18)
+            Text("See who's here with you")
+                .font(.lumosTitle)
+                .multilineTextAlignment(.center)
+                .padding(.top, 16)
+            Text("You are not visible to anyone right now. Nothing is being broadcast from your phone.")
+                .font(.body)
+                .foregroundColor(Color(LumosTokens.Color.inkMuted))
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
+            if model.profileNeeded {
+                Text("Add your name and age in Profile first, so people nearby can see who you are.")
+                    .font(.callout)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
+            }
+            if model.endedOnItsOwn {
+                Text("Visible Nearby turned itself off. Turn it on again any time.")
+                    .font(.callout)
+                    .foregroundColor(Color(LumosTokens.Color.inkMuted))
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
+            }
+            Button {
+                model.turnOn(.defaultSession)
+            } label: {
+                Text("Be visible for an hour")
+            }
+            .buttonStyle(LumosPrimaryButtonStyle())
+            .disabled(!model.available)
+            .padding(.top, 24)
+            Button {
+                choosingTime = true
+            } label: {
+                Text("Choose how long")
+            }
+            .buttonStyle(LumosSecondaryButtonStyle())
+            .disabled(!model.available)
+            .padding(.top, 10)
+            Button {
+                showingHow = true
+            } label: {
+                Text("How this works").font(.callout.weight(.semibold)).frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .foregroundColor(Color(LumosTokens.Color.accent))
+            .padding(.top, 4)
         }
-        if model.endedOnItsOwn {
-            Text("Visible Nearby turned itself off. Turn it on again any time.")
-                .font(.callout)
-                .foregroundColor(.secondary)
-        }
-        Button {
-            model.turnOn(.defaultSession)
-        } label: {
-            Text("For an hour").frame(maxWidth: .infinity)
-        }
-        .buttonStyle(LumosPrimaryButtonStyle())
-        .disabled(!model.available)
-        Button {
-            choosingTime = true
-        } label: {
-            Text("For a time you choose").frame(maxWidth: .infinity)
-        }
-        .buttonStyle(LumosSecondaryButtonStyle())
-        .disabled(!model.available)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 4)
     }
 
     private var until: String {
@@ -318,4 +353,80 @@ struct PeopleNearby: View {
 private struct MomentItem: Identifiable {
     let moment: ConsentDesk.Moment
     var id: String { moment.matchIDHex }
+}
+
+/// The not-visible hero: two quiet dashed rings around the Nearby symbol (decoration only).
+private struct NearbyHero: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(Color(LumosTokens.Color.divider), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                .frame(width: 208, height: 208)
+            Circle()
+                .strokeBorder(Color(LumosTokens.Color.divider), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                .frame(width: 144, height: 144)
+            Circle()
+                .fill(Color(LumosTokens.Color.surface))
+                .overlay(Circle().strokeBorder(Color(LumosTokens.Color.divider), lineWidth: 1))
+                .frame(width: 84, height: 84)
+            Image(systemName: "dot.radiowaves.left.and.right")
+                .font(.system(size: 30))
+                .foregroundColor(Color(LumosTokens.Color.inkSubtle))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// "How this works": the Visible Nearby rules, word for word, one idea per row (Design v2).
+private struct NearbyHowSheet: View {
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    row(
+                        "dot.radiowaves.left.and.right", Color(LumosTokens.Color.live),
+                        """
+                        While this is on, people near you can see your preview. You choose for how long — an hour, \
+                        a custom time, or until you leave the venue — and it turns itself off when that ends. It \
+                        never turns itself on.
+                        """)
+                    row(
+                        "lock", Color(LumosTokens.Color.accent),
+                        """
+                        Lumos never turns this on by itself — not when you install it, not when it updates, not \
+                        when you restart your phone, and not when you allow Bluetooth. Only you turn it on.
+                        """)
+                    row(
+                        "person.2", Color(LumosTokens.Color.amber),
+                        "You see people nearby only while they can see you too.")
+                }
+                .padding(24)
+            }
+            .lumosCanvasBackground()
+            .navigationTitle("Visible Nearby")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Got it") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func row(_ symbol: String, _ tint: Color, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(tint)
+                .frame(width: 34, height: 34)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(LumosTokens.Color.surfaceRaised)))
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.body)
+                .foregroundColor(Color(LumosTokens.Color.inkMuted))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 }

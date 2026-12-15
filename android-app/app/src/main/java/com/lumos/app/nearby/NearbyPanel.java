@@ -13,16 +13,19 @@
 
 package com.lumos.app.nearby;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.text.format.DateFormat;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.slider.Slider;
 import com.lumos.app.R;
@@ -78,6 +81,7 @@ public final class NearbyPanel {
         root.findViewById(R.id.vn_hour)
                 .setOnClickListener(view -> turnOn(DiscoveryVisibility.Selection.defaultSession()));
         root.findViewById(R.id.vn_custom).setOnClickListener(view -> chooseTime());
+        root.findViewById(R.id.vn_how).setOnClickListener(view -> showHowItWorks());
         root.findViewById(R.id.vn_off).setOnClickListener(view -> {
             final VisibleNearbyController vn = host.visibleNearby();
             if (vn != null) {
@@ -185,6 +189,17 @@ public final class NearbyPanel {
                 .show();
     }
 
+    /** Opens "How this works": the Visible Nearby rules, word for word, as a bottom sheet. */
+    @SuppressLint("InflateParams") // a bottom sheet's content has no parent until setContentView
+    private void showHowItWorks() {
+        final Context context = root.getContext();
+        final BottomSheetDialog sheet = new BottomSheetDialog(context);
+        final View content = LayoutInflater.from(context).inflate(R.layout.sheet_nearby_how, null, false);
+        content.findViewById(R.id.how_done).setOnClickListener(view -> sheet.dismiss());
+        sheet.setContentView(content);
+        sheet.show();
+    }
+
     private static String label(final Context context, final int minutes) {
         return context.getString(
                 R.string.visible_nearby_custom_value, minutes / MINUTES_PER_HOUR, minutes % MINUTES_PER_HOUR);
@@ -199,6 +214,7 @@ public final class NearbyPanel {
         }
         vn.refresh();
         section.setVisibility(View.VISIBLE);
+        renderVisibleNearbyLook(vn.visible());
         final Context context = root.getContext();
         final TextView status = root.findViewById(R.id.vn_status);
         if (vn.visible()) {
@@ -225,6 +241,23 @@ public final class NearbyPanel {
             problem.setVisibility(View.VISIBLE);
             problem.setText(problemText(vn.problem()));
         }
+    }
+
+    /**
+     * Design v2: not visible shows the quiet hero, its state chip and heading;
+     * visible turns the section into a tonal card whose chip says so.
+     */
+    private void renderVisibleNearbyLook(final boolean visible) {
+        final View section = root.findViewById(R.id.visible_nearby_section);
+        root.findViewById(R.id.vn_hero).setVisibility(visible ? View.GONE : View.VISIBLE);
+        root.findViewById(R.id.vn_title).setVisibility(visible ? View.GONE : View.VISIBLE);
+        final TextView chip = root.findViewById(R.id.vn_state_chip);
+        chip.setText(visible ? R.string.visible_nearby_state_on : R.string.visible_nearby_state_off);
+        chip.setTextColor(
+                ContextCompat.getColor(root.getContext(), visible ? R.color.lumos_ink : R.color.lumos_ink_muted));
+        section.setBackgroundResource(visible ? R.drawable.bg_card_live : 0);
+        final int pad = visible ? root.getResources().getDimensionPixelSize(R.dimen.lumos_space_6) : 0;
+        section.setPadding(pad, pad, pad, pad);
     }
 
     private static int problemText(final VisibleNearbyController.RadioProblem problem) {

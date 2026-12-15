@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A quiet pill: the 'You're not visible' state chip.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-NBY-001, SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: Surface-raised, full radius; ink-muted text on it passes AA.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/lumos_surface_raised" />
+    <corners android:radius="@dimen/lumos_radius_pill" />
+</shape>

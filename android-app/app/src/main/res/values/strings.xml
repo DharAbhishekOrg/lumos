@@ -190,6 +190,15 @@
     <string name="visible_nearby_duration_default">For an hour</string>
     <string name="visible_nearby_duration_custom">For a time you choose</string>
     <string name="visible_nearby_duration_venue">Until you leave the venue</string>
+    <!-- Design v2 (2026-12-15): the not-visible hero and its actions. -->
+    <string name="visible_nearby_state_off">You\'re not visible</string>
+    <string name="visible_nearby_state_on">Visible to people here</string>
+    <string name="visible_nearby_hero_title">See who\'s here with you</string>
+    <string name="visible_nearby_action_hour">Be visible for an hour</string>
+    <string name="visible_nearby_action_custom">Choose how long</string>
+    <string name="visible_nearby_how">How this works</string>
+    <string name="visible_nearby_how_done">Got it</string>
+    <string name="visible_nearby_how_mutual">You see people nearby only while they can see you too.</string>
     <string name="visible_nearby_indicator_on">You are visible to people nearby</string>
     <string name="visible_nearby_indicator_until">Visible until %1$s</string>
     <string name="visible_nearby_indicator_venue">Visible until you leave the venue</string>
