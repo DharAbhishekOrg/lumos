@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / "How this works": the Visible Nearby rules, word for word.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-NBY-001, SRS-NBY-002, SRS-ONB-008
+  ADRs: -
+  Threading: main
+  Notes: Design v2 (2026-12-15). The required wording that used to crowd the
+  Nearby screen lives here unchanged (the same string resources), one idea
+  per row, opened from "How this works" under the Visible Nearby buttons.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/lumos_space_6"
+        android:paddingTop="@dimen/lumos_space_2"
+        android:paddingEnd="@dimen/lumos_space_6"
+        android:paddingBottom="@dimen/lumos_space_6">
+
+        <TextView
+            android:id="@+id/how_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/visible_nearby_title"
+            android:textAppearance="@style/TextAppearance.Lumos.Title1" />
+
+        <TextView
+            android:id="@+id/how_explainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_6"
+            android:drawablePadding="@dimen/lumos_space_4"
+            android:text="@string/visible_nearby_explainer"
+            android:textAppearance="@style/TextAppearance.Lumos.Body"
+            android:textColor="@color/lumos_ink_muted"
+            app:drawableStartCompat="@drawable/ic_tab_nearby"
+            app:drawableTint="@color/lumos_live" />
+
+        <TextView
+            android:id="@+id/how_never_automatic"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_4"
+            android:drawablePadding="@dimen/lumos_space_4"
+            android:text="@string/visibility_never_automatic"
+            android:textAppearance="@style/TextAppearance.Lumos.Body"
+            android:textColor="@color/lumos_ink_muted"
+            app:drawableStartCompat="@drawable/ic_tick_nearby"
+            app:drawableTint="@color/lumos_accent" />
+
+        <TextView
+            android:id="@+id/how_mutual"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_4"
+            android:drawablePadding="@dimen/lumos_space_4"
+            android:text="@string/visible_nearby_how_mutual"
+            android:textAppearance="@style/TextAppearance.Lumos.Body"
+            android:textColor="@color/lumos_ink_muted"
+            app:drawableStartCompat="@drawable/ic_tab_profile"
+            app:drawableTint="@color/lumos_amber" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/how_done"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_6"
+            android:text="@string/visible_nearby_how_done" />
+    </LinearLayout>
+</ScrollView>
