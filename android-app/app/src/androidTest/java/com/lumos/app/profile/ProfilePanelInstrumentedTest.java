@@ -189,6 +189,54 @@ public final class ProfilePanelInstrumentedTest {
         }
     }
 
+    /** Design v2: the card leads with name and age, how complete it is, and the one next step. */
+    @Test
+    public void theCardShowsNameAgeProgressAndTheOneNextStep() throws Exception {
+        try (ActivityScenario<HomeActivity> sc = openProfileTab()) {
+            sc.onActivity(a -> {
+                assertEquals(
+                        a.getString(R.string.profile_card_name_unset),
+                        ((TextView) a.findViewById(R.id.profile_card_name))
+                                .getText()
+                                .toString());
+                assertEquals(
+                        0,
+                        ((com.google.android.material.progressindicator.LinearProgressIndicator)
+                                        a.findViewById(R.id.profile_card_progress))
+                                .getProgress());
+                assertTrue(
+                        "the next step names the first unanswered field",
+                        ((TextView) a.findViewById(R.id.profile_card_next))
+                                .getText()
+                                .toString()
+                                .startsWith("Next: add your "));
+            });
+            final ProfilePanel panel = panel(sc);
+            sc.onActivity(a -> {
+                panel.setValue(ProfileField.ALIAS, FieldValue.stated("Asha"));
+                panel.setValue(ProfileField.AGE_BAND, FieldValue.stated("25–34"));
+                panel.setValue(ProfileField.ORIENTATION, FieldValue.preferNotToSay());
+            });
+            waitFor(() -> check(
+                    sc,
+                    a -> "Asha, 25–34"
+                            .equals(((TextView) a.findViewById(R.id.profile_card_name))
+                                    .getText()
+                                    .toString())));
+            sc.onActivity(a -> {
+                final com.google.android.material.progressindicator.LinearProgressIndicator progress =
+                        a.findViewById(R.id.profile_card_progress);
+                assertEquals("a decline counts as answered", 3, progress.getProgress());
+                assertEquals(ProfilePanel.EDITED.size(), progress.getMax());
+                assertEquals(
+                        "Next: add your pronouns",
+                        ((TextView) a.findViewById(R.id.profile_card_next))
+                                .getText()
+                                .toString());
+            });
+        }
+    }
+
     @Test
     public void eachAudienceSeesExactlyWhatThePersonChose() throws Exception {
         try (ActivityScenario<HomeActivity> sc = openProfileTab()) {

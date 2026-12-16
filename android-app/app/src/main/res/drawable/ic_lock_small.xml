@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A small lock: "who can see this" on each profile row.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-PRO-003, SRS-UX-003
+  ADRs: -
+  Threading: n/a
+  Notes: 14dp stroke icon, tinted by the row.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp" android:height="14dp" android:viewportWidth="16" android:viewportHeight="16">
+    <path android:pathData="M4.5,7.5 L11.5,7.5 A1,1 0 0,1 12.5,8.5 L12.5,13 A1,1 0 0,1 11.5,14 L4.5,14 A1,1 0 0,1 3.5,13 L3.5,8.5 A1,1 0 0,1 4.5,7.5 Z M5.5,7.5 L5.5,5.5 A2.5,2.5 0 0,1 10.5,5.5 L10.5,7.5"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="1.4" android:fillColor="#00000000"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

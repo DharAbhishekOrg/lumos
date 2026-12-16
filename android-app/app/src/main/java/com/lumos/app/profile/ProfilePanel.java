@@ -185,6 +185,7 @@ public final class ProfilePanel {
             audience.setOnClickListener(v -> chooseAudience(field));
             fields.addView(row);
         }
+        new ProfileCard(root, context).draw(editing.profile());
         if (editing.profile().isShowable()) {
             root.findViewById(R.id.profile_status).setVisibility(View.GONE);
         } else {
