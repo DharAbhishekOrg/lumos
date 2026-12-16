@@ -64,6 +64,8 @@ private struct StepLayout<Content: View, Action: View>: View {
             action
                 .padding()
         }
+        // The canvas on the step itself: the NavigationView paints over anything behind it.
+        .background(Color(LumosTokens.Color.canvas).ignoresSafeArea())
     }
 }
 
@@ -153,7 +155,7 @@ struct ConsentScreen: View {
                     }
                 }
             }
-            .background(Color(uiColor: .secondarySystemGroupedBackground))
+            .background(Color(LumosTokens.Color.surfaceRaised))
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .padding(.top, 8)
         } action: {

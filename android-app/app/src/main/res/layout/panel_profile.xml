@@ -25,6 +25,69 @@
         android:paddingEnd="@dimen/lumos_space_6"
         android:paddingBottom="@dimen/lumos_space_8">
 
+        <!-- Design v2 (2026-12-17): your card first - name and age in the display
+             face, how complete the profile is, and the one next step. -->
+        <LinearLayout
+            android:id="@+id/profile_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_2"
+            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="@dimen/lumos_space_4">
+
+            <ImageView
+                android:layout_width="72dp"
+                android:layout_height="90dp"
+                android:background="@drawable/bg_photo_thumb"
+                android:importantForAccessibility="no"
+                android:padding="20dp"
+                android:src="@drawable/ic_tab_profile"
+                app:tint="@color/lumos_ink_subtle" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/lumos_space_4"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/profile_card_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Lumos.Title1"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/profile_card_line"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textAppearance="@style/TextAppearance.Lumos.Callout"
+                    android:textColor="@color/lumos_ink_muted" />
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/profile_card_progress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/lumos_space_3"
+                    app:indicatorColor="@color/lumos_accent"
+                    app:trackColor="@color/lumos_surface_high"
+                    app:trackCornerRadius="3dp"
+                    app:trackThickness="6dp" />
+
+                <TextView
+                    android:id="@+id/profile_card_next"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/lumos_space_2"
+                    android:textAppearance="@style/TextAppearance.Lumos.Footnote"
+                    android:textColor="@color/lumos_accent" />
+            </LinearLayout>
+        </LinearLayout>
+
         <TextView
             android:id="@+id/profile_intro"
             android:layout_width="match_parent"
@@ -154,29 +217,63 @@
             android:textAppearance="@style/TextAppearance.Lumos.Headline"
             android:textColor="@color/lumos_ink" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/profile_preview_nearby"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
+        <!-- The three previews as one grouped card of rows. -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/profile_preview_as_nearby" />
+            android:background="@drawable/bg_card"
+            android:divider="@drawable/divider_inset"
+            android:orientation="vertical"
+            android:showDividers="middle">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/profile_preview_requester"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/profile_preview_as_requester" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/profile_preview_nearby"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:gravity="start|center_vertical"
+                android:paddingStart="@dimen/lumos_space_4"
+                android:paddingEnd="@dimen/lumos_space_4"
+                android:textAppearance="@style/TextAppearance.Lumos.Body"
+                android:textColor="@color/lumos_ink"
+                app:icon="@drawable/ic_chevron_right"
+                app:iconGravity="end"
+                app:iconTint="@color/lumos_ink_subtle"
+                android:text="@string/profile_preview_as_nearby" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/profile_preview_match"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/profile_preview_as_match" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/profile_preview_requester"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:gravity="start|center_vertical"
+                android:paddingStart="@dimen/lumos_space_4"
+                android:paddingEnd="@dimen/lumos_space_4"
+                android:textAppearance="@style/TextAppearance.Lumos.Body"
+                android:textColor="@color/lumos_ink"
+                app:icon="@drawable/ic_chevron_right"
+                app:iconGravity="end"
+                app:iconTint="@color/lumos_ink_subtle"
+                android:text="@string/profile_preview_as_requester" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/profile_preview_match"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:gravity="start|center_vertical"
+                android:paddingStart="@dimen/lumos_space_4"
+                android:paddingEnd="@dimen/lumos_space_4"
+                android:textAppearance="@style/TextAppearance.Lumos.Body"
+                android:textColor="@color/lumos_ink"
+                app:icon="@drawable/ic_chevron_right"
+                app:iconGravity="end"
+                app:iconTint="@color/lumos_ink_subtle"
+                android:text="@string/profile_preview_as_match" />
+        </LinearLayout>
 
         <!-- Safety: the emergency wipe, at the end of the person's own page
              (SRS-SAF-009). It opens a screen that says what is lost and asks

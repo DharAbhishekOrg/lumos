@@ -26,6 +26,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.DatePicker;
 import android.widget.TextView;
@@ -169,6 +170,16 @@ public final class ScreenTourInstrumentedTest {
             if (home == null) {
                 throw new AssertionError("the home tabs did not open");
             }
+            // Home opens behind the last onboarding step; wait until it is in
+            // front with Nearby drawn, so shot 09 is never "Setting up your phone".
+            waitFor(() -> {
+                final boolean[] ready = new boolean[1];
+                instrumentation.runOnMainSync(() -> {
+                    final View title = home.findViewById(R.id.vn_title);
+                    ready[0] = home.hasWindowFocus() && title != null && title.isShown();
+                });
+                return ready[0];
+            });
             snap("nearby");
             for (final int tab : new int[] {R.id.tab_matches, R.id.tab_chats, R.id.tab_profile}) {
                 instrumentation.runOnMainSync(

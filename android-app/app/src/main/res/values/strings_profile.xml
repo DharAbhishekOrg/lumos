@@ -13,6 +13,13 @@
 <resources>
     <string name="home_tab_profile">Profile</string>
 
+    <!-- Design v2 (2026-12-17): your card at the top of Profile. -->
+    <string name="profile_card_name_unset">Your name</string>
+    <string name="profile_card_name_age">%1$s, %2$s</string>
+    <string name="profile_card_line_default">Your card, as people see it</string>
+    <string name="profile_card_next">Next: add your %1$s</string>
+    <string name="profile_card_done">Your profile is complete</string>
+    <string name="profile_card_progress">Profile answers: %1$d of %2$d</string>
     <string name="profile_intro">Only you see this page. Each line says who else can see it, and you choose.</string>
     <string name="profile_incomplete">Add your name and age so people nearby can see you.</string>
     <string name="profile_unreadable">Your profile could not be opened just now. Nothing was changed.</string>

@@ -184,6 +184,38 @@ public final class ProfileEditor {
         return preview.primaryMediaObjectId == nil ? lines : lines + ["Your main photo"]
     }
 
+    /// Design v2 (2026-12-17): the card at the top of Profile, in Android's words.
+    public struct Card: Equatable, Sendable {
+        /// "Asha, 25–34", "Asha", or "Your name".
+        public let name: String
+        /// The pronouns, or "Your card, as people see it".
+        public let line: String
+        /// How many of the eight fields have an answer (a decline counts).
+        public let answered: Int
+        /// How many fields there are to answer.
+        public let total: Int
+        /// "Next: add your <field>", or "Your profile is complete".
+        public let next: String
+    }
+
+    /// The card for a profile: name and age as people see them, how complete
+    /// it is, and the first field still to add as the one next step.
+    public static func card(_ profile: LocalProfile) -> Card {
+        func stated(_ field: ProfileField) -> String? {
+            if case .stated(let text) = profile.value(field) { return text }
+            return nil
+        }
+        let name = stated(.alias) ?? "Your name"
+        let answered = edited.filter { profile.value($0) != .unset }.count
+        let next = edited.first { profile.value($0) == .unset }
+        return Card(
+            name: stated(.ageBand).map { "\(name), \($0)" } ?? name,
+            line: stated(.pronouns) ?? "Your card, as people see it",
+            answered: answered,
+            total: edited.count,
+            next: next.map { "Next: add your \(label($0).lowercased())" } ?? "Your profile is complete")
+    }
+
     /// What the person sees as a field's value.
     public static func shown(_ value: FieldValue) -> String {
         switch value {

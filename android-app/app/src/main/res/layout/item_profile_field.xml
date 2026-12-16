@@ -9,6 +9,7 @@
   this" line (change the audience), each with its own spoken label.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -58,18 +59,21 @@
             android:src="@drawable/ic_chevron_right" />
     </LinearLayout>
 
-    <!-- Who can see it: a compact neutral pill in muted text, 48dp tall to touch. -->
+    <!-- Who can see it (privacy by default, on every row): a quiet line with a
+         lock, not a pill, so the answers lead. Still 48dp tall to touch, and
+         tapping it changes the audience. Design v2 (2026-12-17). -->
     <TextView
         android:id="@+id/profile_field_audience"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_pill"
+        android:background="?attr/selectableItemBackground"
         android:clickable="true"
+        android:drawablePadding="6dp"
         android:focusable="true"
         android:gravity="center_vertical"
         android:minHeight="48dp"
-        android:paddingStart="@dimen/lumos_space_3"
-        android:paddingEnd="@dimen/lumos_space_3"
         android:textAppearance="@style/TextAppearance.Lumos.Footnote"
-        android:textColor="@color/lumos_ink_muted" />
+        android:textColor="@color/lumos_ink_subtle"
+        app:drawableStartCompat="@drawable/ic_lock_small"
+        app:drawableTint="@color/lumos_ink_subtle" />
 </LinearLayout>

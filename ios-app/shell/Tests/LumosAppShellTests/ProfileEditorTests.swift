@@ -47,6 +47,25 @@ final class ProfileEditorTests: XCTestCase {
         XCTAssertEqual(ProfileEditor.shown(editor.profile.value(.orientation)), "Prefer not to say")
     }
 
+    /// Design v2: the card leads with name and age, how complete it is, and the one next step.
+    func testTheCardShowsNameAgeProgressAndTheOneNextStep() throws {
+        let editor = try editor()
+        let empty = ProfileEditor.card(editor.profile)
+        XCTAssertEqual(empty.name, "Your name")
+        XCTAssertEqual(empty.line, "Your card, as people see it")
+        XCTAssertEqual(empty.answered, 0)
+        XCTAssertEqual(empty.total, ProfileEditor.edited.count)
+        XCTAssertEqual(empty.next, "Next: add your name")
+
+        editor.set(.alias, .statement("Asha"))
+        editor.set(.ageBand, .statement("25–34"))
+        editor.set(.orientation, .preferNotToSay)
+        let card = ProfileEditor.card(editor.profile)
+        XCTAssertEqual(card.name, "Asha, 25–34")
+        XCTAssertEqual(card.answered, 3, "a decline counts as answered")
+        XCTAssertEqual(card.next, "Next: add your pronouns")
+    }
+
     func testEachAudienceSeesExactlyWhatThePersonChose() throws {
         let editor = try editor()
         editor.set(.alias, .statement("Asha"))

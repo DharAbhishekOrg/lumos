@@ -114,6 +114,7 @@ struct ProfileTab: View {
 
     var body: some View {
         List {
+            cardSection
             Section {
                 Text("Only you see this page. Each line says who else can see it, and you choose.")
                     .font(.callout).foregroundColor(.secondary)
@@ -130,13 +131,28 @@ struct ProfileTab: View {
             if model.shown.photosAvailable {
                 photosSection
             }
-            ForEach(ProfileEditor.edited, id: \.self) { field in
-                Section { row(field) }
+            // Design v2: the eight answers as one grouped card, rows on the raised surface.
+            Section {
+                ForEach(ProfileEditor.edited, id: \.self) { field in
+                    row(field).listRowBackground(Color(LumosTokens.Color.surfaceRaised))
+                }
+            } header: {
+                Text("About you")
             }
             Section {
                 ForEach([ProfileFieldPolicy.Audience.nearby, .requester, .match], id: \.self) { audience in
-                    Button(previewTitle(audience)) { previewing = Previewing(audience: audience) }
+                    Button {
+                        previewing = Previewing(audience: audience)
+                    } label: {
+                        HStack {
+                            Text(previewTitle(audience)).foregroundColor(Color(LumosTokens.Color.ink))
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                                .foregroundColor(Color(LumosTokens.Color.inkSubtle))
+                        }
                         .frame(minHeight: 44)
+                    }
+                    .listRowBackground(Color(LumosTokens.Color.surfaceRaised))
                 }
             } header: {
                 Text("See what others see")
@@ -176,6 +192,41 @@ struct ProfileTab: View {
                         ? "They see nothing from your profile yet."
                         : lines.joined(separator: "\n")),
                 dismissButton: .default(Text("Close")))
+        }
+    }
+
+    /// Design v2: your card first - name and age in the display face, how
+    /// complete the profile is, and the one next step (ProfileEditor.card).
+    private var cardSection: some View {
+        let card = ProfileEditor.card(model.shown.profile)
+        return Section {
+            HStack(spacing: 16) {
+                Group {
+                    if let first = model.shown.profile.media.first, let image = model.thumbnails[first.objectId] {
+                        Image(uiImage: image).resizable().scaledToFill()
+                    } else {
+                        ZStack {
+                            Color(LumosTokens.Color.surfaceHigh)
+                            Image(systemName: "person.fill").font(.title2)
+                                .foregroundColor(Color(LumosTokens.Color.inkSubtle))
+                        }
+                    }
+                }
+                .frame(width: 72, height: 90)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(card.name).font(.lumosTitle).foregroundColor(Color(LumosTokens.Color.ink))
+                    Text(card.line).font(.callout).foregroundColor(Color(LumosTokens.Color.inkMuted))
+                    ProgressView(value: Double(card.answered), total: Double(card.total))
+                        .tint(Color(LumosTokens.Color.accent))
+                        .accessibilityLabel(Text("Profile answers: \(card.answered) of \(card.total)"))
+                        .padding(.top, 6)
+                    Text(card.next).font(.footnote).foregroundColor(Color(LumosTokens.Color.accent))
+                }
+            }
+            .padding(.vertical, 8)
+            .listRowBackground(Color(LumosTokens.Color.surfaceRaised))
         }
     }
 
@@ -281,9 +332,14 @@ struct ProfileTab: View {
                     Button(ProfileEditor.audienceName(audience)) { model.setAudience(field, audience) }
                 }
             } label: {
-                Text("Who can see this: \(ProfileEditor.audienceName(model.shown.policy.threshold(field)))")
-                    .font(.footnote)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                // A quiet line with a lock, not a pill, so the answer leads (Design v2).
+                Label(
+                    "Who can see this: \(ProfileEditor.audienceName(model.shown.policy.threshold(field)))",
+                    systemImage: "lock.fill"
+                )
+                .font(.footnote)
+                .foregroundColor(Color(LumosTokens.Color.inkSubtle))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .accessibilityHint(Text("Change who can see your \(ProfileEditor.label(field).lowercased())"))
         }
