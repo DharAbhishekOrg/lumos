@@ -122,6 +122,19 @@ public final class ScreenTourInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
+    /** True while the on-screen keyboard is up (so Back would close it, not the sheet). */
+    private boolean keyboardShown() throws java.io.IOException {
+        try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.getUiAutomation().executeShellCommand("dumpsys input_method"))) {
+            final java.io.ByteArrayOutputStream dump = new java.io.ByteArrayOutputStream();
+            final byte[] buffer = new byte[4096];
+            for (int read = in.read(buffer); read > 0; read = in.read(buffer)) {
+                dump.write(buffer, 0, read);
+            }
+            return dump.toString("UTF-8").contains("mInputShown=true");
+        }
+    }
+
     private static void waitFor(final BooleanSupplier condition) throws InterruptedException {
         final long deadline = System.currentTimeMillis() + 20_000;
         while (!condition.getAsBoolean()) {
@@ -196,6 +209,10 @@ public final class ScreenTourInstrumentedTest {
                     }
                 });
                 snap("profile-edit-" + index);
+                // On a typed field the first Back only closes the keyboard.
+                if (keyboardShown()) {
+                    back();
+                }
                 back();
             }
             swipeUp();

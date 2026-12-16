@@ -266,9 +266,14 @@ struct ProfileTab: View {
                     Button(ProfileEditor.audienceName(audience)) { model.setAudience(.media, audience) }
                 }
             } label: {
-                Text("Who can see this: \(ProfileEditor.audienceName(model.shown.policy.threshold(.media)))")
-                    .font(.footnote)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                // The same quiet lock line as every answer below (Design v2).
+                Label(
+                    "Who can see this: \(ProfileEditor.audienceName(model.shown.policy.threshold(.media)))",
+                    systemImage: "lock.fill"
+                )
+                .font(.footnote)
+                .foregroundColor(Color(LumosTokens.Color.inkSubtle))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .accessibilityHint(Text("Change who can see your photos"))
         } header: {

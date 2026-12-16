@@ -188,10 +188,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?attr/selectableItemBackground"
-                android:minHeight="48dp"
+                android:drawablePadding="6dp"
                 android:gravity="center_vertical"
+                android:minHeight="48dp"
                 android:textAppearance="@style/TextAppearance.Lumos.Footnote"
-                android:textColor="@color/lumos_ink_muted" />
+                android:textColor="@color/lumos_ink_subtle"
+                app:drawableStartCompat="@drawable/ic_lock_small"
+                app:drawableTint="@color/lumos_ink_subtle" />
         </LinearLayout>
 
         <!-- The answers, grouped on one card with dividers between rows. -->
