@@ -176,6 +176,10 @@ public final class ScreenTourInstrumentedTest {
                 snap(doc == R.id.doc_terms ? "terms-scrolled" : "privacy-scrolled");
                 back();
             }
+            // The longest document title (parity with the iPhone tour, 2026-12-18).
+            scenario.onActivity(a -> a.findViewById(R.id.doc_radio).performClick());
+            snap("radio-document");
+            back();
             scenario.onActivity(a -> a.findViewById(R.id.onboarding_action).performClick());
             snap("identity");
             scenario.onActivity(a -> a.findViewById(R.id.onboarding_action).performClick());
@@ -223,6 +227,50 @@ public final class ScreenTourInstrumentedTest {
         } finally {
             instrumentation.removeMonitor(homeMonitor);
             NearbyActivity.setHost(null);
+        }
+        largeTextPass();
+    }
+
+    /**
+     * Owner report 2026-12-18 (text cut off): the tabs again at Android's
+     * largest standard font scale, the twin of the iPhone tour's large-text
+     * shots, so truncation shows in review. The scale is always put back.
+     */
+    private void largeTextPass() throws Exception {
+        shell("settings put system font_scale 1.3");
+        try (ActivityScenario<HomeActivity> large = ActivityScenario.launch(HomeActivity.class)) {
+            waitFor(() -> {
+                final boolean[] ready = new boolean[1];
+                large.onActivity(a -> {
+                    final View title = a.findViewById(R.id.vn_title);
+                    ready[0] = a.hasWindowFocus() && title != null && title.isShown();
+                });
+                return ready[0];
+            });
+            snap("large-text-nearby");
+            for (final int tab : new int[] {R.id.tab_matches, R.id.tab_chats, R.id.tab_profile}) {
+                large.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(tab));
+                snap(
+                        tab == R.id.tab_matches
+                                ? "large-text-matches"
+                                : tab == R.id.tab_chats ? "large-text-chats" : "large-text-profile");
+            }
+            swipeUp();
+            snap("large-text-profile-middle");
+        } finally {
+            shell("settings put system font_scale 1.0");
+            NearbyActivity.setHost(null);
+        }
+    }
+
+    /** Runs a shell command as the test's UiAutomation and waits for it to finish. */
+    private void shell(final String command) throws IOException {
+        try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.getUiAutomation().executeShellCommand(command))) {
+            final byte[] drain = new byte[256];
+            while (in.read(drain) > 0) {
+                // drained, so the command has finished before the next step
+            }
         }
     }
 }
