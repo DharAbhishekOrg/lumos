@@ -2373,8 +2373,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-NFR-CMP-005",
@@ -6059,23 +6059,66 @@
   },
   {
    "req_id": "SRS-TRN-012",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "tested",
+   "code": [
+    "protocol/constants/lumos_constants.json",
+    "protocol/schemas/frame_header.schema.json",
+    "protocol/schemas/message_payloads.schema.json",
+    "test-vectors/manifest.json",
+    "tools/vectorgen/suite.go"
+   ],
+   "tests": [
+    "go:protocol/crypto:TestConformanceAEADKAT",
+    "go:protocol/crypto:TestConformanceX3DHKAT",
+    "go:protocol/hello:TestConformanceHelloNegativesFailWithTheirCodes",
+    "go:protocol/wire:TestConformanceFrameInvalidVectors",
+    "go:protocol/wire:TestConformanceFrameRoundtripVectors",
+    "go:tools/vectorgen:TestCommittedVectorsMatchGenerator",
+    "go:tools/vectorgen:TestManifestListsExactlyTheEmittedFiles",
+    "go:tools/vectorgen:TestSuiteFilesMatchTRS184",
+    "java:protocol-conformance:CryptoConformanceTest.aeadKat",
+    "java:protocol-conformance:CryptoConformanceTest.x3dhKat",
+    "java:protocol-conformance:FramingConformanceTest.frameInvalid",
+    "java:protocol-conformance:FramingConformanceTest.frameRoundtrip",
+    "java:protocol-conformance:HelloConformanceTest.everyNegativeFailsWithItsStableCode",
+    "swift:LumosProtocolConformance:CryptoConformanceTests.testAEADKnownAnswersAndTampers",
+    "swift:LumosProtocolConformance:CryptoConformanceTests.testX3DHSharedSecretsAndTranscripts",
+    "swift:LumosProtocolConformance:FramingConformanceTests.testFrameInvalidFailsWithExactCode",
+    "swift:LumosProtocolConformance:FramingConformanceTests.testFrameRoundtripReproducesCommittedBytes",
+    "swift:LumosProtocolConformance:HelloConformanceTests.testEveryNegativeFailsWithItsStableCode"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-TRN-013",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "tested",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/hello/Hello.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/wire/Frame.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/Hello.swift",
+    "protocol/hello/hello.go",
+    "protocol/wire/frame.go",
+    "test-vectors/framing/frame_roundtrip.json",
+    "test-vectors/session/hello_exchange.json",
+    "tools/vectorgen/hello.go"
+   ],
+   "tests": [
+    "go:protocol/hello:TestConformanceHelloUnknownCapabilityBitsAreCarried",
+    "go:protocol/wire:TestConformanceFrameRoundtripVectors",
+    "go:protocol/wire:TestSkippableConditionsDecode",
+    "java:protocol-conformance:FramingConformanceTest.frameRoundtrip",
+    "java:protocol-conformance:FramingConformanceTest.unknownNonCriticalIsSkippable",
+    "java:protocol-conformance:HelloConformanceTest.unknownCapabilityBitsAreAcceptedAndCarriedAsSent",
+    "swift:LumosProtocolConformance:FramingConformanceTests.testFrameRoundtripReproducesCommittedBytes",
+    "swift:LumosProtocolConformance:HelloConformanceTests.testUnknownCapabilityBitsAreAcceptedAndCarriedAsSent"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-TRN-014",
@@ -6089,13 +6132,21 @@
   },
   {
    "req_id": "SRS-TRN-015",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/home/HomeActivity.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/TransportMetrics.java",
+    "ios-app/app/Lumos/AppModel.swift",
+    "ios-app/shell/Sources/LumosAppShell/TransportMetrics.swift"
+   ],
+   "tests": [
+    "java:app-dev:RouteBookTest.theCountsFollowRealChangesAndHoldNoIdentifiers",
+    "swift:LumosAppShell:RouteBookTests.testTheCountsFollowRealChangesAndHoldNoIdentifiers"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-UX-001",
@@ -6620,7 +6671,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6630,7 +6681,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6640,7 +6691,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6664,7 +6715,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6686,7 +6737,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6705,7 +6756,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6715,7 +6766,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6725,7 +6776,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6735,7 +6786,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6745,7 +6796,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6755,7 +6806,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -6765,7 +6816,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -7810,8 +7861,8 @@
     "ADR-005",
     "ADR-006"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-CONST-002",
@@ -7834,8 +7885,8 @@
     "ADR-004",
     "ADR-006"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-CONST-003",
@@ -7862,8 +7913,8 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-CONST-004",
@@ -7872,8 +7923,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-CONST-005",
@@ -7900,8 +7951,8 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-CONST-006",
@@ -7910,8 +7961,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-CRY-001",
@@ -8432,8 +8483,8 @@
    "adr": [
     "ADR-001"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-CRY-016",
@@ -8686,7 +8737,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8696,7 +8747,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8716,7 +8767,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8726,7 +8777,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8736,7 +8787,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8746,7 +8797,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8768,7 +8819,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8778,7 +8829,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8788,7 +8839,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8798,7 +8849,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8808,7 +8859,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -8818,7 +8869,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "8f50f3f",
+   "last_commit": "831cd61",
    "updated": "2026-12-17"
   },
   {
@@ -9444,8 +9495,8 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-002",
@@ -9483,8 +9534,8 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-003",
@@ -9508,8 +9559,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-004",
@@ -9539,8 +9590,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-005",
@@ -9578,8 +9629,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-006",
@@ -9618,8 +9669,8 @@
    "adr": [
     "ADR-007"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-007",
@@ -9675,8 +9726,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-008",
@@ -9685,8 +9736,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-009",
@@ -9718,8 +9769,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-010",
@@ -9747,8 +9798,8 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-011",
@@ -9764,8 +9815,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-012",
@@ -9790,8 +9841,8 @@
    "adr": [
     "ADR-017"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-013",
@@ -9816,8 +9867,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-014",
@@ -9836,8 +9887,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-015",
@@ -9866,8 +9917,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-016",
@@ -9882,8 +9933,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-017",
@@ -9911,8 +9962,8 @@
     "ADR-002",
     "ADR-008"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-PROTO-018",
@@ -9933,8 +9984,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-REP-001",
@@ -10446,13 +10497,23 @@
   },
   {
    "req_id": "TRS-TRN-015",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/relay/RouteBook.java",
+    "android-app/app/src/main/java/com/lumos/app/relay/TransportMetrics.java",
+    "ios-app/shell/Sources/LumosAppShell/RouteBook.swift",
+    "ios-app/shell/Sources/LumosAppShell/TransportMetrics.swift",
+    "tools/lumoslint/nologs.go"
+   ],
+   "tests": [
+    "go:tools/lumoslint:TestTheAppsNeitherLogNorShipACrashReporter",
+    "java:app-dev:RouteBookTest.theCountsFollowRealChangesAndHoldNoIdentifiers",
+    "swift:LumosAppShell:RouteBookTests.testTheCountsFollowRealChangesAndHoldNoIdentifiers"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-TRN-016",
@@ -10533,8 +10594,8 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "2671448",
-   "updated": "2026-12-06"
+   "last_commit": "831cd61",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-TST-002",

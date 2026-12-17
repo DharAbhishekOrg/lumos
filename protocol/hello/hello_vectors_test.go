@@ -1,6 +1,6 @@
 // Lumos - protocol/hello / Go conformance consumption of the committed exchange.
 // Author: dhar.abhishek.email@gmail.com
-// Implements: TRS-PROTO-017, TRS-PROTO-015, TRS-TST-001, TRS-CONST-005
+// Implements: TRS-PROTO-017, TRS-PROTO-015, TRS-TST-001, TRS-CONST-005, SRS-TRN-013
 // ADRs: ADR-002, ADR-008
 // Threading: any
 // Notes: The committed-file direction (the WP-01 S5 lesson): the dual exchange
@@ -8,6 +8,8 @@
 // every payload byte-compares, every negative fails with its exact code
 // through the mode the file names. A regenerated-but-uncommitted family, or a
 // drift in the construction, goes red here before Java or Swift see it.
+// WP-06 S12b: the forward_compat cases (SRS-TRN-013) must be accepted with
+// their capability bits reported exactly as sent.
 package hello
 
 import (
@@ -54,6 +56,13 @@ type helloVectorFile struct {
 		PayloadHex    string `json:"payload_hex"`
 		ExpectedError string `json:"expected_error"`
 	} `json:"negatives"`
+	Forward []struct {
+		Name                   string `json:"name"`
+		Mode                   string `json:"mode"`
+		OwnHelloHex            string `json:"own_hello_hex"`
+		PayloadHex             string `json:"payload_hex"`
+		ExpectedCapabilityBits int    `json:"expected_capability_bits"`
+	} `json:"forward_compat"`
 }
 
 func loadHelloVectors(t *testing.T) helloVectorFile {
@@ -178,6 +187,36 @@ func TestConformanceHelloNegativesFailWithTheirCodes(t *testing.T) {
 		var we *wire.Error
 		if got == nil || !errors.As(got, &we) || we.Code != n.ExpectedError {
 			t.Fatalf("%s: expected %s, got %v", n.Name, n.ExpectedError, got)
+		}
+	}
+}
+
+// TestConformanceHelloUnknownCapabilityBitsAreCarried replays forward_compat
+// (WP-06 S12b, SRS-TRN-013): a later version's HELLO and HELLO_ACK set
+// capability bits no version defines yet; both are accepted and the bits
+// come through exactly as sent.
+func TestConformanceHelloUnknownCapabilityBitsAreCarried(t *testing.T) {
+	file := loadHelloVectors(t)
+	if len(file.Forward) == 0 {
+		t.Fatal("the forward-compatibility cases must be present")
+	}
+	for _, c := range file.Forward {
+		payload := unhexHello(t, c.Name, c.PayloadHex)
+		var got *Fields
+		var err error
+		switch c.Mode {
+		case "parse_hello":
+			got, err = ParseHello(payload)
+		case "verify_ack":
+			got, err = VerifyAck(unhexHello(t, c.Name+" own hello", c.OwnHelloHex), payload)
+		default:
+			t.Fatalf("%s: unknown mode %s", c.Name, c.Mode)
+		}
+		if err != nil {
+			t.Fatalf("%s: a later version's capability bits were refused: %v", c.Name, err)
+		}
+		if int(got.CapabilityBits) != c.ExpectedCapabilityBits {
+			t.Fatalf("%s: capability bits %#04x, want %#04x", c.Name, got.CapabilityBits, c.ExpectedCapabilityBits)
 		}
 	}
 }

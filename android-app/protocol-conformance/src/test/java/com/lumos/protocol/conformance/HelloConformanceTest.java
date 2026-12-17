@@ -1,7 +1,7 @@
 /*
  * Lumos - protocol-conformance / Java conformance to the HELLO exchange vectors.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: TRS-PROTO-017, TRS-PROTO-015, TRS-ENV-002, SRS-IDN-002, TRS-TST-001
+ * Implements: TRS-PROTO-017, TRS-PROTO-015, TRS-ENV-002, SRS-IDN-002, TRS-TST-001, SRS-TRN-013
  * ADRs: ADR-002, ADR-008
  * Threading: any
  * Notes: The Java quarter of the hello_exchange family. The dual exchange
@@ -109,6 +109,31 @@ public class HelloConformanceTest {
         // authenticated EID is zeros, and it became a peer regardless.
         assertArrayEquals(
                 new byte[Hello.EID_LEN], peerOfInitiator.fields().eid(), "the responder must be the hintless shape");
+    }
+
+    /** WP-06 S12b (SRS-TRN-013): a later version's capability bits are carried, never refused. */
+    @Test
+    void unknownCapabilityBitsAreAcceptedAndCarriedAsSent() throws Exception {
+        final JsonObject root = Vectors.load(FILE);
+        assertFalse(Vectors.arr(root, "forward_compat").isEmpty(), "the forward-compatibility cases must be present");
+        for (final JsonElement e : Vectors.arr(root, "forward_compat")) {
+            final JsonObject c = Vectors.obj(e);
+            final String name = Vectors.str(c, "name");
+            final byte[] payload = Vectors.hex(c, "payload_hex");
+            final Hello.Fields got;
+            switch (Vectors.str(c, "mode")) {
+                case "parse_hello":
+                    got = Hello.parseHello(payload);
+                    break;
+                case "verify_ack":
+                    got = Hello.verifyAck(Vectors.hex(c, "own_hello_hex"), payload);
+                    break;
+                default:
+                    fail(name + ": unknown mode");
+                    return;
+            }
+            assertEquals(Vectors.i(c, "expected_capability_bits"), got.capabilityBits(), name + ": bits as sent");
+        }
     }
 
     @Test
