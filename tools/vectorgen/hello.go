@@ -335,9 +335,23 @@ func buildHelloVectors(constantsHash string) (*helloFile, error) {
 		}
 	}
 
-	// ---- forward compatibility (S12b, SRS-TRN-013) ---------------------------
-	// A later version's peer sets every capability bit, defined or not. Its own
-	// labels keep every committed byte above unchanged.
+	forward, err := buildHelloForward(iHello)
+	if err != nil {
+		return nil, err
+	}
+	file.Forward = forward
+	for _, c := range file.Forward {
+		if err := expectHelloForward(c); err != nil {
+			return nil, err
+		}
+	}
+	return file, nil
+}
+
+// buildHelloForward emits the forward-compatibility cases (S12b, SRS-TRN-013):
+// a later version's peer sets every capability bit, defined or not. Its own
+// labels keep every committed byte of the exchange unchanged.
+func buildHelloForward(iHello []byte) ([]helloForward, error) {
 	future, err := buildHelloParty("future-version", 0xFFFF, 0,
 		testonlyBytes("hello/future/eid", hello.EIDLen))
 	if err != nil {
@@ -350,7 +364,7 @@ func buildHelloVectors(constantsHash string) (*helloFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	file.Forward = []helloForward{
+	return []helloForward{
 		{Name: "unknown_capability_bits_hello", Mode: "parse_hello",
 			PayloadHex:             hex.EncodeToString(futureHello),
 			ExpectedCapabilityBits: 0xFFFF,
@@ -362,13 +376,7 @@ func buildHelloVectors(constantsHash string) (*helloFile, error) {
 			ExpectedCapabilityBits: 0xFFFF,
 			Description: "A later version's HELLO_ACK to the initiator's HELLO, every capability " +
 				"bit set: the signature verifies and the bits come through unchanged."},
-	}
-	for _, c := range file.Forward {
-		if err := expectHelloForward(c); err != nil {
-			return nil, err
-		}
-	}
-	return file, nil
+	}, nil
 }
 
 // nonceFill builds a filled nonce.
