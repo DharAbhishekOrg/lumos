@@ -75,7 +75,7 @@ func lanCase(name, description string, chunks [][]byte) (lanStreamCase, error) {
 		if err != nil {
 			var we *wire.Error
 			if !errors.As(err, &we) {
-				return c, fmt.Errorf("lan %s step %d: untyped error %v", name, i, err)
+				return c, fmt.Errorf("lan %s step %d: untyped error %w", name, i, err)
 			}
 			step.ExpectedError = we.Code
 		}
