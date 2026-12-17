@@ -179,7 +179,7 @@ Every slice follows the WP-05 pattern:
   - `RouteBook` on both phones holds one orchestrator `PeerRoute` per conversation. Only it writes route state; adapters only report events.
   - Nearby chat reports Visible Nearby on and off and a matched person's consent link coming up. The desk reports their card leaving the feed as the link being lost. The relay job reports after each run whether the relay answered (waiting for the network or backing off means no).
   - "Here now" on the conversation screen is now the route being in a local session. This replaces the timer-based `NearbyPresence`, which is removed.
-  - Still to do: chat sends choosing their path through the orchestrator, and the queued / waiting-for-peer states in the conversation (AT-025).
+  - ~~Still to do: chat sends choosing their path through the orchestrator, and the queued / waiting-for-peer states in the conversation (AT-025).~~ Checked 2026-12-17: both exist. Text and receipts follow the S3 plan (handover 2026-12-08 §3). The conversation shows "Waiting to send" on the tick and the offline line (`ConversationPresenter.Offline` / `ConversationOffline`), tested on both phones with AT-025 tags. What remains is local-only media, with WP-07.
 
 - **S7i/S8i, done 2026-12-17, the scan pace (SRS-NFR-ENV-007 / TRS-ENV-006, first stage):**
   - Found while scoping: with Visible Nearby on, both phones scanned for Bluetooth continuously. Android's `ScanDutyCycle` was built and tested but never in the scan path; the iPhone had none. The trace listed SRS-NBY-005 and SRS-NFR-BAT-001 as implemented on the strength of the unwired class.
@@ -195,7 +195,7 @@ Every slice follows the WP-05 pattern:
 - Mesh participation is opportunistic and foreground-bound (SRS-NOT-002). Nothing assumes it.
 
 ### S9: Local network path
-- **Waits on ADR-018 (proposed 2026-12-08):** who the Wi-Fi path is for, what goes on the network, and the stream layout.
+- **Waits on ADR-018 (proposed 2026-12-08, still open 2026-12-17):** who the Wi-Fi path is for, what goes on the network, and the stream layout.
 - LAN discovery over `_lumos._tcp` (NSD / Bonjour).
 - The same HELLO v2 and sealed framing over TCP, with `LAN_CHUNK_PAYLOAD_BYTES`.
 - Loopback tests on both apps.
@@ -208,6 +208,7 @@ Every slice follows the WP-05 pattern:
 - **Real-hardware proof is owner-executed and stays unproven until run.**
 
 ### S11: QR handoff
+- **Waits on ADR-019 (proposed 2026-12-17):** which uses WP-06 builds, what the code carries (recommended: no lasting identifier), how the code ties to the connection, and how Android reads codes (a new camera permission).
 - A small signed bootstrap payload, at most `QR_BOOTSTRAP_MAX_BYTES`, as the manual last resort (SRS-TRN-014, TRS-TRN-014).
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
