@@ -181,6 +181,14 @@ Every slice follows the WP-05 pattern:
   - "Here now" on the conversation screen is now the route being in a local session. This replaces the timer-based `NearbyPresence`, which is removed.
   - Still to do: chat sends choosing their path through the orchestrator, and the queued / waiting-for-peer states in the conversation (AT-025).
 
+- **S7i/S8i, done 2026-12-17, the scan pace (SRS-NFR-ENV-007 / TRS-ENV-006, first stage):**
+  - Found while scoping: with Visible Nearby on, both phones scanned for Bluetooth continuously. Android's `ScanDutyCycle` was built and tested but never in the scan path; the iPhone had none. The trace listed SRS-NBY-005 and SRS-NFR-BAT-001 as implemented on the strength of the unwired class.
+  - `ScanDutyCycle` now wraps the radio scanner on both phones, so the register's `SCAN_WINDOW_FG_MS` windows apply.
+  - The pace is asked at every scan window by the same rule as the mesh (`MeshLoadPolicy`): anything but a normal load runs the saving pace, the same on-window with the off-window stretched to the register's own `duty_min_pct`. No new value, no CR. No answer counts as saving.
+  - Nearby says so while visible: "Your phone is saving power, so Lumos looks for people less often."
+  - Still to do for SRS-NFR-ENV-007: deferring media (WP-07, when media exists); the owner's thermal and battery-saver scenario run on the reference phones before `tested`.
+  - **Found, not fixed here:** the rescan ladder (TRS-ENV-003) is not wired on either phone. Nothing reports a finished scan cycle to it (`scanCycleCompleted` has no caller) and nothing reads its on-window. TRS-ENV-003 is marked `tested` on the class's own tests. Proposed next slice S7j/S8j: the duty cycle reports each cycle's sightings and takes the ladder's on-window. The status is left for the owner to rule on.
+
 ### S8: iOS wiring
 - The same on iOS.
 - **S8a, done 2026-12-07:** the same rule in the shell. Low Power Mode stands in for the battery saver; iOS has no battery-low flag; serious heat → constrained, critical heat → paused.
