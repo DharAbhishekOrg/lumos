@@ -519,8 +519,8 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-IDN-002",
@@ -1798,10 +1798,12 @@
    "req_id": "SRS-NBY-005",
    "status": "implemented",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/AppHost.java",
     "android-app/app/src/main/java/com/lumos/app/ble/RescanLadder.java",
     "android-app/app/src/main/java/com/lumos/app/ble/ScanDutyCycle.java",
     "android-app/app/src/main/java/com/lumos/app/ble/TaskScheduler.java",
-    "ios-app/shell/Sources/LumosAppShell/RescanLadder.swift"
+    "ios-app/shell/Sources/LumosAppShell/RescanLadder.swift",
+    "ios-app/shell/Sources/LumosAppShell/ScanDutyCycle.swift"
    ],
    "tests": [
     "java:app-dev:RescanLadderTest.outsideTheGateNothingEscalates",
@@ -1810,14 +1812,18 @@
     "java:app-dev:ScanDutyCycleTest.stopIsIdempotentAndCancelsTheNextPhase",
     "java:app-dev:ScanDutyCycleTest.sustainedCyclingMakesExactlyTheBudgetedWindows",
     "java:app-dev:ScanDutyCycleTest.theCycleAlternatesOnTheRegisterWindows",
-    "swift:LumosAppShell:RescanLadderTests.testOutsideTheGateNothingEscalates"
+    "swift:LumosAppShell:RescanLadderTests.testOutsideTheGateNothingEscalates",
+    "swift:LumosAppShell:ScanDutyCycleTests.testAScanFailureStopsTheCycleAndIsDelivered",
+    "swift:LumosAppShell:ScanDutyCycleTests.testEveryPaceSitsInsideTheRegisterBounds",
+    "swift:LumosAppShell:ScanDutyCycleTests.testStopIsIdempotentAndCancelsTheNextPhase",
+    "swift:LumosAppShell:ScanDutyCycleTests.testTheCycleAlternatesOnTheRegisterWindowsAndMakesExactlyTheBudgetedWindows"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "f409d2a",
-   "updated": "2026-11-23"
+   "last_commit": "ec5d4d8",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-NBY-006",
@@ -2200,21 +2206,25 @@
    "req_id": "SRS-NFR-BAT-001",
    "status": "implemented",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/AppHost.java",
     "android-app/app/src/main/java/com/lumos/app/ble/RescanLadder.java",
     "android-app/app/src/main/java/com/lumos/app/ble/ScanDutyCycle.java",
-    "ios-app/shell/Sources/LumosAppShell/RescanLadder.swift"
+    "ios-app/shell/Sources/LumosAppShell/RescanLadder.swift",
+    "ios-app/shell/Sources/LumosAppShell/ScanDutyCycle.swift"
    ],
    "tests": [
     "java:app-dev:RescanLadderTest.outsideTheGateNothingEscalates",
     "java:app-dev:ScanDutyCycleTest.bothProfilesSitInsideTheirOwnDutyBounds",
-    "swift:LumosAppShell:RescanLadderTests.testOutsideTheGateNothingEscalates"
+    "swift:LumosAppShell:RescanLadderTests.testOutsideTheGateNothingEscalates",
+    "swift:LumosAppShell:ScanDutyCycleTests.testEveryPaceSitsInsideTheRegisterBounds",
+    "swift:LumosAppShell:ScanDutyCycleTests.testTheCycleAlternatesOnTheRegisterWindowsAndMakesExactlyTheBudgetedWindows"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "bce1370",
-   "updated": "2026-11-19"
+   "last_commit": "ec5d4d8",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-NFR-BAT-002",
@@ -2608,13 +2618,34 @@
   },
   {
    "req_id": "SRS-NFR-ENV-007",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/AppHost.java",
+    "android-app/app/src/main/java/com/lumos/app/ble/ScanDutyCycle.java",
+    "android-app/app/src/main/java/com/lumos/app/mesh/MeshLoadPolicy.java",
+    "android-app/app/src/main/java/com/lumos/app/mesh/MeshLoadSignals.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/NearbyPanel.java",
+    "ios-app/app/Lumos/NearbyTab.swift",
+    "ios-app/shell/Sources/LumosAppShell/MeshLoadPolicy.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyDesk.swift",
+    "ios-app/shell/Sources/LumosAppShell/ScanDutyCycle.swift"
+   ],
+   "tests": [
+    "java:app-dev:MeshLoadPolicyTest.everyCombinationFollowsTheStagedRule",
+    "java:app-dev:MeshLoadPolicyTest.everyThermalStatusHasAStepAndAnUnknownOneFailsSafe",
+    "java:app-dev:ScanDutyCycleTest.aPaceWithNoAnswerCountsAsSavingNeverFaster",
+    "java:app-dev:ScanDutyCycleTest.savingKeepsTheOnWindowAndStretchesTheOffWindowToTheRegisterFloor",
+    "java:app-dev:ScanDutyCycleTest.thePaceIsAskedAtEveryOnWindowAndAChangeIsReportedOnce",
+    "swift:LumosAppShell:MeshLoadPolicyTests.testEveryCombinationFollowsTheStagedRule",
+    "swift:LumosAppShell:ScanDutyCycleTests.testAPaceWithNoAnswerCountsAsSavingNeverFaster",
+    "swift:LumosAppShell:ScanDutyCycleTests.testSavingKeepsTheOnWindowAndStretchesTheOffWindowToTheRegisterFloor",
+    "swift:LumosAppShell:ScanDutyCycleTests.testThePaceBoxRecordsTheLastWindow",
+    "swift:LumosAppShell:ScanDutyCycleTests.testThePaceIsAskedAtEveryOnWindowAndAChangeIsReportedOnce"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "ec5d4d8",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-NFR-ENV-008",
@@ -3618,8 +3649,8 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "SRS-NFR-SEC-004",
@@ -6589,8 +6620,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-002",
@@ -6599,8 +6630,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-003",
@@ -6609,8 +6640,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-004",
@@ -6633,8 +6664,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-005",
@@ -6655,8 +6686,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-006",
@@ -6674,8 +6705,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-007",
@@ -6684,8 +6715,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-008",
@@ -6694,8 +6725,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-009",
@@ -6704,8 +6735,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-010",
@@ -6714,8 +6745,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-011",
@@ -6724,8 +6755,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-AND-012",
@@ -6734,8 +6765,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-ARCH-001",
@@ -8523,13 +8554,34 @@
   },
   {
    "req_id": "TRS-ENV-006",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/AppHost.java",
+    "android-app/app/src/main/java/com/lumos/app/ble/ScanDutyCycle.java",
+    "android-app/app/src/main/java/com/lumos/app/mesh/MeshLoadPolicy.java",
+    "android-app/app/src/main/java/com/lumos/app/mesh/MeshLoadSignals.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/NearbyPanel.java",
+    "ios-app/app/Lumos/NearbyTab.swift",
+    "ios-app/shell/Sources/LumosAppShell/MeshLoadPolicy.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyDesk.swift",
+    "ios-app/shell/Sources/LumosAppShell/ScanDutyCycle.swift"
+   ],
+   "tests": [
+    "java:app-dev:MeshLoadPolicyTest.everyCombinationFollowsTheStagedRule",
+    "java:app-dev:MeshLoadPolicyTest.everyThermalStatusHasAStepAndAnUnknownOneFailsSafe",
+    "java:app-dev:ScanDutyCycleTest.aPaceWithNoAnswerCountsAsSavingNeverFaster",
+    "java:app-dev:ScanDutyCycleTest.savingKeepsTheOnWindowAndStretchesTheOffWindowToTheRegisterFloor",
+    "java:app-dev:ScanDutyCycleTest.thePaceIsAskedAtEveryOnWindowAndAChangeIsReportedOnce",
+    "swift:LumosAppShell:MeshLoadPolicyTests.testEveryCombinationFollowsTheStagedRule",
+    "swift:LumosAppShell:ScanDutyCycleTests.testAPaceWithNoAnswerCountsAsSavingNeverFaster",
+    "swift:LumosAppShell:ScanDutyCycleTests.testSavingKeepsTheOnWindowAndStretchesTheOffWindowToTheRegisterFloor",
+    "swift:LumosAppShell:ScanDutyCycleTests.testThePaceBoxRecordsTheLastWindow",
+    "swift:LumosAppShell:ScanDutyCycleTests.testThePaceIsAskedAtEveryOnWindowAndAChangeIsReportedOnce"
+   ],
    "evidence": [],
    "adr": [],
-   "last_commit": null,
-   "updated": null
+   "last_commit": "ec5d4d8",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-ENV-007",
@@ -8618,8 +8670,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-002",
@@ -8628,8 +8680,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-003",
@@ -8648,8 +8700,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-004",
@@ -8658,8 +8710,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-005",
@@ -8668,8 +8720,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-006",
@@ -8678,8 +8730,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-007",
@@ -8700,8 +8752,8 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-008",
@@ -8710,8 +8762,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-009",
@@ -8720,8 +8772,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-010",
@@ -8730,8 +8782,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-011",
@@ -8740,8 +8792,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-IOS-012",
@@ -8750,8 +8802,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-LOC-001",
@@ -8964,8 +9016,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-LOC-010",
@@ -9982,8 +10034,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-REP-005",
@@ -10057,8 +10109,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "cc09f7d",
-   "updated": "2026-12-16"
+   "last_commit": "3c55aa1",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-REP-008",

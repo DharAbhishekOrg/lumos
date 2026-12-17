@@ -129,6 +129,18 @@
             android:textAppearance="@style/TextAppearance.Lumos.Body"
             android:textColor="@color/lumos_ink_muted" />
 
+        <!-- WP-06 S7i: shown only while visible and the scan is slowed for heat or battery. -->
+        <TextView
+            android:id="@+id/vn_saving"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingTop="@dimen/lumos_space_2"
+            android:text="@string/visible_nearby_saving"
+            android:textAppearance="@style/TextAppearance.Lumos.Callout"
+            android:textColor="@color/lumos_ink"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/vn_problem"
             android:layout_width="match_parent"

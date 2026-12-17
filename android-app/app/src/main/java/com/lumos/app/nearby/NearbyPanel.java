@@ -225,6 +225,8 @@ public final class NearbyPanel {
         } else {
             status.setText(R.string.visibility_off_body);
         }
+        // S7i: an honest line while the scan is slowed for heat or battery.
+        root.findViewById(R.id.vn_saving).setVisibility(vn.visible() && host.scanSaving() ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.vn_hour).setVisibility(vn.visible() ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.vn_custom).setVisibility(vn.visible() ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.vn_off).setVisibility(vn.visible() ? View.VISIBLE : View.GONE);

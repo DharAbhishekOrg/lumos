@@ -1,7 +1,7 @@
 /*
  * Lumos - android-app/app / Bounded scan duty cycling from the register windows.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-NBY-005, SRS-NFR-BAT-001, SRS-NFR-BAT-004, TRS-AND-005
+ * Implements: SRS-NBY-005, SRS-NFR-BAT-001, SRS-NFR-BAT-004, TRS-AND-005, SRS-NFR-ENV-007, TRS-ENV-006
  * ADRs: ADR-002
  * Threading: serial-executor
  * Notes: Continuous scanning is a battery requirement violation, not a
@@ -13,14 +13,25 @@
  * it. Timing runs on the injected scheduler, so the whole cycle is scripted
  * in JVM tests; a scan failure stops the cycle and surfaces the typed state
  * (TRS-AND-005) instead of hot-looping against a refusing stack.
+ *
+ * WP-06 S7i (2026-12-17): the cycle is itself a BleScanner, so it wraps the
+ * radio scanner and Nearby's discovery is unchanged; before this it was built
+ * and tested but never in the scan path, which scanned continuously. The pace
+ * is asked at the start of every on-window: SAVING, the first stage of the
+ * staged degradation (SRS-NFR-ENV-007), keeps the foreground on-window and
+ * stretches the off-window to the register's own lower duty bound
+ * (duty_min_pct), so no new value is introduced. A pace with no answer
+ * counts as SAVING (fail safe, never faster).
  */
 
 package com.lumos.app.ble;
 
 import com.lumos.protocol.LumosConstants;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Runs the on/off scan cycle for a discovery mode. */
-public final class ScanDutyCycle {
+public final class ScanDutyCycle implements BleScanner {
 
     /** The two calibrated scan profiles. */
     public enum Mode {
@@ -28,6 +39,18 @@ public final class ScanDutyCycle {
         FOREGROUND(
                 LumosConstants.SCAN_WINDOW_FG_MS_ON,
                 LumosConstants.SCAN_WINDOW_FG_MS_OFF,
+                LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MIN_PCT,
+                LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MAX_PCT),
+        /**
+         * Saving: the foreground on-window, off long enough that the duty is
+         * the register's lower bound (SRS-NFR-ENV-007's first stage).
+         */
+        SAVING(
+                LumosConstants.SCAN_WINDOW_FG_MS_ON,
+                // lumoslint:allow-literal - the percent scale, not a register value.
+                LumosConstants.SCAN_WINDOW_FG_MS_ON
+                        * (100 - LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MIN_PCT)
+                        / LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MIN_PCT,
                 LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MIN_PCT,
                 LumosConstants.SCAN_WINDOW_FG_MS_DUTY_MAX_PCT),
         /** Venue mode: SCAN_WINDOW_VENUE_MS, denser but still bounded. */
@@ -78,7 +101,9 @@ public final class ScanDutyCycle {
 
     private final BleScanner scanner;
     private final TaskScheduler scheduler;
-    private final Mode mode;
+    private final Supplier<Mode> pace;
+    private final Consumer<Mode> onPace;
+    private Mode mode;
 
     private BleScanner.Listener listener;
     private TaskScheduler.Scheduled phaseHandle;
@@ -93,16 +118,37 @@ public final class ScanDutyCycle {
      *     register's own duty bounds - fail at construction, not in the field
      */
     public ScanDutyCycle(final BleScanner scanner, final TaskScheduler scheduler, final Mode mode) {
-        final int duty = mode.dutyPct();
-        if (duty < mode.dutyMinPct() || duty > mode.dutyMaxPct()) {
-            throw new IllegalStateException("scan windows imply a duty cycle outside the register bounds");
+        this(scanner, scheduler, () -> mode, changed -> {});
+    }
+
+    /**
+     * A cycle whose pace is asked at the start of every on-window (S7i).
+     *
+     * @param scanner the scanning seam
+     * @param scheduler the deferred-execution seam the windows run on
+     * @param pace the mode for the next on-window; asked on the scheduler's thread
+     * @param onPace told whenever the mode changes from the last window's
+     * @throws IllegalStateException when any mode's windows violate the register's duty bounds
+     */
+    public ScanDutyCycle(
+            final BleScanner scanner,
+            final TaskScheduler scheduler,
+            final Supplier<Mode> pace,
+            final Consumer<Mode> onPace) {
+        for (final Mode each : Mode.values()) {
+            final int duty = each.dutyPct();
+            if (duty < each.dutyMinPct() || duty > each.dutyMaxPct()) {
+                throw new IllegalStateException("scan windows imply a duty cycle outside the register bounds");
+            }
         }
         this.scanner = scanner;
         this.scheduler = scheduler;
-        this.mode = mode;
+        this.pace = pace;
+        this.onPace = onPace;
+        this.mode = askPace();
     }
 
-    /** @return the profile this cycle runs */
+    /** @return the profile the current (or next) window runs */
     public Mode mode() {
         return mode;
     }
@@ -118,6 +164,7 @@ public final class ScanDutyCycle {
      * @param sightings where sightings and failures go; a failure stops the
      *     cycle before it is delivered
      */
+    @Override
     public void start(final BleScanner.Listener sightings) {
         if (running) {
             return;
@@ -139,6 +186,7 @@ public final class ScanDutyCycle {
     }
 
     /** Stops cycling and the radio scan; idempotent. */
+    @Override
     public void stop() {
         running = false;
         if (phaseHandle != null) {
@@ -155,9 +203,19 @@ public final class ScanDutyCycle {
         if (!running) {
             return;
         }
+        final Mode next = askPace();
+        if (next != mode) {
+            mode = next;
+            onPace.accept(next);
+        }
         scanning = true;
         scanner.start(listener);
         phaseHandle = scheduler.schedule(this::beginOffWindow, mode.onMillis());
+    }
+
+    private Mode askPace() {
+        final Mode asked = pace.get();
+        return asked == null ? Mode.SAVING : asked;
     }
 
     private void beginOffWindow() {
