@@ -5,8 +5,8 @@
   Implements: SRS-UX-007, SRS-NFR-A11Y-001, SRS-NFR-A11Y-003
   ADRs: -
   Threading: n/a
-  Notes: A match with nothing said yet: the avatar ring is the match colour, the match
-  colour (CR-008), and tapping the row opens the conversation to say hi.
+  Notes: A match with nothing said yet: the avatar has a match-to-accent ring
+  (Design v2, 2026-12-17), and tapping the row opens the conversation to say hi.
   One accessibility node, spoken as one sentence. At least 72dp tall.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -16,7 +16,7 @@
     android:foreground="?attr/selectableItemBackground"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="72dp"
+    android:minHeight="76dp"
     android:orientation="horizontal"
     android:paddingStart="@dimen/lumos_space_4"
     android:paddingTop="@dimen/lumos_space_2"
@@ -25,14 +25,14 @@
 
     <TextView
         android:id="@+id/match_avatar"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@drawable/bg_field"
-        android:backgroundTint="@color/lumos_match"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:background="@drawable/bg_avatar_new_match"
         android:gravity="center"
         android:importantForAccessibility="no"
-        android:textAppearance="?attr/textAppearanceTitleMedium"
-        android:textColor="@color/lumos_canvas" />
+        android:textAppearance="@style/TextAppearance.Lumos.Title2"
+        android:textColor="@color/lumos_accent"
+        android:fontFamily="@font/lumos_title" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -48,15 +48,13 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="@color/lumos_ink" />
+            android:textAppearance="@style/TextAppearance.Lumos.Headline" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="@string/matches_row_subtitle"
-            android:textAppearance="?attr/textAppearanceBodyMedium"
-            android:textColor="@color/lumos_ink_muted" />
+            android:textAppearance="@style/TextAppearance.Lumos.Callout" />
     </LinearLayout>
 </LinearLayout>

@@ -75,13 +75,36 @@
             android:layout_height="match_parent"
             android:visibility="gone">
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/matches_list"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingTop="@dimen/lumos_space_1"
-                android:paddingBottom="@dimen/lumos_space_2" />
+                android:orientation="vertical">
+
+                <!-- Design v2: the section label over new matches, shown with the list. -->
+                <TextView
+                    android:id="@+id/matches_header"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="@dimen/lumos_space_4"
+                    android:paddingTop="@dimen/lumos_space_4"
+                    android:paddingEnd="@dimen/lumos_space_4"
+                    android:paddingBottom="@dimen/lumos_space_1"
+                    android:text="@string/matches_header_new"
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.08"
+                    android:textAppearance="@style/TextAppearance.Lumos.Footnote"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/matches_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:clipToPadding="false"
+                    android:paddingTop="@dimen/lumos_space_1"
+                    android:paddingBottom="@dimen/lumos_space_2" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/matches_empty"

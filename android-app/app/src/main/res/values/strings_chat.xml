@@ -83,6 +83,7 @@
     <string name="home_tab_matches">Matches</string>
     <string name="home_tab_chats">Chats</string>
     <string name="matches_empty">No matches yet. When you and someone nearby are both interested, they show here.</string>
+    <string name="matches_header_new">New · say hi first</string>
     <string name="matches_row_subtitle">New match. Say hi.</string>
     <string name="matches_spoken">%1$s. New match. Say hi.</string>
     <string name="read_receipts_switch">Read receipts</string>

@@ -17,7 +17,7 @@
     android:foreground="?attr/selectableItemBackground"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:minHeight="72dp"
+    android:minHeight="76dp"
     android:orientation="horizontal"
     android:paddingStart="@dimen/lumos_space_4"
     android:paddingTop="@dimen/lumos_space_2"
@@ -26,13 +26,13 @@
 
     <TextView
         android:id="@+id/chat_avatar"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@drawable/bg_field"
-        android:backgroundTint="@color/lumos_accent_soft"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:background="@drawable/bg_avatar"
+        android:fontFamily="@font/lumos_title"
         android:gravity="center"
         android:importantForAccessibility="no"
-        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textAppearance="@style/TextAppearance.Lumos.Title2"
         android:textColor="@color/lumos_ink" />
 
     <LinearLayout
@@ -55,16 +55,14 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textColor="@color/lumos_ink" />
+                android:textAppearance="@style/TextAppearance.Lumos.Headline" />
 
             <TextView
                 android:id="@+id/chat_time"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/lumos_space_2"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="@color/lumos_ink_muted" />
+                android:textAppearance="@style/TextAppearance.Lumos.Footnote" />
         </LinearLayout>
 
         <LinearLayout
@@ -81,8 +79,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:textColor="@color/lumos_ink_muted" />
+                android:textAppearance="@style/TextAppearance.Lumos.Callout" />
 
             <TextView
                 android:id="@+id/chat_unread"
@@ -92,7 +89,7 @@
                 android:background="@drawable/bg_field"
                 android:backgroundTint="@color/lumos_accent_fill"
                 android:gravity="center"
-                android:minWidth="24dp"
+                android:minWidth="22dp"
                 android:paddingStart="6dp"
                 android:paddingEnd="6dp"
                 android:textAppearance="?attr/textAppearanceLabelMedium"

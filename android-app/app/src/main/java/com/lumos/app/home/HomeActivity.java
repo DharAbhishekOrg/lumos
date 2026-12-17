@@ -34,6 +34,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -41,6 +42,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.divider.MaterialDividerItemDecoration;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.lumos.app.BuildConfig;
 import com.lumos.app.LumosApplication;
@@ -210,6 +212,13 @@ public final class HomeActivity extends AppCompatActivity {
         final RecyclerView list = findViewById(id);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
+        // Design v2: hairlines between rows, inset to the text, none after the last.
+        final MaterialDividerItemDecoration divider =
+                new MaterialDividerItemDecoration(this, MaterialDividerItemDecoration.VERTICAL);
+        divider.setDividerColor(ContextCompat.getColor(this, R.color.lumos_divider));
+        divider.setDividerInsetStart(getResources().getDimensionPixelSize(R.dimen.home_row_text_inset));
+        divider.setLastItemDecorated(false);
+        list.addItemDecoration(divider);
     }
 
     private void applyInsets() {
@@ -324,6 +333,7 @@ public final class HomeActivity extends AppCompatActivity {
         matches.submitList(new ArrayList<>(lists.matches()));
         chats.submitList(new ArrayList<>(lists.chats()));
         findViewById(R.id.matches_empty).setVisibility(lists.matches().isEmpty() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.matches_header).setVisibility(lists.matches().isEmpty() ? View.GONE : View.VISIBLE);
         findViewById(R.id.chats_empty).setVisibility(lists.chats().isEmpty() ? View.VISIBLE : View.GONE);
         int unread = 0;
         for (final HomeLists.ChatRow c : lists.chats()) {

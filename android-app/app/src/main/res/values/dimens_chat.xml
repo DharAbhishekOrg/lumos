@@ -9,4 +9,6 @@
 -->
 <resources>
     <dimen name="message_tick_size">18dp</dimen>
+    <!-- Design v2 (2026-12-17): list hairlines start under the text: 16 padding + 54 avatar + 12 gap. -->
+    <dimen name="home_row_text_inset">82dp</dimen>
 </resources>

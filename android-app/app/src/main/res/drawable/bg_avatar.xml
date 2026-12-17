@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A chat avatar: a plain circle on the high surface.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-UX-003, SRS-UX-007
+  ADRs: -
+  Threading: n/a
+  Notes: Design v2 (2026-12-17), the Chats list. The initial sits on it in ink.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/lumos_surface_high" />
+</shape>

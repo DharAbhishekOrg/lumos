@@ -14,11 +14,13 @@ package com.lumos.app.home;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
@@ -139,6 +141,7 @@ final class HomeAdapters {
             ((TextView) h.itemView.findViewById(R.id.chat_time)).setText(time);
             final TextView badge = h.itemView.findViewById(R.id.chat_unread);
             badge.setVisibility(row.unread() > 0 ? View.VISIBLE : View.GONE);
+            emphasise(h.itemView, row.unread() > 0);
             badge.setText(
                     row.unreadCapped()
                             ? c.getString(R.string.chats_unread_capped)
@@ -154,6 +157,16 @@ final class HomeAdapters {
             }
             h.itemView.setContentDescription(spoken);
             h.itemView.setOnClickListener(v -> open.accept(row.matchId()));
+        }
+
+        /** Design v2: an unread chat shows its time in the accent and its preview in ink. */
+        private static void emphasise(final View row, final boolean unread) {
+            final Context c = row.getContext();
+            final TextView time = row.findViewById(R.id.chat_time);
+            time.setTextColor(ContextCompat.getColor(c, unread ? R.color.lumos_accent : R.color.lumos_ink_subtle));
+            time.setTypeface(null, unread ? Typeface.BOLD : Typeface.NORMAL);
+            final TextView preview = row.findViewById(R.id.chat_preview);
+            preview.setTextColor(ContextCompat.getColor(c, unread ? R.color.lumos_ink : R.color.lumos_ink_muted));
         }
 
         private static String previewOf(final Context c, final HomeLists.ChatRow row) {

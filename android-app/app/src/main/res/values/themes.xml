@@ -22,6 +22,13 @@
         <item name="colorOnPrimaryContainer">@color/lumos_ink</item>
         <item name="colorSecondary">@color/lumos_live</item>
         <item name="colorOnSecondary">@color/lumos_canvas</item>
+        <!--
+          Design v2 (2026-12-17): Material draws the selected tab pill and
+          selected chips in secondaryContainer. Left unset it fell back to
+          Material's stock lavender, a leftover of the old look; Champagne here.
+        -->
+        <item name="colorSecondaryContainer">@color/lumos_accent_soft</item>
+        <item name="colorOnSecondaryContainer">@color/lumos_accent</item>
         <item name="colorTertiary">@color/lumos_match</item>
         <item name="colorOnTertiary">@color/lumos_canvas</item>
         <item name="colorError">@color/lumos_danger</item>
