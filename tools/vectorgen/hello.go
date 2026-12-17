@@ -67,12 +67,27 @@ type helloNegative struct {
 }
 
 // helloFile is the emitted session/hello_exchange.json.
+// helloForward is a forward-compatibility case (WP-06 S12b, SRS-TRN-013):
+// a HELLO or HELLO_ACK from a later app version that sets capability bits no
+// version defines yet. It must parse or verify with no error, and the bits
+// must come through exactly as sent: an unknown bit is carried, never
+// rejected and never cleared.
+type helloForward struct {
+	Name                   string `json:"name"`
+	Mode                   string `json:"mode"`
+	OwnHelloHex            string `json:"own_hello_hex,omitempty"`
+	PayloadHex             string `json:"payload_hex"`
+	ExpectedCapabilityBits int    `json:"expected_capability_bits"`
+	Description            string `json:"description"`
+}
+
 type helloFile struct {
 	fileMeta
 	Initiator helloParty      `json:"initiator"`
 	Responder helloParty      `json:"responder"`
 	Exchange  helloExchange   `json:"exchange"`
 	Negatives []helloNegative `json:"negatives"`
+	Forward   []helloForward  `json:"forward_compat"`
 }
 
 // implementsIDs echoes fileMeta for the vectorDoc registration.
@@ -152,6 +167,34 @@ func expectHelloError(n helloNegative) error {
 	return nil
 }
 
+// expectHelloForward checks a forward-compatibility case against the reference.
+func expectHelloForward(c helloForward) error {
+	payload, err := hex.DecodeString(c.PayloadHex)
+	if err != nil {
+		return err
+	}
+	var got *hello.Fields
+	switch c.Mode {
+	case "parse_hello":
+		got, err = hello.ParseHello(payload)
+	case "verify_ack":
+		own, derr := hex.DecodeString(c.OwnHelloHex)
+		if derr != nil {
+			return derr
+		}
+		got, err = hello.VerifyAck(own, payload)
+	default:
+		return fmt.Errorf("forward %s: unknown mode %s", c.Name, c.Mode)
+	}
+	if err != nil {
+		return fmt.Errorf("forward %s: refused: %w", c.Name, err)
+	}
+	if int(got.CapabilityBits) != c.ExpectedCapabilityBits {
+		return fmt.Errorf("forward %s: capability bits %#04x, want %#04x", c.Name, got.CapabilityBits, c.ExpectedCapabilityBits)
+	}
+	return nil
+}
+
 // buildHelloVectors emits the exchange family.
 func buildHelloVectors(constantsHash string) (*helloFile, error) {
 	initiator, err := buildHelloParty("initiator", 0x0003, 0,
@@ -202,6 +245,7 @@ func buildHelloVectors(constantsHash string) (*helloFile, error) {
 			SchemaVersion: 1, Generator: GeneratorName, ConstantsHash: constantsHash,
 			Implements: []string{
 				"TRS-PROTO-017", "TRS-PROTO-018", "TRS-ENV-002", "SRS-IDN-002", "TRS-TST-001",
+				"SRS-TRN-013",
 			},
 			KeyProvenance: KeyProvenance,
 			Notes: "The HELLO/HELLO_ACK canonical trust point (register layouts " +
@@ -213,7 +257,10 @@ func buildHelloVectors(constantsHash string) (*helloFile, error) {
 				"TRS-PROTO-018 hintless shape (zero EID). Negatives carry the mode a " +
 				"consumer must drive: parse_hello, verify_ack (against own_hello_hex), or " +
 				"ack_without_outstanding - the bare replay, which must fail with the nonce " +
-				"code BEFORE any cryptography runs (TRS-ENV-002).",
+				"code BEFORE any cryptography runs (TRS-ENV-002). forward_compat (WP-06 " +
+				"S12b, SRS-TRN-013): a later version's HELLO and HELLO_ACK with every " +
+				"capability bit set, defined or not; each must be accepted and report the " +
+				"bits exactly as sent.",
 		},
 		Initiator: initiator.party,
 		Responder: responder.party,
@@ -287,7 +334,49 @@ func buildHelloVectors(constantsHash string) (*helloFile, error) {
 			return nil, err
 		}
 	}
+
+	forward, err := buildHelloForward(iHello)
+	if err != nil {
+		return nil, err
+	}
+	file.Forward = forward
+	for _, c := range file.Forward {
+		if err := expectHelloForward(c); err != nil {
+			return nil, err
+		}
+	}
 	return file, nil
+}
+
+// buildHelloForward emits the forward-compatibility cases (S12b, SRS-TRN-013):
+// a later version's peer sets every capability bit, defined or not. Its own
+// labels keep every committed byte of the exchange unchanged.
+func buildHelloForward(iHello []byte) ([]helloForward, error) {
+	future, err := buildHelloParty("future-version", 0xFFFF, 0,
+		testonlyBytes("hello/future/eid", hello.EIDLen))
+	if err != nil {
+		return nil, err
+	}
+	var fNonce [16]byte
+	copy(fNonce[:], testonlyBytes("hello/future/nonce", hello.NonceLen))
+	futureHello := hello.NewExchange(future.ed, future.fields).Start(fNonce)
+	futureAck, err := hello.NewExchange(future.ed, future.fields).OnHello(iHello)
+	if err != nil {
+		return nil, err
+	}
+	return []helloForward{
+		{Name: "unknown_capability_bits_hello", Mode: "parse_hello",
+			PayloadHex:             hex.EncodeToString(futureHello),
+			ExpectedCapabilityBits: 0xFFFF,
+			Description: "A later version's HELLO with every capability bit set: accepted, " +
+				"and the bits reported as sent (unknown bits are carried, not refused or cleared)."},
+		{Name: "unknown_capability_bits_ack", Mode: "verify_ack",
+			OwnHelloHex:            hex.EncodeToString(iHello),
+			PayloadHex:             hex.EncodeToString(futureAck),
+			ExpectedCapabilityBits: 0xFFFF,
+			Description: "A later version's HELLO_ACK to the initiator's HELLO, every capability " +
+				"bit set: the signature verifies and the bits come through unchanged."},
+	}, nil
 }
 
 // nonceFill builds a filled nonce.

@@ -7,10 +7,11 @@
     "TRS-PROTO-018",
     "TRS-ENV-002",
     "SRS-IDN-002",
-    "TRS-TST-001"
+    "TRS-TST-001",
+    "SRS-TRN-013"
   ],
   "key_provenance": "TESTONLY-lumos-vectors-v1",
-  "notes": "The HELLO/HELLO_ACK canonical trust point (register layouts HELLO_V1_LAYOUT / HELLO_ACK_V1_LAYOUT). The dual exchange is pinned byte for byte: Ed25519 signing is deterministic, so Go, the JCA and libsodium must reproduce every payload exactly; CryptoKit randomises signing and VERIFIES the committed bytes instead, round-tripping its own (the identity_binding precedent). The responder is deliberately the TRS-PROTO-018 hintless shape (zero EID). Negatives carry the mode a consumer must drive: parse_hello, verify_ack (against own_hello_hex), or ack_without_outstanding - the bare replay, which must fail with the nonce code BEFORE any cryptography runs (TRS-ENV-002).",
+  "notes": "The HELLO/HELLO_ACK canonical trust point (register layouts HELLO_V1_LAYOUT / HELLO_ACK_V1_LAYOUT). The dual exchange is pinned byte for byte: Ed25519 signing is deterministic, so Go, the JCA and libsodium must reproduce every payload exactly; CryptoKit randomises signing and VERIFIES the committed bytes instead, round-tripping its own (the identity_binding precedent). The responder is deliberately the TRS-PROTO-018 hintless shape (zero EID). Negatives carry the mode a consumer must drive: parse_hello, verify_ack (against own_hello_hex), or ack_without_outstanding - the bare replay, which must fail with the nonce code BEFORE any cryptography runs (TRS-ENV-002). forward_compat (WP-06 S12b, SRS-TRN-013): a later version's HELLO and HELLO_ACK with every capability bit set, defined or not; each must be accepted and report the bits exactly as sent.",
   "initiator": {
     "name": "initiator",
     "testonly_ed_seed_hex": "009d5267e089163f48f8c6d90499dec6008de5e83d11e73cf1a28feca358ec79",
@@ -94,6 +95,23 @@
       "payload_hex": "10010001000000000000000000000000000000000974944191206338bc2289bf0cb2acc2861cb8d2a92ee1f38db7aded9b5862ecfec16904b166561baff450f995d8d675871a920fbf7edf835dfcf43e153b3766eaf329025d28250995f6c202aeb3db6caf082e74672c0186f4cb4d819ad065b88ff19b4fd96e6ea78994afb0d3b126f56c903648bc674ac3e782dd2e87b506090000000000000000000000000000000087d5ce0be8c1f405ba60abe13ba4d02cd4e56d89646267d771caf5b88676cfb600475c8185db8c187d75e74065038cd3fc833ea1dd6511efe7456c8684e6a903",
       "expected_error": "ERR_HELLO_NONCE_MISMATCH",
       "description": "The bare replay: an ACK arriving with no HELLO outstanding grants nothing, before any cryptography runs (TRS-ENV-002)."
+    }
+  ],
+  "forward_compat": [
+    {
+      "name": "unknown_capability_bits_hello",
+      "mode": "parse_hello",
+      "payload_hex": "1001ffff000000005ee2f0dd0f934f9a98e7d5c07b97b5e4c1df6b3f1e6c3dc916945dd96572d071cb7f99396af56807e3fdc4f81b1617f8d254d5c2a76576b28a709b36a3907c8f3cccb6c800b3b399baf00949e9631537e2fbb1bd7adb5bbb706776d622baf15adeeffad3bc951b2c3bc7956f188b9c1988793d2d2d838b630b1d234ac02f629c6a196086e84a058d9fcc100e567a5514059d6a5e0ff930143e9e2702",
+      "expected_capability_bits": 65535,
+      "description": "A later version's HELLO with every capability bit set: accepted, and the bits reported as sent (unknown bits are carried, not refused or cleared)."
+    },
+    {
+      "name": "unknown_capability_bits_ack",
+      "mode": "verify_ack",
+      "own_hello_hex": "10010003000000002e78443a9f50469a702b5325e47dd7fe3f1a3895a841165d96967ac43aea0451850bde261fc9bf714a57412336695fc8db4358ad72d602c70a4c53a82bc1aa31ed8349dba97694001e8583387e8061186b942d3cbed3f0f3c2c000f5fd23ddbfa3a7773e6358e763b37be07b64006c6eda1f7afb73a4449921597c3863bfeb0b9b3ef77c1a06e8bdceb2ee08cc92428826a86ed96a902004f07fc2ef",
+      "payload_hex": "1001ffff000000005ee2f0dd0f934f9a98e7d5c07b97b5e4c1df6b3f1e6c3dc916945dd96572d071cb7f99396af56807e3fdc4f81b1617f8d254d5c2a76576b28a709b36a3907c8f3cccb6c800b3b399baf00949e9631537e2fbb1bd7adb5bbb706776d622baf15adeeffad3bc951b2c3bc7956f188b9c1988793d2d2d838b630b1d234ac02f629c6a196086e84a058d9fcc100e0000000000000000000000000000000083fc7ff2df212184666e39ce5dfc76c74b2f46f53ebe65099bf71d524af4409190b92bc54a5f9e53a0d68410c78d1c08eb9a45058c256559c3305bc6db423e05",
+      "expected_capability_bits": 65535,
+      "description": "A later version's HELLO_ACK to the initiator's HELLO, every capability bit set: the signature verifies and the bits come through unchanged."
     }
   ]
 }

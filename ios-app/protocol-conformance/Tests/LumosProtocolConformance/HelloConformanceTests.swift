@@ -1,6 +1,6 @@
 /// Lumos - LumosProtocolConformance / Swift conformance to the HELLO exchange vectors.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: TRS-PROTO-017, TRS-PROTO-015, TRS-ENV-002, SRS-IDN-002, TRS-TST-001
+/// Implements: TRS-PROTO-017, TRS-PROTO-015, TRS-ENV-002, SRS-IDN-002, TRS-TST-001, SRS-TRN-013
 /// ADRs: ADR-002, ADR-008
 /// Threading: any
 /// Notes: The Swift quarter of the hello_exchange family, with the CryptoKit
@@ -89,6 +89,28 @@ final class HelloConformanceTests: XCTestCase {
         XCTAssertEqual(
             try Vectors.string(try Vectors.object(file, "initiator"), "peer_id_hex"),
             Hex.encode(peerOfResponder.id))
+    }
+
+    /// WP-06 S12b (SRS-TRN-013): a later version's capability bits are carried, never refused.
+    func testUnknownCapabilityBitsAreAcceptedAndCarriedAsSent() throws {
+        let file = try Vectors.load(path, root: root)
+        let cases = try Vectors.array(file, "forward_compat")
+        XCTAssertFalse(cases.isEmpty, "the forward-compatibility cases must be present")
+        for c in cases {
+            let name = try Vectors.string(c, "name")
+            let payload = try Vectors.hex(c, "payload_hex")
+            let got: Hello.Fields
+            switch try Vectors.string(c, "mode") {
+            case "parse_hello":
+                got = try Hello.parseHello(payload)
+            case "verify_ack":
+                got = try Hello.verifyAck(ownHelloBytes: try Vectors.hex(c, "own_hello_hex"), ackBytes: payload)
+            default:
+                XCTFail("\(name): unknown mode")
+                continue
+            }
+            XCTAssertEqual(got.capabilityBits, try Vectors.int(c, "expected_capability_bits"), "\(name): bits as sent")
+        }
     }
 
     func testEveryNegativeFailsWithItsStableCode() throws {

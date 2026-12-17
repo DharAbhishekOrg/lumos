@@ -102,7 +102,8 @@
         "TRS-PROTO-018",
         "TRS-ENV-002",
         "SRS-IDN-002",
-        "TRS-TST-001"
+        "TRS-TST-001",
+        "SRS-TRN-013"
       ]
     },
     {

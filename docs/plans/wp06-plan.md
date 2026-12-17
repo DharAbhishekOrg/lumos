@@ -230,6 +230,10 @@ Every slice follows the WP-05 pattern:
   - Shown as one plain line under the build line on the Profile tab, in debug builds only (SRS-TRN-015).
   - The apps still log nothing (lumoslint's no-logging rule).
   - Still to do: capability memory (with S10) and counts for the Wi-Fi path (with S9).
+- **S12b, done 2026-12-18, forward compatibility and the trace brought up to date:**
+  - New vectors: `session/hello_exchange.json` gains `forward_compat`, a later version's HELLO and HELLO_ACK with every capability bit set. Go, Java and Swift must each accept them and report the bits exactly as sent (SRS-TRN-013). Before this, the behaviour was right but nothing tested it. Every existing vector byte is unchanged.
+  - SRS-TRN-013 and SRS-TRN-012 are linked to the cross-language suite that already runs in CI (the frame-level skippable and minor-version cases, the major-version refusals, the crypto known answers, the suite-completeness checks), now `tested`.
+  - SRS-TRN-015 and TRS-TRN-015 are linked to S12a's counts, the debug-only display and the no-logging lint, as `implemented`. Still to do: the release-build inspection (owner), and the Wi-Fi adapter's counts (S9).
 
 ### S13: WP-06 close
 - Full regression of WP-01..05.
