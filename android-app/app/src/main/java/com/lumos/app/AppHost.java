@@ -38,7 +38,9 @@ import android.os.Looper;
 import com.lumos.app.ble.AndroidBleAdvertiser;
 import com.lumos.app.ble.AndroidBleScanner;
 import com.lumos.app.ble.AndroidGattLink;
+import com.lumos.app.ble.BleScanner;
 import com.lumos.app.ble.NearbyIdentity;
+import com.lumos.app.ble.ScanDutyCycle;
 import com.lumos.app.ble.TaskScheduler;
 import com.lumos.app.identity.IdentityKeyRecord;
 import com.lumos.app.identity.IdentityRepository;
@@ -48,6 +50,7 @@ import com.lumos.app.match.InterestLedger;
 import com.lumos.app.match.PersistedBudget;
 import com.lumos.app.media.BitmapReencoder;
 import com.lumos.app.media.MediaObjectStore;
+import com.lumos.app.mesh.MeshLoadSignals;
 import com.lumos.app.nearby.DiscoveringAdvertiser;
 import com.lumos.app.nearby.FeedState;
 import com.lumos.app.nearby.NearbyDiscovery;
@@ -64,6 +67,7 @@ import com.lumos.app.relay.NearbyRoutes;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
 import com.lumos.protocol.hello.Hello;
+import com.lumos.protocol.transport.MeshLimiter;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -87,6 +91,7 @@ public final class AppHost implements NearbyHost {
     private volatile Executor storage;
     private boolean attached;
     private volatile Runnable visibilityChanged;
+    private volatile boolean scanSaving;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     /**
@@ -149,7 +154,7 @@ public final class AppHost implements NearbyHost {
                 };
                 final NearbyDiscovery live = new NearbyDiscovery(
                         new AndroidGattLink(context, bluetooth, links, retries, System::currentTimeMillis),
-                        new AndroidBleScanner(adapter, System::currentTimeMillis),
+                        scanCycle(context, retries),
                         identity.get(),
                         store,
                         links,
@@ -169,6 +174,33 @@ public final class AppHost implements NearbyHost {
                 });
             }
         });
+    }
+
+    /**
+     * WP-06 S7i: the Bluetooth scan runs the register's windows, at the saving
+     * pace while the phone is hot or saving battery - the same staged rule as
+     * the mesh (MeshLoadPolicy), read from the OS at every scan window - and
+     * the Nearby screen is told when the pace changes (SRS-NFR-ENV-007).
+     */
+    private BleScanner scanCycle(final Context context, final TaskScheduler scheduler) {
+        final BluetoothManager bluetooth = context.getSystemService(BluetoothManager.class);
+        final BluetoothAdapter adapter = bluetooth == null ? null : bluetooth.getAdapter();
+        final MeshLoadSignals signals = new MeshLoadSignals(context);
+        return new ScanDutyCycle(
+                new AndroidBleScanner(adapter, System::currentTimeMillis),
+                scheduler,
+                () -> signals.current(true) == MeshLimiter.Load.NORMAL
+                        ? ScanDutyCycle.Mode.FOREGROUND
+                        : ScanDutyCycle.Mode.SAVING,
+                mode -> {
+                    scanSaving = mode == ScanDutyCycle.Mode.SAVING;
+                    main.post(this::changed);
+                });
+    }
+
+    @Override
+    public boolean scanSaving() {
+        return scanSaving;
     }
 
     /**

@@ -37,11 +37,13 @@ public final class NearbyDesk: @unchecked Sendable {
         public let feed: FeedState
         /// Interest requests both ways.
         public let consent: ConsentDesk.Snapshot
+        /// WP-06 S8i: the scan is slowed because the phone is hot or saving power.
+        public let scanSaving: Bool
 
         /// Nothing: the store did not open.
         public static let unavailable = Snapshot(
             indicator: .off, problem: nil, endedOnItsOwn: false, advertising: false, profileNeeded: false,
-            feed: .notVisible, consent: .empty)
+            feed: .notVisible, consent: .empty, scanSaving: false)
     }
 
     /// Receives a snapshot on the main actor.
@@ -53,6 +55,7 @@ public final class NearbyDesk: @unchecked Sendable {
     private let consent: ConsentDesk?
     private let profiles: ProfileRepository?
     private let clock: @Sendable () -> Int64
+    private let scanPace: ScanPace?
     // Desk-lane state.
     private var controller: VisibleNearbyController?
     private var profileNeeded = false
@@ -70,12 +73,14 @@ public final class NearbyDesk: @unchecked Sendable {
     ///   - clock: UTC milliseconds
     ///   - kills: the owner's kill switches; while Nearby discovery is switched
     ///     off, Visible Nearby stays off and says Lumos has paused it (SRS-OPS-004)
+    ///   - scanPace: whether the scan runs at the saving pace (S8i); nil when there is no scan
     public init(
         lane: SerialLane, visibility: DiscoveryVisibility?, advertiser: BleAdvertising,
         discovery: NearbyDiscovery?, consent: ConsentDesk?, profiles: ProfileRepository?,
-        clock: @escaping @Sendable () -> Int64, kills: KillSwitchState? = nil
+        clock: @escaping @Sendable () -> Int64, kills: KillSwitchState? = nil, scanPace: ScanPace? = nil
     ) {
         self.lane = lane
+        self.scanPace = scanPace
         self.discovery = discovery
         self.consent = consent
         self.profiles = profiles
@@ -209,6 +214,6 @@ public final class NearbyDesk: @unchecked Sendable {
             indicator: controller?.indicator ?? .off, problem: controller?.problem,
             endedOnItsOwn: controller?.endedOnItsOwn ?? false, advertising: controller?.advertising ?? false,
             profileNeeded: profileNeeded, feed: discovery?.state ?? .notVisible,
-            consent: consent?.snapshot ?? .empty)
+            consent: consent?.snapshot ?? .empty, scanSaving: scanPace?.saving ?? false)
     }
 }

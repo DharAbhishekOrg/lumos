@@ -214,6 +214,8 @@
         see you and you cannot see anyone. Try again later.</string>
     <string name="visible_nearby_custom_value">%1$d h %2$02d min</string>
     <string name="visible_nearby_custom_note">It turns itself off when this time is up.</string>
+    <!-- WP-06 S7i (SRS-NFR-ENV-007): the honest state while the scan is slowed. -->
+    <string name="visible_nearby_saving">Your phone is saving power, so Lumos looks for people less often.</string>
     <string name="visible_nearby_expired">Visible Nearby turned itself off. Turn it on again
         any time.</string>
 

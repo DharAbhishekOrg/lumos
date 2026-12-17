@@ -200,9 +200,19 @@ public final class AppBootstrap: @unchecked Sendable {
         let runtime = try chatRuntime(root: root, identity: identity)
         let profiles = ProfileRepository(store: deskStore)
         let relay = DeskRelay()
+        // WP-06 S8i: the scan runs the register's windows, slower while the phone
+        // is hot or in Low Power Mode, and the Nearby screen is told (SRS-NFR-ENV-007).
+        let scanPace = ScanPace()
         let discovery = identity.map { unlocked in
             NearbyDiscovery(
-                link: radios.link(links, config.clock), scanner: radios.scanner(links, config.clock),
+                link: radios.link(links, config.clock),
+                scanner: ScanDutyCycle(
+                    scanner: radios.scanner(links, config.clock), schedule: ScanDutyCycle.on(links),
+                    pace: ScanDutyCycle.osPace,
+                    onPace: { mode in
+                        scanPace.record(mode)
+                        relay.desk?.changed()
+                    }),
                 identity: AppBoot.nearbyIdentity(record: record, identity: unlocked), store: deskStore,
                 linkQueue: links, storage: desk.queue, clock: config.clock, changed: { relay.desk?.changed() })
         }
@@ -223,7 +233,8 @@ public final class AppBootstrap: @unchecked Sendable {
         let nearby = NearbyDesk(
             lane: desk, visibility: DiscoveryVisibility(store: deskStore),
             advertiser: DiscoveringAdvertiser(advertiser: radios.advertiser(), discovery: discovery),
-            discovery: discovery, consent: consent, profiles: profiles, clock: config.clock, kills: kills)
+            discovery: discovery, consent: consent, profiles: profiles, clock: config.clock, kills: kills,
+            scanPace: scanPace)
         relay.desk = nearby
         // Photos: the encrypted media store beside the database. A crash
         // between a photo's two steps can leave an unreferenced object; the

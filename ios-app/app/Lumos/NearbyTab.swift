@@ -48,6 +48,8 @@ final class VisibilityModel: ObservableObject {
     @Published private(set) var feed = FeedState.notVisible
     /// True after a turn-on was refused because the profile cannot be shown (SRS-PRO-010).
     @Published private(set) var profileNeeded = false
+    /// WP-06 S8i: the scan is slowed because the phone is hot or saving power.
+    @Published private(set) var scanSaving = false
 
     private let desk: NearbyDesk
 
@@ -81,6 +83,7 @@ final class VisibilityModel: ObservableObject {
         consent = next.consent
         feed = next.feed
         profileNeeded = next.profileNeeded
+        scanSaving = next.scanSaving
     }
 }
 
@@ -152,6 +155,12 @@ struct NearbyTab: View {
                 Text("Visible to people here").font(.headline).foregroundColor(Color(LumosTokens.Color.ink))
             }
             Text(until).font(.body).foregroundColor(Color(LumosTokens.Color.ink))
+            if model.scanSaving {
+                // WP-06 S8i (SRS-NFR-ENV-007): the honest state, the same words as Android.
+                Text("Your phone is saving power, so Lumos looks for people less often.")
+                    .font(.callout)
+                    .foregroundColor(Color(LumosTokens.Color.ink))
+            }
             Text("You can turn this off at any time and it stops immediately.")
                 .font(.callout)
                 .foregroundColor(Color(LumosTokens.Color.inkMuted))

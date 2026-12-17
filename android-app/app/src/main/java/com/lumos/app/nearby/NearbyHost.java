@@ -117,6 +117,16 @@ public interface NearbyHost {
         // Hosts without a consent desk send nothing.
     }
 
+    /**
+     * WP-06 S7i: whether Nearby is scanning at the saving pace because the
+     * phone is hot or saving battery, so the screen can say so (SRS-NFR-ENV-007).
+     *
+     * @return true while the last scan window ran at the saving pace
+     */
+    default boolean scanSaving() {
+        return false;
+    }
+
     /** The screen showed the match moment. */
     default void momentShown() {
         // Hosts without a consent desk have no moments.
