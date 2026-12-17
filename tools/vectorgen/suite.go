@@ -117,6 +117,11 @@ var ExtensionFiles = []string{
 	// the relay limits, paused) and the recipient's receipt, so every platform
 	// keeps, deletes and delivers the same envelope on the same step.
 	"test-vectors/transport/store_forward.json",
+	// WP-06 S9 (ADR-018 decision 3): the Wi-Fi local link's byte stream -
+	// frames back to back, cut anywhere, headers checked on arrival, the
+	// first bad header ending the stream - so every platform returns the same
+	// frames and the same code from the same bytes.
+	"test-vectors/transport/lan_stream.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus

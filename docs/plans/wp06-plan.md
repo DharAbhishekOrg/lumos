@@ -203,7 +203,14 @@ Every slice follows the WP-05 pattern:
 - Mesh participation is opportunistic and foreground-bound (SRS-NOT-002). Nothing assumes it.
 
 ### S9: Local network path
-- **ADR-018 decided 2026-12-17 (B: everyone on the same network).** Next: the CR for the service type, then the slice. The ADR, written 2026-12-08, says: who the Wi-Fi path is for, what goes on the network, and the stream layout.
+- **ADR-018 decided 2026-12-17 (B: everyone on the same network). CR-017 accepted 2026-12-18** (`LAN_SERVICE_TYPE`, `LAN_INSTANCE_NAME_BYTES`).
+- **S9a, done 2026-12-18, the stream reader (ADR-018 decision 3, build order steps 2 and 3):**
+  - Frames back to back on one TCP connection, exactly as encoded, with no prefix. `StreamReader` in Go (the reference), Java and Swift returns each frame once whole, whatever the read sizes.
+  - Each header is checked the moment its fixed bytes arrive. An over-bound declaration is refused before its payload is buffered. An unknown non-critical class passes, to be skipped, bounded by the largest class bound. The first bad header ends the stream.
+  - Vectors: `transport/lan_stream.json`, 13 cases (whole, byte by byte, split in the header or payload, a frame and a half, the skippable class, and five endings with exact codes). Each platform also checks that every cut point of the same bytes gives the same frames.
+  - Java's `Frame.validateHeader` and Swift's new `FrameCodec.checkHeader` are shared by decode and the stream, so the rule order lives in one place per platform.
+  - Next (S9b): the NSD and Bonjour adapters (advertise, browse, connect on Wi-Fi only), the iPhone local-network prompt wording (owner), and loopback tests on both apps.
+- The ADR, written 2026-12-08, says: who the Wi-Fi path is for, what goes on the network, and the stream layout.
 - LAN discovery over `_lumos._tcp` (NSD / Bonjour).
 - The same HELLO v2 and sealed framing over TCP, with `LAN_CHUNK_PAYLOAD_BYTES`.
 - Loopback tests on both apps.

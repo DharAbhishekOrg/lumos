@@ -1,0 +1,541 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a",
+  "implements": [
+    "TRS-TRN-007",
+    "TRS-PROTO-007",
+    "TRS-PROTO-006",
+    "TRS-TST-001"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "The Wi-Fi local link's byte stream (ADR-018 decision 3): frames back to back, exactly as encoded, no prefix. Feed each step's chunk_hex in order; after it the reader must have returned exactly frames_hex (whole encoded frames, in order) and hold buffered_bytes. A step with expected_error ends the stream with that stable code; frames returned before it stand, and every later step returns the same error with no frames. Headers are checked as soon as their fixed bytes are present, so an over-bound declaration is refused before its payload is buffered; an unknown non-critical class is bounded by the largest bound any class has.",
+  "header_len": 58,
+  "cases": [
+    {
+      "name": "one_frame_one_read",
+      "description": "A whole frame in one read comes out whole.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+          "frames_hex": [
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27"
+          ],
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "three_frames_one_read",
+      "description": "Frames back to back in one read come out in order, no prefix between them.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c274c4d10100005003a6a3e8170c3a88e9541a1e3c06993de66126b075fe83d4003dd25c8db2f3d4e000000000100000000000000600000012c0000b09f9a34c99dd375f730ec9a9c91243bfe449e72893656620ffbeaf8fcc06e655871edc413804ce278dd8a1c622fd2b33df1a45ad50632d7a1fbc6ac4af17848a8b2e62edbe0fe1270aa35eb95ae1e28c5269794a503c42ed9ef509f3b9257ca4c4d10110001003adc978208fd279907f3b292d6b70df5b5a8f78874c4f49ce8a481b347101fc7520000000100000000000000180000012c00002062ddc40d5f7344b91e11c6fb50cce8293690d912d98589",
+          "frames_hex": [
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+            "4c4d10100005003a6a3e8170c3a88e9541a1e3c06993de66126b075fe83d4003dd25c8db2f3d4e000000000100000000000000600000012c0000b09f9a34c99dd375f730ec9a9c91243bfe449e72893656620ffbeaf8fcc06e655871edc413804ce278dd8a1c622fd2b33df1a45ad50632d7a1fbc6ac4af17848a8b2e62edbe0fe1270aa35eb95ae1e28c5269794a503c42ed9ef509f3b9257ca",
+            "4c4d10110001003adc978208fd279907f3b292d6b70df5b5a8f78874c4f49ce8a481b347101fc7520000000100000000000000180000012c00002062ddc40d5f7344b91e11c6fb50cce8293690d912d98589"
+          ],
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "byte_by_byte",
+      "description": "One frame arriving a byte at a time comes out once, on its last byte.",
+      "steps": [
+        {
+          "chunk_hex": "4c",
+          "frames_hex": [],
+          "buffered_bytes": 1
+        },
+        {
+          "chunk_hex": "4d",
+          "frames_hex": [],
+          "buffered_bytes": 2
+        },
+        {
+          "chunk_hex": "10",
+          "frames_hex": [],
+          "buffered_bytes": 3
+        },
+        {
+          "chunk_hex": "50",
+          "frames_hex": [],
+          "buffered_bytes": 4
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 5
+        },
+        {
+          "chunk_hex": "01",
+          "frames_hex": [],
+          "buffered_bytes": 6
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 7
+        },
+        {
+          "chunk_hex": "3a",
+          "frames_hex": [],
+          "buffered_bytes": 8
+        },
+        {
+          "chunk_hex": "59",
+          "frames_hex": [],
+          "buffered_bytes": 9
+        },
+        {
+          "chunk_hex": "a5",
+          "frames_hex": [],
+          "buffered_bytes": 10
+        },
+        {
+          "chunk_hex": "f3",
+          "frames_hex": [],
+          "buffered_bytes": 11
+        },
+        {
+          "chunk_hex": "da",
+          "frames_hex": [],
+          "buffered_bytes": 12
+        },
+        {
+          "chunk_hex": "69",
+          "frames_hex": [],
+          "buffered_bytes": 13
+        },
+        {
+          "chunk_hex": "31",
+          "frames_hex": [],
+          "buffered_bytes": 14
+        },
+        {
+          "chunk_hex": "4b",
+          "frames_hex": [],
+          "buffered_bytes": 15
+        },
+        {
+          "chunk_hex": "46",
+          "frames_hex": [],
+          "buffered_bytes": 16
+        },
+        {
+          "chunk_hex": "f2",
+          "frames_hex": [],
+          "buffered_bytes": 17
+        },
+        {
+          "chunk_hex": "95",
+          "frames_hex": [],
+          "buffered_bytes": 18
+        },
+        {
+          "chunk_hex": "e1",
+          "frames_hex": [],
+          "buffered_bytes": 19
+        },
+        {
+          "chunk_hex": "9f",
+          "frames_hex": [],
+          "buffered_bytes": 20
+        },
+        {
+          "chunk_hex": "d9",
+          "frames_hex": [],
+          "buffered_bytes": 21
+        },
+        {
+          "chunk_hex": "b4",
+          "frames_hex": [],
+          "buffered_bytes": 22
+        },
+        {
+          "chunk_hex": "70",
+          "frames_hex": [],
+          "buffered_bytes": 23
+        },
+        {
+          "chunk_hex": "75",
+          "frames_hex": [],
+          "buffered_bytes": 24
+        },
+        {
+          "chunk_hex": "0c",
+          "frames_hex": [],
+          "buffered_bytes": 25
+        },
+        {
+          "chunk_hex": "65",
+          "frames_hex": [],
+          "buffered_bytes": 26
+        },
+        {
+          "chunk_hex": "83",
+          "frames_hex": [],
+          "buffered_bytes": 27
+        },
+        {
+          "chunk_hex": "60",
+          "frames_hex": [],
+          "buffered_bytes": 28
+        },
+        {
+          "chunk_hex": "78",
+          "frames_hex": [],
+          "buffered_bytes": 29
+        },
+        {
+          "chunk_hex": "70",
+          "frames_hex": [],
+          "buffered_bytes": 30
+        },
+        {
+          "chunk_hex": "97",
+          "frames_hex": [],
+          "buffered_bytes": 31
+        },
+        {
+          "chunk_hex": "70",
+          "frames_hex": [],
+          "buffered_bytes": 32
+        },
+        {
+          "chunk_hex": "6b",
+          "frames_hex": [],
+          "buffered_bytes": 33
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 34
+        },
+        {
+          "chunk_hex": "60",
+          "frames_hex": [],
+          "buffered_bytes": 35
+        },
+        {
+          "chunk_hex": "3c",
+          "frames_hex": [],
+          "buffered_bytes": 36
+        },
+        {
+          "chunk_hex": "6d",
+          "frames_hex": [],
+          "buffered_bytes": 37
+        },
+        {
+          "chunk_hex": "38",
+          "frames_hex": [],
+          "buffered_bytes": 38
+        },
+        {
+          "chunk_hex": "5d",
+          "frames_hex": [],
+          "buffered_bytes": 39
+        },
+        {
+          "chunk_hex": "e8",
+          "frames_hex": [],
+          "buffered_bytes": 40
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 41
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 42
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 43
+        },
+        {
+          "chunk_hex": "01",
+          "frames_hex": [],
+          "buffered_bytes": 44
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 45
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 46
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 47
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 48
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 49
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 50
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 51
+        },
+        {
+          "chunk_hex": "08",
+          "frames_hex": [],
+          "buffered_bytes": 52
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 53
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 54
+        },
+        {
+          "chunk_hex": "01",
+          "frames_hex": [],
+          "buffered_bytes": 55
+        },
+        {
+          "chunk_hex": "2c",
+          "frames_hex": [],
+          "buffered_bytes": 56
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 57
+        },
+        {
+          "chunk_hex": "00",
+          "frames_hex": [],
+          "buffered_bytes": 58
+        },
+        {
+          "chunk_hex": "78",
+          "frames_hex": [],
+          "buffered_bytes": 59
+        },
+        {
+          "chunk_hex": "4e",
+          "frames_hex": [],
+          "buffered_bytes": 60
+        },
+        {
+          "chunk_hex": "cc",
+          "frames_hex": [],
+          "buffered_bytes": 61
+        },
+        {
+          "chunk_hex": "1c",
+          "frames_hex": [],
+          "buffered_bytes": 62
+        },
+        {
+          "chunk_hex": "de",
+          "frames_hex": [],
+          "buffered_bytes": 63
+        },
+        {
+          "chunk_hex": "84",
+          "frames_hex": [],
+          "buffered_bytes": 64
+        },
+        {
+          "chunk_hex": "9c",
+          "frames_hex": [],
+          "buffered_bytes": 65
+        },
+        {
+          "chunk_hex": "27",
+          "frames_hex": [
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27"
+          ],
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "split_inside_header",
+      "description": "A read that ends inside the fixed header waits for the rest.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c65836078",
+          "frames_hex": [],
+          "buffered_bytes": 29
+        },
+        {
+          "chunk_hex": "7097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+          "frames_hex": [
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27"
+          ],
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "split_inside_payload",
+      "description": "A read that ends inside the payload waits for the rest.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10100005003a6a3e8170c3a88e9541a1e3c06993de66126b075fe83d4003dd25c8db2f3d4e000000000100000000000000600000012c0000b09f9a34c99dd375f730",
+          "frames_hex": [],
+          "buffered_bytes": 68
+        },
+        {
+          "chunk_hex": "ec9a9c91243bfe449e72893656620ffbeaf8fcc06e655871edc413804ce278dd8a1c622fd2b33df1a45ad50632d7a1fbc6ac4af17848a8b2e62edbe0fe1270aa35eb95ae1e28c5269794a503c42ed9ef509f3b9257ca",
+          "frames_hex": [
+            "4c4d10100005003a6a3e8170c3a88e9541a1e3c06993de66126b075fe83d4003dd25c8db2f3d4e000000000100000000000000600000012c0000b09f9a34c99dd375f730ec9a9c91243bfe449e72893656620ffbeaf8fcc06e655871edc413804ce278dd8a1c622fd2b33df1a45ad50632d7a1fbc6ac4af17848a8b2e62edbe0fe1270aa35eb95ae1e28c5269794a503c42ed9ef509f3b9257ca"
+          ],
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "frame_and_a_half",
+      "description": "A read with one frame and the start of the next returns the first and keeps the rest.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c274c4d10100005003a6a3e8170c3a88e9541a1e3c0",
+          "frames_hex": [
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27"
+          ],
+          "buffered_bytes": 20
+        },
+        {
+          "chunk_hex": "6993de66126b075fe83d4003dd25c8db2f3d4e000000000100000000000000600000012c0000b09f9a34c99dd375f730ec9a9c91243bfe449e72893656620ffbeaf8fcc06e655871edc413804ce278dd8a1c622fd2b33df1a45ad50632d7a1fbc6ac4af17848a8b2e62edbe0fe1270aa35eb95ae1e28c5269794a503c42ed9ef509f3b9257ca",
+          "frames_hex": [
+            "4c4d10100005003a6a3e8170c3a88e9541a1e3c06993de66126b075fe83d4003dd25c8db2f3d4e000000000100000000000000600000012c0000b09f9a34c99dd375f730ec9a9c91243bfe449e72893656620ffbeaf8fcc06e655871edc413804ce278dd8a1c622fd2b33df1a45ad50632d7a1fbc6ac4af17848a8b2e62edbe0fe1270aa35eb95ae1e28c5269794a503c42ed9ef509f3b9257ca"
+          ],
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "empty_payload",
+      "description": "A frame with no payload is just its header.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003a26500aaa361f9e7bad7b72a9519ff23087c8a38956d9e0a629a9d9a56a1578a70000000100000000000000000000012c00004c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+          "frames_hex": [
+            "4c4d10500001003a26500aaa361f9e7bad7b72a9519ff23087c8a38956d9e0a629a9d9a56a1578a70000000100000000000000000000012c0000",
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27"
+          ],
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "unknown_noncritical_passes",
+      "description": "An unknown non-critical class is returned for the caller to skip, and the stream goes on.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10ee0000003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c274c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+          "frames_hex": [
+            "4c4d10ee0000003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27"
+          ],
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "unknown_critical_ends_stream",
+      "description": "An unknown class marked critical ends the stream; the frame before it stands.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c274c4d10ee0001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+          "frames_hex": [
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27"
+          ],
+          "expected_error": "ERR_FRAME_UNKNOWN_TYPE",
+          "buffered_bytes": 0
+        },
+        {
+          "chunk_hex": "4c4d10110001003adc978208fd279907f3b292d6b70df5b5a8f78874c4f49ce8a481b347101fc7520000000100000000000000180000012c00002062ddc40d5f7344b91e11c6fb50cce8293690d912d98589",
+          "frames_hex": [],
+          "expected_error": "ERR_FRAME_UNKNOWN_TYPE",
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "oversized_refused_on_header",
+      "description": "A payload declared over its class bound is refused on the header alone, before the payload arrives.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000004cd0000012c0000",
+          "frames_hex": [],
+          "expected_error": "ERR_FRAME_PAYLOAD_TOO_LARGE",
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "unknown_class_bounded",
+      "description": "An unknown non-critical class may not declare more than the largest class bound.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10ee0000003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000ffffffff0000012c0000",
+          "frames_hex": [],
+          "expected_error": "ERR_FRAME_PAYLOAD_TOO_LARGE",
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "bad_magic_ends_stream",
+      "description": "A frame that does not start with the magic ends the stream; nothing after it is read.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27b3",
+          "frames_hex": [
+            "4c4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27"
+          ],
+          "buffered_bytes": 1
+        },
+        {
+          "chunk_hex": "4d10500001003a59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+          "frames_hex": [],
+          "expected_error": "ERR_FRAME_BAD_MAGIC",
+          "buffered_bytes": 0
+        }
+      ]
+    },
+    {
+      "name": "bad_header_length_ends_stream",
+      "description": "A header that declares another header length ends the stream.",
+      "steps": [
+        {
+          "chunk_hex": "4c4d10500001003b59a5f3da69314b46f295e19fd9b470750c658360787097706b00603c6d385de80000000100000000000000080000012c0000784ecc1cde849c27",
+          "frames_hex": [],
+          "expected_error": "ERR_FRAME_BAD_HEADER_LENGTH",
+          "buffered_bytes": 0
+        }
+      ]
+    }
+  ]
+}
