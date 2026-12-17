@@ -24,6 +24,8 @@ frozen*, and names the slice that executes it.
 | [014](CR-014.md) | **Accepted** (2026-12-04) | WP-06 S5b | Per-neighbour and per-phone mesh forward limits per fixed 60 s window, the constrained share under low battery or heat, and the neighbour table (SRS-MSH-010) |
 | [015](CR-015.md) | **Accepted** (2026-12-06) | WP-06 S6 | Store-and-forward: the tag cap `STORE_FORWARD_TAGS_MAX`, the quota counted per mesh tag, the hold window (send time + `STORE_FORWARD_TTL_SEC`), the hold's hop byte, and what pausing keeps (SRS-MSH-006/008) |
 | [016](CR-016.md) | **Accepted** (2026-12-10/11) | The Champagne slice | Champagne colours (warm near-black, champagne accent, sage, rose) replacing Midnight Aurora's navy and violet; tokens renamed by role; Fraunces (OFL 1.1) replacing Sora for display text |
+| [017](CR-017.md) | **Proposed** (2026-12-17) | WP-06 S9 | The Wi-Fi link's register values: `LAN_SERVICE_TYPE` `_lumos._tcp` and `LAN_INSTANCE_NAME_BYTES` 16 (ADR-018) |
+| [018](CR-018.md) | **Proposed** (2026-12-17) | WP-06 S11 | The QR handoff: `QR_BOOTSTRAP_TTL_SEC` 180 s (60..600), `QR_TOKEN_BYTES` 16, and the 38-byte "meet by code" payload (ADR-019) |
 
 A CR is applied in exactly one slice. Applying one that moves `constants_hash`
 also regenerates every golden vector that embeds it and reruns the full
