@@ -16,6 +16,12 @@
  * leaving Nearby, or visibility going off, drops straight back to the base
  * cycle - the battery cost is bounded by the user's own attention, which is
  * why this gate never applies in the background (SRS-NFR-BAT-001 stays whole).
+ *
+ * Owner ruling 2026-12-17 (WP-06 S7j): the register's top step (max_steps 3
+ * at step_pct 50) would give the foreground cycle 62.5% duty, above its own
+ * duty_max_pct (60). The ladder therefore stops climbing at topStep(), the
+ * highest step whose foreground duty stays within that ceiling, computed
+ * from the register here rather than written down, so no value changes.
  */
 
 package com.lumos.app.ble;
@@ -44,6 +50,38 @@ public final class RescanLadder {
                 || LumosConstants.RESCAN_LADDER_MAX_STEPS > LumosConstants.RESCAN_LADDER_MAX_STEPS_MAX) {
             throw new IllegalStateException("rescan ladder outside the register bounds");
         }
+    }
+
+    /**
+     * The highest step the ladder climbs to: at most max_steps, and never
+     * past the foreground duty ceiling (owner ruling 2026-12-17).
+     *
+     * @return the top step, 0 when even the first step would pass the ceiling
+     */
+    public static int topStep() {
+        final ScanDutyCycle.Mode base = ScanDutyCycle.Mode.FOREGROUND;
+        int top = 0;
+        for (int s = 1; s <= LumosConstants.RESCAN_LADDER_MAX_STEPS; s++) {
+            final int on = onMillisAt(s, base);
+            // lumoslint:allow-literal - the percent scale, not a register value.
+            if (100 * on / (on + base.offMillis()) > base.dutyMaxPct()) {
+                break;
+            }
+            top = s;
+        }
+        return top;
+    }
+
+    /**
+     * The on-window at a given step: the base plus step_pct percent of it per step.
+     *
+     * @param step the ladder step
+     * @param mode the base profile
+     * @return the on-window in milliseconds
+     */
+    public static int onMillisAt(final int step, final ScanDutyCycle.Mode mode) {
+        // lumoslint:allow-literal - 100 is the percent base of step_pct, not a protocol value.
+        return mode.onMillis() * (100 + step * LumosConstants.RESCAN_LADDER_STEP_PCT) / 100;
     }
 
     /** The user opened Nearby; session counters start from zero. */
@@ -94,8 +132,7 @@ public final class RescanLadder {
             return;
         }
         emptyRun++;
-        if (emptyRun >= LumosConstants.RESCAN_LADDER_TRIGGER_EMPTY_CYCLES
-                && step < LumosConstants.RESCAN_LADDER_MAX_STEPS) {
+        if (emptyRun >= LumosConstants.RESCAN_LADDER_TRIGGER_EMPTY_CYCLES && step < topStep()) {
             step++;
             emptyRun = 0;
             if (step > maxStepReached) {
@@ -127,8 +164,7 @@ public final class RescanLadder {
      * @return the on-window in milliseconds
      */
     public int onMillis(final ScanDutyCycle.Mode mode) {
-        // lumoslint:allow-literal - 100 is the percent base of step_pct, not a protocol value.
-        return mode.onMillis() * (100 + step * LumosConstants.RESCAN_LADDER_STEP_PCT) / 100;
+        return onMillisAt(step, mode);
     }
 
     /**

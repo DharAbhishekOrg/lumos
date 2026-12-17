@@ -1,6 +1,6 @@
 # ADR-018: The Wi-Fi local link: who it is for, what goes on the network, and the stream layout
 
-- **Status:** **Proposed** (raised by the agent 2026-12-08, for WP-06 S9). Nothing in S9 is built until the owner rules. Its register values would arrive as a CR, which the owner accepts separately.
+- **Status:** **Decided (B)** by the owner on 2026-12-17 for decision 1: everyone on the same network. Decisions 2 and 3 stand as proposed. Raised by the agent 2026-12-08, for WP-06 S9. The register value (the service type) arrives as a CR, which the owner accepts separately; S9 code starts after that.
 - **Relates to:** ADR-002 (trust only at the authenticated HELLO), ADR-013 (GATT link), ADR-014 (both sides say HELLO on open), ADR-015 / CR-011 (sealed link frames), ADR-016 (consent link), TRS-TRN-003/006/007, TRS-IOS-004, SRS-TRN-003/006, SRS-NBY-005..007, SRS-NFR-PRI-002, G-07
 
 ## Context
@@ -88,3 +88,13 @@ Decision 1 **A**, with decisions 2 and 3 as proposed. Then the build order:
   - Multipeer Connectivity: prohibited (AMD-006).
   - A length-prefixed or fragmented stream: redundant, because the frame header already delimits frames.
   - A device-name instance name: it identifies the person.
+
+## Owner ruling (2026-12-17)
+
+**Decision 1: B, everyone on the same network.** Recorded as given. What it means for S9:
+
+1. A HELLO verified over Wi-Fi creates a Nearby card exactly as a Bluetooth one does.
+2. **"Nearby" can then mean "on the same Wi-Fi",** which in a venue or hotel can be a whole building. The Nearby screen must not claim physical closeness for a person found only over Wi-Fi. How such a card is worded is a copy decision for the owner when S9 is built.
+3. **Decision 2's residual risk grows accordingly.** Anyone on the network who connects sees what a nearby stranger sees over Bluetooth (the preview), from anywhere on that network.
+4. Everything else in decisions 2 and 3 stands: a random Bonjour name only while Visible Nearby is on, no TXT content, the same HELLO v2 and sealed link, the same budgets, same-network interfaces only.
+

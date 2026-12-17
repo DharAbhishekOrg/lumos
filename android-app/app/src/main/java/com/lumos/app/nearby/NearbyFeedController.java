@@ -104,6 +104,11 @@ public final class NearbyFeedController {
         ladder.visibilityChanged(visibleNearby);
     }
 
+    /** @return the rescan ladder's current step, for the scan cycle's next window (S7j) */
+    public int ladderStep() {
+        return ladder.step();
+    }
+
     /**
      * A scan cycle finished.
      *

@@ -37,6 +37,7 @@ import com.lumos.app.ble.DiscoverySuccessMetric;
 import com.lumos.app.ble.LinkRadio;
 import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.RescanLadder;
+import com.lumos.app.ble.ScanDutyCycle;
 import com.lumos.app.ble.ScanSighting;
 import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.store.LocalStore;
@@ -88,6 +89,8 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     private NearbyFeedController feed;
 
     private volatile ConsentDesk desk;
+    // S7j: the ladder step this session's feed last published, read by the scan cycle.
+    private volatile int ladderStep;
 
     // Main-thread state.
     private volatile boolean running;
@@ -153,6 +156,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                     new DiscoverySuccessMetric(store));
             feed.viewStarted();
             feed.visibilityChanged(true);
+            ladderStep = 0;
             publish();
         });
         linkExecutor.execute(() -> {
@@ -218,6 +222,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                 }
                 feed = null;
             }
+            ladderStep = 0;
             feedPresence.clear();
             final ConsentDesk consent = desk;
             if (consent != null) {
@@ -226,6 +231,33 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             }
             changed.run();
         });
+    }
+
+    /**
+     * The rescan ladder as the scan cycle sees it (WP-06 S7j, TRS-ENV-003):
+     * each finished cycle goes to this session's feed on the store's executor,
+     * and the next on-window comes from the step the feed last published.
+     *
+     * @return the bridge to attach to the scan cycle
+     */
+    public ScanDutyCycle.Ladder ladder() {
+        return new ScanDutyCycle.Ladder() {
+            @Override
+            public int onMillis(final ScanDutyCycle.Mode mode) {
+                return RescanLadder.onMillisAt(ladderStep, mode);
+            }
+
+            @Override
+            public void cycleCompleted(final int sightings) {
+                storage.execute(() -> {
+                    final NearbyFeedController current = feed;
+                    if (current != null) {
+                        current.scanCycleCompleted(sightings);
+                        ladderStep = current.ladderStep();
+                    }
+                });
+            }
+        };
     }
 
     /**

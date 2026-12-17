@@ -7,6 +7,10 @@
 /// register freezes the shape (TRS Sec. 19). Base windows are injected so the
 /// shell's CoreBluetooth pacing supplies them; escalation only ever lengthens
 /// the on-window, linearly, and only inside the viewing+visible gate.
+/// Owner ruling 2026-12-17 (WP-06 S8j): the register's top step would give
+/// the foreground cycle 62.5% duty, above its own duty_max_pct (60), so the
+/// ladder stops at `topStep`, the highest step inside that ceiling, computed
+/// from the register here. The twin of the Android ladder, decision for decision.
 
 import Foundation
 import LumosProtocolGenerated
@@ -31,6 +35,26 @@ public final class RescanLadder {
                 && (LumosConstants.rescanLadderMaxStepsMin...LumosConstants.rescanLadderMaxStepsMax)
                     .contains(LumosConstants.rescanLadderMaxSteps),
             "rescan ladder outside the register bounds")
+    }
+
+    /// The highest step the ladder climbs to: at most max_steps, never past
+    /// the foreground duty ceiling (owner ruling 2026-12-17).
+    public static var topStep: Int {
+        let off = LumosConstants.scanWindowFgMSOff
+        var top = 0
+        for candidate in stride(from: 1, through: LumosConstants.rescanLadderMaxSteps, by: 1) {
+            let on = onMillis(step: candidate, baseOnMillis: LumosConstants.scanWindowFgMSOn)
+            // lumoslint:allow-literal -- percent arithmetic, not a register value
+            if 100 * on / (on + off) > LumosConstants.scanWindowFgMSDutyMaxPCT { break }
+            top = candidate
+        }
+        return top
+    }
+
+    /// The on-window at a given step: base plus step_pct percent of base per step.
+    public static func onMillis(step: Int, baseOnMillis: Int) -> Int {
+        // lumoslint:allow-literal -- percent arithmetic, not a register value
+        baseOnMillis * (100 + step * LumosConstants.rescanLadderStepPCT) / 100
     }
 
     /// Session counters restart when the user opens Nearby.
@@ -68,7 +92,7 @@ public final class RescanLadder {
         }
         emptyRun += 1
         if emptyRun >= LumosConstants.rescanLadderTriggerEmptyCycles,
-            stepValue < LumosConstants.rescanLadderMaxSteps
+            stepValue < Self.topStep
         {
             stepValue += 1
             emptyRun = 0
@@ -88,8 +112,7 @@ public final class RescanLadder {
     /// The on-window at the current step: base plus step_pct percent of base
     /// per step, linearly. The off-window is never touched by the ladder.
     public func onMillis(baseOnMillis: Int) -> Int {
-        // lumoslint:allow-literal -- percent arithmetic, not a register value
-        baseOnMillis * (100 + stepValue * LumosConstants.rescanLadderStepPCT) / 100
+        Self.onMillis(step: stepValue, baseOnMillis: baseOnMillis)
     }
 
     private func reset() {

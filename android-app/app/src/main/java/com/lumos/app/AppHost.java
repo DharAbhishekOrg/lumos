@@ -38,7 +38,6 @@ import android.os.Looper;
 import com.lumos.app.ble.AndroidBleAdvertiser;
 import com.lumos.app.ble.AndroidBleScanner;
 import com.lumos.app.ble.AndroidGattLink;
-import com.lumos.app.ble.BleScanner;
 import com.lumos.app.ble.NearbyIdentity;
 import com.lumos.app.ble.ScanDutyCycle;
 import com.lumos.app.ble.TaskScheduler;
@@ -152,15 +151,18 @@ public final class AppHost implements NearbyHost {
                     final ScheduledFuture<?> pending = links.schedule(task, delayMillis, TimeUnit.MILLISECONDS);
                     return () -> pending.cancel(false);
                 };
+                final ScanDutyCycle scan = scanCycle(context, retries);
                 final NearbyDiscovery live = new NearbyDiscovery(
                         new AndroidGattLink(context, bluetooth, links, retries, System::currentTimeMillis),
-                        scanCycle(context, retries),
+                        scan,
                         identity.get(),
                         store,
                         links,
                         storage,
                         System::currentTimeMillis,
                         () -> main.post(this::changed));
+                // S7j: the scan cycle reports to, and takes its window from, the rescan ladder.
+                scan.attachLadder(live.ladder());
                 final ConsentDesk desk = consentDesk(store, live);
                 if (desk != null) {
                     live.attachConsent(desk);
@@ -182,7 +184,7 @@ public final class AppHost implements NearbyHost {
      * the mesh (MeshLoadPolicy), read from the OS at every scan window - and
      * the Nearby screen is told when the pace changes (SRS-NFR-ENV-007).
      */
-    private BleScanner scanCycle(final Context context, final TaskScheduler scheduler) {
+    private ScanDutyCycle scanCycle(final Context context, final TaskScheduler scheduler) {
         final BluetoothManager bluetooth = context.getSystemService(BluetoothManager.class);
         final BluetoothAdapter adapter = bluetooth == null ? null : bluetooth.getAdapter();
         final MeshLoadSignals signals = new MeshLoadSignals(context);

@@ -22,11 +22,18 @@
  * stretches the off-window to the register's own lower duty bound
  * (duty_min_pct), so no new value is introduced. A pace with no answer
  * counts as SAVING (fail safe, never faster).
+ *
+ * WP-06 S7j (2026-12-17): the cycle counts each on-window's sightings and
+ * reports the finished cycle to the rescan ladder (TRS-ENV-003), then takes
+ * the ladder's on-window for the next foreground window. The ladder never
+ * applies at the saving pace: degradation never spends more radio. A ladder
+ * window that would pass the mode's duty ceiling is refused for the base one.
  */
 
 package com.lumos.app.ble;
 
 import com.lumos.protocol.LumosConstants;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -99,16 +106,36 @@ public final class ScanDutyCycle implements BleScanner {
         }
     }
 
+    /** What the cycle tells and asks the rescan ladder (TRS-ENV-003, S7j). */
+    public interface Ladder {
+        /**
+         * @param mode the base profile of the next window
+         * @return the next on-window at the ladder's current step
+         */
+        int onMillis(Mode mode);
+
+        /**
+         * A cycle finished.
+         *
+         * @param sightings how many sightings its on-window delivered
+         */
+        void cycleCompleted(int sightings);
+    }
+
     private final BleScanner scanner;
     private final TaskScheduler scheduler;
     private final Supplier<Mode> pace;
+    private volatile Ladder ladder;
+    // Counted on the radio's callback thread, read on the scheduler's.
+    private final AtomicInteger sightingsInWindow = new AtomicInteger();
     private final Consumer<Mode> onPace;
-    private Mode mode;
+    private volatile Mode mode;
 
     private BleScanner.Listener listener;
-    private TaskScheduler.Scheduled phaseHandle;
-    private boolean running;
-    private boolean scanning;
+    private volatile TaskScheduler.Scheduled phaseHandle;
+    // Volatile: a scan failure stops the cycle from the radio's callback thread.
+    private volatile boolean running;
+    private volatile boolean scanning;
 
     /**
      * @param scanner the scanning seam
@@ -148,6 +175,15 @@ public final class ScanDutyCycle implements BleScanner {
         this.mode = askPace();
     }
 
+    /**
+     * Attaches the rescan ladder (S7j); the next cycle uses it.
+     *
+     * @param attached the ladder, or null for the base windows only
+     */
+    public void attachLadder(final Ladder attached) {
+        ladder = attached;
+    }
+
     /** @return the profile the current (or next) window runs */
     public Mode mode() {
         return mode;
@@ -173,6 +209,7 @@ public final class ScanDutyCycle implements BleScanner {
         listener = new BleScanner.Listener() {
             @Override
             public void onSighting(final ScanSighting sighting) {
+                sightingsInWindow.incrementAndGet();
                 sightings.onSighting(sighting);
             }
 
@@ -209,13 +246,26 @@ public final class ScanDutyCycle implements BleScanner {
             onPace.accept(next);
         }
         scanning = true;
+        sightingsInWindow.set(0);
         scanner.start(listener);
-        phaseHandle = scheduler.schedule(this::beginOffWindow, mode.onMillis());
+        phaseHandle = scheduler.schedule(this::beginOffWindow, onWindowMillis());
     }
 
     private Mode askPace() {
         final Mode asked = pace.get();
         return asked == null ? Mode.SAVING : asked;
+    }
+
+    /** The next on-window: the ladder's, at the foreground pace only, never past the ceiling. */
+    private int onWindowMillis() {
+        final Ladder attached = ladder;
+        if (attached == null || mode != Mode.FOREGROUND) {
+            return mode.onMillis();
+        }
+        final int on = attached.onMillis(mode);
+        // lumoslint:allow-literal - the percent scale, not a register value.
+        final boolean withinCeiling = on > 0 && 100 * on / (on + mode.offMillis()) <= mode.dutyMaxPct();
+        return withinCeiling ? on : mode.onMillis();
     }
 
     private void beginOffWindow() {
@@ -224,6 +274,10 @@ public final class ScanDutyCycle implements BleScanner {
         }
         scanning = false;
         scanner.stop();
+        final Ladder attached = ladder;
+        if (attached != null) {
+            attached.cycleCompleted(sightingsInWindow.getAndSet(0));
+        }
         phaseHandle = scheduler.schedule(this::beginOnWindow, mode.offMillis());
     }
 }
