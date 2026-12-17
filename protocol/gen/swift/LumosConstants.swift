@@ -6,7 +6,7 @@
 /// GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 /// Source register: protocol/constants/lumos_constants.json
 /// Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-/// constants_hash: sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d
+/// constants_hash: sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a
 
 public enum LumosConstants {
 
@@ -14,7 +14,7 @@ public enum LumosConstants {
     public static let serviceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
     /// Binds generated code to the register that produced it (TRS-CONST-005).
-    public static let constantsHash = "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d"
+    public static let constantsHash = "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a"
 
     /// Register schema version.
     public static let schemaVersion = 1
@@ -1144,6 +1144,18 @@ public enum LumosConstants {
     /// transport.LAN_CHUNK_PAYLOAD_BYTES.overridable
     public static let lanChunkPayloadBytesOverridable = false
 
+    /// transport.LAN_INSTANCE_NAME_BYTES.default
+    public static let lanInstanceNameBytesDefault = 16
+
+    /// transport.LAN_INSTANCE_NAME_BYTES.overridable
+    public static let lanInstanceNameBytesOverridable = false
+
+    /// transport.LAN_SERVICE_TYPE.overridable
+    public static let lanServiceTypeOverridable = false
+
+    /// transport.LAN_SERVICE_TYPE.value
+    public static let lanServiceTypeValue = "_lumos._tcp"
+
     /// transport.PATH_ATTEMPT_TIMEOUT_MS.ble
     public static let pathAttemptTimeoutMSBLE = 10000
 
@@ -1179,6 +1191,24 @@ public enum LumosConstants {
 
     /// transport.QR_BOOTSTRAP_MAX_BYTES.overridable
     public static let qrBootstrapMaxBytesOverridable = false
+
+    /// transport.QR_BOOTSTRAP_TTL_SEC.default
+    public static let qrBootstrapTTLSecDefault = 180
+
+    /// transport.QR_BOOTSTRAP_TTL_SEC.max
+    public static let qrBootstrapTTLSecMax = 600
+
+    /// transport.QR_BOOTSTRAP_TTL_SEC.min
+    public static let qrBootstrapTTLSecMin = 60
+
+    /// transport.QR_BOOTSTRAP_TTL_SEC.overridable
+    public static let qrBootstrapTTLSecOverridable = true
+
+    /// transport.QR_TOKEN_BYTES.default
+    public static let qrTokenBytesDefault = 16
+
+    /// transport.QR_TOKEN_BYTES.overridable
+    public static let qrTokenBytesOverridable = false
 
     /// transport.REASSEMBLY_TIMEOUT_SEC.ble
     public static let reassemblyTimeoutSecBLE = 120

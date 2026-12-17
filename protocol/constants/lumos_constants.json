@@ -5,7 +5,7 @@
  "$generator": "tools/constantsgen",
  "service_uuid": "E853EB6A-775C-4A49-A6BF-320E6A5CC609",
  "$service_uuid_provenance": "One fixed 128-bit GATT service UUID per ADR-002 / TRS Sec. 9.3, generated once from a CSPRNG as an RFC 4122 version-4 UUID in WP-01 slice S2 and frozen here. Advertised by both platforms and used for scan filtering. No 16-bit alias is registered for flagship. Regenerating this value is a breaking protocol change.",
- "constants_hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
+ "constants_hash": "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a",
  "constants_hash_algorithm": {
   "digest": "SHA-256",
   "encoding": "lowercase hex, prefixed 'sha256:'",
@@ -285,6 +285,16 @@
    "default": 65536, "overridable": false,
    "anchors": ["TRS-TRN-007"], "source": "TRS 23.4"
   },
+  "LAN_SERVICE_TYPE": {
+   "value": "_lumos._tcp", "overridable": false,
+   "notes": "The one Bonjour/NSD service type both apps advertise and browse for the Wi-Fi local link, only while Visible Nearby is on. No TXT record content. Not overridable: changing it would split old and new phones. ADR-018, CR-017.",
+   "anchors": ["TRS-TRN-007", "TRS-TRN-006", "TRS-IOS-004"], "adr": ["ADR-018"], "source": "CR-017"
+  },
+  "LAN_INSTANCE_NAME_BYTES": {
+   "default": 16, "overridable": false,
+   "notes": "Random bytes in each Bonjour/NSD instance name, hex-encoded, made fresh each time Visible Nearby turns on. Carries nothing about the person (SRS-NFR-PRI-002). ADR-018, CR-017.",
+   "anchors": ["TRS-TRN-007", "SRS-NFR-PRI-002"], "adr": ["ADR-018"], "source": "CR-017"
+  },
   "REASSEMBLY_TIMEOUT_SEC": {
    "ble": 120, "ble_min": 60, "ble_max": 300,
    "lan": 30, "lan_min": 15, "lan_max": 120,
@@ -360,6 +370,16 @@
    "default": 1228, "overridable": false,
    "notes": "1.2 KB signed payload.",
    "anchors": ["TRS-TRN-014"], "source": "TRS 23.4"
+  },
+  "QR_BOOTSTRAP_TTL_SEC": {
+   "default": 180, "min": 60, "max": 600, "overridable": true,
+   "notes": "How long a shown 'meet by code' QR stays valid: absolute expiry = shown time + this, judged with MESH_CLOCK_SKEW_SEC. A new code each time it is shown; one use. ADR-019, CR-018.",
+   "anchors": ["SRS-TRN-014", "TRS-TRN-014", "SRS-NFR-PRI-002"], "adr": ["ADR-019"], "source": "CR-018"
+  },
+  "QR_TOKEN_BYTES": {
+   "default": 16, "overridable": false,
+   "notes": "The one-use rendezvous token in a 'meet by code' QR, fresh random. It is checked only inside the sealed link after both HELLOs; never sent in clear. ADR-019, CR-018.",
+   "anchors": ["SRS-TRN-014", "TRS-TRN-014"], "adr": ["ADR-019"], "source": "CR-018"
   }
  },
 

@@ -7,7 +7,7 @@
  * GENERATED - DO NOT EDIT. Generator: tools/constantsgen
  * Source register: protocol/constants/lumos_constants.json
  * Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
- * constants_hash: sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d
+ * constants_hash: sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a
  */
 package com.lumos.protocol;
 
@@ -24,7 +24,7 @@ public final class LumosConstants {
     public static final String SERVICE_UUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609";
 
     /** Binds generated code to the register that produced it (TRS-CONST-005). */
-    public static final String CONSTANTS_HASH = "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d";
+    public static final String CONSTANTS_HASH = "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a";
 
     /** Register schema version. */
     public static final int SCHEMA_VERSION = 1;
@@ -1154,6 +1154,18 @@ public final class LumosConstants {
     /** transport.LAN_CHUNK_PAYLOAD_BYTES.overridable */
     public static final boolean LAN_CHUNK_PAYLOAD_BYTES_OVERRIDABLE = false;
 
+    /** transport.LAN_INSTANCE_NAME_BYTES.default */
+    public static final int LAN_INSTANCE_NAME_BYTES_DEFAULT = 16;
+
+    /** transport.LAN_INSTANCE_NAME_BYTES.overridable */
+    public static final boolean LAN_INSTANCE_NAME_BYTES_OVERRIDABLE = false;
+
+    /** transport.LAN_SERVICE_TYPE.overridable */
+    public static final boolean LAN_SERVICE_TYPE_OVERRIDABLE = false;
+
+    /** transport.LAN_SERVICE_TYPE.value */
+    public static final String LAN_SERVICE_TYPE_VALUE = "_lumos._tcp";
+
     /** transport.PATH_ATTEMPT_TIMEOUT_MS.ble */
     public static final int PATH_ATTEMPT_TIMEOUT_MS_BLE = 10000;
 
@@ -1189,6 +1201,24 @@ public final class LumosConstants {
 
     /** transport.QR_BOOTSTRAP_MAX_BYTES.overridable */
     public static final boolean QR_BOOTSTRAP_MAX_BYTES_OVERRIDABLE = false;
+
+    /** transport.QR_BOOTSTRAP_TTL_SEC.default */
+    public static final int QR_BOOTSTRAP_TTL_SEC_DEFAULT = 180;
+
+    /** transport.QR_BOOTSTRAP_TTL_SEC.max */
+    public static final int QR_BOOTSTRAP_TTL_SEC_MAX = 600;
+
+    /** transport.QR_BOOTSTRAP_TTL_SEC.min */
+    public static final int QR_BOOTSTRAP_TTL_SEC_MIN = 60;
+
+    /** transport.QR_BOOTSTRAP_TTL_SEC.overridable */
+    public static final boolean QR_BOOTSTRAP_TTL_SEC_OVERRIDABLE = true;
+
+    /** transport.QR_TOKEN_BYTES.default */
+    public static final int QR_TOKEN_BYTES_DEFAULT = 16;
+
+    /** transport.QR_TOKEN_BYTES.overridable */
+    public static final boolean QR_TOKEN_BYTES_OVERRIDABLE = false;
 
     /** transport.REASSEMBLY_TIMEOUT_SEC.ble */
     public static final int REASSEMBLY_TIMEOUT_SEC_BLE = 120;
