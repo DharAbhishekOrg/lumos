@@ -363,7 +363,10 @@ jobs:
     name: swift conformance
     needs: changes
     if: needs.changes.outputs.swift == 'true'
-    runs-on: macos-latest
+    # Apple requires the iOS 27 SDK (Xcode 27) for uploads from April 2027
+    # (ITMS-90725). GitHub's Xcode-based image pins the major version, so the
+    # jobs that test the app and the job that ships it use the same toolchain.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
       - name: swift version
