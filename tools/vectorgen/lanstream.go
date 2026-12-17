@@ -17,6 +17,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/dharabhishekorg/lumos/protocol/gen/go/lumosconstants"
 	"github.com/dharabhishekorg/lumos/protocol/gen/go/lumoserrors"
@@ -130,7 +131,7 @@ func buildLanStreamVectors(constantsHash string) (*lanStreamFile, error) {
 
 	// An unknown non-critical class declaring more than any class allows.
 	unknownHuge := append([]byte(nil), unknownSkippable[:headerLen]...)
-	binary.BigEndian.PutUint32(unknownHuge[48:52], 0xFFFFFFFF)
+	binary.BigEndian.PutUint32(unknownHuge[48:52], math.MaxUint32) // the largest the field can declare
 
 	badMagic := append([]byte(nil), hb...)
 	badMagic[0] ^= 0xFF
