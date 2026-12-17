@@ -211,7 +211,7 @@ struct DocumentScreen: View {
             // A long title ("How Lumos uses your phone's radio") shrinks a little to
             // fit the bar instead of being cut off; the page repeats it in full.
             ToolbarItem(placement: .principal) {
-                Text(verbatim: title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                     .accessibilityAddTraits(.isHeader)
             }
         }
