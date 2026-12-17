@@ -11,6 +11,10 @@
 /// no secrets. Screenshots go to LUMOS_SCREENS_DIR when the runner sets it
 /// (xcodebuild passes TEST_RUNNER_LUMOS_SCREENS_DIR through), and are always
 /// kept as test attachments too.
+/// 2026-12-18 (owner report: text cut off on his iPhone): the tour also opens
+/// the longest document title, sets one answer to the longest audience
+/// ("Anyone near you on Lumos"), and relaunches at the largest standard text
+/// size to photograph the tabs again, so truncation shows in review.
 
 import XCTest
 
@@ -53,6 +57,14 @@ final class ScreenTourUITests: XCTestCase {
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(accept.waitForExistence(timeout: 10))
         }
+        let radio = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "radio")).firstMatch
+        if radio.exists {
+            radio.tap()
+            sleep(1)
+            shot("05b-radio-document")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            XCTAssertTrue(accept.waitForExistence(timeout: 10))
+        }
         accept.tap()
 
         // Setup, then home.
@@ -69,10 +81,34 @@ final class ScreenTourUITests: XCTestCase {
             sleep(1)
             shot("\(number)-\(tab.lowercased())")
         }
+        // The longest audience on one answer, so its line must wrap, not cut off.
         app.swipeUp()
+        let audience = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Who can see this")).element(
+            boundBy: 1)
+        if audience.waitForExistence(timeout: 5) {
+            audience.tap()
+            let longest = app.buttons["Anyone near you on Lumos"]
+            if longest.waitForExistence(timeout: 5) { longest.tap() }
+            sleep(1)
+        }
         shot("11-profile-middle")
         app.swipeUp()
         shot("12-profile-bottom")
+
+        // The same tabs at the largest standard text size (Settings > Display > Text Size).
+        app.terminate()
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launch()
+        XCTAssertTrue(nearbyTab.waitForExistence(timeout: 60), "home did not appear at large text")
+        sleep(1)
+        shot("13-large-text-nearby")
+        for (number, tab) in [("14", "Matches"), ("15", "Chats"), ("16", "Profile")] {
+            app.tabBars.buttons[tab].tap()
+            sleep(1)
+            shot("\(number)-large-text-\(tab.lowercased())")
+        }
+        app.swipeUp()
+        shot("17-large-text-profile-middle")
     }
 
     /// Saves the screen as a PNG (when the runner names a folder) and as a kept attachment.

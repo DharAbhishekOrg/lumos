@@ -86,8 +86,13 @@ struct AgeGateScreen: View {
                 """
             )
             .font(.body)
+            // The wheel's own label was squeezed into three lines beside it
+            // ("Date / of / birth"); it sits above the wheel instead.
+            Text("Date of birth").font(.subheadline.weight(.semibold)).padding(.top, 8)
             DatePicker("Date of birth", selection: $dateOfBirth, in: ...Date(), displayedComponents: .date)
                 .datePickerStyle(.wheel)
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
                 .onChange(of: dateOfBirth) { _ in chosen = true }
         } action: {
             Button {
@@ -202,6 +207,14 @@ struct DocumentScreen: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // A long title ("How Lumos uses your phone's radio") shrinks a little to
+            // fit the bar instead of being cut off; the page repeats it in full.
+            ToolbarItem(placement: .principal) {
+                Text(verbatim: title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
     }
 
     private static func styled(_ block: LegalText.Block) -> Text {
