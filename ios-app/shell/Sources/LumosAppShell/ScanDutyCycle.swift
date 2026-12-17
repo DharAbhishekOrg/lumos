@@ -14,6 +14,12 @@
 /// start of every on-window; a change is reported once; no answer counts as
 /// saving (never faster). A scan failure stops the cycle before it is
 /// delivered, so a refusing radio is never hot-looped.
+/// WP-06 S8j (2026-12-17): each on-window's sightings are counted and the
+/// finished cycle is reported to the rescan ladder (TRS-ENV-003), whose
+/// on-window the next foreground window takes. The ladder never applies at
+/// the saving pace, and a ladder window past the duty ceiling is refused for
+/// the base one. Sightings arrive on the same queue (CoreBluetooth calls back
+/// on the link queue it was given).
 
 import Foundation
 import LumosProtocolGenerated
@@ -66,6 +72,9 @@ public final class ScanDutyCycle: BleScanning, @unchecked Sendable {
     private var onSighting: ((BleSighting) -> Void)?
     private var onFailure: ((BleScanFailure) -> Void)?
     private var running = false
+    private var sightingsInWindow = 0
+    private var ladderOnMillis: ((Mode) -> Int)?
+    private var ladderCycleCompleted: ((Int) -> Void)?
 
     /// The profile the current (or next) window runs.
     public private(set) var mode: Mode
@@ -98,6 +107,15 @@ public final class ScanDutyCycle: BleScanning, @unchecked Sendable {
         #else
             return .foreground
         #endif
+    }
+
+    /// Attaches the rescan ladder (S8j); the next cycle uses it. Call on the cycle's queue or before start.
+    /// - Parameters:
+    ///   - onMillis: the next on-window at the ladder's current step
+    ///   - cycleCompleted: told each finished cycle's sighting count
+    public func attachLadder(onMillis: @escaping (Mode) -> Int, cycleCompleted: @escaping (Int) -> Void) {
+        ladderOnMillis = onMillis
+        ladderCycleCompleted = cycleCompleted
     }
 
     /// A schedule on a dispatch queue.
@@ -139,21 +157,37 @@ public final class ScanDutyCycle: BleScanning, @unchecked Sendable {
             onPace(next)
         }
         scanning = true
+        sightingsInWindow = 0
         scanner.start(
-            onSighting: { [weak self] sighting in self?.onSighting?(sighting) },
+            onSighting: { [weak self] sighting in
+                self?.sightingsInWindow += 1
+                self?.onSighting?(sighting)
+            },
             onFailure: { [weak self] failure in
                 guard let self else { return }
                 let deliver = self.onFailure
                 self.stop()
                 deliver?(failure)
             })
-        cancelPhase = schedule(mode.onMillis) { [weak self] in self?.beginOffWindow() }
+        cancelPhase = schedule(onWindowMillis()) { [weak self] in self?.beginOffWindow() }
+    }
+
+    /// The next on-window: the ladder's, at the foreground pace only, never past the ceiling.
+    private func onWindowMillis() -> Int {
+        guard mode == .foreground, let ladderOnMillis else { return mode.onMillis }
+        let on = ladderOnMillis(mode)
+        // lumoslint:allow-literal - the percent scale, not a register value.
+        let withinCeiling = on > 0 && 100 * on / (on + mode.offMillis) <= LumosConstants.scanWindowFgMSDutyMaxPCT
+        return withinCeiling ? on : mode.onMillis
     }
 
     private func beginOffWindow() {
         guard running else { return }
         scanning = false
         scanner.stop()
+        let sightings = sightingsInWindow
+        sightingsInWindow = 0
+        ladderCycleCompleted?(sightings)
         cancelPhase = schedule(mode.offMillis) { [weak self] in self?.beginOnWindow() }
     }
 }

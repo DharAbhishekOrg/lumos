@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -3649,7 +3649,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6620,7 +6620,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6630,7 +6630,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6640,7 +6640,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6664,7 +6664,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6686,7 +6686,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6705,7 +6705,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6715,7 +6715,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6725,7 +6725,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6735,7 +6735,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6745,7 +6745,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6755,7 +6755,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -6765,7 +6765,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8495,12 +8495,18 @@
    "req_id": "TRS-ENV-003",
    "status": "tested",
    "code": [
+    "android-app/app/src/main/java/com/lumos/app/AppHost.java",
     "android-app/app/src/main/java/com/lumos/app/ble/DiscoverySuccessMetric.java",
     "android-app/app/src/main/java/com/lumos/app/ble/RescanLadder.java",
+    "android-app/app/src/main/java/com/lumos/app/ble/ScanDutyCycle.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/NearbyDiscovery.java",
     "android-app/app/src/main/java/com/lumos/app/nearby/NearbyFeedController.java",
+    "ios-app/shell/Sources/LumosAppShell/AppBootstrap.swift",
     "ios-app/shell/Sources/LumosAppShell/DiscoverySuccessMetric.swift",
+    "ios-app/shell/Sources/LumosAppShell/NearbyDiscovery.swift",
     "ios-app/shell/Sources/LumosAppShell/NearbyFeed.swift",
-    "ios-app/shell/Sources/LumosAppShell/RescanLadder.swift"
+    "ios-app/shell/Sources/LumosAppShell/RescanLadder.swift",
+    "ios-app/shell/Sources/LumosAppShell/ScanDutyCycle.swift"
    ],
    "tests": [
     "java:app-dev:DiscoverySuccessMetricTest.successIsPresenceNotEffort",
@@ -8512,8 +8518,13 @@
     "java:app-dev:RescanLadderTest.outsideTheGateNothingEscalates",
     "java:app-dev:RescanLadderTest.sessionCountersRestartWithTheView",
     "java:app-dev:RescanLadderTest.theConfiguredRunOfEmptyCyclesClimbsExactlyOneStep",
-    "java:app-dev:RescanLadderTest.theLadderIsCappedAtMaxSteps",
+    "java:app-dev:RescanLadderTest.theLadderIsCappedAtItsTopStep",
     "java:app-dev:RescanLadderTest.theOnWindowGrowsLinearlyAndTheOffWindowNever",
+    "java:app-dev:RescanLadderTest.theTopStepIsTheHighestWithinTheForegroundDutyCeiling",
+    "java:app-dev:ScanDutyCycleTest.aLadderWindowPastTheDutyCeilingIsRefusedForTheBaseOne",
+    "java:app-dev:ScanDutyCycleTest.eachFinishedCycleReportsItsSightingsToTheLadder",
+    "java:app-dev:ScanDutyCycleTest.theForegroundWindowTakesTheLaddersOnWindow",
+    "java:app-dev:ScanDutyCycleTest.theLadderNeverAppliesAtTheSavingPace",
     "swift:LumosAppShell:DiscoverySuccessMetricTests.testSuccessIsPresenceNotEffort",
     "swift:LumosAppShell:DiscoverySuccessMetricTests.testTheBucketsDestroyTheExactCount",
     "swift:LumosAppShell:DiscoverySuccessMetricTests.testTheWholePayloadMatchesTheClosedGrammar",
@@ -8523,14 +8534,19 @@
     "swift:LumosAppShell:RescanLadderTests.testSessionCountersRestartWithTheView",
     "swift:LumosAppShell:RescanLadderTests.testTheConfiguredRunOfEmptyCyclesClimbsExactlyOneStep",
     "swift:LumosAppShell:RescanLadderTests.testTheLadderIsCappedAndASightingDropsItToBase",
-    "swift:LumosAppShell:RescanLadderTests.testTheOnWindowGrowsLinearlyFromTheBase"
+    "swift:LumosAppShell:RescanLadderTests.testTheOnWindowGrowsLinearlyFromTheBase",
+    "swift:LumosAppShell:RescanLadderTests.testTheTopStepIsTheHighestWithinTheForegroundDutyCeiling",
+    "swift:LumosAppShell:ScanDutyCycleTests.testALadderWindowPastTheDutyCeilingIsRefusedForTheBaseOne",
+    "swift:LumosAppShell:ScanDutyCycleTests.testEachFinishedCycleReportsItsSightingsToTheLadder",
+    "swift:LumosAppShell:ScanDutyCycleTests.testTheForegroundWindowTakesTheLaddersOnWindow",
+    "swift:LumosAppShell:ScanDutyCycleTests.testTheLadderNeverAppliesAtTheSavingPace"
    ],
    "evidence": [],
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "bce1370",
-   "updated": "2026-11-19"
+   "last_commit": "8f50f3f",
+   "updated": "2026-12-17"
   },
   {
    "req_id": "TRS-ENV-004",
@@ -8670,7 +8686,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8680,7 +8696,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8700,7 +8716,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8710,7 +8726,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8720,7 +8736,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8730,7 +8746,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8752,7 +8768,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8762,7 +8778,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8772,7 +8788,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8782,7 +8798,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8792,7 +8808,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -8802,7 +8818,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -9016,7 +9032,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -10034,7 +10050,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -10109,7 +10125,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "3c55aa1",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {
@@ -10132,7 +10148,7 @@
     "ADR-010",
     "ADR-011"
    ],
-   "last_commit": "082b5c5",
+   "last_commit": "8f50f3f",
    "updated": "2026-12-17"
   },
   {

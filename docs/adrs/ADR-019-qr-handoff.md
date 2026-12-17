@@ -1,6 +1,6 @@
 # ADR-019: The QR handoff: what it is for, what the code carries, and how phones read it
 
-- **Status:** **Proposed** (raised by the agent 2026-12-17, for WP-06 S11). Nothing in S11 is built until the owner rules. New register values would arrive as a CR, which the owner accepts separately. Any library is named with its version and licence in the pull request that adds it, as the plan requires.
+- **Status:** **Decided** by the owner on 2026-12-17: decision 1 **A** (meet by code and safety-code checking now, venues with WP-08) and decision 4 **A** (Android reads with CameraX and ZXing core). Decisions 2 and 3 stand as proposed. Raised by the agent 2026-12-17, for WP-06 S11. `QR_BOOTSTRAP_TTL_SEC` arrives as a CR, which the owner accepts separately; S11 code starts after that. Any library is named with its version and licence in the pull request that adds it, as the plan requires.
 - **Relates to:** ADR-002 (trust only at the authenticated HELLO), ADR-005 / ADR-009 (the safety number), ADR-008 (identity keys), ADR-015 / CR-011 (sealed link frames), ADR-016 (consent link), SRS-TRN-014, TRS-TRN-014, SRS-NFR-PRI-002, `QR_BOOTSTRAP_MAX_BYTES` (1,228 bytes, TRS 23.4), G-07
 
 ## Context

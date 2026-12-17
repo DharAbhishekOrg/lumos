@@ -203,18 +203,23 @@ public final class AppBootstrap: @unchecked Sendable {
         // WP-06 S8i: the scan runs the register's windows, slower while the phone
         // is hot or in Low Power Mode, and the Nearby screen is told (SRS-NFR-ENV-007).
         let scanPace = ScanPace()
-        let discovery = identity.map { unlocked in
-            NearbyDiscovery(
-                link: radios.link(links, config.clock),
-                scanner: ScanDutyCycle(
-                    scanner: radios.scanner(links, config.clock), schedule: ScanDutyCycle.on(links),
-                    pace: ScanDutyCycle.osPace,
-                    onPace: { mode in
-                        scanPace.record(mode)
-                        relay.desk?.changed()
-                    }),
+        let discovery = identity.map { unlocked -> NearbyDiscovery in
+            let scan = ScanDutyCycle(
+                scanner: radios.scanner(links, config.clock), schedule: ScanDutyCycle.on(links),
+                pace: ScanDutyCycle.osPace,
+                onPace: { mode in
+                    scanPace.record(mode)
+                    relay.desk?.changed()
+                })
+            let live = NearbyDiscovery(
+                link: radios.link(links, config.clock), scanner: scan,
                 identity: AppBoot.nearbyIdentity(record: record, identity: unlocked), store: deskStore,
                 linkQueue: links, storage: desk.queue, clock: config.clock, changed: { relay.desk?.changed() })
+            // S8j: the scan cycle reports to, and takes its window from, the rescan ladder.
+            scan.attachLadder(
+                onMillis: { [weak live] mode in live?.ladderOnMillis(mode) ?? mode.onMillis },
+                cycleCompleted: { [weak live] sightings in live?.ladderCycleCompleted(sightings) })
+            return live
         }
         let consent = discovery.flatMap { live in
             ConsentDesk.forInstall(

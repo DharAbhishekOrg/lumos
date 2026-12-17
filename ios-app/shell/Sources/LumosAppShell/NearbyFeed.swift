@@ -191,6 +191,9 @@ public final class NearbyFeedController {
         ladder.visibilityChanged(visibleNearby: visibleNearby)
     }
 
+    /// The rescan ladder's current step, for the scan cycle's next window (S8j).
+    public var ladderStep: Int { ladder.step }
+
     /// A scan cycle finished.
     public func scanCycleCompleted(sightingsInCycle: Int) {
         ladder.cycleCompleted(sightingsInCycle: sightingsInCycle)
