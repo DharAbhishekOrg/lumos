@@ -224,11 +224,13 @@ public final class ScreenTourInstrumentedTest {
             swipeUp();
             snap("profile-bottom");
             home.finish();
+            // Before the clean-up below: home opens only while the onboarding
+            // host is set (SRS-ONB-001), so the large-text pass runs first.
+            largeTextPass();
         } finally {
             instrumentation.removeMonitor(homeMonitor);
             NearbyActivity.setHost(null);
         }
-        largeTextPass();
     }
 
     /**
@@ -277,7 +279,6 @@ public final class ScreenTourInstrumentedTest {
                     a.finish();
                 }
             });
-            NearbyActivity.setHost(null);
         }
     }
 
