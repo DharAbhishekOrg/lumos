@@ -65,6 +65,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
     private let lock = NSLock()
     private var runningFlag = false
     private var latestState = FeedState.notVisible
+    // S8j: the ladder step this session's feed last published, read by the scan cycle.
+    private var ladderStepValue = 0
     private var timer: DispatchSourceTimer?
     /// - Parameters:
     ///   - link: the radio (CoreBluetooth on a device)
@@ -135,6 +137,7 @@ public final class NearbyDiscovery: @unchecked Sendable {
             feed.viewStarted()
             feed.visibilityChanged(visibleNearby: true)
             self.feed = feed
+            self.publishLadderStep(0)
             self.publish()
         }
         linkQueue.async {
@@ -167,6 +170,29 @@ public final class NearbyDiscovery: @unchecked Sendable {
         ticker.resume()
     }
 
+    /// The rescan ladder's next on-window for the scan cycle (S8j, TRS-ENV-003). Any queue.
+    public func ladderOnMillis(_ mode: ScanDutyCycle.Mode) -> Int {
+        lock.lock()
+        let step = ladderStepValue
+        lock.unlock()
+        return RescanLadder.onMillis(step: step, baseOnMillis: mode.onMillis)
+    }
+
+    /// A finished scan cycle, handed to this session's feed on the store's queue (S8j). Any queue.
+    public func ladderCycleCompleted(_ sightings: Int) {
+        storage.async {
+            guard let feed = self.feed else { return }
+            feed.scanCycleCompleted(sightingsInCycle: sightings)
+            self.publishLadderStep(feed.ladderStep)
+        }
+    }
+
+    private func publishLadderStep(_ step: Int) {
+        lock.lock()
+        ladderStepValue = step
+        lock.unlock()
+    }
+
     /// Stops everything at once: scanning, every link, every card. Idempotent.
     public func stop() {
         lock.lock()
@@ -188,6 +214,7 @@ public final class NearbyDiscovery: @unchecked Sendable {
         storage.async {
             try? self.feed?.viewEnded(nowMillis: self.clock())
             self.feed = nil
+            self.publishLadderStep(0)
             self.feedPresence.clear()
             // ADR-016: requests live in memory only, and go with Visible Nearby.
             self.desk?.clear()

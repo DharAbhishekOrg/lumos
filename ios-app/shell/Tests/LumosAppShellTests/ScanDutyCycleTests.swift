@@ -149,4 +149,66 @@ final class ScanDutyCycleTests: XCTestCase {
         pace.record(.foreground)
         XCTAssertFalse(pace.saving)
     }
+
+    func testEachFinishedCycleReportsItsSightingsToTheLadder() {
+        // S8j (TRS-ENV-003): the ladder learns how each window went.
+        let mode = ScanDutyCycle.Mode.foreground
+        var cycles: [Int] = []
+        var onSighting: ((BleSighting) -> Void)?
+        let radio = SightingScanner { onSighting = $0 }
+        let cycle = ScanDutyCycle(scanner: radio, schedule: clock.schedule, pace: { .foreground }, onPace: { _ in })
+        cycle.attachLadder(onMillis: { $0.onMillis }, cycleCompleted: { cycles.append($0) })
+        cycle.start(onSighting: { _ in }, onFailure: { _ in })
+        let sighting = BleSighting(linkToken: "peer", serviceData: nil, rssiDbm: -60, atMillis: 0)
+        onSighting?(sighting)
+        onSighting?(sighting)
+        clock.advance(by: mode.onMillis + mode.offMillis)
+        clock.advance(by: mode.onMillis)
+        XCTAssertEqual(cycles, [2, 0], "two sightings, then an empty window")
+        cycle.stop()
+    }
+
+    func testTheForegroundWindowTakesTheLaddersOnWindow() {
+        let mode = ScanDutyCycle.Mode.foreground
+        let longer = mode.onMillis + mode.onMillis / 4
+        let cycle = ScanDutyCycle(
+            scanner: scanner, schedule: clock.schedule, pace: { .foreground }, onPace: { _ in })
+        cycle.attachLadder(onMillis: { _ in longer }, cycleCompleted: { _ in })
+        cycle.start(onSighting: { _ in }, onFailure: { _ in })
+        clock.advance(by: mode.onMillis)
+        XCTAssertTrue(cycle.scanning, "the longer window is still open when the base one would have closed")
+        clock.advance(by: longer - mode.onMillis)
+        XCTAssertFalse(cycle.scanning, "and closes exactly at the ladder's window")
+        cycle.stop()
+    }
+
+    func testTheLadderNeverAppliesAtTheSavingPace() {
+        let cycle = ScanDutyCycle(scanner: scanner, schedule: clock.schedule, pace: { .saving }, onPace: { _ in })
+        cycle.attachLadder(onMillis: { $0.onMillis * 2 }, cycleCompleted: { _ in })
+        cycle.start(onSighting: { _ in }, onFailure: { _ in })
+        clock.advance(by: ScanDutyCycle.Mode.saving.onMillis)
+        XCTAssertFalse(cycle.scanning, "the saving on-window, not the ladder's: degradation never spends more radio")
+        cycle.stop()
+    }
+
+    func testALadderWindowPastTheDutyCeilingIsRefusedForTheBaseOne() {
+        let mode = ScanDutyCycle.Mode.foreground
+        let cycle = ScanDutyCycle(
+            scanner: scanner, schedule: clock.schedule, pace: { .foreground }, onPace: { _ in })
+        cycle.attachLadder(onMillis: { $0.offMillis * 10 }, cycleCompleted: { _ in })
+        cycle.start(onSighting: { _ in }, onFailure: { _ in })
+        clock.advance(by: mode.onMillis)
+        XCTAssertFalse(cycle.scanning, "a window past duty_max_pct never runs; the base window is used")
+        cycle.stop()
+    }
+
+    /// A scanner that hands its sighting callback to the test.
+    private final class SightingScanner: BleScanning {
+        private let hand: (@escaping (BleSighting) -> Void) -> Void
+        init(_ hand: @escaping (@escaping (BleSighting) -> Void) -> Void) { self.hand = hand }
+        func start(onSighting: @escaping (BleSighting) -> Void, onFailure: @escaping (BleScanFailure) -> Void) {
+            hand(onSighting)
+        }
+        func stop() {}
+    }
 }

@@ -26,6 +26,8 @@ final class RescanLadderTest {
 
     private static final int TRIGGER = LumosConstants.RESCAN_LADDER_TRIGGER_EMPTY_CYCLES;
     private static final int MAX_STEPS = LumosConstants.RESCAN_LADDER_MAX_STEPS;
+    // Owner ruling 2026-12-17: the ladder stops at the foreground duty ceiling.
+    private static final int TOP = RescanLadder.topStep();
     private static final int STEP_PCT = LumosConstants.RESCAN_LADDER_STEP_PCT;
 
     private final RescanLadder ladder = new RescanLadder();
@@ -66,21 +68,36 @@ final class RescanLadderTest {
     }
 
     @Test
-    void theLadderIsCappedAtMaxSteps() {
+    void theLadderIsCappedAtItsTopStep() {
         arm();
         emptyCycles(TRIGGER * (MAX_STEPS + 3));
-        assertEquals(MAX_STEPS, ladder.step(), "escalation is bounded by the register, however long the drought");
-        assertEquals(MAX_STEPS, ladder.maxStepReached());
+        assertEquals(TOP, ladder.step(), "escalation is bounded, however long the drought");
+        assertEquals(TOP, ladder.maxStepReached());
+    }
+
+    @Test
+    void theTopStepIsTheHighestWithinTheForegroundDutyCeiling() {
+        // Owner ruling 2026-12-17 (S7j): never past duty_max_pct, never past max_steps.
+        final ScanDutyCycle.Mode base = ScanDutyCycle.Mode.FOREGROUND;
+        assertTrue(TOP <= MAX_STEPS);
+        final int on = RescanLadder.onMillisAt(TOP, base);
+        assertTrue(100 * on / (on + base.offMillis()) <= base.dutyMaxPct(), "the top step is inside the ceiling");
+        if (TOP < MAX_STEPS) {
+            final int next = RescanLadder.onMillisAt(TOP + 1, base);
+            assertTrue(
+                    100 * next / (next + base.offMillis()) > base.dutyMaxPct(),
+                    "the step above the top would pass the ceiling, so stopping there is the ruling, not a guess");
+        }
     }
 
     @Test
     void aSightingDropsTheLadderStraightToBase() {
         arm();
-        emptyCycles(TRIGGER * MAX_STEPS);
+        emptyCycles(TRIGGER * TOP);
         assertTrue(ladder.step() > 0);
         ladder.cycleCompleted(1);
         assertEquals(0, ladder.step(), "discovery working means no more leaning in");
-        assertEquals(MAX_STEPS, ladder.maxStepReached(), "the session high-water mark survives for the metric");
+        assertEquals(TOP, ladder.maxStepReached(), "the session high-water mark survives for the metric");
     }
 
     @Test
@@ -106,7 +123,7 @@ final class RescanLadderTest {
         final int baseOff = mode.offMillis();
         assertEquals(baseOn, ladder.onMillis(mode));
 
-        for (int step = 1; step <= MAX_STEPS; step++) {
+        for (int step = 1; step <= TOP; step++) {
             emptyCycles(TRIGGER);
             assertEquals(step, ladder.step());
             assertEquals(

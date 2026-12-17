@@ -187,7 +187,15 @@ Every slice follows the WP-05 pattern:
   - The pace is asked at every scan window by the same rule as the mesh (`MeshLoadPolicy`): anything but a normal load runs the saving pace, the same on-window with the off-window stretched to the register's own `duty_min_pct`. No new value, no CR. No answer counts as saving.
   - Nearby says so while visible: "Your phone is saving power, so Lumos looks for people less often."
   - Still to do for SRS-NFR-ENV-007: deferring media (WP-07, when media exists); the owner's thermal and battery-saver scenario run on the reference phones before `tested`.
-  - **Found, not fixed here:** the rescan ladder (TRS-ENV-003) is not wired on either phone. Nothing reports a finished scan cycle to it (`scanCycleCompleted` has no caller) and nothing reads its on-window. TRS-ENV-003 is marked `tested` on the class's own tests. Proposed next slice S7j/S8j: the duty cycle reports each cycle's sightings and takes the ladder's on-window. The status is left for the owner to rule on.
+  - **Found, not fixed here:** the rescan ladder (TRS-ENV-003) is not wired on either phone. Nothing reports a finished scan cycle to it (`scanCycleCompleted` has no caller) and nothing reads its on-window. TRS-ENV-003 is marked `tested` on the class's own tests. Fixed in S7j/S8j below.
+
+- **Owner ruling 2026-12-17, the rescan ladder's ceiling:** the register's top step (`max_steps` 3 at `step_pct` 50) would give 62.5% foreground duty, above `duty_max_pct` (60). The ladder stops climbing at the highest step inside the ceiling (step 2, 57%), computed from the register; no value changes.
+
+- **S7j/S8j, done 2026-12-17, the rescan ladder wired (TRS-ENV-003):**
+  - The scan cycle counts each on-window's sightings and reports the finished cycle to this session's ladder (on the store's thread); the next foreground on-window is the ladder's.
+  - The ladder stops at `topStep()` (the ruling above), and a ladder window past the duty ceiling is refused for the base one.
+  - The ladder never applies at the saving pace: staged degradation never spends more radio.
+  - Android: a scan failure stops the cycle from the radio's callback thread, so the cycle's shared state is now volatile (SpotBugs found it once the cycle became multi-threaded in this slice).
 
 ### S8: iOS wiring
 - The same on iOS.
@@ -195,7 +203,7 @@ Every slice follows the WP-05 pattern:
 - Mesh participation is opportunistic and foreground-bound (SRS-NOT-002). Nothing assumes it.
 
 ### S9: Local network path
-- **Waits on ADR-018 (proposed 2026-12-08, still open 2026-12-17):** who the Wi-Fi path is for, what goes on the network, and the stream layout.
+- **ADR-018 decided 2026-12-17 (B: everyone on the same network).** Next: the CR for the service type, then the slice. The ADR, written 2026-12-08, says: who the Wi-Fi path is for, what goes on the network, and the stream layout.
 - LAN discovery over `_lumos._tcp` (NSD / Bonjour).
 - The same HELLO v2 and sealed framing over TCP, with `LAN_CHUNK_PAYLOAD_BYTES`.
 - Loopback tests on both apps.
@@ -208,7 +216,7 @@ Every slice follows the WP-05 pattern:
 - **Real-hardware proof is owner-executed and stays unproven until run.**
 
 ### S11: QR handoff
-- **Waits on ADR-019 (proposed 2026-12-17):** which uses WP-06 builds, what the code carries (recommended: no lasting identifier), how the code ties to the connection, and how Android reads codes (a new camera permission).
+- **ADR-019 decided 2026-12-17:** meet by code and safety-code checking; no lasting identifier in the code; the token is checked inside the sealed link; Android reads with CameraX and ZXing core (camera permission on tap only). Next: the CR for `QR_BOOTSTRAP_TTL_SEC`, then the slice. The safety-number screen is needed for the safety-code scan and does not exist yet.
 - A small signed bootstrap payload, at most `QR_BOOTSTRAP_MAX_BYTES`, as the manual last resort (SRS-TRN-014, TRS-TRN-014).
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 

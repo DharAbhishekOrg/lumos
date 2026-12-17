@@ -171,4 +171,81 @@ final class ScanDutyCycleTest {
         assertEquals(ScanDutyCycle.Mode.SAVING, cycle.mode());
         cycle.stop();
     }
+
+    /** A ladder that records what the cycle tells it and answers a fixed window. */
+    private static final class RecordingLadder implements ScanDutyCycle.Ladder {
+        private final List<Integer> cycles = new ArrayList<>();
+        private int answer;
+
+        @Override
+        public int onMillis(final ScanDutyCycle.Mode mode) {
+            return answer;
+        }
+
+        @Override
+        public void cycleCompleted(final int sightings) {
+            cycles.add(sightings);
+        }
+    }
+
+    @Test
+    void eachFinishedCycleReportsItsSightingsToTheLadder() {
+        // S7j (TRS-ENV-003): the ladder learns how each window went.
+        final ScanDutyCycle.Mode mode = ScanDutyCycle.Mode.FOREGROUND;
+        final ScanDutyCycle cycle = new ScanDutyCycle(scanner, scheduler, mode);
+        final RecordingLadder ladder = new RecordingLadder();
+        ladder.answer = mode.onMillis();
+        cycle.attachLadder(ladder);
+        cycle.start(new SilentListener());
+        scanner.listener.onSighting(null);
+        scanner.listener.onSighting(null);
+        scheduler.advanceBy(mode.onMillis() + mode.offMillis());
+        scheduler.advanceBy(mode.onMillis());
+        assertEquals(List.of(2, 0), ladder.cycles, "two sightings, then an empty window");
+        cycle.stop();
+    }
+
+    @Test
+    void theForegroundWindowTakesTheLaddersOnWindow() {
+        final ScanDutyCycle.Mode mode = ScanDutyCycle.Mode.FOREGROUND;
+        final ScanDutyCycle cycle = new ScanDutyCycle(scanner, scheduler, mode);
+        final RecordingLadder ladder = new RecordingLadder();
+        // A quarter longer than the base window: inside the duty ceiling.
+        ladder.answer = mode.onMillis() + mode.onMillis() / 4;
+        cycle.attachLadder(ladder);
+        cycle.start(new SilentListener());
+        scheduler.advanceBy(mode.onMillis());
+        assertTrue(cycle.scanning(), "the longer window is still open when the base one would have closed");
+        scheduler.advanceBy(ladder.answer - mode.onMillis());
+        assertFalse(cycle.scanning(), "and closes exactly at the ladder's window");
+        cycle.stop();
+    }
+
+    @Test
+    void theLadderNeverAppliesAtTheSavingPace() {
+        // Degradation never spends more radio.
+        final ScanDutyCycle cycle =
+                new ScanDutyCycle(scanner, scheduler, () -> ScanDutyCycle.Mode.SAVING, changed -> {});
+        final RecordingLadder ladder = new RecordingLadder();
+        ladder.answer = ScanDutyCycle.Mode.SAVING.onMillis() * 2;
+        cycle.attachLadder(ladder);
+        cycle.start(new SilentListener());
+        scheduler.advanceBy(ScanDutyCycle.Mode.SAVING.onMillis());
+        assertFalse(cycle.scanning(), "the saving on-window, not the ladder's");
+        cycle.stop();
+    }
+
+    @Test
+    void aLadderWindowPastTheDutyCeilingIsRefusedForTheBaseOne() {
+        final ScanDutyCycle.Mode mode = ScanDutyCycle.Mode.FOREGROUND;
+        final ScanDutyCycle cycle = new ScanDutyCycle(scanner, scheduler, mode);
+        final RecordingLadder ladder = new RecordingLadder();
+        // Ten off-windows long: far past duty_max_pct.
+        ladder.answer = mode.offMillis() * 10;
+        cycle.attachLadder(ladder);
+        cycle.start(new SilentListener());
+        scheduler.advanceBy(mode.onMillis());
+        assertFalse(cycle.scanning(), "a window past duty_max_pct never runs; the base window is used");
+        cycle.stop();
+    }
 }

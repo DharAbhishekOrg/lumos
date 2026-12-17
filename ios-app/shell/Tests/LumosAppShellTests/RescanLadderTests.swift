@@ -16,6 +16,8 @@ final class RescanLadderTests: XCTestCase {
 
     private let trigger = LumosConstants.rescanLadderTriggerEmptyCycles
     private let maxSteps = LumosConstants.rescanLadderMaxSteps
+    // Owner ruling 2026-12-17: the ladder stops at the foreground duty ceiling.
+    private let top = RescanLadder.topStep
     private let stepPct = LumosConstants.rescanLadderStepPCT
 
     private func armed() -> RescanLadder {
@@ -54,13 +56,26 @@ final class RescanLadderTests: XCTestCase {
         let ladder = armed()
         emptyCycles(ladder, trigger * (maxSteps + 3))
         XCTAssertEqual(
-            ladder.step, maxSteps,
-            "escalation is bounded by the register, however long the drought")
+            ladder.step, top,
+            "escalation is bounded, however long the drought")
         ladder.cycleCompleted(sightingsInCycle: 1)
         XCTAssertEqual(ladder.step, 0, "discovery working means no more leaning in")
         XCTAssertEqual(
-            ladder.maxStepReached, maxSteps,
+            ladder.maxStepReached, top,
             "the session high-water mark survives for the metric")
+    }
+
+    func testTheTopStepIsTheHighestWithinTheForegroundDutyCeiling() {
+        // Owner ruling 2026-12-17 (S8j): never past duty_max_pct, never past max_steps.
+        let off = LumosConstants.scanWindowFgMSOff
+        let ceiling = LumosConstants.scanWindowFgMSDutyMaxPCT
+        XCTAssertLessThanOrEqual(top, maxSteps)
+        let on = RescanLadder.onMillis(step: top, baseOnMillis: LumosConstants.scanWindowFgMSOn)
+        XCTAssertLessThanOrEqual(100 * on / (on + off), ceiling, "the top step is inside the ceiling")
+        if top < maxSteps {
+            let next = RescanLadder.onMillis(step: top + 1, baseOnMillis: LumosConstants.scanWindowFgMSOn)
+            XCTAssertGreaterThan(100 * next / (next + off), ceiling, "the step above the top would pass it")
+        }
     }
 
     func testLeavingNearbyOrGoingInvisibleResetsTheStep() {
@@ -81,7 +96,7 @@ final class RescanLadderTests: XCTestCase {
         let ladder = armed()
         let baseOn = LumosConstants.scanWindowFgMSOn
         XCTAssertEqual(ladder.onMillis(baseOnMillis: baseOn), baseOn)
-        for step in 1...maxSteps {
+        for step in stride(from: 1, through: top, by: 1) {
             emptyCycles(ladder, trigger)
             XCTAssertEqual(ladder.step, step)
             XCTAssertEqual(
