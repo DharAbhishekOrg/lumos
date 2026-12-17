@@ -163,21 +163,12 @@ public enum FrameCodec {
         return slice(encoded, 0, headerLen)
     }
 
-    /// Parses one complete frame.
-    /// - Parameter data: the encoded frame
-    /// - Returns: the decoded frame
-    /// - Throws: ``LumosCrypto/WireError`` with the exact stable code
-    public static func decode(_ data: Data) throws -> Frame {
-        guard data.count >= 2 else {
-            throw LumosCrypto.WireError(LumosErrors.errFrameTruncated, "no magic")
-        }
-        guard u16(data, 0) == UInt16(LumosConstants.frameMagicDefault) else {
-            throw LumosCrypto.WireError(LumosErrors.errFrameBadMagic, "magic")
-        }
-        guard data.count >= headerLen else {
-            throw LumosCrypto.WireError(LumosErrors.errFrameTruncated, "header")
-        }
-
+    /// Parses and checks the fixed header at the front of `data` (at least
+    /// `headerLen` bytes, magic already checked), in the wire contract's rule
+    /// order: version major, header length, the critical-only rules, then the
+    /// class bound. Shared by `decode` and the Wi-Fi stream reader (S9a), so
+    /// the order lives in one place.
+    static func checkHeader(_ data: Data) throws -> (FrameHeader, UInt32) {
         let version = data[data.startIndex + 2]
         let type = data[data.startIndex + 3]
         let flags = u16(data, 4)
@@ -220,6 +211,25 @@ public enum FrameCodec {
                 throw LumosCrypto.WireError(LumosErrors.errFramePayloadTooLarge, "declared payload")
             }
         }
+        return (header, payloadLen)
+    }
+
+    /// Parses one complete frame.
+    /// - Parameter data: the encoded frame
+    /// - Returns: the decoded frame
+    /// - Throws: ``LumosCrypto/WireError`` with the exact stable code
+    public static func decode(_ data: Data) throws -> Frame {
+        guard data.count >= 2 else {
+            throw LumosCrypto.WireError(LumosErrors.errFrameTruncated, "no magic")
+        }
+        guard u16(data, 0) == UInt16(LumosConstants.frameMagicDefault) else {
+            throw LumosCrypto.WireError(LumosErrors.errFrameBadMagic, "magic")
+        }
+        guard data.count >= headerLen else {
+            throw LumosCrypto.WireError(LumosErrors.errFrameTruncated, "header")
+        }
+
+        let (header, payloadLen) = try checkHeader(data)
         let available = data.count - headerLen
         guard available >= Int(payloadLen) else {
             throw LumosCrypto.WireError(LumosErrors.errFrameTruncated, "payload")
