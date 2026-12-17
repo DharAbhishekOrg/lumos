@@ -207,6 +207,15 @@
       ]
     },
     {
+      "path": "test-vectors/transport/lan_stream.json",
+      "implements": [
+        "TRS-TRN-007",
+        "TRS-PROTO-007",
+        "TRS-PROTO-006",
+        "TRS-TST-001"
+      ]
+    },
+    {
       "path": "test-vectors/transport/mesh_limits.json",
       "implements": [
         "SRS-MSH-010",
