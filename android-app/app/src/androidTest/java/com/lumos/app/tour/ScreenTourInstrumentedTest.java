@@ -238,18 +238,30 @@ public final class ScreenTourInstrumentedTest {
      */
     private void largeTextPass() throws Exception {
         shell("settings put system font_scale 1.3");
-        try (ActivityScenario<HomeActivity> large = ActivityScenario.launch(HomeActivity.class)) {
+        // A font change rebuilds activities asynchronously; let it settle, then
+        // always act on whichever home screen is in front, never a stale handle.
+        Thread.sleep(1500);
+        context.startActivity(new android.content.Intent(context, HomeActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                        | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        try {
             waitFor(() -> {
                 final boolean[] ready = new boolean[1];
-                large.onActivity(a -> {
-                    final View title = a.findViewById(R.id.vn_title);
-                    ready[0] = a.hasWindowFocus() && title != null && title.isShown();
+                instrumentation.runOnMainSync(() -> {
+                    final Activity a = resumedHome();
+                    final View title = a == null ? null : a.findViewById(R.id.vn_title);
+                    ready[0] = a != null && a.hasWindowFocus() && title != null && title.isShown();
                 });
                 return ready[0];
             });
             snap("large-text-nearby");
             for (final int tab : new int[] {R.id.tab_matches, R.id.tab_chats, R.id.tab_profile}) {
-                large.onActivity(a -> ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(tab));
+                instrumentation.runOnMainSync(() -> {
+                    final Activity a = resumedHome();
+                    if (a != null) {
+                        ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(tab);
+                    }
+                });
                 snap(
                         tab == R.id.tab_matches
                                 ? "large-text-matches"
@@ -259,8 +271,25 @@ public final class ScreenTourInstrumentedTest {
             snap("large-text-profile-middle");
         } finally {
             shell("settings put system font_scale 1.0");
+            instrumentation.runOnMainSync(() -> {
+                final Activity a = resumedHome();
+                if (a != null) {
+                    a.finish();
+                }
+            });
             NearbyActivity.setHost(null);
         }
+    }
+
+    /** The home screen currently in front, or null (main thread only). */
+    private static Activity resumedHome() {
+        for (final Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
+            if (a instanceof HomeActivity) {
+                return a;
+            }
+        }
+        return null;
     }
 
     /** Runs a shell command as the test's UiAutomation and waits for it to finish. */
