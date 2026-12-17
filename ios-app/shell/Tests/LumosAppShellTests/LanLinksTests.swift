@@ -20,6 +20,8 @@ import XCTest
 
 final class LanLinksTests: XCTestCase {
 
+    private struct ListenerNotReady: Error {}
+
     /// One phone: an engine on its own queue, over its own LanLinks.
     private final class Phone: @unchecked Sendable {
         let queue: DispatchQueue
@@ -76,7 +78,8 @@ final class LanLinksTests: XCTestCase {
             if let port = phone.port { return port }
             Thread.sleep(forTimeInterval: 0.02)
         }
-        throw XCTSkip("the loopback listener did not become ready on this runner")
+        XCTFail("the loopback listener did not become ready")
+        throw ListenerNotReady()
     }
 
     func testTwoEnginesMeetOverTcpAndEachShowsOneCard() throws {
