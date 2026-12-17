@@ -205,8 +205,7 @@ public final class Frame {
      * @param reserved the reserved byte as read off the wire
      * @throws WireException with the stable code for the first rule violated
      */
-    private static void validateHeader(final Header h, final int declaredHeaderLen, final int reserved)
-            throws WireException {
+    static void validateHeader(final Header h, final int declaredHeaderLen, final int reserved) throws WireException {
         if ((h.version >>> 4) != LumosConstants.PROTOCOL_VERSION_MAJOR) {
             throw new WireException(LumosErrors.ERR_FRAME_UNSUPPORTED_VERSION, "major version");
         }

@@ -172,6 +172,12 @@
    "maximum": 128,
    "description": "media.PREVIEW_MAX_KB.default (register default 64)"
   },
+  "QR_BOOTSTRAP_TTL_SEC": {
+   "type": "integer",
+   "minimum": 60,
+   "maximum": 600,
+   "description": "transport.QR_BOOTSTRAP_TTL_SEC.default (register default 180)"
+  },
   "REASSEMBLY_TIMEOUT_SEC.ble": {
    "type": "integer",
    "minimum": 60,
@@ -359,7 +365,7 @@
  },
  "title": "Lumos signed-configuration overrides",
  "type": "object",
- "x-constants-hash": "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d",
+ "x-constants-hash": "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a",
  "x-cross-field-constraints": [
   {
    "constant": "SCAN_WINDOW_FG_MS",
@@ -385,7 +391,7 @@
    "rule": "on / (on + off) * 100 must fall within the stated duty-cycle range"
   }
  ],
- "x-overridable-count": 45,
+ "x-overridable-count": 46,
  "x-overridable-names": [
   "CONFIG_REFRESH_INTERVAL_HOURS",
   "DEDUP_CACHE",
@@ -410,6 +416,7 @@
   "PREKEY_REPLENISH_THRESHOLD",
   "PRESENCE_AGEOUT_SEC",
   "PREVIEW_MAX_KB",
+  "QR_BOOTSTRAP_TTL_SEC",
   "REASSEMBLY_TIMEOUT_SEC",
   "RELAY_ENVELOPE_TTL_DAYS",
   "RELAY_MAILBOX_QUOTA",
