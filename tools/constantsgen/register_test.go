@@ -152,6 +152,9 @@ var expectedRegister = map[string][]string{
 		"FRAG_HEADER_LEN", "FRAG_MAX_FRAGMENTS", "FRAG_REASSEMBLY_MAX_BYTES",
 		"FRAG_TOTAL_PREFIX_LEN",
 		"LAN_CHUNK_PAYLOAD_BYTES", "QR_BOOTSTRAP_MAX_BYTES",
+		// The Wi-Fi link's service type and name size (CR-017) and the QR
+		// handoff's lifetime and token size (CR-018), owner-accepted 2026-12-18.
+		"LAN_INSTANCE_NAME_BYTES", "LAN_SERVICE_TYPE", "QR_BOOTSTRAP_TTL_SEC", "QR_TOKEN_BYTES",
 		"REASSEMBLY_TIMEOUT_SEC", "RETRY_BACKOFF", "RETRY_BUDGET_PER_PATH",
 		// TRS Sec. 11.2 step 5 points at Sec. 23 for these and Sec. 23 has
 		// none; added by CR-013 (owner-accepted 2026-12-01).
@@ -248,6 +251,11 @@ var goldenValues = map[string]int64{
 	"transport.BLE_TARGET_ATT_MTU.default":                     251,
 	"transport.LAN_CHUNK_PAYLOAD_BYTES.default":                65536,
 	"transport.QR_BOOTSTRAP_MAX_BYTES.default":                 1228,
+	"transport.LAN_INSTANCE_NAME_BYTES.default":                16,
+	"transport.QR_BOOTSTRAP_TTL_SEC.default":                   180,
+	"transport.QR_BOOTSTRAP_TTL_SEC.min":                       60,
+	"transport.QR_BOOTSTRAP_TTL_SEC.max":                       600,
+	"transport.QR_TOKEN_BYTES.default":                         16,
 	"transport.RETRY_BACKOFF.cap_ms":                           60000,
 	"media.VOICE_NOTE.sample_rate_hz":                          24000,
 	"media.VOICE_NOTE.max_sec":                                 120,
@@ -513,6 +521,7 @@ var adr006Bounds = map[string][2]int64{
 	"mesh_store_forward.STORE_FORWARD_QUOTA.envelopes":      {10, 200},
 	"mesh_store_forward.STORE_FORWARD_QUOTA.bytes":          {524288, 8388608},
 	"mesh_store_forward.STORE_FORWARD_TAGS_MAX.default":     {8, 128},
+	"transport.QR_BOOTSTRAP_TTL_SEC.default":                {60, 600},
 	"media.MEDIA_CACHE_QUOTA_MB.default":                    {128, 2048},
 	"media.MEDIA_CACHE_QUOTA_MB.ttl_days":                   {7, 90},
 	"config_venue_ops.SPONSOR_ASSET_MAX_KB.default":         {100, 512},

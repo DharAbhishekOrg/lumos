@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d
+// constants_hash: sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a
 
 package lumosconstants
 
@@ -14,7 +14,7 @@ package lumosconstants
 const ServiceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
 // ConstantsHash binds generated code to the register that produced it (TRS-CONST-005).
-const ConstantsHash = "sha256:ff77f14c62f6283cda3a8d7c4562da28779eb5a5743d83bd0189ee1529865b1d"
+const ConstantsHash = "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a"
 
 // SchemaVersion is the register schema version.
 const SchemaVersion = 1
@@ -1135,6 +1135,18 @@ const LANChunkPayloadBytesDefault = 65536
 // LANChunkPayloadBytesOverridable is transport.LAN_CHUNK_PAYLOAD_BYTES.overridable.
 const LANChunkPayloadBytesOverridable = false
 
+// LANInstanceNameBytesDefault is transport.LAN_INSTANCE_NAME_BYTES.default.
+const LANInstanceNameBytesDefault = 16
+
+// LANInstanceNameBytesOverridable is transport.LAN_INSTANCE_NAME_BYTES.overridable.
+const LANInstanceNameBytesOverridable = false
+
+// LANServiceTypeOverridable is transport.LAN_SERVICE_TYPE.overridable.
+const LANServiceTypeOverridable = false
+
+// LANServiceTypeValue is transport.LAN_SERVICE_TYPE.value.
+const LANServiceTypeValue = "_lumos._tcp"
+
 // PathAttemptTimeoutMSBLE is transport.PATH_ATTEMPT_TIMEOUT_MS.ble.
 const PathAttemptTimeoutMSBLE = 10000
 
@@ -1170,6 +1182,24 @@ const QRBootstrapMaxBytesDefault = 1228
 
 // QRBootstrapMaxBytesOverridable is transport.QR_BOOTSTRAP_MAX_BYTES.overridable.
 const QRBootstrapMaxBytesOverridable = false
+
+// QRBootstrapTTLSecDefault is transport.QR_BOOTSTRAP_TTL_SEC.default.
+const QRBootstrapTTLSecDefault = 180
+
+// QRBootstrapTTLSecMax is transport.QR_BOOTSTRAP_TTL_SEC.max.
+const QRBootstrapTTLSecMax = 600
+
+// QRBootstrapTTLSecMin is transport.QR_BOOTSTRAP_TTL_SEC.min.
+const QRBootstrapTTLSecMin = 60
+
+// QRBootstrapTTLSecOverridable is transport.QR_BOOTSTRAP_TTL_SEC.overridable.
+const QRBootstrapTTLSecOverridable = true
+
+// QRTokenBytesDefault is transport.QR_TOKEN_BYTES.default.
+const QRTokenBytesDefault = 16
+
+// QRTokenBytesOverridable is transport.QR_TOKEN_BYTES.overridable.
+const QRTokenBytesOverridable = false
 
 // ReassemblyTimeoutSecBLE is transport.REASSEMBLY_TIMEOUT_SEC.ble.
 const ReassemblyTimeoutSecBLE = 120
