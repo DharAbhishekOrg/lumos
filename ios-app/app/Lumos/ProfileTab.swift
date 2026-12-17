@@ -361,7 +361,10 @@ private struct PhotoAddButton: View {
             VStack(spacing: 8) {
                 Image(systemName: "plus").font(.title2.weight(.medium)).foregroundColor(.accentColor)
                 Text("Add a photo").font(.footnote).foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
             }
+            .padding(.horizontal, 8)
             .frame(width: 96, height: 128)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(LumosTokens.Color.surfaceRaised))
