@@ -96,7 +96,27 @@ Every slice follows the WP-05 pattern:
 - then the app wiring;
 - the trace matrix updated in the same commit.
 
-### S1: Route health (retry, backoff, circuit breaker)
+### Both phones together (owner instruction, 2026-12-18)
+
+**Rule:** a slice is done only when it has landed on **Android and iPhone in the same pull request**, both checked against the same golden vectors or the same tests. The only exceptions are things that exist on one platform by nature (an Apple build rule such as Xcode 27, Android's Wi-Fi Aware), and the slice says so. Platform-specific UI work that has only one half done stays on its branch, unmerged (example: `ui/lists-v2`, parked 2026-12-17 with Android done and iPhone not).
+
+**Parity check, 2026-12-18, against the code on main:**
+
+| Slice | Building block | Android (Java) | iPhone (Swift) |
+|---|---|---|---|
+| S1 | `RouteHealth` | yes | yes |
+| S2 | `PeerRoute` (orchestrator) | yes | yes |
+| S3 | `RoutePolicy`, `FrameSender` | yes | yes |
+| S4 | `FrameDedup` | yes | yes |
+| S5 / S5b | `MeshRelay`, `MeshLimiter` | yes | yes |
+| S6 | `StoreForward`, `HeldStore` | yes | yes |
+| S7 / S8 | `MeshLoadPolicy`, `KillSwitches`, `RouteBook` | yes | yes |
+| S7i/S8i, S7j/S8j | `ScanDutyCycle`, `RescanLadder` wired | yes | yes |
+| S9a | `StreamReader` | yes | yes |
+| S12a / S12b | `TransportMetrics`, forward-compat vectors | yes | yes |
+| S9b, S10, S11 | not built yet | — | — |
+
+
 - One policy object per path, from the frozen TRS §23.4 values:
   - `RETRY_BUDGET_PER_PATH` (5);
   - `RETRY_BACKOFF` (1 s base, ×2, jitter, 60 s cap);
