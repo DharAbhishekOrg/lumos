@@ -562,4 +562,15 @@
       <Bug pattern="EI_EXPOSE_REP2"/>
     </Or>
   </Match>
+
+  <!--
+    WP-06 S9b: LanLinks.bind stores the DiscoveryEngine it reports to. That is
+    the LinkRadio contract (the engine is a collaborator handed over once, the
+    same as AndroidGattLink's), not a retained caller-owned array or buffer.
+  -->
+  <Match>
+    <Class name="com.lumos.app.lan.LanLinks"/>
+    <Method name="bind"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
 </FindBugsFilter>
