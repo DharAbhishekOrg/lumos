@@ -32,9 +32,9 @@
  * switch, block list and handshake budget. Both engines' verified peers go
  * into the one feed presence table, keyed on identity, so someone met over
  * both is one card; the card remembers whether Bluetooth vouched for them
- * recently, and one known only over Wi-Fi says "On the same Wi-Fi". Consent
- * items still travel over Bluetooth only until the route book carries the
- * Wi-Fi path (S9b order of work, step 3; the orchestrator decides routes).
+ * recently, and one known only over Wi-Fi says "On the same Wi-Fi". A consent
+ * item goes over whichever local link has the person, Bluetooth first; both
+ * are the same local session to the route book, which alone decides routes.
  */
 
 package com.lumos.app.nearby;
@@ -352,7 +352,17 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
      */
     public void attachConsent(final ConsentDesk consent) {
         this.desk = consent;
-        linkExecutor.execute(() -> engine.setOnConsent(new ConsentListener() {
+        final ConsentListener listener = consentListener(consent);
+        linkExecutor.execute(() -> {
+            engine.setOnConsent(listener);
+            if (wifiEngine != null) {
+                wifiEngine.setOnConsent(listener);
+            }
+        });
+    }
+
+    private ConsentListener consentListener(final ConsentDesk consent) {
+        return new ConsentListener() {
             @Override
             public void delivered(final String peerKey, final int messageClass) {
                 storage.execute(() -> consent.delivered(peerKey, messageClass));
@@ -379,7 +389,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                 final byte[] id = messageId.clone();
                 storage.execute(() -> consent.received(peerKey, messageClass, id, plaintext, now));
             }
-        }));
+        };
     }
 
     /**
@@ -397,7 +407,12 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             final String peerKey, final int messageClass, final byte[] messageId, final byte[] payload) {
         final byte[] id = messageId.clone();
         linkExecutor.execute(() -> {
-            if (!engine.sendConsent(peerKey, messageClass, id, payload, clock.getAsLong())) {
+            // WP-06 S9b: the local link that has them carries it - Bluetooth if
+            // it does, else the Wi-Fi link. Both are the same local session to
+            // the route book; this only picks the radio, never the route.
+            final long now = clock.getAsLong();
+            if (!engine.sendConsent(peerKey, messageClass, id, payload, now)
+                    && (wifiEngine == null || !wifiEngine.sendConsent(peerKey, messageClass, id, payload, now))) {
                 final ConsentDesk consent = desk;
                 if (consent != null) {
                     storage.execute(() -> consent.unreachable(peerKey, messageClass));

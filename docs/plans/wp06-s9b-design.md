@@ -72,7 +72,8 @@ And the opening sentence would read: "Lumos finds people near you using Bluetoot
 | Second engine in Nearby, one card per person | done | done |
 | "On the same Wi-Fi" card line | done | done |
 | Local-network prompt wording | n/a | done (Info.plist) |
-| Consent items over the Wi-Fi link (route book) | next | next |
+| Consent items over the Wi-Fi link (the local link that has the person; the route book unchanged) | done | done |
+| Wi-Fi counts in TransportMetrics (S12a) | next | next |
 | Local-radio disclosure | owner decision (5a) | owner decision (5a) |
 | Two real phones on one network (AT-011) | owner row | owner row |
 

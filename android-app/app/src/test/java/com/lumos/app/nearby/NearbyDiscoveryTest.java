@@ -25,6 +25,14 @@ import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.ScanSighting;
 import com.lumos.app.lan.LanDiscovery;
 import com.lumos.app.lan.LanLinks;
+import com.lumos.app.match.ConsentDesk;
+import com.lumos.app.match.InterestLedger;
+import com.lumos.app.match.PersistedBudget;
+import com.lumos.app.profile.FieldValue;
+import com.lumos.app.profile.LocalProfile;
+import com.lumos.app.profile.PreviewBlob;
+import com.lumos.app.profile.ProfileField;
+import com.lumos.app.profile.ProfileFieldPolicy;
 import com.lumos.app.store.RecordKind;
 import com.lumos.protocol.hello.Hello;
 import java.net.InetAddress;
@@ -127,12 +135,17 @@ final class NearbyDiscoveryTest {
         int serverHandles;
 
         Phone(final String token, final int index) throws Exception {
-            this(token, index, null);
+            this(token, index, null, false);
+        }
+
+        Phone(final String token, final int index, final WifiNetwork wifi) throws Exception {
+            this(token, index, wifi, false);
         }
 
         final LanLinks lanLinks;
 
-        Phone(final String token, final int index, final WifiNetwork wifi) throws Exception {
+        /** @param keyed whether links are keyed (HELLO v2), as the app's are; consent needs it */
+        Phone(final String token, final int index, final WifiNetwork wifi, final boolean keyed) throws Exception {
             this.token = token;
             this.party = fixtures.peer(index, 1);
             this.stack = Fixtures.openInMemory();
@@ -143,10 +156,25 @@ final class NearbyDiscoveryTest {
             if (lanLinks != null) {
                 closing.add(lanLinks::shutdown);
             }
+            final DiscoveryEngine.Identity identity = new DiscoveryEngine.Identity() {
+                @Override
+                public com.lumos.protocol.hello.HelloExchange freshExchange() {
+                    return party.freshExchange();
+                }
+
+                @Override
+                public DiscoveryEngine.Handshake freshHandshake() {
+                    try {
+                        return keyed ? party.freshHandshake() : new DiscoveryEngine.Handshake(freshExchange(), null);
+                    } catch (final java.security.GeneralSecurityException unkeyable) {
+                        throw new IllegalStateException(unkeyable);
+                    }
+                }
+            };
             this.discovery = new NearbyDiscovery(
                     this,
                     this,
-                    party::freshExchange,
+                    identity,
                     stack.store(),
                     links,
                     storage,
@@ -385,5 +413,42 @@ final class NearbyDiscoveryTest {
         }
         assertTrue(a.discovery.state().cards().isEmpty(), "a never shows the person they blocked");
         assertTrue(b.discovery.state().cards().isEmpty(), "and the blocked person gets no card of a (SRS-SAF-002)");
+    }
+
+    @Test
+    void anInterestedTapReachesSomeoneKnownOnlyOverWifi() throws Exception {
+        final WifiNetwork wifi = new WifiNetwork();
+        final Phone a = new Phone("a", 1, wifi, true);
+        final Phone b = new Phone("b", 2, wifi, true);
+        final ConsentDesk aDesk = deskFor(a);
+        final ConsentDesk bDesk = deskFor(b);
+        bluetoothInRange = false;
+        onMain(a.discovery::start);
+        onMain(b.discovery::start);
+        until(() -> showsOne(a) && showsOne(b), "both phones show one card over Wi-Fi");
+        final String bKey = b.key();
+        a.storage
+                .submit(() -> aDesk.interested(bKey, System.currentTimeMillis()))
+                .get();
+        until(
+                () -> aDesk.snapshot().sent().get(bKey) == ConsentDesk.Sent.DELIVERED,
+                "a's request is delivered over Wi-Fi, not reported unreachable");
+        until(() -> bDesk.snapshot().incoming().size() == 1, "b sees a's request");
+    }
+
+    /** A real consent desk over this phone's store and discovery, as the app builds it. */
+    private static ConsentDesk deskFor(final Phone phone) throws Exception {
+        final byte[] me = Hello.peerId(phone.party.ed25519Public());
+        final ConsentDesk desk = new ConsentDesk(
+                new InterestLedger(phone.stack.store(), new PersistedBudget(phone.stack.store()), me),
+                () -> PreviewBlob.encode(
+                                LocalProfile.empty().with(ProfileField.ALIAS, FieldValue.stated("P" + phone.token)),
+                                ProfileFieldPolicy.privateByDefault()
+                                        .with(ProfileField.ALIAS, ProfileFieldPolicy.Audience.REQUESTER))
+                        .blob(),
+                phone.discovery::sendConsent,
+                () -> {});
+        phone.discovery.attachConsent(desk);
+        return desk;
     }
 }

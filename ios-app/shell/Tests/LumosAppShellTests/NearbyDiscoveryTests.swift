@@ -406,6 +406,42 @@ final class NearbyDiscoveryTests: XCTestCase {
         XCTAssertEqual(b.discovery.state.cardList.count, 1)
     }
 
+    func testAnInterestedTapReachesSomeoneKnownOnlyOverWifi() throws {
+        let a = try Phone("a", room: room, onWifi: true)
+        let b = try Phone("b", room: room, onWifi: true)
+        let aDesk = desk(for: a)
+        let bDesk = desk(for: b)
+        room.bluetoothInRange = false
+        a.discovery.start()
+        b.discovery.start()
+        until("both phones show one card over Wi-Fi") { showsOne(a) && showsOne(b) }
+        let bKey = b.key
+        a.storage.sync { aDesk.interested(peerKey: bKey, nowMillis: nowMillis()) }
+        until("a's request is delivered over Wi-Fi, not reported unreachable") {
+            a.storage.sync { aDesk.snapshot.sent[bKey] } == .delivered
+        }
+        until("b sees a's request") { b.storage.sync { bDesk.snapshot.incoming.count } == 1 }
+    }
+
+    /// A real consent desk over this phone's store and discovery, as the app builds it.
+    private func desk(for phone: Phone) -> ConsentDesk {
+        let preview = PreviewBlob.encode(
+            LocalProfile.empty.with(.alias, .stated("P\(phone.token)")),
+            policy: ProfileFieldPolicy.privateByDefault.with(.alias, .requester)
+        ).blob
+        let ledger = InterestLedger(
+            store: phone.store, budget: PersistedBudget(store: phone.store), ownPeerID: Hello.peerId(phone.edPublic))
+        let discovery = phone.discovery!
+        let desk = ConsentDesk(
+            ledger: ledger, ownPreview: { preview },
+            courier: { key, messageClass, messageID, payload in
+                discovery.sendConsent(peerKey: key, messageClass: messageClass, messageID: messageID, payload: payload)
+            },
+            changed: {})
+        phone.storage.sync { discovery.attachConsent(desk) }
+        return desk
+    }
+
     func testABlockedPersonIsNotShownOverWifiEither() throws {
         let a = try Phone("a", room: room, onWifi: true)
         let b = try Phone("b", room: room, onWifi: true)

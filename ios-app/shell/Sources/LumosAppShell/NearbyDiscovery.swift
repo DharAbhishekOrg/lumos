@@ -99,9 +99,9 @@ public final class NearbyDiscovery: @unchecked Sendable {
     ///     second engine runs over Wi-Fi under the same switch, block list and
     ///     budget; both engines' verified peers go into the one feed table,
     ///     keyed on identity, so someone met over both is one card, and one
-    ///     known only over Wi-Fi says "On the same Wi-Fi". Consent items still
-    ///     travel over Bluetooth only until the route book carries the Wi-Fi
-    ///     path (S9b order of work, step 3).
+    ///     known only over Wi-Fi says "On the same Wi-Fi". A consent item goes
+    ///     over whichever local link has the person, Bluetooth first; both are
+    ///     the same local session to the route book, which alone decides routes.
     public init(
         link: LinkRadio, scanner: BleScanning, identity: NearbyIdentity, store: LocalStore,
         linkQueue: DispatchQueue, storage: DispatchQueue,
@@ -280,7 +280,10 @@ public final class NearbyDiscovery: @unchecked Sendable {
         desk = consent
         let bridge = ConsentBridge(desk: consent, storage: storage, clock: clock)
         consentBridge = bridge
-        linkQueue.async { self.engine.onConsent = bridge }
+        linkQueue.async {
+            self.engine.onConsent = bridge
+            self.wifiEngine?.onConsent = bridge
+        }
     }
 
     /// The desk's courier: queues one consent item on a fresh keyed link. A
@@ -294,10 +297,18 @@ public final class NearbyDiscovery: @unchecked Sendable {
     /// own 16-byte message id in the sealed header (nearby chat).
     public func sendConsent(peerKey: String, messageClass: UInt8, messageID: Data, payload: Data) -> Bool {
         linkQueue.async {
-            if !self.engine.sendConsent(
-                peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
-                nowMillis: self.clock())
-            {
+            // WP-06 S9b: the local link that has them carries it - Bluetooth if
+            // it does, else the Wi-Fi link. Both are the same local session to
+            // the route book; this only picks the radio, never the route.
+            let now = self.clock()
+            let carried =
+                self.engine.sendConsent(
+                    peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
+                    nowMillis: now)
+                || self.wifiEngine?.sendConsent(
+                    peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
+                    nowMillis: now) == true
+            if !carried {
                 self.storage.async { self.desk?.unreachable(peerKey: peerKey, messageClass: messageClass) }
             }
         }
