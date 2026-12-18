@@ -101,7 +101,12 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
+      # No stored credential: this job never pushes, and the checkout's
+      # post-run clean-up then has nothing to remove (it hung for 15 minutes
+      # on the Xcode 27 image on 2026-12-19, after the tour had passed).
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # Same pinned XcodeGen as the conformance job (2.46.0, MIT, build-time only).
       - name: install xcodegen (pinned)
@@ -153,6 +158,8 @@ jobs:
             -maximum-test-execution-time-allowance 1200 \
             CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
             test > "$log" 2>&1 || status=$?
+          # Nothing of the simulator outlives the step.
+          xcrun simctl shutdown "$udid" || true
           grep -E "error:|Test Case|failed|XCTAssert" "$log" | head -60 || true
           tail -n 25 "$log"
           ls -la "$TEST_RUNNER_LUMOS_SCREENS_DIR"
