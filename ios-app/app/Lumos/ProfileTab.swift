@@ -267,13 +267,7 @@ struct ProfileTab: View {
                 }
             } label: {
                 // The same quiet lock line as every answer below (Design v2).
-                Label(
-                    "Who can see this: \(ProfileEditor.audienceName(model.shown.policy.threshold(.media)))",
-                    systemImage: "lock.fill"
-                )
-                .font(.footnote)
-                .foregroundColor(Color(LumosTokens.Color.inkSubtle))
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                AudienceLine(audience: model.shown.policy.threshold(.media))
             }
             .accessibilityHint(Text("Change who can see your photos"))
         } header: {
@@ -338,13 +332,7 @@ struct ProfileTab: View {
                 }
             } label: {
                 // A quiet line with a lock, not a pill, so the answer leads (Design v2).
-                Label(
-                    "Who can see this: \(ProfileEditor.audienceName(model.shown.policy.threshold(field)))",
-                    systemImage: "lock.fill"
-                )
-                .font(.footnote)
-                .foregroundColor(Color(LumosTokens.Color.inkSubtle))
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                AudienceLine(audience: model.shown.policy.threshold(field))
             }
             .accessibilityHint(Text("Change who can see your \(ProfileEditor.label(field).lowercased())"))
         }
@@ -373,7 +361,10 @@ private struct PhotoAddButton: View {
             VStack(spacing: 8) {
                 Image(systemName: "plus").font(.title2.weight(.medium)).foregroundColor(.accentColor)
                 Text("Add a photo").font(.footnote).foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
             }
+            .padding(.horizontal, 8)
             .frame(width: 96, height: 128)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(LumosTokens.Color.surfaceRaised))
@@ -544,5 +535,27 @@ private struct FieldEditor: View {
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+    }
+}
+
+/// "Who can see this: …" with a small lock beside it (Design v2). A menu
+/// button shows one line unless told otherwise, so the longest audiences
+/// ("Anyone near you on Lumos") were cut off; this line wraps instead, at any
+/// text size, and the lock sits next to the words (owner report 2026-12-18).
+private struct AudienceLine: View {
+    let audience: ProfileFieldPolicy.Audience
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "lock.fill").font(.caption2)
+            Text("Who can see this: \(ProfileEditor.audienceName(audience))")
+                .lineLimit(nil)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.footnote)
+        .foregroundColor(Color(LumosTokens.Color.inkSubtle))
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

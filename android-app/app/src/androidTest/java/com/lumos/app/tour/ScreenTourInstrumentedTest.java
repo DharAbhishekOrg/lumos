@@ -176,6 +176,10 @@ public final class ScreenTourInstrumentedTest {
                 snap(doc == R.id.doc_terms ? "terms-scrolled" : "privacy-scrolled");
                 back();
             }
+            // The longest document title (parity with the iPhone tour, 2026-12-18).
+            scenario.onActivity(a -> a.findViewById(R.id.doc_radio).performClick());
+            snap("radio-document");
+            back();
             scenario.onActivity(a -> a.findViewById(R.id.onboarding_action).performClick());
             snap("identity");
             scenario.onActivity(a -> a.findViewById(R.id.onboarding_action).performClick());
@@ -220,9 +224,83 @@ public final class ScreenTourInstrumentedTest {
             swipeUp();
             snap("profile-bottom");
             home.finish();
+            // Before the clean-up below: home opens only while the onboarding
+            // host is set (SRS-ONB-001), so the large-text pass runs first.
+            largeTextPass();
         } finally {
             instrumentation.removeMonitor(homeMonitor);
             NearbyActivity.setHost(null);
+        }
+    }
+
+    /**
+     * Owner report 2026-12-18 (text cut off): the tabs again at Android's
+     * largest standard font scale, the twin of the iPhone tour's large-text
+     * shots, so truncation shows in review. The scale is always put back.
+     */
+    private void largeTextPass() throws Exception {
+        shell("settings put system font_scale 1.3");
+        // A font change rebuilds activities asynchronously; let it settle, then
+        // always act on whichever home screen is in front, never a stale handle.
+        Thread.sleep(1500);
+        context.startActivity(new android.content.Intent(context, HomeActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                        | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        try {
+            waitFor(() -> {
+                final boolean[] ready = new boolean[1];
+                instrumentation.runOnMainSync(() -> {
+                    final Activity a = resumedHome();
+                    final View title = a == null ? null : a.findViewById(R.id.vn_title);
+                    ready[0] = a != null && a.hasWindowFocus() && title != null && title.isShown();
+                });
+                return ready[0];
+            });
+            snap("large-text-nearby");
+            for (final int tab : new int[] {R.id.tab_matches, R.id.tab_chats, R.id.tab_profile}) {
+                instrumentation.runOnMainSync(() -> {
+                    final Activity a = resumedHome();
+                    if (a != null) {
+                        ((BottomNavigationView) a.findViewById(R.id.home_tabs)).setSelectedItemId(tab);
+                    }
+                });
+                snap(
+                        tab == R.id.tab_matches
+                                ? "large-text-matches"
+                                : tab == R.id.tab_chats ? "large-text-chats" : "large-text-profile");
+            }
+            swipeUp();
+            snap("large-text-profile-middle");
+        } finally {
+            shell("settings put system font_scale 1.0");
+            instrumentation.runOnMainSync(() -> {
+                final Activity a = resumedHome();
+                if (a != null) {
+                    a.finish();
+                }
+            });
+        }
+    }
+
+    /** The home screen currently in front, or null (main thread only). */
+    private static Activity resumedHome() {
+        for (final Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
+            if (a instanceof HomeActivity) {
+                return a;
+            }
+        }
+        return null;
+    }
+
+    /** Runs a shell command as the test's UiAutomation and waits for it to finish. */
+    private void shell(final String command) throws IOException {
+        try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.getUiAutomation().executeShellCommand(command))) {
+            final byte[] drain = new byte[256];
+            while (in.read(drain) > 0) {
+                // drained, so the command has finished before the next step
+            }
         }
     }
 }

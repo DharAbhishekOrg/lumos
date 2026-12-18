@@ -164,10 +164,13 @@
                             app:tint="@color/lumos_accent" />
 
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
                             android:importantForAccessibility="no"
+                            android:paddingStart="@dimen/lumos_space_2"
                             android:paddingTop="@dimen/lumos_space_2"
+                            android:paddingEnd="@dimen/lumos_space_2"
                             android:text="@string/profile_photo_add"
                             android:textAppearance="@style/TextAppearance.Lumos.Footnote"
                             android:textColor="@color/lumos_ink_muted" />

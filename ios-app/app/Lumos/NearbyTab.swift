@@ -188,6 +188,8 @@ struct NearbyTab: View {
             Text("See who's here with you")
                 .font(.lumosTitle)
                 .multilineTextAlignment(.center)
+                // Wraps at large text sizes instead of ending in "..." (the stack would squeeze it).
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
             Text("You are not visible to anyone right now. Nothing is being broadcast from your phone.")
                 .font(.body)
