@@ -33,6 +33,8 @@ package com.lumos.app;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.nsd.NsdManager;
 import android.os.Handler;
 import android.os.Looper;
 import com.lumos.app.ble.AndroidBleAdvertiser;
@@ -44,6 +46,9 @@ import com.lumos.app.ble.TaskScheduler;
 import com.lumos.app.identity.IdentityKeyRecord;
 import com.lumos.app.identity.IdentityRepository;
 import com.lumos.app.killswitch.KillSwitches;
+import com.lumos.app.lan.LanLinks;
+import com.lumos.app.lan.NsdDirectory;
+import com.lumos.app.lan.WifiSockets;
 import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.match.InterestLedger;
 import com.lumos.app.match.PersistedBudget;
@@ -63,6 +68,7 @@ import com.lumos.app.profile.ProfileSource;
 import com.lumos.app.relay.ChatRuntime;
 import com.lumos.app.relay.NearbyChat;
 import com.lumos.app.relay.NearbyRoutes;
+import com.lumos.app.relay.TransportMetrics;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
 import com.lumos.protocol.hello.Hello;
@@ -160,9 +166,14 @@ public final class AppHost implements NearbyHost {
                         links,
                         storage,
                         System::currentTimeMillis,
-                        () -> main.post(this::changed));
+                        () -> main.post(this::changed),
+                        wifiSide(context, links));
                 // S7j: the scan cycle reports to, and takes its window from, the rescan ladder.
                 scan.attachLadder(live.ladder());
+                if (context.getApplicationContext() instanceof LumosApplication app) {
+                    // S9b: the Wi-Fi link's counts join the debug-only transport counts (S12a).
+                    live.countWifiInto(new WifiCountsInto(app.routeBook().metrics()));
+                }
                 final ConsentDesk desk = consentDesk(store, live);
                 if (desk != null) {
                     live.attachConsent(desk);
@@ -176,6 +187,47 @@ public final class AppHost implements NearbyHost {
                 });
             }
         });
+    }
+
+    /** The Wi-Fi link's counts, into the route book's debug-only transport counts (S12a). */
+    private static final class WifiCountsInto implements NearbyDiscovery.WifiCounts {
+        private final TransportMetrics metrics;
+
+        WifiCountsInto(final TransportMetrics metrics) {
+            this.metrics = metrics;
+        }
+
+        @Override
+        public void met() {
+            metrics.wifiMet();
+        }
+
+        @Override
+        public void carried() {
+            metrics.wifiCarried();
+        }
+    }
+
+    /**
+     * WP-06 S9b (ADR-018): the Wi-Fi local link - TCP on the Wi-Fi network only
+     * and NSD for finding Lumos phones on it - run beside Bluetooth under the
+     * same Visible Nearby switch (and its kill switch). Without NSD, Bluetooth
+     * runs alone.
+     *
+     * @param context any context
+     * @param links the link executor both engines run on
+     * @return the Wi-Fi side, or null
+     */
+    private static NearbyDiscovery.WifiSide wifiSide(final Context context, final ScheduledExecutorService links) {
+        final Context app = context.getApplicationContext();
+        final NsdManager nsd = app.getSystemService(NsdManager.class);
+        final ConnectivityManager connectivity = app.getSystemService(ConnectivityManager.class);
+        if (nsd == null || connectivity == null) {
+            return null;
+        }
+        return new NearbyDiscovery.WifiSide(
+                new LanLinks(new WifiSockets(connectivity), links, System::currentTimeMillis),
+                new NsdDirectory(nsd, links));
     }
 
     /**

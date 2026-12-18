@@ -114,7 +114,8 @@ Every slice follows the WP-05 pattern:
 | S7i/S8i, S7j/S8j | `ScanDutyCycle`, `RescanLadder` wired | yes | yes |
 | S9a | `StreamReader` | yes | yes |
 | S12a / S12b | `TransportMetrics`, forward-compat vectors | yes | yes |
-| S9b, S10, S11 | not built yet | — | — |
+| S9b (Wi-Fi discovery, links, Nearby, consent, counts) | built on both (#201); the radio disclosure updated with the owner's wording, 2026-12-19 | twin tests | twin tests |
+| S10, S11 | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -229,7 +230,9 @@ Every slice follows the WP-05 pattern:
   - Each header is checked the moment its fixed bytes arrive. An over-bound declaration is refused before its payload is buffered. An unknown non-critical class passes, to be skipped, bounded by the largest class bound. The first bad header ends the stream.
   - Vectors: `transport/lan_stream.json`, 13 cases (whole, byte by byte, split in the header or payload, a frame and a half, the skippable class, and five endings with exact codes). Each platform also checks that every cut point of the same bytes gives the same frames.
   - Java's `Frame.validateHeader` and Swift's new `FrameCodec.checkHeader` are shared by decode and the stream, so the rule order lives in one place per platform.
-  - Next (S9b): the NSD and Bonjour adapters (advertise, browse, connect on Wi-Fi only), the iPhone local-network prompt wording (owner), and loopback tests on both apps.
+  - S9b built on both phones 2026-12-19 (#201): NSD and Bonjour advertise and browse (random instance name, no TXT, Wi-Fi only), the TCP links, a second discovery engine in Nearby (one card per person; "On the same Wi-Fi" for a Wi-Fi-only card), consent items over whichever local link has the person, and the Wi-Fi counts. Owner approved the iPhone prompt wording and the card line on 2026-12-19.
+  - Two link bugs found under CPU load and fixed (a hang-up could drop the last HELLO frame, both phones; a frame read just before the end could be dropped, Android).
+  - The local-radio disclosure gained the Wi-Fi section in the owner's approved wording (version 2026-12-19.1). After merge: AT-011 on two real phones (owner).
 - The ADR, written 2026-12-08, says: who the Wi-Fi path is for, what goes on the network, and the stream layout.
 - LAN discovery over `_lumos._tcp` (NSD / Bonjour).
 - The same HELLO v2 and sealed framing over TCP, with `LAN_CHUNK_PAYLOAD_BYTES`.

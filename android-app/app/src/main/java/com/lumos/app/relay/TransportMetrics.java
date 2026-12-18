@@ -30,6 +30,8 @@ public final class TransportMetrics {
      * @param linksLost times one stopped being
      * @param relayAnswered relay runs where the relay answered
      * @param relayDown relay runs where it did not
+     * @param wifiMet people verified over the Wi-Fi local link (WP-06 S9b)
+     * @param wifiCarried consent items handed to the Wi-Fi local link
      */
     public record Snapshot(
             long nearbySent,
@@ -38,13 +40,16 @@ public final class TransportMetrics {
             long linksUp,
             long linksLost,
             long relayAnswered,
-            long relayDown) {
+            long relayDown,
+            long wifiMet,
+            long wifiCarried) {
 
         /** @return one line for a debug screen, in plain words */
         public String summary() {
             return "Nearby: " + nearbySent + " sent, " + nearbyFailed + " failed, " + nearbyDuplicates
                     + " repeats dropped · Links: " + linksUp + " up, " + linksLost + " lost · Internet: "
-                    + relayAnswered + " answered, " + relayDown + " not";
+                    + relayAnswered + " answered, " + relayDown + " not · Wi-Fi: " + wifiMet + " met, "
+                    + wifiCarried + " carried";
         }
     }
 
@@ -55,6 +60,8 @@ public final class TransportMetrics {
     private final AtomicLong linksLost = new AtomicLong();
     private final AtomicLong relayAnswered = new AtomicLong();
     private final AtomicLong relayDown = new AtomicLong();
+    private final AtomicLong wifiMet = new AtomicLong();
+    private final AtomicLong wifiCarried = new AtomicLong();
 
     /**
      * The nearby link reported what became of one item.
@@ -89,6 +96,16 @@ public final class TransportMetrics {
         (answered ? relayAnswered : relayDown).incrementAndGet();
     }
 
+    /** Someone was verified over the Wi-Fi local link (WP-06 S9b). */
+    public void wifiMet() {
+        wifiMet.incrementAndGet();
+    }
+
+    /** A consent item was handed to the Wi-Fi local link (WP-06 S9b). */
+    public void wifiCarried() {
+        wifiCarried.incrementAndGet();
+    }
+
     /** @return the counts now */
     public Snapshot snapshot() {
         return new Snapshot(
@@ -98,6 +115,8 @@ public final class TransportMetrics {
                 linksUp.get(),
                 linksLost.get(),
                 relayAnswered.get(),
-                relayDown.get());
+                relayDown.get(),
+                wifiMet.get(),
+                wifiCarried.get());
     }
 }

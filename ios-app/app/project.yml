@@ -129,6 +129,18 @@ targets:
         NSBluetoothAlwaysUsageDescription: >-
           Lumos uses Bluetooth to find people near you who are also using
           Lumos, and only while you have Visible Nearby turned on.
+        # WP-06 S9b (ADR-018): Bonjour on Wi-Fi finds Lumos phones on the same
+        # network (register transport.LAN_SERVICE_TYPE). Apple shows the prompt
+        # the first time Visible Nearby turns on while on Wi-Fi, never at
+        # launch; saying no leaves Bluetooth working. Wording approved by the
+        # owner on 2026-12-19 (docs/plans/wp06-s9b-design.md, section 5).
+        NSBonjourServices:
+          - _lumos._tcp
+        NSLocalNetworkUsageDescription: >-
+          Lumos uses your Wi-Fi network to find people near you who are also
+          using Lumos, only while you have Visible Nearby turned on. It is
+          faster than Bluetooth alone; if you say no, Lumos still works over
+          Bluetooth.
 
   # Design review only: walks every screen on a simulator and saves screenshots
   # (.github/workflows/screens.yml). Not part of the app, never archived.

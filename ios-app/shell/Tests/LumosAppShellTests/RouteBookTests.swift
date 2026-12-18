@@ -97,6 +97,9 @@ final class RouteBookTests: XCTestCase {
         book.metrics.nearbyOutcome(delivered: true)
         book.metrics.nearbyOutcome(delivered: false)
         book.metrics.nearbyDuplicate()
+        book.metrics.wifiMet()
+        book.metrics.wifiMet()
+        book.metrics.wifiCarried()
         let counts = book.metrics.snapshot
         XCTAssertEqual(counts.linksUp, 2, "a repeated report is not a new link")
         XCTAssertEqual(counts.linksLost, 2, "one card gone, one ended by Visible Nearby going off")
@@ -105,9 +108,12 @@ final class RouteBookTests: XCTestCase {
         XCTAssertEqual(counts.nearbySent, 1)
         XCTAssertEqual(counts.nearbyFailed, 1)
         XCTAssertEqual(counts.nearbyDuplicates, 1)
+        XCTAssertEqual(counts.wifiMet, 2)
+        XCTAssertEqual(counts.wifiCarried, 1)
         XCTAssertEqual(
             counts.summary,
-            "Nearby: 1 sent, 1 failed, 1 repeats dropped · Links: 2 up, 2 lost · Internet: 2 answered, 1 not",
+            "Nearby: 1 sent, 1 failed, 1 repeats dropped · Links: 2 up, 2 lost · Internet: 2 answered, 1 not"
+                + " · Wi-Fi: 2 met, 1 carried",
             "numbers and plain words only, the same line as Android")
     }
 }

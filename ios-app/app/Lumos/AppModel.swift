@@ -86,7 +86,13 @@ final class AppModel: ObservableObject {
     private static let coreBluetooth = Radios(
         link: { queue, clock in CoreBluetoothGattLink(queue: queue, clock: { clock() }) },
         scanner: { queue, clock in CoreBluetoothScanner(queue: queue, millisClock: { clock() }, onRestore: { _ in }) },
-        advertiser: { CoreBluetoothAdvertiser(queue: DispatchQueue(label: "lumos.ble.advertise")) })
+        advertiser: { CoreBluetoothAdvertiser(queue: DispatchQueue(label: "lumos.ble.advertise")) },
+        // WP-06 S9b (ADR-018): TCP on Wi-Fi only, and Bonjour for finding Lumos
+        // phones on it, beside Bluetooth under the same Visible Nearby switch.
+        wifi: { queue, clock in
+            let links = LanLinks(parameters: LanLinks.wifiOnly(), queue: queue, clock: { clock() })
+            return NearbyDiscovery.WifiSide(links: links, directory: BonjourDirectory(links: links, queue: queue))
+        })
 
     /// Decides the first screen, once per launch.
     func start() {
