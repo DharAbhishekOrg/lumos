@@ -120,17 +120,19 @@ final class ScreenTourUITests: XCTestCase {
         shot("17-large-text-profile-middle")
     }
 
-    /// Saves the screen as a PNG (when the runner names a folder) and as a kept attachment.
+    /// Saves the screen as a PNG (when the runner names a folder) and as a kept attachment,
+    /// inside a named XCTest activity, so the test log shows how far the tour got.
     private func shot(_ name: String) {
-        print("lumos-tour: \(name)")
-        let screenshot = XCUIScreen.main.screenshot()
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = "ios-\(name)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        if let dir = ProcessInfo.processInfo.environment["LUMOS_SCREENS_DIR"], !dir.isEmpty {
-            let url = URL(fileURLWithPath: dir).appendingPathComponent("ios-\(name).png")
-            try? screenshot.pngRepresentation.write(to: url)
+        XCTContext.runActivity(named: "shot ios-\(name)") { activity in
+            let screenshot = XCUIScreen.main.screenshot()
+            let attachment = XCTAttachment(screenshot: screenshot)
+            attachment.name = "ios-\(name)"
+            attachment.lifetime = .keepAlways
+            activity.add(attachment)
+            if let dir = ProcessInfo.processInfo.environment["LUMOS_SCREENS_DIR"], !dir.isEmpty {
+                let url = URL(fileURLWithPath: dir).appendingPathComponent("ios-\(name).png")
+                try? screenshot.pngRepresentation.write(to: url)
+            }
         }
     }
 }
