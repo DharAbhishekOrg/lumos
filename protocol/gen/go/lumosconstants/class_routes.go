@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a
+// constants_hash: sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77
 
 package lumosconstants
 
@@ -49,6 +49,7 @@ var messageClassRoutes = map[MessageClass]ClassRoute{
 	MessageClassProfilePreview:   {RouteLocal, false, QueueNone},
 	MessageClassProfileFull:      {RouteLocal, false, QueueLocalOutbox},
 	MessageClassRelayRoute:       {RouteLocal, false, QueueLocalOutbox},
+	MessageClassQRRendezvous:     {RouteControl, false, QueueNone},
 	MessageClassTextMessage:      {RouteRelay, true, QueueOutbox},
 	MessageClassDeliveryReceipt:  {RouteRelay, true, QueueOutbox},
 	MessageClassReadReceipt:      {RouteRelay, true, QueueOutbox},

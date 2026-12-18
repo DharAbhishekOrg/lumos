@@ -204,7 +204,8 @@ func TestGeneratedGoValuesMatchRegister(t *testing.T) {
 }
 
 // TestMessageClassesMatchTRS92 transcribes TRS Sec. 9.2 independently, plus
-// RELAY_ROUTE (0x07), added by CR-005 (owner-accepted 2026-11-23).
+// RELAY_ROUTE (0x07), added by CR-005 (owner-accepted 2026-11-23), and
+// QR_RENDEZVOUS (0x08), added by CR-019 (owner-accepted 2026-12-19).
 func TestMessageClassesMatchTRS92(t *testing.T) {
 	_, m, _ := buildModel(t)
 	want := []struct {
@@ -213,7 +214,7 @@ func TestMessageClassesMatchTRS92(t *testing.T) {
 	}{
 		{0x01, "HELLO"}, {0x02, "HELLO_ACK"}, {0x03, "INTEREST_REQUEST"},
 		{0x04, "INTEREST_RESPONSE"}, {0x05, "PROFILE_PREVIEW"}, {0x06, "PROFILE_FULL"},
-		{0x07, "RELAY_ROUTE"},
+		{0x07, "RELAY_ROUTE"}, {0x08, "QR_RENDEZVOUS"},
 		{0x10, "TEXT_MESSAGE"}, {0x11, "DELIVERY_RECEIPT"}, {0x12, "READ_RECEIPT"},
 		{0x13, "TYPING"}, {0x20, "OBJECT_META"}, {0x21, "OBJECT_CHUNK"},
 		{0x22, "OBJECT_ACK"}, {0x23, "OBJECT_CANCEL"}, {0x24, "VOICE_META"},
@@ -222,12 +223,12 @@ func TestMessageClassesMatchTRS92(t *testing.T) {
 		{0x7F, "ERROR"},
 	}
 	if len(m.MessageClass) != len(want) {
-		t.Fatalf("message class count = %d, TRS Sec. 9.2 plus CR-005 define %d", len(m.MessageClass), len(want))
+		t.Fatalf("message class count = %d, TRS Sec. 9.2 plus CR-005 and CR-019 define %d", len(m.MessageClass), len(want))
 	}
 	for i, w := range want {
 		got := m.MessageClass[i]
 		if got.Code != w.code || got.Name != w.name {
-			t.Errorf("class[%d] = 0x%02X/%s, TRS Sec. 9.2/CR-005 say 0x%02X/%s", i, got.Code, got.Name, w.code, w.name)
+			t.Errorf("class[%d] = 0x%02X/%s, TRS Sec. 9.2/CR-005/CR-019 say 0x%02X/%s", i, got.Code, got.Name, w.code, w.name)
 		}
 	}
 

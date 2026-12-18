@@ -5,7 +5,7 @@
  "$generator": "tools/constantsgen",
  "service_uuid": "E853EB6A-775C-4A49-A6BF-320E6A5CC609",
  "$service_uuid_provenance": "One fixed 128-bit GATT service UUID per ADR-002 / TRS Sec. 9.3, generated once from a CSPRNG as an RFC 4122 version-4 UUID in WP-01 slice S2 and frozen here. Advertised by both platforms and used for scan filtering. No 16-bit alias is registered for flagship. Regenerating this value is a breaking protocol change.",
- "constants_hash": "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a",
+ "constants_hash": "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77",
  "constants_hash_algorithm": {
   "digest": "SHA-256",
   "encoding": "lowercase hex, prefixed 'sha256:'",
@@ -771,6 +771,7 @@
    {"code": 5,   "name": "PROFILE_PREVIEW",    "route": "local",   "mesh": false,    "queue": "none",         "purpose": "Approved preview fields"},
    {"code": 6,   "name": "PROFILE_FULL",       "route": "local",   "mesh": false,    "queue": "local_outbox", "purpose": "Approved full profile after match"},
    {"code": 7,   "name": "RELAY_ROUTE",        "route": "local",   "mesh": false,    "queue": "local_outbox", "purpose": "Post-match, nearby-only: this device's relay routing id and the send capability it minted for the peer (CR-005)"},
+   {"code": 8,   "name": "QR_RENDEZVOUS",      "route": "control", "mesh": false,    "queue": "none",         "purpose": "Meet by code: the scanner's one-use QR token, the first sealed frame on the link after both HELLOs (CR-019, ADR-019 decision 3)"},
    {"code": 16,  "name": "TEXT_MESSAGE",       "route": "relay",   "mesh": true,     "queue": "outbox",       "purpose": "Ratcheted private text event carrying the inner event envelope (AMD-005)"},
    {"code": 17,  "name": "DELIVERY_RECEIPT",   "route": "relay",   "mesh": true,     "queue": "outbox",       "purpose": "Delivered state"},
    {"code": 18,  "name": "READ_RECEIPT",       "route": "relay",   "mesh": true,     "queue": "outbox",       "purpose": "Optional read state"},

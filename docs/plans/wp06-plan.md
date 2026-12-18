@@ -250,7 +250,8 @@ Every slice follows the WP-05 pattern:
   - Decoding checks length, then version, then kind, before anything connects. The scanner refuses a code when now > expiry + `MESH_CLOCK_SKEW_SEC`.
   - The shown phone's `TokenBook`: one code at a time, its token accepted once and only before the expiry on that phone's own clock (`QR_BOOTSTRAP_TTL_SEC`, 180 s), forgotten when a new code is shown or Visible Nearby turns off; a wrong token does not use the code up; compared in constant time.
   - Go reference `protocol/qr`; vectors `transport/qr_bootstrap.json` (3 codec, 11 decode, 4 scan-expiry, 7 token timelines); Java `QrBootstrap` and `QrTokenBook`; Swift `QrBootstrap` and `QrTokenBook`, each replaying the same file.
-  - Still to do (S11b): the token frame inside the sealed link after HELLO (its message class needs the CR-018 addendum first), the show-code and scan screens on both phones (Android CameraX and ZXing core, versions and licences stated first; iPhone AVFoundation, reading the binary payload), and the safety-number screen.
+  - **CR-019 accepted and applied 2026-12-19:** the token travels in a new class, `QR_RENDEZVOUS` (code 8, control: this link only, never queued or meshed), outside the consent gate like HELLO (its own check is the token book).
+  - Still to do (S11b): the token frame's send and check inside the sealed link after HELLO, the show-code and scan screens on both phones (Android CameraX and ZXing core, versions and licences stated first; iPhone AVFoundation, reading the binary payload), and the safety-number screen.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics

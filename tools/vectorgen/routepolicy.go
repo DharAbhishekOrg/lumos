@@ -49,7 +49,7 @@ var policyActions = map[transport.Action]string{
 
 // undefinedClassCodes are codes no class uses, at the edges and between
 // the class ranges.
-var undefinedClassCodes = []int{0, 8, 20, 47, 255}
+var undefinedClassCodes = []int{0, 9, 20, 47, 255}
 
 func policyFlagCombos() []uint16 {
 	const local, mesh = lumosconstants.FrameFlagLocalOnlyDefault, lumosconstants.FrameFlagRelayEligibleDefault
