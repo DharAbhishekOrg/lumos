@@ -9,17 +9,20 @@
   call: a person deciding whether to let an app use their phone's radio to
   announce their presence deserves to read about that on its own. The behaviour
   described here is ADR-002 and is built in WP-03; the disclosure is written now
-  because the consent for it is taken now.
+  because the consent for it is taken now. Version 2026-12-19.1 adds the
+  Wi-Fi section (ADR-018, WP-06 S9b), in the owner's approved wording of
+  2026-12-19.
 -->
 
 # How Lumos uses your phone's radio
 
-**Document version: 2026-08-19.1**
+**Document version: 2026-12-19.1**
 
 ## What this is about
 
 Lumos finds people near you using Bluetooth Low Energy - the same short-range
-radio your headphones use. This page explains what your phone transmits, what
+radio your headphones use - and, when you are on Wi-Fi, the Wi-Fi network you
+are on. This page explains what your phone transmits, what
 it listens for, and what that means for you. It is separate from the Privacy
 Notice because it is the part people most deserve to decide about knowingly.
 
@@ -48,6 +51,16 @@ and pretending otherwise would be a lie you might act on.
 It does not use GPS. It does not know your address, your street or your city.
 It does not send your position to us or to anyone else, because it never
 computes one.
+
+## On the same Wi-Fi
+
+When Visible Nearby is on and your phone is on Wi-Fi, Lumos also looks for
+other Lumos phones on that same Wi-Fi network. Your phone announces a random
+code there - not your name or your phone's name - and a new one each time.
+Anyone on the same network with Visible Nearby on can find you, even
+elsewhere in the building; their card says "On the same Wi-Fi". It never goes
+over the internet or uses mobile data, and turning off Visible Nearby stops it
+at once.
 
 ## What Bluetooth can reveal anyway
 

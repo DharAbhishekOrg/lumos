@@ -48,9 +48,9 @@ Apple shows this sentence under "Lumos would like to find and connect to devices
 
 Under ADR-018 B, someone on the same Wi-Fi may be anywhere on that network, so the Nearby screen also needs honest wording for a card found only over Wi-Fi. **Approved** (2026-12-19) small line on such a card: "On the same Wi-Fi".
 
-## 5a. Owner decision still needed: the local-radio disclosure
+## 5a. Owner decision: the local-radio disclosure (approved and applied 2026-12-19)
 
-`docs/legal/local-radio-disclosure.md` (shipped in the app, version 2026-08-19.1, owner-reviewed under G-09) says Lumos finds people "using Bluetooth Low Energy". With S9b that is no longer the whole truth, so the slice must not ship until the disclosure says so. The agent does not edit shipped legal text; **proposed** new section for the owner to approve or change (a new document version, which the onboarding documents step will show):
+`docs/legal/local-radio-disclosure.md` (shipped in the app, version 2026-08-19.1, owner-reviewed under G-09) says Lumos finds people "using Bluetooth Low Energy". With S9b that is no longer the whole truth, so the slice must not ship until the disclosure says so. The owner approved a shorter form of the proposal below on 2026-12-19 (chat); it is in the page as version 2026-12-19.1, which the onboarding documents step shows again. The proposal as first drafted:
 
 > ## On the same Wi-Fi
 >
@@ -74,7 +74,7 @@ And the opening sentence would read: "Lumos finds people near you using Bluetoot
 | Local-network prompt wording | n/a | done (Info.plist) |
 | Consent items over the Wi-Fi link (the local link that has the person; the route book unchanged) | done | done |
 | Wi-Fi counts in TransportMetrics (S12a: met, carried; debug builds only) | done | done |
-| Local-radio disclosure | owner decision (5a) | owner decision (5a) |
+| Local-radio disclosure (shared text, both apps) | done, version 2026-12-19.1 | done, version 2026-12-19.1 |
 | Two real phones on one network (AT-011) | owner row | owner row |
 
 ## 6. Tests
