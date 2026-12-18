@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator": "tools/vectorgen",
-  "constants_hash": "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a",
+  "constants_hash": "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77",
   "implements": [
     "TRS-TRN-001",
     "TRS-TRN-011",
@@ -345,6 +345,60 @@
         "fast_local": "send",
         "none": "queue_local_outbox",
         "relay": "queue_local_outbox"
+      },
+      "refuse_code": "",
+      "flag_checks": [
+        {
+          "flags": 0,
+          "agree": false,
+          "relay_code": "ERR_TRANSPORT_LOCAL_ONLY_VIOLATION"
+        },
+        {
+          "flags": 3,
+          "agree": false,
+          "relay_code": "ERR_TRANSPORT_LOCAL_ONLY_VIOLATION"
+        },
+        {
+          "flags": 8,
+          "agree": true,
+          "relay_code": "ERR_TRANSPORT_LOCAL_ONLY_VIOLATION"
+        },
+        {
+          "flags": 11,
+          "agree": true,
+          "relay_code": "ERR_TRANSPORT_LOCAL_ONLY_VIOLATION"
+        },
+        {
+          "flags": 4,
+          "agree": false,
+          "relay_code": "ERR_TRANSPORT_LOCAL_ONLY_VIOLATION"
+        },
+        {
+          "flags": 7,
+          "agree": false,
+          "relay_code": "ERR_TRANSPORT_LOCAL_ONLY_VIOLATION"
+        },
+        {
+          "flags": 12,
+          "agree": false,
+          "relay_code": "ERR_TRANSPORT_LOCAL_ONLY_VIOLATION"
+        },
+        {
+          "flags": 15,
+          "agree": false,
+          "relay_code": "ERR_TRANSPORT_LOCAL_ONLY_VIOLATION"
+        }
+      ]
+    },
+    {
+      "code": 8,
+      "defined": true,
+      "required_flags": 8,
+      "plans": {
+        "ble": "send",
+        "fast_local": "send",
+        "none": "drop",
+        "relay": "drop"
       },
       "refuse_code": "",
       "flag_checks": [
@@ -1309,7 +1363,7 @@
       ]
     },
     {
-      "code": 8,
+      "code": 9,
       "defined": false,
       "required_flags": 0,
       "plans": {

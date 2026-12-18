@@ -202,9 +202,11 @@ public enum ConsentGate {
         .interestRequest, .interestResponse, .profilePreview
     ]
 
-    /// Session, mesh, venue and housekeeping: other gates own these.
+    /// Session, mesh, venue and housekeeping: other gates own these. CR-019's
+    /// meet-by-code token is link setup, checked by the shown phone's
+    /// QrTokenBook; it carries nothing about a match.
     public static let notThisGate: Set<MessageClass> = [
-        .hello, .helloAck, .meshRelay, .storeForward, .venuePackageHint,
+        .hello, .helloAck, .qrRendezvous, .meshRelay, .storeForward, .venuePackageHint,
         .venueRoomEvent, .voucherToken, .heartbeat, .error
     ]
 

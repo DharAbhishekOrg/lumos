@@ -2,7 +2,7 @@
   "schema_version": 1,
   "generator": "tools/vectorgen",
   "generator_commit": "f2db631",
-  "constants_hash": "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a",
+  "constants_hash": "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77",
   "key_provenance": "TESTONLY-lumos-vectors-v1",
   "notes": "Golden-vector manifest (TRS Sec. 18.4). generator_commit is the HEAD at generation time, same convention as the trace matrix. The suite is COMPLETE: assertSuiteComplete enforces that the emitted set is exactly the Sec. 18.4 tree, so a missing file fails generation rather than producing a quietly smaller suite.",
   "files": [
@@ -212,6 +212,15 @@
         "TRS-TRN-007",
         "TRS-PROTO-007",
         "TRS-PROTO-006",
+        "TRS-TST-001"
+      ]
+    },
+    {
+      "path": "test-vectors/transport/qr_bootstrap.json",
+      "implements": [
+        "SRS-TRN-014",
+        "TRS-TRN-014",
+        "SRS-NFR-PRI-002",
         "TRS-TST-001"
       ]
     },

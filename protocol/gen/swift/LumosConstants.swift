@@ -6,7 +6,7 @@
 /// GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 /// Source register: protocol/constants/lumos_constants.json
 /// Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-/// constants_hash: sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a
+/// constants_hash: sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77
 
 public enum LumosConstants {
 
@@ -14,7 +14,7 @@ public enum LumosConstants {
     public static let serviceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
     /// Binds generated code to the register that produced it (TRS-CONST-005).
-    public static let constantsHash = "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a"
+    public static let constantsHash = "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77"
 
     /// Register schema version.
     public static let schemaVersion = 1
@@ -1535,6 +1535,8 @@ public enum MessageClass: UInt8, CaseIterable, Sendable {
     case profileFull = 0x06
     /// Post-match, nearby-only: this device's relay routing id and the send capability it minted for the peer (CR-005)
     case relayRoute = 0x07
+    /// Meet by code: the scanner's one-use QR token, the first sealed frame on the link after both HELLOs (CR-019, ADR-019 decision 3)
+    case qrRendezvous = 0x08
     /// Ratcheted private text event carrying the inner event envelope (AMD-005)
     case textMessage = 0x10
     /// Delivered state
@@ -1578,6 +1580,7 @@ public enum MessageClass: UInt8, CaseIterable, Sendable {
         case .profilePreview: return "PROFILE_PREVIEW"
         case .profileFull: return "PROFILE_FULL"
         case .relayRoute: return "RELAY_ROUTE"
+        case .qrRendezvous: return "QR_RENDEZVOUS"
         case .textMessage: return "TEXT_MESSAGE"
         case .deliveryReceipt: return "DELIVERY_RECEIPT"
         case .readReceipt: return "READ_RECEIPT"

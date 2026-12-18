@@ -7,7 +7,7 @@
  * GENERATED - DO NOT EDIT. Generator: tools/constantsgen
  * Source register: protocol/constants/lumos_constants.json
  * Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
- * constants_hash: sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a
+ * constants_hash: sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77
  */
 package com.lumos.protocol;
 
@@ -29,6 +29,7 @@ public final class MessageClassLimits {
         Map.entry(MessageClass.PROFILE_PREVIEW, 65536L),
         Map.entry(MessageClass.PROFILE_FULL, 2097152L),
         Map.entry(MessageClass.RELAY_ROUTE, 1228L),
+        Map.entry(MessageClass.QR_RENDEZVOUS, 1228L),
         Map.entry(MessageClass.TEXT_MESSAGE, 32768L),
         Map.entry(MessageClass.DELIVERY_RECEIPT, 1228L),
         Map.entry(MessageClass.READ_RECEIPT, 1228L),
