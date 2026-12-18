@@ -562,4 +562,26 @@
       <Bug pattern="EI_EXPOSE_REP2"/>
     </Or>
   </Match>
+
+  <!--
+    WP-06 S9b: LanLinks.bind stores the DiscoveryEngine it reports to. That is
+    the LinkRadio contract (the engine is a collaborator handed over once, the
+    same as AndroidGattLink's), not a retained caller-owned array or buffer.
+  -->
+  <Match>
+    <Class name="com.lumos.app.lan.LanLinks"/>
+    <Method name="bind"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+
+  <!--
+    WP-06 S9b: WifiSockets keeps the system ConnectivityManager it asks for the
+    current Wi-Fi network. It is a system service handed over once, not a
+    retained caller-owned array or buffer.
+  -->
+  <Match>
+    <Class name="com.lumos.app.lan.WifiSockets"/>
+    <Method name="&lt;init&gt;"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
 </FindBugsFilter>

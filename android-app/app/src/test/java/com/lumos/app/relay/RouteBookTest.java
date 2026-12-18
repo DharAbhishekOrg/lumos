@@ -99,6 +99,9 @@ final class RouteBookTest {
         book.metrics().nearbyOutcome(true);
         book.metrics().nearbyOutcome(false);
         book.metrics().nearbyDuplicate();
+        book.metrics().wifiMet();
+        book.metrics().wifiMet();
+        book.metrics().wifiCarried();
         final TransportMetrics.Snapshot s = book.metrics().snapshot();
         assertEquals(2, s.linksUp(), "a repeated report is not a new link");
         assertEquals(2, s.linksLost(), "one card gone, one ended by Visible Nearby going off");
@@ -107,8 +110,11 @@ final class RouteBookTest {
         assertEquals(1, s.nearbySent());
         assertEquals(1, s.nearbyFailed());
         assertEquals(1, s.nearbyDuplicates());
+        assertEquals(2, s.wifiMet());
+        assertEquals(1, s.wifiCarried());
         assertEquals(
-                "Nearby: 1 sent, 1 failed, 1 repeats dropped · Links: 2 up, 2 lost · Internet: 2 answered, 1 not",
+                "Nearby: 1 sent, 1 failed, 1 repeats dropped · Links: 2 up, 2 lost · Internet: 2 answered, 1 not"
+                        + " · Wi-Fi: 2 met, 1 carried",
                 s.summary(),
                 "numbers and plain words only");
     }
