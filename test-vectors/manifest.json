@@ -216,6 +216,15 @@
       ]
     },
     {
+      "path": "test-vectors/transport/qr_bootstrap.json",
+      "implements": [
+        "SRS-TRN-014",
+        "TRS-TRN-014",
+        "SRS-NFR-PRI-002",
+        "TRS-TST-001"
+      ]
+    },
+    {
       "path": "test-vectors/transport/mesh_limits.json",
       "implements": [
         "SRS-MSH-010",

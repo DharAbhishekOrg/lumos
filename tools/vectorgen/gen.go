@@ -645,8 +645,13 @@ func buildTransportVectors(_ string, _ *schema.Register, constantsHash string) (
 	if err != nil {
 		return nil, err
 	}
+	qrCodes, err := buildQRBootstrapVectors(constantsHash)
+	if err != nil {
+		return nil, err
+	}
 	return collectVectorFiles(
 		vectorDoc{"test-vectors/transport/lan_stream.json", lan.implementsIDs(), lan},
+		vectorDoc{"test-vectors/transport/qr_bootstrap.json", qrCodes.implementsIDs(), qrCodes},
 		vectorDoc{"test-vectors/transport/mesh_limits.json", limits.implementsIDs(), limits},
 		vectorDoc{"test-vectors/transport/mesh_relay.json", mesh.implementsIDs(), mesh},
 		vectorDoc{"test-vectors/transport/store_forward.json", held.implementsIDs(), held},

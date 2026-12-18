@@ -122,6 +122,10 @@ var ExtensionFiles = []string{
 	// first bad header ending the stream - so every platform returns the same
 	// frames and the same code from the same bytes.
 	"test-vectors/transport/lan_stream.json",
+	// WP-06 S11a (ADR-019 decision 3.6): the meet-by-code QR - the codec,
+	// what decoding refuses, and the shown phone's one-use token - so every
+	// platform reads the same code the same way and accepts a token once.
+	"test-vectors/transport/qr_bootstrap.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus

@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a",
+  "implements": [
+    "SRS-TRN-014",
+    "TRS-TRN-014",
+    "SRS-NFR-PRI-002",
+    "TRS-TST-001"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "The meet-by-code QR (ADR-019). The text is prefix then base64url without padding of payload_len bytes: version (1), kind (1 = meet), the 12-byte EID, the 16-byte token, and the expiry as 4-byte big-endian Unix seconds. codec: Encode(fields) must equal text and Decode(text) must give the fields. decode: Decode(text) must give expected, one of ok, malformed, unsupported_version, unsupported_kind. tokens: a fresh TokenBook(ttl_sec) per case; show(token, now) returns expected_expires_at; accept(token, now) returns expected; clear forgets the code.",
+  "prefix": "LUMOS:",
+  "payload_len": 34,
+  "codec": [
+    {
+      "name": "typical",
+      "description": "A code shown at a typical moment.",
+      "fields": {
+        "eid_hex": "0c2e4e96c15a00c548e9031a",
+        "token_hex": "276f3dd84ac4c67314f77cef4e9dfe9a",
+        "expires_at": 1766000000
+      },
+      "text": "LUMOS:AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFgA"
+    },
+    {
+      "name": "expiry_zero",
+      "description": "Expiry 0 still encodes; whether it is valid is the shown phone's call.",
+      "fields": {
+        "eid_hex": "2545f72fb5eba038e539a0b5",
+        "token_hex": "75a85ab7f9121fe79551104c3dad6187",
+        "expires_at": 0
+      },
+      "text": "LUMOS:AQElRfcvteugOOU5oLV1qFq3-RIf55VREEw9rWGHAAAAAA"
+    },
+    {
+      "name": "expiry_max",
+      "description": "The largest expiry the 4 bytes hold.",
+      "fields": {
+        "eid_hex": "5367ccba4580aa5931c31044",
+        "token_hex": "15dd8059e43fa97ef785a68007eef230",
+        "expires_at": 4294967295
+      },
+      "text": "LUMOS:AQFTZ8y6RYCqWTHDEEQV3YBZ5D-pfveFpoAH7vIw_____w"
+    }
+  ],
+  "decode": [
+    {
+      "name": "well_formed",
+      "description": "The text Encode writes.",
+      "text": "LUMOS:AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFgA",
+      "expected": "ok"
+    },
+    {
+      "name": "non_canonical_tail",
+      "description": "Unused bits in the last character must be zero: one text per code.",
+      "text": "LUMOS:AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFgB",
+      "expected": "malformed"
+    },
+    {
+      "name": "empty",
+      "description": "Nothing scanned.",
+      "text": "",
+      "expected": "malformed"
+    },
+    {
+      "name": "no_prefix",
+      "description": "The payload without the prefix.",
+      "text": "AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFgA",
+      "expected": "malformed"
+    },
+    {
+      "name": "lowercase_prefix",
+      "description": "The prefix is exact, upper case.",
+      "text": "lumos:AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFgA",
+      "expected": "malformed"
+    },
+    {
+      "name": "padded",
+      "description": "Base64url without padding only.",
+      "text": "LUMOS:AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFgA=",
+      "expected": "malformed"
+    },
+    {
+      "name": "trailing_space",
+      "description": "Nothing may follow the payload.",
+      "text": "LUMOS:AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFgA ",
+      "expected": "malformed"
+    },
+    {
+      "name": "standard_base64_char",
+      "description": "The standard alphabet's '+' is not base64url.",
+      "text": "LUMOS:AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFg+",
+      "expected": "malformed"
+    },
+    {
+      "name": "one_byte_short",
+      "description": "A payload one byte short.",
+      "text": "LUMOS:AQFJZUgNezLe3InsU4sHFE4rjh9IREvcmfKJaAFYxnmD",
+      "expected": "malformed"
+    },
+    {
+      "name": "one_byte_long",
+      "description": "A payload one byte long.",
+      "text": "LUMOS:AQFJZUgNezLe3InsU4sHFE4rjh9IREvcmfKJaAFYxnmDbAA",
+      "expected": "malformed"
+    },
+    {
+      "name": "web_link",
+      "description": "Another app's code.",
+      "text": "https://example.com/AQEMLk6WwVoAxUjpAxonbz3YSsTGcxT3fO9Onf6aaUMFgA",
+      "expected": "malformed"
+    },
+    {
+      "name": "version_2",
+      "description": "A later version's payload is refused, not guessed at.",
+      "text": "LUMOS:AgFJZUgNezLe3InsU4sHFE4rjh9IREvcmfKJaAFYxnmDbA",
+      "expected": "unsupported_version"
+    },
+    {
+      "name": "venue_kind",
+      "description": "A venue code (WP-08) is not a meet code.",
+      "text": "LUMOS:AQJJZUgNezLe3InsU4sHFE4rjh9IREvcmfKJaAFYxnmDbA",
+      "expected": "unsupported_kind"
+    }
+  ],
+  "tokens": [
+    {
+      "name": "used_once",
+      "description": "The shown token is accepted once, inside its time; a second use is refused.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "accept",
+          "now_sec": 1001,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": true
+        },
+        {
+          "op": "accept",
+          "now_sec": 1002,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "last_second_then_expired",
+      "description": "Valid up to the second before its expiry; refused at it.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "accept",
+          "now_sec": 1180,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        },
+        {
+          "op": "show",
+          "now_sec": 2345,
+          "token_hex": "9b8b51375a7ddf4436a79ab3b2f68781",
+          "expected_expires_at": 2525
+        },
+        {
+          "op": "accept",
+          "now_sec": 2524,
+          "token_hex": "9b8b51375a7ddf4436a79ab3b2f68781",
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "a_new_code_replaces_the_old",
+      "description": "Showing a new code forgets the one before it.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "show",
+          "now_sec": 1010,
+          "token_hex": "9b8b51375a7ddf4436a79ab3b2f68781",
+          "expected_expires_at": 1190
+        },
+        {
+          "op": "accept",
+          "now_sec": 1011,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        },
+        {
+          "op": "accept",
+          "now_sec": 1012,
+          "token_hex": "9b8b51375a7ddf4436a79ab3b2f68781",
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "visible_nearby_off_clears",
+      "description": "Turning Visible Nearby off forgets the code.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "clear"
+        },
+        {
+          "op": "accept",
+          "now_sec": 1001,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "a_wrong_token_does_not_use_up_the_code",
+      "description": "A wrong token is refused; the right one still works after it.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "accept",
+          "now_sec": 1001,
+          "token_hex": "c0b47deb413d20be41bcbfcd86693212",
+          "expected": false
+        },
+        {
+          "op": "accept",
+          "now_sec": 1002,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "nothing_shown",
+      "description": "With no code shown, nothing is accepted - not even an all-zero token.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "accept",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        },
+        {
+          "op": "accept",
+          "now_sec": 1000,
+          "token_hex": "00000000000000000000000000000000",
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "shortest_ttl",
+      "description": "The register's shortest time still works the same way.",
+      "ttl_sec": 60,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 4321,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 4381
+        },
+        {
+          "op": "accept",
+          "now_sec": 4381,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        }
+      ]
+    }
+  ]
+}
