@@ -91,7 +91,8 @@ private final class Phone: LinkRadio, BleScanning, @unchecked Sendable {
 
     private(set) var lanLinks: LanLinks?
 
-    init(_ token: String, room: Room, onWifi: Bool = false) throws {
+    /// - Parameter keyed: whether links are keyed (HELLO v2), as the app's are; consent needs it
+    init(_ token: String, room: Room, onWifi: Bool = false, keyed: Bool = false) throws {
         self.token = token
         self.room = room
         linkQueue = DispatchQueue(label: "link-\(token)")
@@ -100,13 +101,22 @@ private final class Phone: LinkRadio, BleScanning, @unchecked Sendable {
         let key = try DataKeyHierarchy.create(kek: SoftwareKekStore()).deriveKey(for: .database)
         store = try LocalStore.open(database: database, databaseDomainKey: key, capacity: Roomy(), now: { 0 })
         let signing = Curve25519.Signing.PrivateKey()
-        let xPublic = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
+        let agreement = Curve25519.KeyAgreement.PrivateKey()
+        let xPublic = agreement.publicKey.rawRepresentation
         let binding = try signing.signature(for: Data(LumosConstants.x3dhIdentityBindingInfoValue.utf8) + xPublic)
         edPublic = signing.publicKey.rawRepresentation
         let record = IdentityKeyRecord(
             ed25519Public: edPublic, x25519Public: xPublic, bindingSignature: binding,
             wrappedPrivateKeys: Data(), protection: .softwareFallback)
-        let identity = NearbyIdentity(record: record, signer: { try signing.signature(for: $0) })
+        let identityDH: LinkKeys.Agreement? =
+            keyed
+            ? { peer in
+                try agreement.sharedSecretFromKeyAgreement(
+                    with: try Curve25519.KeyAgreement.PublicKey(rawRepresentation: peer)
+                ).withUnsafeBytes { Data($0) }
+            } : nil
+        let identity = NearbyIdentity(
+            record: record, signer: { try signing.signature(for: $0) }, identityDH: identityDH)
         var wifi: NearbyDiscovery.WifiSide?
         if onWifi {
             let loopback = NWParameters.tcp
@@ -407,8 +417,8 @@ final class NearbyDiscoveryTests: XCTestCase {
     }
 
     func testAnInterestedTapReachesSomeoneKnownOnlyOverWifi() throws {
-        let a = try Phone("a", room: room, onWifi: true)
-        let b = try Phone("b", room: room, onWifi: true)
+        let a = try Phone("a", room: room, onWifi: true, keyed: true)
+        let b = try Phone("b", room: room, onWifi: true, keyed: true)
         let aDesk = desk(for: a)
         let bDesk = desk(for: b)
         let counts = TransportMetrics()
@@ -422,6 +432,10 @@ final class NearbyDiscoveryTests: XCTestCase {
         until("a's request is delivered over Wi-Fi, not reported unreachable") {
             a.storage.sync { aDesk.snapshot.sent[bKey] } == .delivered
         }
+        let status = a.storage.sync { aDesk.snapshot.sent[bKey] }
+        XCTAssertEqual(
+            status, .delivered,
+            "a's request status; Wi-Fi met \(counts.snapshot.wifiMet), carried \(counts.snapshot.wifiCarried)")
         until("b sees a's request") { b.storage.sync { bDesk.snapshot.incoming.count } == 1 }
         XCTAssertGreaterThanOrEqual(counts.snapshot.wifiMet, 1, "meeting b over Wi-Fi is counted")
         XCTAssertEqual(counts.snapshot.wifiCarried, 1, "the one request the Wi-Fi link carried is counted once")
