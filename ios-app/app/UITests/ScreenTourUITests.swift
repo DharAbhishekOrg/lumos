@@ -39,9 +39,18 @@ final class ScreenTourUITests: XCTestCase {
         let wheels = app.datePickers.pickerWheels
         XCTAssertTrue(wheels.firstMatch.waitForExistence(timeout: 30), "the age gate did not appear")
         shot("01-age-gate")
-        wheels.element(boundBy: wheels.count - 1).adjust(toPickerWheelValue: "1996")
+        // A bounded turn of the year wheel. adjust(toPickerWheelValue:) can spin
+        // without end when a wheel is partly off screen, which stalls the tour
+        // until the runner's limit; a few flicks always reach an adult year.
+        let year = wheels.element(boundBy: wheels.count - 1)
+        let next = app.buttons["Continue"]
+        for _ in 0..<8 where !next.isEnabled {
+            year.swipeDown(velocity: .fast)
+            sleep(1)
+        }
+        XCTAssertTrue(next.isEnabled, "no adult year was reached on the wheel")
         shot("02-age-chosen")
-        app.buttons["Continue"].tap()
+        next.tap()
 
         // Documents: the list, one document read in full, then acceptance.
         let accept = app.buttons["I have read these and I accept them"]
@@ -113,6 +122,7 @@ final class ScreenTourUITests: XCTestCase {
 
     /// Saves the screen as a PNG (when the runner names a folder) and as a kept attachment.
     private func shot(_ name: String) {
+        print("lumos-tour: \(name)")
         let screenshot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = "ios-\(name)"

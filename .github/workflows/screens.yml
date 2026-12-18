@@ -117,6 +117,8 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: run the screen tour on an iPhone simulator
+        # Ends before the job's limit so the screens and the log are always uploaded.
+        timeout-minutes: 35
         env:
           TEST_RUNNER_LUMOS_SCREENS_DIR: ${{ runner.temp }}/ios-screens
         run: |
@@ -140,23 +142,26 @@ jobs:
           xcrun simctl boot "$udid" || true
           xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 \
             --cellularBars 4 --wifiBars 3 || true
-          log="$RUNNER_TEMP/ios-tour.log"
+          # The log lives beside the screens, so it is uploaded even if this step is cut off.
+          log="$TEST_RUNNER_LUMOS_SCREENS_DIR/ios-tour.log"
           status=0
           xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
             -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/dd" \
             -resultBundlePath "$RUNNER_TEMP/tour.xcresult" \
             -only-testing:LumosUITests/ScreenTourUITests \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
+            -maximum-test-execution-time-allowance 1200 \
             CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
             test > "$log" 2>&1 || status=$?
           grep -E "error:|Test Case|failed|XCTAssert" "$log" | head -60 || true
           tail -n 25 "$log"
           ls -la "$TEST_RUNNER_LUMOS_SCREENS_DIR"
-          if [ -z "$(ls -A "$TEST_RUNNER_LUMOS_SCREENS_DIR")" ]; then
+          if ! ls "$TEST_RUNNER_LUMOS_SCREENS_DIR"/*.png >/dev/null 2>&1; then
             # Fall back to the kept attachments in the result bundle.
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/tour.xcresult" \
               --output-path "$TEST_RUNNER_LUMOS_SCREENS_DIR" || true
           fi
-          test -n "$(ls -A "$TEST_RUNNER_LUMOS_SCREENS_DIR")" || exit "${status:-1}"
+          ls "$TEST_RUNNER_LUMOS_SCREENS_DIR"/*.png >/dev/null 2>&1 || exit "${status:-1}"
           exit 0
 
       - name: upload the iPhone screens
