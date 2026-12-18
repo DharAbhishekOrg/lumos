@@ -30,19 +30,30 @@ public struct Radios {
     public let scanner: @Sendable (DispatchQueue, @escaping @Sendable () -> Int64) -> BleScanning
     /// The advertiser.
     public let advertiser: @Sendable () -> BleAdvertising
+    /// The Wi-Fi local link on the link queue (WP-06 S9b), or nil for Bluetooth alone.
+    public let wifi: WifiMaker
+
+    /// Makes the Wi-Fi local link on the link queue, or nil.
+    public typealias WifiMaker = @Sendable (DispatchQueue, @escaping @Sendable () -> Int64) -> NearbyDiscovery.WifiSide?
+
+    /// No Wi-Fi local link: Bluetooth alone (tests, and the default).
+    public static let bluetoothOnly: WifiMaker = { _, _ in nil }
 
     /// - Parameters:
     ///   - link: makes the link radio
     ///   - scanner: makes the scanner
     ///   - advertiser: makes the advertiser
+    ///   - wifi: makes the Wi-Fi local link; nothing by default (tests, and Bluetooth alone)
     public init(
         link: @escaping @Sendable (DispatchQueue, @escaping @Sendable () -> Int64) -> LinkRadio,
         scanner: @escaping @Sendable (DispatchQueue, @escaping @Sendable () -> Int64) -> BleScanning,
-        advertiser: @escaping @Sendable () -> BleAdvertising
+        advertiser: @escaping @Sendable () -> BleAdvertising,
+        wifi: @escaping WifiMaker = Radios.bluetoothOnly
     ) {
         self.link = link
         self.scanner = scanner
         self.advertiser = advertiser
+        self.wifi = wifi
     }
 }
 
@@ -214,7 +225,8 @@ public final class AppBootstrap: @unchecked Sendable {
             let live = NearbyDiscovery(
                 link: radios.link(links, config.clock), scanner: scan,
                 identity: AppBoot.nearbyIdentity(record: record, identity: unlocked), store: deskStore,
-                linkQueue: links, storage: desk.queue, clock: config.clock, changed: { relay.desk?.changed() })
+                linkQueue: links, storage: desk.queue, clock: config.clock, changed: { relay.desk?.changed() },
+                wifi: radios.wifi(links, config.clock))
             // S8j: the scan cycle reports to, and takes its window from, the rescan ladder.
             scan.attachLadder(
                 onMillis: { [weak live] mode in live?.ladderOnMillis(mode) ?? mode.onMillis },

@@ -54,6 +54,24 @@ public final class NearbyDiscovery: @unchecked Sendable {
     private let changed: @Sendable () -> Void
     private let blocked: BlockedPeers
     private var engine: DiscoveryEngine!
+    // WP-06 S9b: the Wi-Fi local link's engine and discovery, or nil for Bluetooth alone.
+    private var wifiEngine: DiscoveryEngine?
+    private var wifiLinks: LanLinks?
+    private var lan: LanDiscovery?
+
+    /// The Wi-Fi local link's parts (WP-06 S9b, ADR-018): its connections and its service directory.
+    public struct WifiSide {
+        let links: LanLinks
+        let directory: LanDirectory
+
+        /// - Parameters:
+        ///   - links: the Wi-Fi link connections, reporting on the link queue
+        ///   - directory: Bonjour on a phone
+        public init(links: LanLinks, directory: LanDirectory) {
+            self.links = links
+            self.directory = directory
+        }
+    }
 
     // Store-queue state.
     private let feedPresence = PresenceTable()
@@ -77,10 +95,18 @@ public final class NearbyDiscovery: @unchecked Sendable {
     ///   - storage: the store's serial queue
     ///   - clock: the millisecond clock
     ///   - changed: called after the feed state changes, on the store's queue
+    ///   - wifi: the Wi-Fi local link, or nil for Bluetooth alone. With it, a
+    ///     second engine runs over Wi-Fi under the same switch, block list and
+    ///     budget; both engines' verified peers go into the one feed table,
+    ///     keyed on identity, so someone met over both is one card, and one
+    ///     known only over Wi-Fi says "On the same Wi-Fi". Consent items still
+    ///     travel over Bluetooth only until the route book carries the Wi-Fi
+    ///     path (S9b order of work, step 3).
     public init(
         link: LinkRadio, scanner: BleScanning, identity: NearbyIdentity, store: LocalStore,
         linkQueue: DispatchQueue, storage: DispatchQueue,
-        clock: @escaping @Sendable () -> Int64, changed: @escaping @Sendable () -> Void
+        clock: @escaping @Sendable () -> Int64, changed: @escaping @Sendable () -> Void,
+        wifi: WifiSide? = nil
     ) {
         self.link = link
         self.scanner = scanner
@@ -97,11 +123,30 @@ public final class NearbyDiscovery: @unchecked Sendable {
             freshHandshake: identity.freshHandshake)
         engine.onFound = { [unowned self] peer, now in
             self.storage.async {
-                _ = self.feedPresence.record(peer, nowMillis: now)
+                _ = self.feedPresence.record(peer, nowMillis: now, over: .bluetooth)
                 self.publish()
             }
         }
         linkQueue.async { self.link.bind(self.engine) }
+        guard let wifi else { return }
+        let wifiEngine = DiscoveryEngine(
+            radio: wifi.links, freshExchange: identity.freshExchange, nonces: Self.nonce,
+            handshakeTimeoutMillis: Int64(LumosConstants.helloHandshakeTimeoutSecDefault) * 1000,
+            presence: PresenceTable(), refuses: { [unowned self] key in self.refuses(key) },
+            freshHandshake: identity.freshHandshake)
+        wifiEngine.onFound = { [unowned self] peer, now in
+            self.storage.async {
+                _ = self.feedPresence.record(peer, nowMillis: now, over: .wifi)
+                self.publish()
+            }
+        }
+        self.wifiEngine = wifiEngine
+        self.wifiLinks = wifi.links
+        self.lan = LanDiscovery(
+            directory: wifi.directory, server: wifi.links, sightings: { wifiEngine.onSighting($0) }, clock: clock)
+        linkQueue.async {
+            if let engine = self.wifiEngine { self.wifiLinks?.bind(engine) }
+        }
     }
 
     /// True while discovery runs.
@@ -153,12 +198,17 @@ public final class NearbyDiscovery: @unchecked Sendable {
                         self.publish()
                     }
                 })
+            // Without Wi-Fi, or if the network or the person refuses, Bluetooth carries on alone.
+            self.wifiEngine?.start()
+            self.lan?.start()
         }
         let ticker = DispatchSource.makeTimerSource(queue: linkQueue)
         ticker.schedule(deadline: .now() + .milliseconds(Self.tickMillis), repeating: .milliseconds(Self.tickMillis))
         ticker.setEventHandler {
             let now = self.clock()
             self.engine.tick(nowMillis: now)
+            self.lan?.resight()
+            self.wifiEngine?.tick(nowMillis: now)
             self.storage.async {
                 self.desk?.ageOut(nowMillis: now)
                 self.publish()
@@ -210,6 +260,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
             self.scanner.stop()
             self.engine.stop()
             self.link.close()
+            self.lan?.stop()
+            self.wifiEngine?.stop()
         }
         storage.async {
             try? self.feed?.viewEnded(nowMillis: self.clock())

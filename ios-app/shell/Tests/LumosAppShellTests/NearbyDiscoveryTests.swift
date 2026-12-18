@@ -14,6 +14,7 @@ import CryptoKit
 import Foundation
 import LumosProtocol
 import LumosProtocolGenerated
+import Network
 import XCTest
 @testable import LumosAppShell
 
@@ -21,6 +22,10 @@ import XCTest
 private final class Room: @unchecked Sendable {
     private let lock = NSLock()
     private var phones: [String: Phone] = [:]
+    /// False: the phones are out of Bluetooth range of each other (scan rounds report nobody).
+    var bluetoothInRange = true
+    /// The Wi-Fi network the phones may share (WP-06 S9b).
+    let wifi = WifiRoom()
 
     func add(_ phone: Phone) {
         lock.lock()
@@ -40,8 +45,13 @@ private final class Room: @unchecked Sendable {
         return Array(phones.values)
     }
 
-    /// Every scanning phone sees every serving phone.
+    /// Every scanning phone sees every serving phone; the Wi-Fi network reports its adverts.
     func scanRound() {
+        wifi.announce()
+        guard bluetoothInRange else {
+            Thread.sleep(forTimeInterval: 0.1)
+            return
+        }
         for scanner in all {
             guard let listener = scanner.scanningListener else { continue }
             for advertiser in all where advertiser !== scanner && advertiser.isServing {
@@ -79,7 +89,9 @@ private final class Phone: LinkRadio, BleScanning, @unchecked Sendable {
     private(set) var connects = 0
     private var engine: DiscoveryEngine?
 
-    init(_ token: String, room: Room) throws {
+    private(set) var lanLinks: LanLinks?
+
+    init(_ token: String, room: Room, onWifi: Bool = false) throws {
         self.token = token
         self.room = room
         linkQueue = DispatchQueue(label: "link-\(token)")
@@ -95,9 +107,17 @@ private final class Phone: LinkRadio, BleScanning, @unchecked Sendable {
             ed25519Public: edPublic, x25519Public: xPublic, bindingSignature: binding,
             wrappedPrivateKeys: Data(), protection: .softwareFallback)
         let identity = NearbyIdentity(record: record, signer: { try signing.signature(for: $0) })
+        var wifi: NearbyDiscovery.WifiSide?
+        if onWifi {
+            let loopback = NWParameters.tcp
+            loopback.requiredInterfaceType = .loopback
+            let links = LanLinks(parameters: loopback, queue: linkQueue, clock: nowMillis)
+            lanLinks = links
+            wifi = NearbyDiscovery.WifiSide(links: links, directory: room.wifi.member(queue: linkQueue, links: links))
+        }
         discovery = NearbyDiscovery(
             link: self, scanner: self, identity: identity, store: store,
-            linkQueue: linkQueue, storage: storage, clock: nowMillis, changed: {})
+            linkQueue: linkQueue, storage: storage, clock: nowMillis, changed: {}, wifi: wifi)
         room.add(self)
     }
 
@@ -352,4 +372,110 @@ final class NearbyDiscoveryTests: XCTestCase {
         until("both phones show one card once a's store queue is free again") { showsOne(a) && showsOne(b) }
         XCTAssertEqual(a.discovery.state.cardList.first?.peerKey, b.key)
     }
+
+    // MARK: - WP-06 S9b: the Wi-Fi local link (twins of Android's)
+
+    func testTwoPhonesOnlyOnTheSameWifiShowOneCardEachSayingSo() throws {
+        let a = try Phone("a", room: room, onWifi: true)
+        let b = try Phone("b", room: room, onWifi: true)
+        room.bluetoothInRange = false
+        a.discovery.start()
+        b.discovery.start()
+        until("both phones show one card over Wi-Fi") { showsOne(a) && showsOne(b) }
+        XCTAssertEqual(a.discovery.state.cardList.first?.peerKey, b.key, "a sees b's real identity")
+        XCTAssertEqual(a.discovery.state.cardList.first?.onlyOnWifi, true, "a's card for b says 'On the same Wi-Fi'")
+        XCTAssertEqual(b.discovery.state.cardList.first?.onlyOnWifi, true, "and b's for a")
+
+        a.discovery.stop()
+        a.linkQueue.sync {}
+        XCTAssertTrue(isNotVisible(a), "stop empties the screen at once")
+        XCTAssertNil(a.linkQueue.sync { a.lanLinks?.port }, "and the Wi-Fi listener is closed")
+    }
+
+    func testAPersonMetOverBluetoothAndWifiIsOneCardThatSaysHereRightNow() throws {
+        let a = try Phone("a", room: room, onWifi: true)
+        let b = try Phone("b", room: room, onWifi: true)
+        a.discovery.start()
+        b.discovery.start()
+        until("both phones show one card, vouched for by Bluetooth") {
+            showsOne(a) && showsOne(b) && a.discovery.state.cardList.first?.onlyOnWifi == false
+                && b.discovery.state.cardList.first?.onlyOnWifi == false
+        }
+        for _ in 0..<10 { room.scanRound() }
+        XCTAssertEqual(a.discovery.state.cardList.count, 1, "one person, one card, whatever the path")
+        XCTAssertEqual(b.discovery.state.cardList.count, 1)
+    }
+
+    func testABlockedPersonIsNotShownOverWifiEither() throws {
+        let a = try Phone("a", room: room, onWifi: true)
+        let b = try Phone("b", room: room, onWifi: true)
+        try a.block(b.key)
+        room.bluetoothInRange = false
+        a.discovery.start()
+        b.discovery.start()
+        for _ in 0..<40 { room.scanRound() }
+        XCTAssertTrue(a.discovery.state.cardList.isEmpty, "a never shows the person they blocked")
+        XCTAssertTrue(
+            b.discovery.state.cardList.isEmpty, "and the blocked person gets no card of a (SRS-SAF-002)")
+    }
+}
+
+/// One in-memory Wi-Fi network: adverts are reported to every browser, on its queue, once the listener has a port.
+private final class WifiRoom: @unchecked Sendable {
+    fileprivate let lock = NSLock()
+    fileprivate var adverts: [String: (DispatchQueue, LanLinks)] = [:]
+    fileprivate var browsers: [(DispatchQueue, (String, String) -> Void)] = []
+
+    func member(queue: DispatchQueue, links: LanLinks) -> LanDirectory {
+        WifiRoomMember(network: self, queue: queue, links: links)
+    }
+
+    func announce() {
+        lock.lock()
+        let ads = adverts
+        let all = browsers
+        lock.unlock()
+        for (queue, found) in all {
+            for (name, (owner, links)) in ads {
+                guard let port = owner.sync(execute: { links.port }) else { continue }
+                queue.sync { found(name, "127.0.0.1:\(port)") }
+            }
+        }
+    }
+}
+
+private final class WifiRoomMember: LanDirectory {
+    let network: WifiRoom
+    let queue: DispatchQueue
+    let links: LanLinks
+    var mine: String?
+    var browsing = false
+
+    init(network: WifiRoom, queue: DispatchQueue, links: LanLinks) {
+        self.network = network
+        self.queue = queue
+        self.links = links
+    }
+
+    func advertise(instanceName: String, port: UInt16?) {
+        mine = instanceName
+        network.lock.lock()
+        network.adverts[instanceName] = (queue, links)
+        network.lock.unlock()
+    }
+
+    func stopAdvertising() {
+        guard let mine else { return }
+        network.lock.lock()
+        network.adverts[mine] = nil
+        network.lock.unlock()
+    }
+
+    func browse(found: @escaping (String, String) -> Void, lost: @escaping (String) -> Void) {
+        network.lock.lock()
+        network.browsers.append((queue, found))
+        network.lock.unlock()
+    }
+
+    func stopBrowsing() {}
 }

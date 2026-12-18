@@ -75,6 +75,10 @@ public final class NearbyCardAdapter extends RecyclerView.Adapter<NearbyCardAdap
     @Override
     public void onBindViewHolder(@NonNull final Holder holder, final int position) {
         final PresenceTable.Card card = cards.get(position);
+        // WP-06 S9b: "Here right now" only when Bluetooth vouches for them; a
+        // person known only over Wi-Fi may be anywhere on the network.
+        final TextView subtitle = holder.itemView.findViewById(R.id.card_subtitle);
+        subtitle.setText(card.onlyOnWifi() ? R.string.nearby_card_subtitle_wifi : R.string.nearby_card_subtitle);
         holder.itemView.findViewById(R.id.card_hide).setOnClickListener(view -> host.hideCard(card.peerKey()));
         // SRS-MAT-001: a request goes only to someone on a card now, from their card.
         final ConsentDesk.Sent sent = host.consent().sent().get(card.peerKey());

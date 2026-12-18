@@ -116,4 +116,27 @@ final class PresenceTableTests: XCTestCase {
         XCTAssertEqual(1, table.prune(nowMillis: bound + 1), "past the bound, the card goes")
         XCTAssertEqual(0, table.count)
     }
+
+    func testAPersonMetOverWifiAndBluetoothIsOneCardMarkedByTheNearestPath() throws {
+        let alice = try Party(eid: Data(count: Hello.eidLen))
+        let bob = try Party(eid: Data(count: Hello.eidLen))
+        let peer = try alice.exchange.onAck(try bob.exchange.onHello(alice.exchange.start(nonce: nonce(6))))
+        let bound = Int64(LumosConstants.presenceAgeoutSecDefault) * 1000
+
+        table.record(peer, nowMillis: 1000, over: .wifi)
+        XCTAssertTrue(table.all()[0].onlyOnWifi, "met only over Wi-Fi: 'On the same Wi-Fi'")
+
+        table.record(peer, nowMillis: 2000, over: .bluetooth)
+        XCTAssertEqual(1, table.count, "both paths, one card (TRS-PROTO-018)")
+        XCTAssertFalse(table.all()[0].onlyOnWifi, "Bluetooth says they are here")
+
+        table.record(peer, nowMillis: 3000, over: .wifi)
+        XCTAssertFalse(table.all()[0].onlyOnWifi, "a recent Bluetooth HELLO still counts")
+
+        table.record(peer, nowMillis: 2000 + bound + 1, over: .wifi)
+        XCTAssertTrue(table.all()[0].onlyOnWifi, "Bluetooth aged out: only Wi-Fi vouches now")
+
+        table.record(peer, nowMillis: 2000 + bound + 2)
+        XCTAssertFalse(table.all()[0].onlyOnWifi, "the plain record is Bluetooth, as before S9b")
+    }
 }

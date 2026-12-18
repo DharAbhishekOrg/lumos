@@ -23,8 +23,13 @@ import com.lumos.app.ble.DiscoveryEngine;
 import com.lumos.app.ble.LinkRadio;
 import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.ScanSighting;
+import com.lumos.app.lan.LanDiscovery;
+import com.lumos.app.lan.LanLinks;
 import com.lumos.app.store.RecordKind;
 import com.lumos.protocol.hello.Hello;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,8 +51,65 @@ final class NearbyDiscoveryTest {
     private final PeerFixtures fixtures = new PeerFixtures();
     private final Map<String, Phone> air = new ConcurrentHashMap<>();
     private final List<AutoCloseable> closing = new ArrayList<>();
+    /** False: the phones are out of Bluetooth range of each other (scan rounds report nobody). */
+    private volatile boolean bluetoothInRange = true;
 
     NearbyDiscoveryTest() throws Exception {}
+
+    /** One in-memory Wi-Fi network: every advert is reported to every browser (WP-06 S9b). */
+    private static final class WifiNetwork {
+        final Map<String, Integer> adverts = new ConcurrentHashMap<>();
+        final List<LanDiscovery.Browser> browsers = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        LanDiscovery.Directory member() {
+            return new LanDiscovery.Directory() {
+                private String mine;
+                private LanDiscovery.Browser browsing;
+
+                @Override
+                public void advertise(final String instanceName, final int port) {
+                    mine = instanceName;
+                    adverts.put(instanceName, port);
+                    for (final LanDiscovery.Browser b : browsers) {
+                        b.found(instanceName, LOOPBACK_HOST, port);
+                    }
+                }
+
+                @Override
+                public void stopAdvertising() {
+                    if (mine != null) {
+                        adverts.remove(mine);
+                    }
+                }
+
+                @Override
+                public void browse(final LanDiscovery.Browser browser) {
+                    browsing = browser;
+                    browsers.add(browser);
+                    adverts.forEach((name, port) -> browser.found(name, LOOPBACK_HOST, port));
+                }
+
+                @Override
+                public void stopBrowsing() {
+                    browsers.remove(browsing);
+                }
+            };
+        }
+    }
+
+    private static final String LOOPBACK_HOST = InetAddress.getLoopbackAddress().getHostAddress();
+
+    private static final LanLinks.Sockets LOOPBACK = new LanLinks.Sockets() {
+        @Override
+        public ServerSocket listen() throws java.io.IOException {
+            return new ServerSocket(0, 8, InetAddress.getLoopbackAddress());
+        }
+
+        @Override
+        public Socket connect(final String host, final int port) throws java.io.IOException {
+            return new Socket(host, port);
+        }
+    };
 
     /** One phone: its radio, scanner, executors, store and discovery. */
     private final class Phone implements LinkRadio, BleScanner {
@@ -65,12 +127,22 @@ final class NearbyDiscoveryTest {
         int serverHandles;
 
         Phone(final String token, final int index) throws Exception {
+            this(token, index, null);
+        }
+
+        final LanLinks lanLinks;
+
+        Phone(final String token, final int index, final WifiNetwork wifi) throws Exception {
             this.token = token;
             this.party = fixtures.peer(index, 1);
             this.stack = Fixtures.openInMemory();
             closing.add(stack);
             closing.add(links::shutdownNow);
             closing.add(storage::shutdownNow);
+            this.lanLinks = wifi == null ? null : new LanLinks(LOOPBACK, links, System::currentTimeMillis);
+            if (lanLinks != null) {
+                closing.add(lanLinks::shutdown);
+            }
             this.discovery = new NearbyDiscovery(
                     this,
                     this,
@@ -79,7 +151,8 @@ final class NearbyDiscoveryTest {
                     links,
                     storage,
                     System::currentTimeMillis,
-                    () -> {});
+                    () -> {},
+                    wifi == null ? null : new NearbyDiscovery.WifiSide(lanLinks, wifi.member()));
             air.put(token, this);
         }
 
@@ -169,6 +242,10 @@ final class NearbyDiscoveryTest {
 
     /** Every scanning phone sees every advertising (serving) phone, then waits a little. */
     private void scanRound() throws InterruptedException {
+        if (!bluetoothInRange) {
+            Thread.sleep(100);
+            return;
+        }
         for (final Phone scanner : air.values()) {
             final BleScanner.Listener listener = scanner.scanning;
             for (final Phone advertiser : air.values()) {
@@ -252,5 +329,61 @@ final class NearbyDiscoveryTest {
         assertTrue(a.discovery.state().cards().isEmpty(), "a never shows the person they blocked");
         assertTrue(
                 b.discovery.state().cards().isEmpty(), "and the blocked person never gets a card of a (SRS-SAF-002)");
+    }
+
+    @Test
+    void twoPhonesOnlyOnTheSameWifiShowOneCardEachSayingSo() throws Exception {
+        final WifiNetwork wifi = new WifiNetwork();
+        final Phone a = new Phone("a", 1, wifi);
+        final Phone b = new Phone("b", 2, wifi);
+        bluetoothInRange = false;
+        onMain(a.discovery::start);
+        onMain(b.discovery::start);
+        until(() -> showsOne(a) && showsOne(b), "both phones show one card over Wi-Fi");
+        assertEquals(b.key(), a.discovery.state().cards().get(0).peerKey(), "a sees b's real identity");
+        assertTrue(a.discovery.state().cards().get(0).onlyOnWifi(), "a's card for b says 'On the same Wi-Fi'");
+        assertTrue(b.discovery.state().cards().get(0).onlyOnWifi(), "and b's for a");
+
+        onMain(a.discovery::stop);
+        a.links.submit(() -> null).get(5, TimeUnit.SECONDS);
+        assertEquals(FeedState.Kind.NOT_VISIBLE, a.discovery.state().kind(), "stop empties the screen at once");
+        assertEquals(-1, a.lanLinks.port(), "and the Wi-Fi server is closed");
+        assertTrue(wifi.adverts.size() <= 1, "and a's advert is withdrawn");
+    }
+
+    @Test
+    void aPersonMetOverBluetoothAndWifiIsOneCardThatSaysHereRightNow() throws Exception {
+        final WifiNetwork wifi = new WifiNetwork();
+        final Phone a = new Phone("a", 1, wifi);
+        final Phone b = new Phone("b", 2, wifi);
+        onMain(a.discovery::start);
+        onMain(b.discovery::start);
+        until(
+                () -> showsOne(a)
+                        && showsOne(b)
+                        && !a.discovery.state().cards().get(0).onlyOnWifi()
+                        && !b.discovery.state().cards().get(0).onlyOnWifi(),
+                "both phones show one card, vouched for by Bluetooth");
+        for (int i = 0; i < 10; i++) {
+            scanRound();
+        }
+        assertEquals(1, a.discovery.state().cards().size(), "one person, one card, whatever the path");
+        assertEquals(1, b.discovery.state().cards().size());
+    }
+
+    @Test
+    void aBlockedPersonIsNotShownOverWifiEither() throws Exception {
+        final WifiNetwork wifi = new WifiNetwork();
+        final Phone a = new Phone("a", 1, wifi);
+        final Phone b = new Phone("b", 2, wifi);
+        a.block(b.key());
+        bluetoothInRange = false;
+        onMain(a.discovery::start);
+        onMain(b.discovery::start);
+        for (int i = 0; i < 40; i++) {
+            scanRound();
+        }
+        assertTrue(a.discovery.state().cards().isEmpty(), "a never shows the person they blocked");
+        assertTrue(b.discovery.state().cards().isEmpty(), "and the blocked person gets no card of a (SRS-SAF-002)");
     }
 }

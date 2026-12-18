@@ -25,6 +25,16 @@
  * at every start, so a block placed elsewhere in the meantime always applies.
  * Stopping forgets every card at once and closes every link; nothing about
  * anyone met is kept past the presence age-out.
+ *
+ * WP-06 S9b (ADR-018): with a Wi-Fi side, a second DiscoveryEngine runs over
+ * the Wi-Fi local link (LanLinks), fed by LanDiscovery instead of the
+ * Bluetooth scan, on the same link executor, under the same Visible Nearby
+ * switch, block list and handshake budget. Both engines' verified peers go
+ * into the one feed presence table, keyed on identity, so someone met over
+ * both is one card; the card remembers whether Bluetooth vouched for them
+ * recently, and one known only over Wi-Fi says "On the same Wi-Fi". Consent
+ * items still travel over Bluetooth only until the route book carries the
+ * Wi-Fi path (S9b order of work, step 3; the orchestrator decides routes).
  */
 
 package com.lumos.app.nearby;
@@ -39,6 +49,8 @@ import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.RescanLadder;
 import com.lumos.app.ble.ScanDutyCycle;
 import com.lumos.app.ble.ScanSighting;
+import com.lumos.app.lan.LanDiscovery;
+import com.lumos.app.lan.LanLinks;
 import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
@@ -81,6 +93,8 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     private final LongSupplier clock;
     private final Runnable changed;
     private final DiscoveryEngine engine;
+    private final DiscoveryEngine wifiEngine;
+    private final LanDiscovery lan;
     private final BlockedPeers blocked;
     private final SecureRandom random = new SecureRandom();
 
@@ -116,6 +130,30 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             final Executor storage,
             final LongSupplier clock,
             final Runnable changed) {
+        this(link, scanner, identity, store, linkExecutor, storage, clock, changed, null);
+    }
+
+    /**
+     * @param link the radio (AndroidGattLink on a device)
+     * @param scanner the advertisement scanner
+     * @param identity this install's HELLO identity
+     * @param store the open store (hidden and blocked lists, the metric)
+     * @param linkExecutor the serial executor the radio and engine run on
+     * @param storage the store's serial executor
+     * @param clock the millisecond clock
+     * @param changed called after the feed state changes, on the store's executor
+     * @param wifi the Wi-Fi local link, or null for Bluetooth alone
+     */
+    public NearbyDiscovery(
+            final LinkRadio link,
+            final BleScanner scanner,
+            final DiscoveryEngine.Identity identity,
+            final LocalStore store,
+            final ScheduledExecutorService linkExecutor,
+            final Executor storage,
+            final LongSupplier clock,
+            final Runnable changed,
+            final WifiSide wifi) {
         this.link = link;
         this.scanner = scanner;
         this.store = store;
@@ -132,10 +170,43 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                 new PresenceTable(),
                 this::refuses);
         engine.setOnFound((peer, now) -> storage.execute(() -> {
-            feedPresence.record(peer, now);
+            feedPresence.record(peer, now, PresenceTable.Transport.BLUETOOTH);
             publish();
         }));
         linkExecutor.execute(() -> link.bind(engine));
+        if (wifi == null) {
+            this.wifiEngine = null;
+            this.lan = null;
+            return;
+        }
+        this.wifiEngine = new DiscoveryEngine(
+                wifi.links,
+                identity,
+                this::nonce,
+                (long) LumosConstants.HELLO_HANDSHAKE_TIMEOUT_SEC_DEFAULT * 1000,
+                new PresenceTable(),
+                this::refuses);
+        wifiEngine.setOnFound((peer, now) -> storage.execute(() -> {
+            feedPresence.record(peer, now, PresenceTable.Transport.WIFI);
+            publish();
+        }));
+        this.lan = new LanDiscovery(wifi.directory, wifi.links, linkExecutor, wifiEngine::onSighting, clock);
+        linkExecutor.execute(() -> wifi.links.bind(wifiEngine));
+    }
+
+    /** The Wi-Fi local link's parts (WP-06 S9b): its connections and its service directory. */
+    public static final class WifiSide {
+        private final LanLinks links;
+        private final LanDiscovery.Directory directory;
+
+        /**
+         * @param links the Wi-Fi link connections, reporting on the link executor
+         * @param directory NSD on a phone
+         */
+        public WifiSide(final LanLinks links, final LanDiscovery.Directory directory) {
+            this.links = links;
+            this.directory = directory;
+        }
     }
 
     /** Starts looking, connecting and answering. Main thread; idempotent. */
@@ -178,11 +249,20 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                     });
                 }
             });
+            if (lan != null) {
+                // Without Wi-Fi, or if the network refuses, Bluetooth carries on alone.
+                wifiEngine.start();
+                lan.start();
+            }
         });
         ticker = linkExecutor.scheduleWithFixedDelay(
                 () -> {
                     final long now = clock.getAsLong();
                     engine.tick(now);
+                    if (lan != null) {
+                        lan.resight();
+                        wifiEngine.tick(now);
+                    }
                     storage.execute(() -> {
                         final ConsentDesk consent = desk;
                         if (consent != null) {
@@ -212,6 +292,10 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             scanner.stop();
             engine.stop();
             link.close();
+            if (lan != null) {
+                lan.stop();
+                wifiEngine.stop();
+            }
         });
         storage.execute(() -> {
             if (feed != null) {

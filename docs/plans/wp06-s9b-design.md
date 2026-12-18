@@ -48,6 +48,34 @@ Apple shows this sentence under "Lumos would like to find and connect to devices
 
 Under ADR-018 B, someone on the same Wi-Fi may be anywhere on that network, so the Nearby screen also needs honest wording for a card found only over Wi-Fi. **Approved** (2026-12-19) small line on such a card: "On the same Wi-Fi".
 
+## 5a. Owner decision still needed: the local-radio disclosure
+
+`docs/legal/local-radio-disclosure.md` (shipped in the app, version 2026-08-19.1, owner-reviewed under G-09) says Lumos finds people "using Bluetooth Low Energy". With S9b that is no longer the whole truth, so the slice must not ship until the disclosure says so. The agent does not edit shipped legal text; **proposed** new section for the owner to approve or change (a new document version, which the onboarding documents step will show):
+
+> ## On the same Wi-Fi
+>
+> When Visible Nearby is on and your phone is on Wi-Fi, Lumos also looks for other Lumos phones on that same Wi-Fi network. Your phone announces a random code on the network. It is not your name, your phone's name or a fixed identifier, and it is new every time you turn on Visible Nearby.
+>
+> Anyone on the same network with Visible Nearby on can find you this way, even if they are not in the same room, for example elsewhere in the same office or building. Their card says "On the same Wi-Fi", so you can tell. The connection stays on that network: it never goes over the internet and never uses mobile data. Turning off Visible Nearby stops it at once. On iPhone, the system asks your permission the first time; if you say no, Lumos still works over Bluetooth.
+
+And the opening sentence would read: "Lumos finds people near you using Bluetooth Low Energy - the same short-range radio your headphones use - and, when you are on Wi-Fi, the Wi-Fi network you are on."
+
+## 5b. Build state (2026-12-19)
+
+| Part | Android | iPhone |
+|---|---|---|
+| Link connections (`LanLinks`), stream reader | done | done |
+| Random instance name | done | done |
+| Discovery (`LanDiscovery`): advert, browse, resight, stop | done | done |
+| Platform directory | `NsdDirectory` | `BonjourDirectory` |
+| Wi-Fi-only sockets | `WifiSockets` | `LanLinks.wifiOnly()` |
+| Second engine in Nearby, one card per person | done | done |
+| "On the same Wi-Fi" card line | done | done |
+| Local-network prompt wording | n/a | done (Info.plist) |
+| Consent items over the Wi-Fi link (route book) | next | next |
+| Local-radio disclosure | owner decision (5a) | owner decision (5a) |
+| Two real phones on one network (AT-011) | owner row | owner row |
+
 ## 6. Tests
 
 - **Shared:** the S9a stream vectors (done). Nothing new is needed on the wire; the HELLO and link vectors already cover the handshake.

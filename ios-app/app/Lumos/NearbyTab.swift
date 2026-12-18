@@ -323,7 +323,10 @@ struct PeopleNearby: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Someone nearby").font(.headline)
-                        Text("Here right now").font(.callout).foregroundColor(.secondary)
+                        // WP-06 S9b: "Here right now" only when Bluetooth vouches for them; a
+                        // person known only over Wi-Fi may be anywhere on the network.
+                        Text(card.onlyOnWifi ? "On the same Wi-Fi" : "Here right now")
+                            .font(.callout).foregroundColor(.secondary)
                         if let status = sent[card.peerKey] {
                             Text(SentLine.text(status)).font(.footnote)
                         }

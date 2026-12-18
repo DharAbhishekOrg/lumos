@@ -249,6 +249,8 @@
         the moment Lumos is sure they are real.</string>
     <string name="nearby_card_title">Someone nearby</string>
     <string name="nearby_card_subtitle">Here right now</string>
+    <!-- WP-06 S9b: someone found only over Wi-Fi may be anywhere on the network (owner wording, 2026-12-19). -->
+    <string name="nearby_card_subtitle_wifi">On the same Wi-Fi</string>
     <string name="nearby_card_hide">Hide</string>
     <string name="nearby_card_interested">Interested</string>
     <string name="nearby_sent_sending">Sending your request…</string>
