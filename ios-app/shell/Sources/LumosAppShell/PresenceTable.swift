@@ -18,6 +18,14 @@ import LumosProtocolGenerated
 /// Authenticated nearby presence (TRS-ENV-002).
 public final class PresenceTable {
 
+    /// How a HELLO reached this phone (WP-06 S9b).
+    public enum Transport: Sendable {
+        /// Over Bluetooth: the person is physically close.
+        case bluetooth
+        /// Over the Wi-Fi local link: the person shares the network and may be anywhere on it.
+        case wifi
+    }
+
     /// One present peer, as the Nearby surfaces may know it.
     public struct Card: Sendable, Equatable {
         /// The hex SRS-IDN-002 identifier - the dedup key, not UI copy.
@@ -28,7 +36,19 @@ public final class PresenceTable {
         public let venueHint: Int64
         /// When the peer last completed an authenticated HELLO.
         public let confirmedAtMillis: Int64
+        /// When the peer last completed one over Bluetooth, or nil if never.
+        public let bluetoothAtMillis: Int64?
+
+        /// Whether this person is known only over Wi-Fi: no Bluetooth HELLO
+        /// within the age-out bound of the latest one. Such a card says "On the
+        /// same Wi-Fi", not "Here right now" (owner decision, 2026-12-19).
+        public var onlyOnWifi: Bool {
+            guard let bluetooth = bluetoothAtMillis else { return true }
+            return confirmedAtMillis - bluetooth > PresenceTable.ageOutMillis
+        }
     }
+
+    private static var ageOutMillis: Int64 { Int64(LumosConstants.presenceAgeoutSecDefault) * 1000 }
 
     private var cards: [String: Card] = [:]
 
@@ -43,15 +63,18 @@ public final class PresenceTable {
     /// - Parameters:
     ///   - peer: the authenticated peer
     ///   - nowMillis: the caller's clock
+    ///   - transport: how the HELLO arrived; a peer met over both is one
+    ///     card, keyed on identity, never on the transport (TRS-PROTO-018)
     /// - Returns: the card, new or refreshed
     @discardableResult
-    public func record(_ peer: HelloExchange.Peer, nowMillis: Int64) -> Card {
+    public func record(_ peer: HelloExchange.Peer, nowMillis: Int64, over transport: Transport = .bluetooth) -> Card {
         let key = Self.keyFor(peerId: peer.id)
         let card = Card(
             peerKey: key,
             capabilityBits: peer.fields.capabilityBits,
             venueHint: peer.fields.venueHint,
-            confirmedAtMillis: nowMillis)
+            confirmedAtMillis: nowMillis,
+            bluetoothAtMillis: transport == .bluetooth ? nowMillis : cards[key]?.bluetoothAtMillis)
         cards[key] = card
         return card
     }
@@ -70,7 +93,7 @@ public final class PresenceTable {
     /// - Returns: how many cards aged out
     @discardableResult
     public func prune(nowMillis: Int64) -> Int {
-        let bound = Int64(LumosConstants.presenceAgeoutSecDefault) * 1000
+        let bound = Self.ageOutMillis
         let before = cards.count
         cards = cards.filter { nowMillis - $0.value.confirmedAtMillis <= bound }
         return before - cards.count

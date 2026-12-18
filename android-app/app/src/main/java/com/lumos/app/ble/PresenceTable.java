@@ -29,6 +29,17 @@ import java.util.Map;
 /** Authenticated nearby presence (TRS-ENV-002). */
 public final class PresenceTable {
 
+    /** How a HELLO reached this phone (WP-06 S9b). */
+    public enum Transport {
+        /** Over Bluetooth: the person is physically close. */
+        BLUETOOTH,
+        /** Over the Wi-Fi local link: the person shares the network and may be anywhere on it. */
+        WIFI
+    }
+
+    /** No Bluetooth confirmation yet. */
+    private static final long NEVER = Long.MIN_VALUE;
+
     /** One present peer, as the Nearby surfaces may know it. */
     public static final class Card {
 
@@ -36,13 +47,19 @@ public final class PresenceTable {
         private final int capabilityBits;
         private final long venueHint;
         private final long confirmedAtMillis;
+        private final long bluetoothAtMillis;
 
         private Card(
-                final String peerKey, final int capabilityBits, final long venueHint, final long confirmedAtMillis) {
+                final String peerKey,
+                final int capabilityBits,
+                final long venueHint,
+                final long confirmedAtMillis,
+                final long bluetoothAtMillis) {
             this.peerKey = peerKey;
             this.capabilityBits = capabilityBits;
             this.venueHint = venueHint;
             this.confirmedAtMillis = confirmedAtMillis;
+            this.bluetoothAtMillis = bluetoothAtMillis;
         }
 
         /** @return the hex SRS-IDN-002 identifier - the dedup key, not UI copy */
@@ -64,6 +81,17 @@ public final class PresenceTable {
         public long confirmedAtMillis() {
             return confirmedAtMillis;
         }
+
+        /**
+         * Whether this person is known only over Wi-Fi: no Bluetooth HELLO
+         * within the age-out bound of the latest one. Such a card says "On the
+         * same Wi-Fi", not "Here right now" (owner decision, 2026-12-19).
+         *
+         * @return true when only the Wi-Fi link vouches for them now
+         */
+        public boolean onlyOnWifi() {
+            return bluetoothAtMillis == NEVER || confirmedAtMillis - bluetoothAtMillis > ageOutMillis();
+        }
     }
 
     private final Map<String, Card> cards = new LinkedHashMap<>();
@@ -77,9 +105,26 @@ public final class PresenceTable {
      * @return the card, new or refreshed
      */
     public Card record(final HelloExchange.Peer peer, final long nowMillis) {
+        return record(peer, nowMillis, Transport.BLUETOOTH);
+    }
+
+    /**
+     * Records a completed, authenticated exchange and the transport it came
+     * over. A peer met over both is one card, keyed on identity, never on the
+     * transport (TRS-PROTO-018).
+     *
+     * @param peer the authenticated peer
+     * @param nowMillis the caller's clock
+     * @param transport how the HELLO arrived
+     * @return the card, new or refreshed
+     */
+    public Card record(final HelloExchange.Peer peer, final long nowMillis, final Transport transport) {
         final String key = keyFor(peer.id());
+        final Card previous = cards.get(key);
+        final long bluetooth =
+                transport == Transport.BLUETOOTH ? nowMillis : previous == null ? NEVER : previous.bluetoothAtMillis;
         final Card card =
-                new Card(key, peer.fields().capabilityBits(), peer.fields().venueHint(), nowMillis);
+                new Card(key, peer.fields().capabilityBits(), peer.fields().venueHint(), nowMillis, bluetooth);
         cards.put(key, card);
         return card;
     }
@@ -92,7 +137,7 @@ public final class PresenceTable {
      * @return how many cards aged out
      */
     public int prune(final long nowMillis) {
-        final long bound = (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000;
+        final long bound = ageOutMillis();
         final int before = cards.size();
         cards.values().removeIf(c -> nowMillis - c.confirmedAtMillis() > bound);
         return before - cards.size();
@@ -133,5 +178,9 @@ public final class PresenceTable {
             sb.append(Character.forDigit(x & 0xF, 16));
         }
         return sb.toString();
+    }
+
+    private static long ageOutMillis() {
+        return (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000;
     }
 }

@@ -54,6 +54,26 @@ public final class NearbyDiscovery: @unchecked Sendable {
     private let changed: @Sendable () -> Void
     private let blocked: BlockedPeers
     private var engine: DiscoveryEngine!
+    // WP-06 S9b: the Wi-Fi local link's engine and discovery, or nil for Bluetooth alone.
+    private var wifiEngine: DiscoveryEngine?
+    private var wifiLinks: LanLinks?
+    private var lan: LanDiscovery?
+    // S12a: where the Wi-Fi link's counts go (the route book's), behind the lock.
+    private var wifiCounts: TransportMetrics?
+
+    /// The Wi-Fi local link's parts (WP-06 S9b, ADR-018): its connections and its service directory.
+    public struct WifiSide {
+        let links: LanLinks
+        let directory: LanDirectory
+
+        /// - Parameters:
+        ///   - links: the Wi-Fi link connections, reporting on the link queue
+        ///   - directory: Bonjour on a phone
+        public init(links: LanLinks, directory: LanDirectory) {
+            self.links = links
+            self.directory = directory
+        }
+    }
 
     // Store-queue state.
     private let feedPresence = PresenceTable()
@@ -77,10 +97,18 @@ public final class NearbyDiscovery: @unchecked Sendable {
     ///   - storage: the store's serial queue
     ///   - clock: the millisecond clock
     ///   - changed: called after the feed state changes, on the store's queue
+    ///   - wifi: the Wi-Fi local link, or nil for Bluetooth alone. With it, a
+    ///     second engine runs over Wi-Fi under the same switch, block list and
+    ///     budget; both engines' verified peers go into the one feed table,
+    ///     keyed on identity, so someone met over both is one card, and one
+    ///     known only over Wi-Fi says "On the same Wi-Fi". A consent item goes
+    ///     over whichever local link has the person, Bluetooth first; both are
+    ///     the same local session to the route book, which alone decides routes.
     public init(
         link: LinkRadio, scanner: BleScanning, identity: NearbyIdentity, store: LocalStore,
         linkQueue: DispatchQueue, storage: DispatchQueue,
-        clock: @escaping @Sendable () -> Int64, changed: @escaping @Sendable () -> Void
+        clock: @escaping @Sendable () -> Int64, changed: @escaping @Sendable () -> Void,
+        wifi: WifiSide? = nil
     ) {
         self.link = link
         self.scanner = scanner
@@ -97,11 +125,44 @@ public final class NearbyDiscovery: @unchecked Sendable {
             freshHandshake: identity.freshHandshake)
         engine.onFound = { [unowned self] peer, now in
             self.storage.async {
-                _ = self.feedPresence.record(peer, nowMillis: now)
+                _ = self.feedPresence.record(peer, nowMillis: now, over: .bluetooth)
                 self.publish()
             }
         }
         linkQueue.async { self.link.bind(self.engine) }
+        guard let wifi else { return }
+        let wifiEngine = DiscoveryEngine(
+            radio: wifi.links, freshExchange: identity.freshExchange, nonces: Self.nonce,
+            handshakeTimeoutMillis: Int64(LumosConstants.helloHandshakeTimeoutSecDefault) * 1000,
+            presence: PresenceTable(), refuses: { [unowned self] key in self.refuses(key) },
+            freshHandshake: identity.freshHandshake)
+        wifiEngine.onFound = { [unowned self] peer, now in
+            self.countedMetrics?.wifiMet()
+            self.storage.async {
+                _ = self.feedPresence.record(peer, nowMillis: now, over: .wifi)
+                self.publish()
+            }
+        }
+        self.wifiEngine = wifiEngine
+        self.wifiLinks = wifi.links
+        self.lan = LanDiscovery(
+            directory: wifi.directory, server: wifi.links, sightings: { wifiEngine.onSighting($0) }, clock: clock)
+        linkQueue.async {
+            if let engine = self.wifiEngine { self.wifiLinks?.bind(engine) }
+        }
+    }
+
+    /// Counts the Wi-Fi link's work into the debug-only transport counts (S12a). Any queue.
+    public func countWifi(into metrics: TransportMetrics) {
+        lock.lock()
+        wifiCounts = metrics
+        lock.unlock()
+    }
+
+    private var countedMetrics: TransportMetrics? {
+        lock.lock()
+        defer { lock.unlock() }
+        return wifiCounts
     }
 
     /// True while discovery runs.
@@ -153,12 +214,17 @@ public final class NearbyDiscovery: @unchecked Sendable {
                         self.publish()
                     }
                 })
+            // Without Wi-Fi, or if the network or the person refuses, Bluetooth carries on alone.
+            self.wifiEngine?.start()
+            self.lan?.start()
         }
         let ticker = DispatchSource.makeTimerSource(queue: linkQueue)
         ticker.schedule(deadline: .now() + .milliseconds(Self.tickMillis), repeating: .milliseconds(Self.tickMillis))
         ticker.setEventHandler {
             let now = self.clock()
             self.engine.tick(nowMillis: now)
+            self.lan?.resight()
+            self.wifiEngine?.tick(nowMillis: now)
             self.storage.async {
                 self.desk?.ageOut(nowMillis: now)
                 self.publish()
@@ -210,6 +276,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
             self.scanner.stop()
             self.engine.stop()
             self.link.close()
+            self.lan?.stop()
+            self.wifiEngine?.stop()
         }
         storage.async {
             try? self.feed?.viewEnded(nowMillis: self.clock())
@@ -228,7 +296,10 @@ public final class NearbyDiscovery: @unchecked Sendable {
         desk = consent
         let bridge = ConsentBridge(desk: consent, storage: storage, clock: clock)
         consentBridge = bridge
-        linkQueue.async { self.engine.onConsent = bridge }
+        linkQueue.async {
+            self.engine.onConsent = bridge
+            self.wifiEngine?.onConsent = bridge
+        }
     }
 
     /// The desk's courier: queues one consent item on a fresh keyed link. A
@@ -242,10 +313,22 @@ public final class NearbyDiscovery: @unchecked Sendable {
     /// own 16-byte message id in the sealed header (nearby chat).
     public func sendConsent(peerKey: String, messageClass: UInt8, messageID: Data, payload: Data) -> Bool {
         linkQueue.async {
-            if !self.engine.sendConsent(
+            // WP-06 S9b: the local link that has them carries it - Bluetooth if
+            // it does, else the Wi-Fi link. Both are the same local session to
+            // the route book; this only picks the radio, never the route.
+            let now = self.clock()
+            var carried = self.engine.sendConsent(
                 peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
-                nowMillis: self.clock())
+                nowMillis: now)
+            if !carried,
+                self.wifiEngine?.sendConsent(
+                    peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
+                    nowMillis: now) == true
             {
+                carried = true
+                self.countedMetrics?.wifiCarried()
+            }
+            if !carried {
                 self.storage.async { self.desk?.unreachable(peerKey: peerKey, messageClass: messageClass) }
             }
         }

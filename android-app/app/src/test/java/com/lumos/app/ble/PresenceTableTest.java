@@ -15,7 +15,9 @@
 package com.lumos.app.ble;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.hello.Hello;
@@ -160,6 +162,30 @@ final class PresenceTableTest {
         assertEquals(0, table.prune(bound), "exactly at the bound is still present");
         assertEquals(1, table.prune(bound + 1), "past the bound, the card goes");
         assertEquals(0, table.size());
+    }
+
+    @Test
+    void aPersonMetOverWifiAndBluetoothIsOneCardMarkedByTheNearestPath() throws Exception {
+        final Party alice = new Party(new byte[Hello.EID_LEN]);
+        final Party bob = new Party(new byte[Hello.EID_LEN]);
+        final HelloExchange.Peer peer = alice.exchange.onAck(bob.exchange.onHello(alice.exchange.start(nonce(6))));
+        final long bound = (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000;
+
+        table.record(peer, 1000, PresenceTable.Transport.WIFI);
+        assertTrue(table.cards().get(0).onlyOnWifi(), "met only over Wi-Fi: 'On the same Wi-Fi'");
+
+        table.record(peer, 2000, PresenceTable.Transport.BLUETOOTH);
+        assertEquals(1, table.size(), "both paths, one card (TRS-PROTO-018)");
+        assertFalse(table.cards().get(0).onlyOnWifi(), "Bluetooth says they are here");
+
+        table.record(peer, 3000, PresenceTable.Transport.WIFI);
+        assertFalse(table.cards().get(0).onlyOnWifi(), "a recent Bluetooth HELLO still counts");
+
+        table.record(peer, 2000 + bound + 1, PresenceTable.Transport.WIFI);
+        assertTrue(table.cards().get(0).onlyOnWifi(), "Bluetooth aged out: only Wi-Fi vouches now");
+
+        table.record(peer, 2000 + bound + 2);
+        assertFalse(table.cards().get(0).onlyOnWifi(), "the plain record is Bluetooth, as before S9b");
     }
 
     /** Builds Bob's ACK under a rotated EID, signed by his real identity. */

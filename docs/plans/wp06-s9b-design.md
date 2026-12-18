@@ -1,7 +1,7 @@
 # WP-06 S9b: the Wi-Fi local link, design before code
 
 - **Status:** written 2026-12-18 by the agent, for the next session. Builds on ADR-018 (decided B, 2026-12-17), CR-017 (accepted 2026-12-18) and S9a (the stream reader, PR #198).
-- **One owner decision is needed before the iPhone half ships:** the wording of Apple's local-network prompt (section 5).
+- **Owner decisions taken 2026-12-19 (chat):** the proposed local-network prompt wording and the "On the same Wi-Fi" card line, both as written in section 5.
 
 ## 1. What S9b delivers
 
@@ -40,13 +40,42 @@ The discovery engine is already radio-neutral. It asks a `Radio` to `connect(han
 | Info.plist | `NSBonjourServices: [_lumos._tcp]` and `NSLocalNetworkUsageDescription` (section 5). |
 | Prompt timing | Apple shows its local-network prompt on first use. It is triggered only the first time Visible Nearby turns on while on Wi-Fi, never at launch. If the person declines, Lumos works over Bluetooth exactly as today. |
 
-## 5. Owner decision: the local-network prompt wording
+## 5. Owner decision: the local-network prompt wording (approved 2026-12-19)
 
-Apple shows this sentence under "Lumos would like to find and connect to devices on your local network". **Proposed** (it mirrors the existing Bluetooth wording):
+Apple shows this sentence under "Lumos would like to find and connect to devices on your local network". **Approved by the owner on 2026-12-19** (it mirrors the existing Bluetooth wording):
 
 > Lumos uses your Wi-Fi network to find people near you who are also using Lumos, only while you have Visible Nearby turned on. It is faster than Bluetooth alone; if you say no, Lumos still works over Bluetooth.
 
-Under ADR-018 B, someone on the same Wi-Fi may be anywhere on that network, so the Nearby screen also needs honest wording for a card found only over Wi-Fi. **Proposed** small line on such a card: "On the same Wi-Fi".
+Under ADR-018 B, someone on the same Wi-Fi may be anywhere on that network, so the Nearby screen also needs honest wording for a card found only over Wi-Fi. **Approved** (2026-12-19) small line on such a card: "On the same Wi-Fi".
+
+## 5a. Owner decision: the local-radio disclosure (approved and applied 2026-12-19)
+
+`docs/legal/local-radio-disclosure.md` (shipped in the app, version 2026-08-19.1, owner-reviewed under G-09) says Lumos finds people "using Bluetooth Low Energy". With S9b that is no longer the whole truth, so the slice must not ship until the disclosure says so. The owner approved a shorter form of the proposal below on 2026-12-19 (chat); it is in the page as version 2026-12-19.1, which the onboarding documents step shows again. The proposal as first drafted:
+
+> ## On the same Wi-Fi
+>
+> When Visible Nearby is on and your phone is on Wi-Fi, Lumos also looks for other Lumos phones on that same Wi-Fi network. Your phone announces a random code on the network. It is not your name, your phone's name or a fixed identifier, and it is new every time you turn on Visible Nearby.
+>
+> Anyone on the same network with Visible Nearby on can find you this way, even if they are not in the same room, for example elsewhere in the same office or building. Their card says "On the same Wi-Fi", so you can tell. The connection stays on that network: it never goes over the internet and never uses mobile data. Turning off Visible Nearby stops it at once. On iPhone, the system asks your permission the first time; if you say no, Lumos still works over Bluetooth.
+
+And the opening sentence would read: "Lumos finds people near you using Bluetooth Low Energy - the same short-range radio your headphones use - and, when you are on Wi-Fi, the Wi-Fi network you are on."
+
+## 5b. Build state (2026-12-19)
+
+| Part | Android | iPhone |
+|---|---|---|
+| Link connections (`LanLinks`), stream reader | done | done |
+| Random instance name | done | done |
+| Discovery (`LanDiscovery`): advert, browse, resight, stop | done | done |
+| Platform directory | `NsdDirectory` | `BonjourDirectory` |
+| Wi-Fi-only sockets | `WifiSockets` | `LanLinks.wifiOnly()` |
+| Second engine in Nearby, one card per person | done | done |
+| "On the same Wi-Fi" card line | done | done |
+| Local-network prompt wording | n/a | done (Info.plist) |
+| Consent items over the Wi-Fi link (the local link that has the person; the route book unchanged) | done | done |
+| Wi-Fi counts in TransportMetrics (S12a: met, carried; debug builds only) | done | done |
+| Local-radio disclosure (shared text, both apps) | done, version 2026-12-19.1 | done, version 2026-12-19.1 |
+| Two real phones on one network (AT-011) | owner row | owner row |
 
 ## 6. Tests
 

@@ -33,12 +33,17 @@ public final class TransportMetrics: @unchecked Sendable {
         public var relayAnswered: Int64 = 0
         /// Relay runs where it did not.
         public var relayDown: Int64 = 0
+        /// People verified over the Wi-Fi local link (WP-06 S9b).
+        public var wifiMet: Int64 = 0
+        /// Consent items handed to the Wi-Fi local link.
+        public var wifiCarried: Int64 = 0
 
         /// One line for a debug screen, in plain words (Android's, word for word).
         public var summary: String {
             "Nearby: \(nearbySent) sent, \(nearbyFailed) failed, \(nearbyDuplicates) repeats dropped"
                 + " · Links: \(linksUp) up, \(linksLost) lost"
                 + " · Internet: \(relayAnswered) answered, \(relayDown) not"
+                + " · Wi-Fi: \(wifiMet) met, \(wifiCarried) carried"
         }
     }
 
@@ -67,6 +72,12 @@ public final class TransportMetrics: @unchecked Sendable {
 
     /// A relay run ended.
     func relayRun(answered: Bool) { bump(answered ? \.relayAnswered : \.relayDown) }
+
+    /// Someone was verified over the Wi-Fi local link (WP-06 S9b).
+    public func wifiMet() { bump(\.wifiMet) }
+
+    /// A consent item was handed to the Wi-Fi local link (WP-06 S9b).
+    public func wifiCarried() { bump(\.wifiCarried) }
 
     /// The counts now.
     public var snapshot: Snapshot {
