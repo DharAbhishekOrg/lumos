@@ -1,15 +1,17 @@
-// Lumos - protocol/qr / Go conformance to the meet-by-code QR vectors, and the privacy shape of a code.
+// Lumos - protocol/qr / Go conformance to the meet-by-code QR vectors (CR-018), and the privacy shape of a code.
 // Author: dhar.abhishek.email@gmail.com
 // Implements: SRS-TRN-014, TRS-TRN-014, SRS-NFR-PRI-002, TRS-TST-001
 // ADRs: ADR-019
 // Threading: any
 // Notes: WP-06 S11a. The committed-file direction: every codec case encodes
-// to its text and decodes back; every decode case gives its result; every
-// token timeline replays through a fresh TokenBook. The size test holds the
-// ADR's promise that a code is small and carries no lasting identifier.
+// to its bytes and decodes back; every decode case gives its result; every
+// scan case gives its expiry verdict; every token timeline replays through a
+// fresh TokenBook. The size test holds CR-018's 38 bytes and the promise that
+// a fresh token changes the code.
 package qr
 
 import (
+	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -20,30 +22,36 @@ import (
 )
 
 type qrVectors struct {
-	Prefix     string `json:"prefix"`
 	PayloadLen int    `json:"payload_len"`
+	SkewSec    uint64 `json:"clock_skew_sec"`
 	Codec      []struct {
-		Name   string `json:"name"`
-		Text   string `json:"text"`
-		Fields struct {
+		Name       string `json:"name"`
+		PayloadHex string `json:"payload_hex"`
+		Fields     struct {
 			EIDHex    string `json:"eid_hex"`
 			TokenHex  string `json:"token_hex"`
-			ExpiresAt uint32 `json:"expires_at"`
+			ExpiresAt uint64 `json:"expires_at"`
 		} `json:"fields"`
 	} `json:"codec"`
 	Decode []struct {
-		Name     string `json:"name"`
-		Text     string `json:"text"`
-		Expected string `json:"expected"`
+		Name       string `json:"name"`
+		PayloadHex string `json:"payload_hex"`
+		Expected   string `json:"expected"`
 	} `json:"decode"`
+	Scan []struct {
+		Name      string `json:"name"`
+		ExpiresAt uint64 `json:"expires_at"`
+		NowSec    uint64 `json:"now_sec"`
+		Expired   bool   `json:"expired"`
+	} `json:"scan"`
 	Tokens []struct {
 		Name   string `json:"name"`
-		TTLSec uint32 `json:"ttl_sec"`
+		TTLSec uint64 `json:"ttl_sec"`
 		Steps  []struct {
 			Op                string `json:"op"`
-			NowSec            uint32 `json:"now_sec"`
+			NowSec            uint64 `json:"now_sec"`
 			TokenHex          string `json:"token_hex"`
-			ExpectedExpiresAt uint32 `json:"expected_expires_at"`
+			ExpectedExpiresAt uint64 `json:"expected_expires_at"`
 			Expected          *bool  `json:"expected"`
 		} `json:"steps"`
 	} `json:"tokens"`
@@ -59,7 +67,7 @@ func loadQR(t *testing.T) qrVectors {
 	if err := json.Unmarshal(raw, &v); err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Codec) == 0 || len(v.Decode) == 0 || len(v.Tokens) == 0 {
+	if len(v.Codec) == 0 || len(v.Decode) == 0 || len(v.Scan) == 0 || len(v.Tokens) == 0 {
 		t.Fatal("no cases")
 	}
 	return v
@@ -76,18 +84,19 @@ func mustHex(t *testing.T, s string) []byte {
 
 func TestConformanceQRCodecVectors(t *testing.T) {
 	v := loadQR(t)
-	if v.Prefix != Prefix || v.PayloadLen != PayloadLen {
-		t.Fatalf("file says %q/%d, the reference %q/%d", v.Prefix, v.PayloadLen, Prefix, PayloadLen)
+	if v.PayloadLen != PayloadLen || v.SkewSec != lumosconstants.MeshClockSkewSecDefault {
+		t.Fatalf("file says %d/%d, the reference %d", v.PayloadLen, v.SkewSec, PayloadLen)
 	}
 	for _, c := range v.Codec {
 		var m Meet
 		copy(m.EID[:], mustHex(t, c.Fields.EIDHex))
 		copy(m.Token[:], mustHex(t, c.Fields.TokenHex))
 		m.ExpiresAt = c.Fields.ExpiresAt
-		if got := Encode(m); got != c.Text {
-			t.Errorf("%s: Encode = %q, want %q", c.Name, got, c.Text)
+		want := mustHex(t, c.PayloadHex)
+		if got := Encode(m); !bytes.Equal(got, want) {
+			t.Errorf("%s: Encode = %x, want %x", c.Name, got, want)
 		}
-		back, res := Decode(c.Text)
+		back, res := Decode(want)
 		if res != OK || back != m {
 			t.Errorf("%s: Decode = %v, %v", c.Name, back, res)
 		}
@@ -96,8 +105,16 @@ func TestConformanceQRCodecVectors(t *testing.T) {
 
 func TestConformanceQRDecodeVectors(t *testing.T) {
 	for _, c := range loadQR(t).Decode {
-		if _, got := Decode(c.Text); string(got) != c.Expected {
+		if _, got := Decode(mustHex(t, c.PayloadHex)); string(got) != c.Expected {
 			t.Errorf("%s: Decode gives %s, want %s", c.Name, got, c.Expected)
+		}
+	}
+}
+
+func TestConformanceQRScanVectors(t *testing.T) {
+	for _, c := range loadQR(t).Scan {
+		if got := Expired(Meet{ExpiresAt: c.ExpiresAt}, c.NowSec); got != c.Expired {
+			t.Errorf("%s: Expired = %v, want %v", c.Name, got, c.Expired)
 		}
 	}
 }
@@ -128,16 +145,14 @@ func TestConformanceQRTokenVectors(t *testing.T) {
 	}
 }
 
-// ADR-019 decision 2: small, and nothing but the fresh values.
-func TestACodeIsSmallAndCarriesNoLastingIdentifier(t *testing.T) {
-	if PayloadLen >= 40 || PayloadLen > lumosconstants.QRBootstrapMaxBytesDefault {
-		t.Fatalf("payload %d bytes: the ADR promises under 40", PayloadLen)
+// CR-018: 38 bytes, inside QR_BOOTSTRAP_MAX_BYTES, and nothing but fresh values.
+func TestACodeIsCR018SizedAndAFreshTokenChangesIt(t *testing.T) {
+	if PayloadLen != 38 || PayloadLen > lumosconstants.QRBootstrapMaxBytesDefault {
+		t.Fatalf("payload %d bytes: CR-018 says 38", PayloadLen)
 	}
-	// Two codes from the same phone a moment apart share only the EID it is
-	// advertising anyway; the token differs every time it is shown.
 	a := Meet{Token: [TokenLen]byte{1}, ExpiresAt: 100}
 	b := Meet{Token: [TokenLen]byte{2}, ExpiresAt: 100}
-	if Encode(a) == Encode(b) {
+	if bytes.Equal(Encode(a), Encode(b)) {
 		t.Fatal("a fresh token must change the code")
 	}
 }
