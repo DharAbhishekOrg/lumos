@@ -36,11 +36,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 
 /** DiscoveryEngine.Radio over TCP connections on the local Wi-Fi network. */
-public final class LanLinks implements LinkRadio {
+public final class LanLinks implements LinkRadio, LanDiscovery.Server {
 
     /** How sockets are made: bound to Wi-Fi on a phone, loopback in tests. */
     public interface Sockets {
@@ -103,6 +104,7 @@ public final class LanLinks implements LinkRadio {
     }
 
     /** @return the port the server listens on, for the network advertisement; -1 when closed */
+    @Override
     public int port() {
         final ServerSocket listening = server;
         return listening == null ? -1 : listening.getLocalPort();
@@ -120,7 +122,12 @@ public final class LanLinks implements LinkRadio {
 
     /** Closes everything and stops the radio's threads; the radio cannot be used again. */
     public void shutdown() {
-        close();
+        final ServerSocket listening = server;
+        server = null;
+        closeQuietly(listening);
+        for (final String handle : open.keySet().toArray(new String[0])) {
+            closeQuietly(open.remove(handle));
+        }
         io.shutdownNow();
         writer.shutdownNow();
     }
@@ -180,10 +187,23 @@ public final class LanLinks implements LinkRadio {
         });
     }
 
+    /**
+     * Ends a link after every frame already queued for it is written: the
+     * engine hangs up straight after sending its last HELLO frame, and closing
+     * at once could drop that frame, leaving the other phone without a card.
+     * The link is forgotten now (no more sends or frames), and the socket is
+     * closed on the writer thread, behind the queued writes.
+     */
     @Override
     public void disconnect(final String handle) {
         final Socket socket = open.remove(handle);
-        closeQuietly(socket);
+        if (socket != null) {
+            try {
+                writer.execute(() -> closeQuietly(socket));
+            } catch (final RejectedExecutionException shutDown) {
+                closeQuietly(socket);
+            }
+        }
     }
 
     private void acceptLoop(final ServerSocket listening) {
@@ -229,9 +249,21 @@ public final class LanLinks implements LinkRadio {
         } catch (final IOException broken) {
             // A reset or a closed socket ends the link below, the same as an orderly close.
         }
-        if (open.remove(handle, socket)) {
+        // The end goes through the links executor too, behind the frames read
+        // before it, so a last frame is never dropped because the link already
+        // looked closed when the engine got to it.
+        try {
+            links.execute(() -> {
+                if (open.remove(handle, socket)) {
+                    closeQuietly(socket);
+                    final DiscoveryEngine bound = engine;
+                    if (bound != null) {
+                        bound.onLinkClosed(handle);
+                    }
+                }
+            });
+        } catch (final RejectedExecutionException shutDown) {
             closeQuietly(socket);
-            ended(handle);
         }
     }
 

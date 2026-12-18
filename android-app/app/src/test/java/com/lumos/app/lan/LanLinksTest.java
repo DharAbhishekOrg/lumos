@@ -156,4 +156,51 @@ final class LanLinksTest {
         } while (n > 0);
         return n;
     }
+
+    @Test
+    void hangingUpRightAfterASendStillDeliversEveryQueuedByte() throws Exception {
+        // The engine hangs up straight after its last HELLO frame; that frame
+        // must still arrive, or the other phone never shows a card.
+        final byte[] frame = new byte[4 * 1024 * 1024];
+        for (int i = 0; i < frame.length; i++) {
+            frame[i] = (byte) (i * 31);
+        }
+        final ExecutorService links = Executors.newSingleThreadExecutor();
+        final java.util.concurrent.CountDownLatch dialled = new java.util.concurrent.CountDownLatch(1);
+        final LanLinks radio = new LanLinks(
+                new LanLinks.Sockets() {
+                    @Override
+                    public ServerSocket listen() throws java.io.IOException {
+                        return new ServerSocket(0, 8, InetAddress.getLoopbackAddress());
+                    }
+
+                    @Override
+                    public Socket connect(final String host, final int port) throws java.io.IOException {
+                        final Socket socket = new Socket(host, port);
+                        dialled.countDown();
+                        return socket;
+                    }
+                },
+                links,
+                System::currentTimeMillis);
+        try (ServerSocket peer = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            links.submit(() -> radio.connect("c1", "127.0.0.1:" + peer.getLocalPort()))
+                    .get();
+            try (Socket in = peer.accept()) {
+                assertTrue(dialled.await(10, TimeUnit.SECONDS));
+                Thread.sleep(200); // the link is registered just after the dial returns
+                links.submit(() -> {
+                            radio.send("c1", frame);
+                            radio.disconnect("c1");
+                        })
+                        .get();
+                final byte[] got = in.getInputStream().readAllBytes();
+                assertEquals(frame.length, got.length, "every queued byte arrives before the close");
+                assertTrue(java.util.Arrays.equals(frame, got));
+            }
+        } finally {
+            links.submit(radio::shutdown).get();
+            links.shutdownNow();
+        }
+    }
 }

@@ -573,4 +573,15 @@
     <Method name="bind"/>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
+
+  <!--
+    WP-06 S9b: WifiSockets keeps the system ConnectivityManager it asks for the
+    current Wi-Fi network. It is a system service handed over once, not a
+    retained caller-owned array or buffer.
+  -->
+  <Match>
+    <Class name="com.lumos.app.lan.WifiSockets"/>
+    <Method name="&lt;init&gt;"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
 </FindBugsFilter>

@@ -131,4 +131,59 @@ final class LanLinksTests: XCTestCase {
         stranger.cancel()
         XCTAssertEqual(b.cards, 0, "nothing is granted to a connection that never said HELLO")
     }
+
+    func testHangingUpRightAfterASendStillDeliversEveryQueuedByte() throws {
+        // The engine hangs up straight after its last HELLO frame; that frame
+        // must still arrive, or the other phone never shows a card.
+        let frame = Data((0..<(4 * 1024 * 1024)).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+        let peerQueue = DispatchQueue(label: "peer")
+        let peer = try NWListener(using: .tcp, on: .any)
+        let ready = expectation(description: "the peer listens")
+        let received = expectation(description: "the peer reads to the end")
+        let box = ReceivedBytes()
+        peer.stateUpdateHandler = { state in
+            if case .ready = state { ready.fulfill() }
+        }
+        peer.newConnectionHandler = { connection in
+            connection.start(queue: peerQueue)
+            box.drain(connection) { received.fulfill() }
+        }
+        peer.start(queue: peerQueue)
+        wait(for: [ready], timeout: 10)
+        let port = try XCTUnwrap(peer.port?.rawValue)
+        let queue = DispatchQueue(label: "hang-up")
+        let loopback = NWParameters.tcp
+        loopback.requiredInterfaceType = .loopback
+        let radio = LanLinks(parameters: loopback, queue: queue, clock: Phone.now)
+        queue.sync { radio.connect(handle: "c1", linkToken: "127.0.0.1:\(port)") }
+        Thread.sleep(forTimeInterval: 0.5)  // the connection becomes ready
+        queue.sync {
+            radio.send(handle: "c1", frame: frame)
+            radio.disconnect(handle: "c1")
+        }
+        wait(for: [received], timeout: 20)
+        XCTAssertEqual(box.count, frame.count, "every queued byte arrives before the close")
+        XCTAssertEqual(box.bytes, frame)
+        peer.cancel()
+    }
+}
+
+/// Bytes a test peer reads until the other side closes.
+private final class ReceivedBytes: @unchecked Sendable {
+    private let lock = NSLock()
+    private var data = Data()
+
+    var count: Int { lock.withLock { data.count } }
+    var bytes: Data { lock.withLock { data } }
+
+    func drain(_ connection: NWConnection, done: @escaping @Sendable () -> Void) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [self] chunk, _, isComplete, error in
+            if let chunk { lock.withLock { data.append(chunk) } }
+            if isComplete || error != nil {
+                done()
+            } else {
+                drain(connection, done: done)
+            }
+        }
+    }
 }

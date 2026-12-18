@@ -22,10 +22,11 @@
 
 import Foundation
 import LumosProtocol
+import LumosProtocolGenerated
 import Network
 
 /// DiscoveryRadio over TCP connections on the local Wi-Fi network.
-public final class LanLinks: LinkRadio, @unchecked Sendable {
+public final class LanLinks: LinkRadio, LanServer, @unchecked Sendable {
 
     private static let readChunk = 8192
 
@@ -40,6 +41,9 @@ public final class LanLinks: LinkRadio, @unchecked Sendable {
 
     /// The port the listener is on once it is ready, for the Bonjour advertisement.
     public private(set) var port: UInt16?
+
+    /// The Bonjour instance name the listener advertises, or nil for none (ADR-018 decision 3).
+    public private(set) var advertisedName: String?
 
     /// - Parameters:
     ///   - parameters: TCP parameters; Wi-Fi only on a phone, loopback in tests
@@ -66,6 +70,7 @@ public final class LanLinks: LinkRadio, @unchecked Sendable {
         if listener != nil { return true }
         guard let listening = try? NWListener(using: parameters, on: .any) else { return false }
         listener = listening
+        listening.service = advertisedName.map(Self.service)
         listening.stateUpdateHandler = { [weak self, weak listening] state in
             guard let self, let listening, self.listener === listening else { return }
             switch state {
@@ -81,6 +86,16 @@ public final class LanLinks: LinkRadio, @unchecked Sendable {
         return true
     }
 
+    /// Advertises the listener under a random instance name, with no TXT record, or stops (nil).
+    public func advertise(as name: String?) {
+        advertisedName = name
+        listener?.service = name.map(Self.service)
+    }
+
+    private static func service(_ name: String) -> NWListener.Service {
+        NWListener.Service(name: name, type: LumosConstants.lanServiceTypeValue)
+    }
+
     public func close() {
         listener?.cancel()
         listener = nil
@@ -91,6 +106,13 @@ public final class LanLinks: LinkRadio, @unchecked Sendable {
     }
 
     public func connect(handle: String, linkToken: String) {
+        // A phone's browser reports its instance name; connect to that Bonjour service directly.
+        if LanInstanceName.isWellFormed(linkToken) {
+            let service = NWEndpoint.service(
+                name: linkToken, type: LumosConstants.lanServiceTypeValue, domain: "local.", interface: nil)
+            start(handle, NWConnection(to: service, using: parameters))
+            return
+        }
         guard let colon = linkToken.lastIndex(of: ":"), colon != linkToken.startIndex,
             let rawPort = UInt16(linkToken[linkToken.index(after: colon)...]),
             let port = NWEndpoint.Port(rawValue: rawPort)
@@ -99,7 +121,10 @@ public final class LanLinks: LinkRadio, @unchecked Sendable {
             return
         }
         let host = NWEndpoint.Host(String(linkToken[..<colon]))
-        let connection = NWConnection(host: host, port: port, using: parameters)
+        start(handle, NWConnection(host: host, port: port, using: parameters))
+    }
+
+    private func start(_ handle: String, _ connection: NWConnection) {
         track(handle, connection)
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             guard let self, let connection, self.connections[handle] === connection else { return }
@@ -126,9 +151,17 @@ public final class LanLinks: LinkRadio, @unchecked Sendable {
             })
     }
 
+    /// Ends a link after every frame already queued for it is sent: the engine
+    /// hangs up straight after its last HELLO frame, and cancelling at once
+    /// could drop that frame, leaving the other phone without a card. The
+    /// link is forgotten now; the connection ends with a final message,
+    /// behind the queued sends, and is cancelled once that is processed.
     public func disconnect(handle: String) {
         readers[handle] = nil
-        connections.removeValue(forKey: handle)?.cancel()
+        guard let connection = connections.removeValue(forKey: handle) else { return }
+        connection.send(
+            content: nil, contentContext: .finalMessage, isComplete: true,
+            completion: .contentProcessed { _ in connection.cancel() })
     }
 
     // MARK: - Private

@@ -1,7 +1,7 @@
 # WP-06 S9b: the Wi-Fi local link, design before code
 
 - **Status:** written 2026-12-18 by the agent, for the next session. Builds on ADR-018 (decided B, 2026-12-17), CR-017 (accepted 2026-12-18) and S9a (the stream reader, PR #198).
-- **One owner decision is needed before the iPhone half ships:** the wording of Apple's local-network prompt (section 5).
+- **Owner decisions taken 2026-12-19 (chat):** the proposed local-network prompt wording and the "On the same Wi-Fi" card line, both as written in section 5.
 
 ## 1. What S9b delivers
 
@@ -40,13 +40,13 @@ The discovery engine is already radio-neutral. It asks a `Radio` to `connect(han
 | Info.plist | `NSBonjourServices: [_lumos._tcp]` and `NSLocalNetworkUsageDescription` (section 5). |
 | Prompt timing | Apple shows its local-network prompt on first use. It is triggered only the first time Visible Nearby turns on while on Wi-Fi, never at launch. If the person declines, Lumos works over Bluetooth exactly as today. |
 
-## 5. Owner decision: the local-network prompt wording
+## 5. Owner decision: the local-network prompt wording (approved 2026-12-19)
 
-Apple shows this sentence under "Lumos would like to find and connect to devices on your local network". **Proposed** (it mirrors the existing Bluetooth wording):
+Apple shows this sentence under "Lumos would like to find and connect to devices on your local network". **Approved by the owner on 2026-12-19** (it mirrors the existing Bluetooth wording):
 
 > Lumos uses your Wi-Fi network to find people near you who are also using Lumos, only while you have Visible Nearby turned on. It is faster than Bluetooth alone; if you say no, Lumos still works over Bluetooth.
 
-Under ADR-018 B, someone on the same Wi-Fi may be anywhere on that network, so the Nearby screen also needs honest wording for a card found only over Wi-Fi. **Proposed** small line on such a card: "On the same Wi-Fi".
+Under ADR-018 B, someone on the same Wi-Fi may be anywhere on that network, so the Nearby screen also needs honest wording for a card found only over Wi-Fi. **Approved** (2026-12-19) small line on such a card: "On the same Wi-Fi".
 
 ## 6. Tests
 
