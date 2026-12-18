@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77",
+  "implements": [
+    "SRS-TRN-014",
+    "TRS-TRN-014",
+    "SRS-NFR-PRI-002",
+    "TRS-TST-001"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "The meet-by-code QR payload as CR-018 lays it out, carried as binary in the QR with no text wrapper: version (1), kind (1 = meet; 2 reserved), the 12-byte EID, the 16-byte token, the expiry as 8-byte big-endian Unix seconds - payload_len bytes. codec: Encode(fields) must equal payload_hex and Decode must give the fields. decode: Decode(payload_hex) must give expected, one of ok, wrong_length, unsupported_version, unsupported_kind (checked in that order). scan: the scanner refuses a code when now_sec \u003e expires_at + clock_skew_sec. tokens: a fresh TokenBook(ttl_sec) per case on the shown phone's clock; show(token, now) returns expected_expires_at; accept(token, now) returns expected; clear forgets the code.",
+  "payload_len": 38,
+  "clock_skew_sec": 120,
+  "codec": [
+    {
+      "name": "typical",
+      "description": "A code shown at a typical moment.",
+      "fields": {
+        "eid_hex": "0c2e4e96c15a00c548e9031a",
+        "token_hex": "276f3dd84ac4c67314f77cef4e9dfe9a",
+        "expires_at": 1766000000
+      },
+      "payload_hex": "01010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580"
+    },
+    {
+      "name": "expiry_zero",
+      "description": "Expiry 0 still encodes; whether it is valid is the scanner's and the shown phone's call.",
+      "fields": {
+        "eid_hex": "2545f72fb5eba038e539a0b5",
+        "token_hex": "75a85ab7f9121fe79551104c3dad6187",
+        "expires_at": 0
+      },
+      "payload_hex": "01012545f72fb5eba038e539a0b575a85ab7f9121fe79551104c3dad61870000000000000000"
+    },
+    {
+      "name": "expiry_max",
+      "description": "The largest expiry the 8 bytes hold.",
+      "fields": {
+        "eid_hex": "5367ccba4580aa5931c31044",
+        "token_hex": "15dd8059e43fa97ef785a68007eef230",
+        "expires_at": 18446744073709551615
+      },
+      "payload_hex": "01015367ccba4580aa5931c3104415dd8059e43fa97ef785a68007eef230ffffffffffffffff"
+    }
+  ],
+  "decode": [
+    {
+      "name": "well_formed",
+      "description": "The bytes Encode writes.",
+      "payload_hex": "01010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580",
+      "expected": "ok"
+    },
+    {
+      "name": "empty",
+      "description": "Nothing scanned.",
+      "payload_hex": "",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "one_byte_short",
+      "description": "One byte short.",
+      "payload_hex": "01010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a00000000694305",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "one_byte_long",
+      "description": "One byte long.",
+      "payload_hex": "01010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a000000006943058000",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "text_wrapped",
+      "description": "A text wrapper is not the payload (CR-018: binary, no wrapper).",
+      "payload_hex": "4c554d4f533a01010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "version_0",
+      "description": "Version 0 is refused.",
+      "payload_hex": "00010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580",
+      "expected": "unsupported_version"
+    },
+    {
+      "name": "version_2",
+      "description": "A later version's payload is refused, not guessed at.",
+      "payload_hex": "02010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580",
+      "expected": "unsupported_version"
+    },
+    {
+      "name": "wrong_length_and_version",
+      "description": "Length is checked before version.",
+      "payload_hex": "09010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a000000006943058000",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "kind_0",
+      "description": "Kind 0 is refused.",
+      "payload_hex": "01000c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580",
+      "expected": "unsupported_kind"
+    },
+    {
+      "name": "safety_code_kind_reserved",
+      "description": "Kind 2 is reserved for the safety-code scan, not read here.",
+      "payload_hex": "01020c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580",
+      "expected": "unsupported_kind"
+    },
+    {
+      "name": "version_before_kind",
+      "description": "With both wrong, the version is reported first.",
+      "payload_hex": "02020c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580",
+      "expected": "unsupported_version"
+    }
+  ],
+  "scan": [
+    {
+      "name": "before_expiry",
+      "description": "A fresh code is read.",
+      "expires_at": 1766000000,
+      "now_sec": 1765999923,
+      "expired": false
+    },
+    {
+      "name": "at_expiry",
+      "description": "At its expiry it is still read.",
+      "expires_at": 1766000000,
+      "now_sec": 1766000000,
+      "expired": false
+    },
+    {
+      "name": "inside_the_skew",
+      "description": "Past the expiry by no more than the allowed clock skew, it is still read.",
+      "expires_at": 1766000000,
+      "now_sec": 1766000120,
+      "expired": false
+    },
+    {
+      "name": "past_the_skew",
+      "description": "One second past expiry plus skew, it is refused before anything connects.",
+      "expires_at": 1766000000,
+      "now_sec": 1766000121,
+      "expired": true
+    }
+  ],
+  "tokens": [
+    {
+      "name": "used_once",
+      "description": "The shown token is accepted once, inside its time; a second use is refused.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "accept",
+          "now_sec": 1001,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": true
+        },
+        {
+          "op": "accept",
+          "now_sec": 1002,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "last_second_then_expired",
+      "description": "Valid up to the second before its expiry on the shown phone's clock; refused at it.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "accept",
+          "now_sec": 1180,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        },
+        {
+          "op": "show",
+          "now_sec": 2345,
+          "token_hex": "9b8b51375a7ddf4436a79ab3b2f68781",
+          "expected_expires_at": 2525
+        },
+        {
+          "op": "accept",
+          "now_sec": 2524,
+          "token_hex": "9b8b51375a7ddf4436a79ab3b2f68781",
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "a_new_code_replaces_the_old",
+      "description": "Showing a new code forgets the one before it.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "show",
+          "now_sec": 1010,
+          "token_hex": "9b8b51375a7ddf4436a79ab3b2f68781",
+          "expected_expires_at": 1190
+        },
+        {
+          "op": "accept",
+          "now_sec": 1011,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        },
+        {
+          "op": "accept",
+          "now_sec": 1012,
+          "token_hex": "9b8b51375a7ddf4436a79ab3b2f68781",
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "visible_nearby_off_clears",
+      "description": "Turning Visible Nearby off forgets the code.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "clear"
+        },
+        {
+          "op": "accept",
+          "now_sec": 1001,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "a_wrong_token_does_not_use_up_the_code",
+      "description": "A wrong token is refused; the right one still works after it.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 1180
+        },
+        {
+          "op": "accept",
+          "now_sec": 1001,
+          "token_hex": "c0b47deb413d20be41bcbfcd86693212",
+          "expected": false
+        },
+        {
+          "op": "accept",
+          "now_sec": 1002,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": true
+        }
+      ]
+    },
+    {
+      "name": "nothing_shown",
+      "description": "With no code shown, nothing is accepted - not even an all-zero token.",
+      "ttl_sec": 180,
+      "steps": [
+        {
+          "op": "accept",
+          "now_sec": 1000,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        },
+        {
+          "op": "accept",
+          "now_sec": 1000,
+          "token_hex": "00000000000000000000000000000000",
+          "expected": false
+        }
+      ]
+    },
+    {
+      "name": "shortest_ttl",
+      "description": "The register's shortest time works the same way.",
+      "ttl_sec": 60,
+      "steps": [
+        {
+          "op": "show",
+          "now_sec": 4321,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected_expires_at": 4381
+        },
+        {
+          "op": "accept",
+          "now_sec": 4381,
+          "token_hex": "7ff9bbfd76efa060d3d862f6e77cc760",
+          "expected": false
+        }
+      ]
+    }
+  ]
+}

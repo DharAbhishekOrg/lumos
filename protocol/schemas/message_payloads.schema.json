@@ -34,6 +34,8 @@
   {"name": "PROFILE_FULL", "max_payload_ref": "media.FULL_IMAGE_MAX_MB", "unit": "mb", "encrypted": true},
   {"name": "RELAY_ROUTE", "max_payload_ref": "transport.QR_BOOTSTRAP_MAX_BYTES", "encrypted": true,
    "note": "CR-005. Post-match and nearby-only: never on the relay allow-list. version | routing_id[16] | capability[32]."},
+  {"name": "QR_RENDEZVOUS", "max_payload_ref": "transport.QR_BOOTSTRAP_MAX_BYTES", "encrypted": true,
+   "note": "CR-019. The scanner's one-use meet-by-code token: exactly QR_TOKEN_BYTES (16) bytes of plaintext, sealed; anything else is refused. This link only, never queued or meshed."},
 
   {"name": "TEXT_MESSAGE", "max_payload_ref": "sessions_remote_text.RELAY_TEXT_ENVELOPE_MAX_BYTES", "encrypted": true,
    "inner_envelope": "text_event"},

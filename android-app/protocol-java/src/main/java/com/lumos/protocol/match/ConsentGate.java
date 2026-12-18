@@ -9,8 +9,8 @@
  * receipts, typing, every
  * object and voice class - pass only in MATCHED; the consent-stage classes
  * (request, response, preview) pass in every state except BLOCKED; and the
- * session, mesh, venue and housekeeping classes are not this gate's to
- * decide (their own work packages own them) and pass through. The three
+ * session (with CR-019's meet-by-code token), mesh, venue and housekeeping
+ * classes are not this gate's to decide (their own work packages own them) and pass through. The three
  * sets are disjoint and together cover every MessageClass value, which the
  * test asserts by walking values() - a class added to the register lands in
  * no set and fails there, so a new class cannot open a pre-match path by
@@ -48,6 +48,9 @@ public final class ConsentGate {
     public static final Set<MessageClass> NOT_THIS_GATE = EnumSet.of(
             MessageClass.HELLO,
             MessageClass.HELLO_ACK,
+            // CR-019: the meet-by-code token is link setup, checked by the shown
+            // phone's QrTokenBook; it carries nothing about a match.
+            MessageClass.QR_RENDEZVOUS,
             MessageClass.MESH_RELAY,
             MessageClass.STORE_FORWARD,
             MessageClass.VENUE_PACKAGE_HINT,

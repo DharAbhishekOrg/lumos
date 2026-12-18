@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a
+// constants_hash: sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77
 
 package lumosconstants
 
@@ -14,7 +14,7 @@ package lumosconstants
 const ServiceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
 // ConstantsHash binds generated code to the register that produced it (TRS-CONST-005).
-const ConstantsHash = "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a"
+const ConstantsHash = "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77"
 
 // SchemaVersion is the register schema version.
 const SchemaVersion = 1

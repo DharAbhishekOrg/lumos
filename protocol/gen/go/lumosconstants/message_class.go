@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a
+// constants_hash: sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77
 
 package lumosconstants
 
@@ -30,6 +30,8 @@ const (
 	MessageClassProfileFull MessageClass = 0x06
 	// MessageClassRelayRoute: Post-match, nearby-only: this device's relay routing id and the send capability it minted for the peer (CR-005)
 	MessageClassRelayRoute MessageClass = 0x07
+	// MessageClassQRRendezvous: Meet by code: the scanner's one-use QR token, the first sealed frame on the link after both HELLOs (CR-019, ADR-019 decision 3)
+	MessageClassQRRendezvous MessageClass = 0x08
 	// MessageClassTextMessage: Ratcheted private text event carrying the inner event envelope (AMD-005)
 	MessageClassTextMessage MessageClass = 0x10
 	// MessageClassDeliveryReceipt: Delivered state
@@ -73,6 +75,7 @@ var MessageClassNames = map[MessageClass]string{
 	MessageClassProfilePreview:   "PROFILE_PREVIEW",
 	MessageClassProfileFull:      "PROFILE_FULL",
 	MessageClassRelayRoute:       "RELAY_ROUTE",
+	MessageClassQRRendezvous:     "QR_RENDEZVOUS",
 	MessageClassTextMessage:      "TEXT_MESSAGE",
 	MessageClassDeliveryReceipt:  "DELIVERY_RECEIPT",
 	MessageClassReadReceipt:      "READ_RECEIPT",

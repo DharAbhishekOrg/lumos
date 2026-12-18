@@ -365,7 +365,7 @@
  },
  "title": "Lumos signed-configuration overrides",
  "type": "object",
- "x-constants-hash": "sha256:c5207f76938316ddfa8a04a345244eceba060f93dc4d8f1577fc156f0b1ce37a",
+ "x-constants-hash": "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77",
  "x-cross-field-constraints": [
   {
    "constant": "SCAN_WINDOW_FG_MS",

@@ -24,8 +24,10 @@ var acceptedRoutes = map[string]acceptedRoute{
 	"HELLO": {"control", false, "none"}, "HELLO_ACK": {"control", false, "none"},
 	"INTEREST_REQUEST": {"local", false, "none"}, "INTEREST_RESPONSE": {"local", false, "none"},
 	"PROFILE_PREVIEW": {"local", false, "none"}, "PROFILE_FULL": {"local", false, "local_outbox"},
-	"RELAY_ROUTE":  {"local", false, "local_outbox"},
-	"TEXT_MESSAGE": {"relay", true, "outbox"}, "DELIVERY_RECEIPT": {"relay", true, "outbox"},
+	"RELAY_ROUTE": {"local", false, "local_outbox"},
+	// CR-019 (owner-accepted 2026-12-19): this link only, never queued or meshed.
+	"QR_RENDEZVOUS": {"control", false, "none"},
+	"TEXT_MESSAGE":  {"relay", true, "outbox"}, "DELIVERY_RECEIPT": {"relay", true, "outbox"},
 	"READ_RECEIPT": {"relay", true, "outbox"}, "TYPING": {"local", false, "none"},
 	"OBJECT_META": {"local", true, "local_outbox"}, "OBJECT_CHUNK": {"local", true, "local_outbox"},
 	"OBJECT_ACK": {"local", true, "local_outbox"}, "OBJECT_CANCEL": {"local", true, "local_outbox"},
