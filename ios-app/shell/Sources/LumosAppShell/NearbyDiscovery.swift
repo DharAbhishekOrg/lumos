@@ -58,6 +58,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
     private var wifiEngine: DiscoveryEngine?
     private var wifiLinks: LanLinks?
     private var lan: LanDiscovery?
+    // S12a: where the Wi-Fi link's counts go (the route book's), behind the lock.
+    private var wifiCounts: TransportMetrics?
 
     /// The Wi-Fi local link's parts (WP-06 S9b, ADR-018): its connections and its service directory.
     public struct WifiSide {
@@ -135,6 +137,7 @@ public final class NearbyDiscovery: @unchecked Sendable {
             presence: PresenceTable(), refuses: { [unowned self] key in self.refuses(key) },
             freshHandshake: identity.freshHandshake)
         wifiEngine.onFound = { [unowned self] peer, now in
+            self.countedMetrics?.wifiMet()
             self.storage.async {
                 _ = self.feedPresence.record(peer, nowMillis: now, over: .wifi)
                 self.publish()
@@ -147,6 +150,19 @@ public final class NearbyDiscovery: @unchecked Sendable {
         linkQueue.async {
             if let engine = self.wifiEngine { self.wifiLinks?.bind(engine) }
         }
+    }
+
+    /// Counts the Wi-Fi link's work into the debug-only transport counts (S12a). Any queue.
+    public func countWifi(into metrics: TransportMetrics) {
+        lock.lock()
+        wifiCounts = metrics
+        lock.unlock()
+    }
+
+    private var countedMetrics: TransportMetrics? {
+        lock.lock()
+        defer { lock.unlock() }
+        return wifiCounts
     }
 
     /// True while discovery runs.
@@ -301,13 +317,17 @@ public final class NearbyDiscovery: @unchecked Sendable {
             // it does, else the Wi-Fi link. Both are the same local session to
             // the route book; this only picks the radio, never the route.
             let now = self.clock()
-            let carried =
-                self.engine.sendConsent(
-                    peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
-                    nowMillis: now)
-                || self.wifiEngine?.sendConsent(
+            var carried = self.engine.sendConsent(
+                peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
+                nowMillis: now)
+            if !carried,
+                self.wifiEngine?.sendConsent(
                     peerKey: peerKey, messageClass: messageClass, messageID: messageID, plaintext: payload,
                     nowMillis: now) == true
+            {
+                carried = true
+                self.countedMetrics?.wifiCarried()
+            }
             if !carried {
                 self.storage.async { self.desk?.unreachable(peerKey: peerKey, messageClass: messageClass) }
             }

@@ -411,6 +411,8 @@ final class NearbyDiscoveryTests: XCTestCase {
         let b = try Phone("b", room: room, onWifi: true)
         let aDesk = desk(for: a)
         let bDesk = desk(for: b)
+        let counts = TransportMetrics()
+        a.discovery.countWifi(into: counts)
         room.bluetoothInRange = false
         a.discovery.start()
         b.discovery.start()
@@ -421,6 +423,8 @@ final class NearbyDiscoveryTests: XCTestCase {
             a.storage.sync { aDesk.snapshot.sent[bKey] } == .delivered
         }
         until("b sees a's request") { b.storage.sync { bDesk.snapshot.incoming.count } == 1 }
+        XCTAssertGreaterThanOrEqual(counts.snapshot.wifiMet, 1, "meeting b over Wi-Fi is counted")
+        XCTAssertEqual(counts.snapshot.wifiCarried, 1, "the one request the Wi-Fi link carried is counted once")
     }
 
     /// A real consent desk over this phone's store and discovery, as the app builds it.

@@ -422,6 +422,19 @@ final class NearbyDiscoveryTest {
         final Phone b = new Phone("b", 2, wifi, true);
         final ConsentDesk aDesk = deskFor(a);
         final ConsentDesk bDesk = deskFor(b);
+        final java.util.concurrent.atomic.AtomicInteger met = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger carried = new java.util.concurrent.atomic.AtomicInteger();
+        a.discovery.countWifiInto(new NearbyDiscovery.WifiCounts() {
+            @Override
+            public void met() {
+                met.incrementAndGet();
+            }
+
+            @Override
+            public void carried() {
+                carried.incrementAndGet();
+            }
+        });
         bluetoothInRange = false;
         onMain(a.discovery::start);
         onMain(b.discovery::start);
@@ -434,6 +447,8 @@ final class NearbyDiscoveryTest {
                 () -> aDesk.snapshot().sent().get(bKey) == ConsentDesk.Sent.DELIVERED,
                 "a's request is delivered over Wi-Fi, not reported unreachable");
         until(() -> bDesk.snapshot().incoming().size() == 1, "b sees a's request");
+        assertTrue(met.get() >= 1, "meeting b over Wi-Fi is counted");
+        assertEquals(1, carried.get(), "the one request the Wi-Fi link carried is counted once");
     }
 
     /** A real consent desk over this phone's store and discovery, as the app builds it. */

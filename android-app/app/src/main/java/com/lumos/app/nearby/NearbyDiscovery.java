@@ -95,6 +95,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     private final DiscoveryEngine engine;
     private final DiscoveryEngine wifiEngine;
     private final LanDiscovery lan;
+    private volatile WifiCounts counts;
     private final BlockedPeers blocked;
     private final SecureRandom random = new SecureRandom();
 
@@ -186,12 +187,36 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                 (long) LumosConstants.HELLO_HANDSHAKE_TIMEOUT_SEC_DEFAULT * 1000,
                 new PresenceTable(),
                 this::refuses);
-        wifiEngine.setOnFound((peer, now) -> storage.execute(() -> {
-            feedPresence.record(peer, now, PresenceTable.Transport.WIFI);
-            publish();
-        }));
+        wifiEngine.setOnFound((peer, now) -> {
+            final WifiCounts c = counts;
+            if (c != null) {
+                c.met();
+            }
+            storage.execute(() -> {
+                feedPresence.record(peer, now, PresenceTable.Transport.WIFI);
+                publish();
+            });
+        });
         this.lan = new LanDiscovery(wifi.directory, wifi.links, linkExecutor, wifiEngine::onSighting, clock);
         linkExecutor.execute(() -> wifi.links.bind(wifiEngine));
+    }
+
+    /** Where the Wi-Fi local link's counts go (the route book's TransportMetrics; S12a). */
+    public interface WifiCounts {
+        /** Someone was verified over the Wi-Fi link. */
+        void met();
+
+        /** A consent item was handed to the Wi-Fi link. */
+        void carried();
+    }
+
+    /**
+     * Counts the Wi-Fi link's work into the debug-only transport counts. Any thread.
+     *
+     * @param into where the counts go
+     */
+    public void countWifiInto(final WifiCounts into) {
+        this.counts = into;
     }
 
     /** The Wi-Fi local link's parts (WP-06 S9b): its connections and its service directory. */
@@ -412,13 +437,26 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             // the route book; this only picks the radio, never the route.
             final long now = clock.getAsLong();
             if (!engine.sendConsent(peerKey, messageClass, id, payload, now)
-                    && (wifiEngine == null || !wifiEngine.sendConsent(peerKey, messageClass, id, payload, now))) {
+                    && !carriedOverWifi(peerKey, messageClass, id, payload, now)) {
                 final ConsentDesk consent = desk;
                 if (consent != null) {
                     storage.execute(() -> consent.unreachable(peerKey, messageClass));
                 }
             }
         });
+        return true;
+    }
+
+    /** Link executor: the Wi-Fi link takes the item, counted when it does. */
+    private boolean carriedOverWifi(
+            final String peerKey, final int messageClass, final byte[] id, final byte[] payload, final long now) {
+        if (wifiEngine == null || !wifiEngine.sendConsent(peerKey, messageClass, id, payload, now)) {
+            return false;
+        }
+        final WifiCounts c = counts;
+        if (c != null) {
+            c.carried();
+        }
         return true;
     }
 

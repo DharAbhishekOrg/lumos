@@ -227,6 +227,8 @@ public final class AppBootstrap: @unchecked Sendable {
                 identity: AppBoot.nearbyIdentity(record: record, identity: unlocked), store: deskStore,
                 linkQueue: links, storage: desk.queue, clock: config.clock, changed: { relay.desk?.changed() },
                 wifi: radios.wifi(links, config.clock))
+            // S9b: the Wi-Fi link's counts join the debug-only transport counts (S12a).
+            live.countWifi(into: routes.metrics)
             // S8j: the scan cycle reports to, and takes its window from, the rescan ladder.
             scan.attachLadder(
                 onMillis: { [weak live] mode in live?.ladderOnMillis(mode) ?? mode.onMillis },

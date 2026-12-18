@@ -68,6 +68,7 @@ import com.lumos.app.profile.ProfileSource;
 import com.lumos.app.relay.ChatRuntime;
 import com.lumos.app.relay.NearbyChat;
 import com.lumos.app.relay.NearbyRoutes;
+import com.lumos.app.relay.TransportMetrics;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.StoreException;
 import com.lumos.protocol.hello.Hello;
@@ -169,6 +170,10 @@ public final class AppHost implements NearbyHost {
                         wifiSide(context, links));
                 // S7j: the scan cycle reports to, and takes its window from, the rescan ladder.
                 scan.attachLadder(live.ladder());
+                if (context.getApplicationContext() instanceof LumosApplication app) {
+                    // S9b: the Wi-Fi link's counts join the debug-only transport counts (S12a).
+                    live.countWifiInto(new WifiCountsInto(app.routeBook().metrics()));
+                }
                 final ConsentDesk desk = consentDesk(store, live);
                 if (desk != null) {
                     live.attachConsent(desk);
@@ -182,6 +187,25 @@ public final class AppHost implements NearbyHost {
                 });
             }
         });
+    }
+
+    /** The Wi-Fi link's counts, into the route book's debug-only transport counts (S12a). */
+    private static final class WifiCountsInto implements NearbyDiscovery.WifiCounts {
+        private final TransportMetrics metrics;
+
+        WifiCountsInto(final TransportMetrics metrics) {
+            this.metrics = metrics;
+        }
+
+        @Override
+        public void met() {
+            metrics.wifiMet();
+        }
+
+        @Override
+        public void carried() {
+            metrics.wifiCarried();
+        }
     }
 
     /**
