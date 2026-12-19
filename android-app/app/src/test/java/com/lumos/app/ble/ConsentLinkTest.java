@@ -25,6 +25,7 @@ import com.lumos.protocol.MessageClass;
 import com.lumos.protocol.adv.Adv;
 import com.lumos.protocol.hello.Hello;
 import com.lumos.protocol.hello.HelloExchange;
+import com.lumos.protocol.qr.QrBootstrap;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -46,6 +47,7 @@ final class ConsentLinkTest {
     private final Map<String, String> peerHandle = new HashMap<>();
     private final Map<String, Phone> owner = new HashMap<>();
     private final Deque<Runnable> pending = new ArrayDeque<>();
+    private final List<byte[]> onAir = new ArrayList<>();
     private long now = 1_000_000;
     private int nonce;
     private int serverHandles;
@@ -53,7 +55,7 @@ final class ConsentLinkTest {
     ConsentLinkTest() throws Exception {}
 
     /** One phone, with a log of what its consent listener heard. */
-    private final class Phone implements DiscoveryEngine.Radio, ConsentListener {
+    private final class Phone implements DiscoveryEngine.Radio, ConsentListener, RendezvousListener {
         final String token;
         final DiscoveryEngine engine;
         final byte[] peerId;
@@ -61,6 +63,7 @@ final class ConsentLinkTest {
         final List<byte[]> received = new ArrayList<>();
         final List<byte[]> receivedIds = new ArrayList<>();
         final byte[] kAdv = new byte[32];
+        final byte[] eid;
         boolean silent;
 
         Phone(final String token, final int index, final boolean keyed) throws Exception {
@@ -94,6 +97,10 @@ final class ConsentLinkTest {
                     },
                     TIMEOUT);
             engine.setOnConsent(this);
+            engine.setOnRendezvous(this);
+            this.eid = new byte[Hello.EID_LEN];
+            eid[0] = (byte) index;
+            eid[1] = (byte) (index >> 8);
             byToken.put(token, this);
             engine.start();
         }
@@ -128,6 +135,7 @@ final class ConsentLinkTest {
                 return;
             }
             final Phone receiver = owner.get(to);
+            onAir.add(frame.clone());
             final String theirs = to.substring(to.indexOf('/') + 1);
             pending.add(() -> {
                 if (!receiver.silent) {
@@ -145,6 +153,28 @@ final class ConsentLinkTest {
                 final String theirs = to.substring(to.indexOf('/') + 1);
                 pending.add(() -> other.engine.onLinkClosed(theirs));
             }
+        }
+
+        @Override
+        public void met(final HelloExchange.Peer peer) {
+            heard.add("met " + PresenceTable.keyFor(peer.id()));
+        }
+
+        @Override
+        public void notConfirmed() {
+            heard.add("not confirmed");
+        }
+
+        @Override
+        public void shownTo(final HelloExchange.Peer peer) {
+            heard.add("shown to " + PresenceTable.keyFor(peer.id()));
+        }
+
+        /** This phone's code: a fresh token, shown now. */
+        QrBootstrap.Meet showCode(final byte fill) {
+            final byte[] token = new byte[QrBootstrap.TOKEN_LEN];
+            Arrays.fill(token, fill);
+            return new QrBootstrap.Meet(eid, token, engine.showCode(token, now));
         }
 
         @Override
@@ -356,5 +386,95 @@ final class ConsentLinkTest {
         assertFalse(
                 consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now),
                 "stop forgot where Ravi was; he must be found again first");
+    }
+
+    // --- WP-06 S11b: meet by code (ADR-019 decision 3) ---
+
+    @Test
+    void aScannedCodeMeetsItsPersonOnceEvenWhenAlreadyOnACard() throws Exception {
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        final Phone meera = new Phone("M", 3, true);
+        rounds(4);
+        assertEquals(2, ravi.engine.cards().size(), "Asha is already on Ravi's screen");
+
+        final QrBootstrap.Meet code = asha.showCode((byte) 0x42);
+        assertTrue(ravi.engine.meetByCode(code, now));
+        rounds(3);
+        assertEquals(List.of("met " + asha.key()), ravi.heard, "Asha's phone confirmed her own code");
+        assertEquals(List.of("shown to " + ravi.key()), asha.heard);
+
+        assertTrue(meera.engine.meetByCode(code, now), "the same code, photographed by someone else");
+        rounds(3);
+        assertEquals(List.of("not confirmed"), meera.heard, "a token is used once");
+        assertEquals(List.of("shown to " + ravi.key()), asha.heard, "and Asha hears nothing new");
+    }
+
+    @Test
+    void aWrongTokenIsRefusedAndTheRealCodeStillWorks() throws Exception {
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        rounds(4);
+        final QrBootstrap.Meet real = asha.showCode((byte) 0x42);
+        final byte[] wrong = new byte[QrBootstrap.TOKEN_LEN];
+        Arrays.fill(wrong, (byte) 0x24);
+
+        assertTrue(ravi.engine.meetByCode(new QrBootstrap.Meet(asha.eid, wrong, real.expiresAt()), now));
+        rounds(3);
+        assertEquals(List.of("not confirmed"), ravi.heard);
+        assertTrue(asha.heard.isEmpty(), "a wrong token is refused with nothing kept");
+
+        assertTrue(ravi.engine.meetByCode(real, now));
+        rounds(3);
+        assertEquals(List.of("not confirmed", "met " + asha.key()), ravi.heard, "a wrong try does not use the code up");
+    }
+
+    @Test
+    void anExpiredCodeIsRefusedBeforeAnythingConnects() throws Exception {
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        rounds(4);
+        final QrBootstrap.Meet code = asha.showCode((byte) 0x42);
+        final long later = (code.expiresAt() + LumosConstants.MESH_CLOCK_SKEW_SEC_DEFAULT + 1) * 1000;
+        final int linksBefore = onAir.size();
+
+        assertFalse(ravi.engine.meetByCode(code, later), "past expiry plus the clock skew");
+        assertEquals(linksBefore, onAir.size(), "nothing was sent");
+        assertTrue(ravi.heard.isEmpty());
+    }
+
+    @Test
+    void aPhoneShowingNoCodeAcceptsNoToken() throws Exception {
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        rounds(4);
+        final QrBootstrap.Meet code = asha.showCode((byte) 0x42);
+        asha.engine.clearCode();
+
+        assertTrue(ravi.engine.meetByCode(code, now));
+        rounds(3);
+        assertEquals(List.of("not confirmed"), ravi.heard);
+        assertTrue(asha.heard.isEmpty());
+    }
+
+    @Test
+    void theTokenNeverCrossesTheRadioInClear() throws Exception {
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        rounds(4);
+        final QrBootstrap.Meet code = asha.showCode((byte) 0x42);
+        onAir.clear();
+
+        assertTrue(ravi.engine.meetByCode(code, now));
+        rounds(3);
+        assertEquals(List.of("met " + asha.key()), ravi.heard);
+        final byte[] token = code.token();
+        for (final byte[] frame : onAir) {
+            for (int i = 0; i + token.length <= frame.length; i++) {
+                assertFalse(
+                        Arrays.equals(Arrays.copyOfRange(frame, i, i + token.length), token),
+                        "ADR-019 decision 3.3: only sealed, never in clear");
+            }
+        }
     }
 }

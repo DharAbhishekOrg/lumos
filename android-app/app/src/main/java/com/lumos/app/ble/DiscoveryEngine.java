@@ -36,6 +36,7 @@ package com.lumos.app.ble;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.MessageClass;
 import com.lumos.protocol.hello.HelloExchange;
+import com.lumos.protocol.qr.QrBootstrap;
 import com.lumos.protocol.transport.RoutePolicy;
 import com.lumos.protocol.wire.Frame;
 import java.util.ArrayList;
@@ -129,7 +130,9 @@ public final class DiscoveryEngine {
     private final LinkSession.Refusals refusals;
     private final ConsentQueue consent = new ConsentQueue();
     private final Map<String, Long> listeningSince = new HashMap<>();
+    private final Rendezvous rendezvous = new Rendezvous();
     private ConsentListener onConsent;
+    private RendezvousListener onRendezvous;
     private Found onFound;
     private boolean running;
     private long nextHandle;
@@ -247,6 +250,48 @@ public final class DiscoveryEngine {
                 nowMillis + (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000));
     }
 
+    /**
+     * Sets who hears how a meet-by-code went (ADR-019). Call on the engine's executor.
+     *
+     * @param listener the listener, or null for none
+     */
+    public void setOnRendezvous(final RendezvousListener listener) {
+        this.onRendezvous = listener;
+    }
+
+    /**
+     * Starts showing a meet-by-code with a fresh token (WP-06 S11b); any
+     * earlier code is forgotten. The token is accepted once, before the
+     * expiry on this phone's clock, from the first sealed frame of a keyed
+     * inbound link. Call on the engine's executor.
+     *
+     * @param token a fresh random QR_TOKEN_BYTES token
+     * @param nowMillis now
+     * @return the code's expiry, Unix seconds, for the QR payload
+     */
+    public long showCode(final byte[] token, final long nowMillis) {
+        return rendezvous.show(token, nowMillis);
+    }
+
+    /** Stops showing the code. Call on the engine's executor. */
+    public void clearCode() {
+        rendezvous.clearShown();
+    }
+
+    /**
+     * Meets the person whose code was scanned (WP-06 S11b): the next keyed
+     * link that verifies the code's EID carries the token as its first sealed
+     * frame, and the shown phone echoes it. A person already on a card is
+     * dialled again for it. Call on the engine's executor.
+     *
+     * @param meet the decoded code
+     * @param nowMillis now
+     * @return false when discovery is off or the code has run out
+     */
+    public boolean meetByCode(final QrBootstrap.Meet meet, final long nowMillis) {
+        return running && rendezvous.scan(meet, nowMillis);
+    }
+
     /** Starts discovery: sightings count and links may open. */
     public void start() {
         running = true;
@@ -270,6 +315,7 @@ public final class DiscoveryEngine {
         refusedUntil.clear();
         listeningSince.clear();
         consent.clear();
+        rendezvous.clear();
         for (final DiscoveryTriage.Candidate c : triage.candidates()) {
             triage.remove(c.key());
         }
@@ -320,6 +366,9 @@ public final class DiscoveryEngine {
                 onConsent.unreachable(gone.peerKey(), gone.messageClass());
             }
         }
+        if (rendezvous.scannedExpired(nowMillis)) {
+            rendezvousNotConfirmed();
+        }
         if (!running) {
             return;
         }
@@ -341,6 +390,15 @@ public final class DiscoveryEngine {
             links.put(handle, session(LinkSession.Role.CENTRAL, handle));
             consent.dialled(handle, item);
             radio.connect(handle, consent.token(item.peerKey()).orElseThrow());
+        }
+        // A scanned code's phone, already on a card, is dialled again for it (ADR-019).
+        final String address = budget > 0 ? rendezvous.takeDial() : null;
+        if (address != null) {
+            budget--;
+            final String handle = "q" + (++nextHandle);
+            links.put(handle, session(LinkSession.Role.CENTRAL, handle));
+            tokenByLink.put(handle, address);
+            radio.connect(handle, address);
         }
         for (final DiscoveryTriage.Candidate candidate : triage.candidates()) {
             if (budget <= 0) {
@@ -430,20 +488,27 @@ public final class DiscoveryEngine {
             return;
         }
         if (link.state() == LinkSession.State.DONE && listeningSince.containsKey(handle)) {
-            receiveConsent(handle, link, frame);
+            receiveSealed(handle, link, frame, nowMillis);
             return;
         }
         link.onFrame(frame, nowMillis);
         settle(handle, link, nowMillis);
     }
 
-    /** A sealed frame on a DONE inbound link: a consent item, or the link closes. */
-    private void receiveConsent(final String handle, final LinkSession link, final byte[] blob) {
+    /** A sealed frame on a DONE link that listens: a meet-by-code token or echo, a consent item, or the link closes. */
+    private void receiveSealed(final String handle, final LinkSession link, final byte[] blob, final long nowMillis) {
         try {
             final Frame opened = link.receiveSealed(blob);
             // CR-013: a frame whose routing flags contradict its class is
             // dropped before anything uses it; nothing is kept.
             final boolean routable = RoutePolicy.flagsAgree(opened.header().type, opened.header().flags);
+            if (opened.header().type == MessageClass.QR_RENDEZVOUS.code()) {
+                if (routable && rendezvousFrame(handle, link, opened.payload(), nowMillis)) {
+                    return;
+                }
+                close(handle);
+                return;
+            }
             if (onConsent != null && routable) {
                 onConsent.received(link.peer(), opened.header().type, opened.header().messageId, opened.payload());
             }
@@ -455,11 +520,69 @@ public final class DiscoveryEngine {
     }
 
     /**
+     * A QR_RENDEZVOUS frame (CR-019): on the scanning phone, the shown phone's
+     * echo; on the shown phone, the scanner's token.
+     *
+     * @return true to keep the link up (the shown phone waits for the scanner to hang up)
+     */
+    private boolean rendezvousFrame(
+            final String handle, final LinkSession link, final byte[] token, final long nowMillis) {
+        if (rendezvous.echoAwaited(handle)) {
+            if (rendezvous.echoMatches(token)) {
+                rendezvous.clearScanned();
+                if (onRendezvous != null) {
+                    onRendezvous.met(link.peer());
+                }
+            } else {
+                rendezvousNotConfirmed();
+            }
+            return false;
+        }
+        if (link.role() != LinkSession.Role.PERIPHERAL
+                || token.length != QrBootstrap.TOKEN_LEN
+                || !rendezvous.accept(token, nowMillis)
+                || !sealToken(handle, link, token)) {
+            // A wrong, used or expired token: the link ends with nothing kept (ADR-019 decision 3.4).
+            return false;
+        }
+        if (onRendezvous != null) {
+            onRendezvous.shownTo(link.peer());
+        }
+        listeningSince.put(handle, nowMillis);
+        return true;
+    }
+
+    /** Seals a meet-by-code token on this link: local-only, never meshed (CR-019). */
+    private boolean sealToken(final String handle, final LinkSession link, final byte[] token) {
+        final Frame.Header header = new Frame.Header();
+        header.type = MessageClass.QR_RENDEZVOUS.code();
+        header.flags = RoutePolicy.requiredFlags(header.type);
+        header.expirySeconds = LumosConstants.MESH_FRAME_TTL_SEC_DEFAULT;
+        try {
+            radio.send(handle, link.seal(header, token));
+            return true;
+        } catch (final Frame.WireException unsealable) {
+            return false;
+        }
+    }
+
+    private void rendezvousNotConfirmed() {
+        rendezvous.clearScanned();
+        if (onRendezvous != null) {
+            onRendezvous.notConfirmed();
+        }
+    }
+
+    /**
      * The link dropped (either side, or the radio).
      *
      * @param handle the link
      */
     public void onLinkClosed(final String handle) {
+        if (rendezvous.echoAwaited(handle)) {
+            // The shown phone hung up without echoing: a wrong, used or expired code.
+            rendezvousNotConfirmed();
+        }
         links.remove(handle);
         candidateByLink.remove(handle);
         tokenByLink.remove(handle);
@@ -489,6 +612,18 @@ public final class DiscoveryEngine {
             if (candidate != null) {
                 peerByCandidate.put(candidate, card.peerKey());
                 consent.remember(card.peerKey(), tokenByLink.get(handle));
+            }
+            final byte[] eid = link.peer().fields().eid();
+            rendezvous.remember(eid, tokenByLink.get(handle));
+            if (!consent.carries(handle)
+                    && link.role() == LinkSession.Role.CENTRAL
+                    && link.encrypted()
+                    && rendezvous.isTarget(eid)
+                    && sealToken(handle, link, rendezvous.scanned().token())) {
+                // ADR-019 decision 3.2: the token is the first sealed frame; wait for the echo.
+                rendezvous.sent(handle);
+                listeningSince.put(handle, nowMillis);
+                return;
             }
             if (consent.carries(handle)) {
                 deliver(handle, link, card.peerKey());
@@ -538,6 +673,10 @@ public final class DiscoveryEngine {
     }
 
     private void close(final String handle) {
+        if (rendezvous.echoAwaited(handle)) {
+            // No echo before the listening time ran out.
+            rendezvousNotConfirmed();
+        }
         links.remove(handle);
         candidateByLink.remove(handle);
         tokenByLink.remove(handle);

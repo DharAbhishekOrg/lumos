@@ -116,7 +116,8 @@ public final class LinkSession {
     /// the link.
     public func receiveSealed(_ blob: Data) throws -> Frame {
         let frame = try open(blob)
-        guard Self.carries(frame.header.type) else {
+        // CR-019: a meet-by-code token (or its echo) is the other class a sealed link takes.
+        guard Self.carries(frame.header.type) || frame.header.type == MessageClass.qrRendezvous.rawValue else {
             throw LumosCrypto.WireError(LumosErrors.errFrameUnknownType, "not a consent-link class")
         }
         return frame
