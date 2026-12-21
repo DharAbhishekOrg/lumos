@@ -115,7 +115,9 @@ Every slice follows the WP-05 pattern:
 | S9a | `StreamReader` | yes | yes |
 | S12a / S12b | `TransportMetrics`, forward-compat vectors | yes | yes |
 | S9b (Wi-Fi discovery, links, Nearby, consent, counts) | built on both (#201); the radio disclosure updated with the owner's wording, 2026-12-19 | twin tests | twin tests |
-| S10, S11 | not built yet | — | — |
+| S11a | `QrBootstrap`, `QrTokenBook` (the code itself) | yes | yes |
+| S11b (engine) | `Rendezvous`: token sent and checked in the sealed link (#203) | twin tests | twin tests |
+| S10, S11c | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -254,7 +256,12 @@ Every slice follows the WP-05 pattern:
   - The shown phone's `TokenBook`: one code at a time, its token accepted once and only before the expiry on that phone's own clock (`QR_BOOTSTRAP_TTL_SEC`, 180 s), forgotten when a new code is shown or Visible Nearby turns off; a wrong token does not use the code up; compared in constant time.
   - Go reference `protocol/qr`; vectors `transport/qr_bootstrap.json` (3 codec, 11 decode, 4 scan-expiry, 7 token timelines); Java `QrBootstrap` and `QrTokenBook`; Swift `QrBootstrap` and `QrTokenBook`, each replaying the same file.
   - **CR-019 accepted and applied 2026-12-19:** the token travels in a new class, `QR_RENDEZVOUS` (code 8, control: this link only, never queued or meshed), outside the consent gate like HELLO (its own check is the token book).
-  - Still to do (S11b): the token frame's send and check inside the sealed link after HELLO, the show-code and scan screens on both phones (Android CameraX and ZXing core, versions and licences stated first; iPhone AVFoundation, reading the binary payload), and the safety-number screen.
+- **S11b, done 2026-12-21, the token in the sealed link on both phones (#203; no screens yet):**
+  - The scanning phone dials the code's person (again, even if they are already on a card: the engine remembers which radio address each verified EID answered at), sends the token as the first sealed `QR_RENDEZVOUS` frame on the keyed link, and waits for the echo.
+  - The shown phone accepts the token once, before its own expiry, echoes it sealed and reports who scanned it. A wrong, used or expired token closes the link with nothing kept; an expired code is refused before anything connects.
+  - `Rendezvous` holds all of it, handed out as `engine.rendezvous()` (iPhone `engine.rendezvous`). Twin tests on both phones: meets once even when already on a card; a wrong token is refused and the real code still works; an expired code is refused; a phone showing no code accepts nothing; the token never crosses the radio in clear.
+  - The Android engine was split to stay within the class budget (TRS-CODE-004): the radio and identity interfaces now live in `DiscoveryRadio` and `DiscoveryIdentity`.
+  - Still to do (S11c): the show-code and scan screens on both phones (Android CameraX 1.6.2 and ZXing core 3.5.4, owner-approved 2026-12-19; iPhone AVFoundation, reading the binary payload), and the safety-number screen.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics

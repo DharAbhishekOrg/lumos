@@ -12,8 +12,8 @@
 
 package com.lumos.app.ble;
 
-/** DiscoveryEngine.Radio plus binding and lifecycle. */
-public interface LinkRadio extends DiscoveryEngine.Radio {
+/** DiscoveryRadio plus binding and lifecycle. */
+public interface LinkRadio extends DiscoveryRadio {
 
     /**
      * @param discovery the engine the links report to

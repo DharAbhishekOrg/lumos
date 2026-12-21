@@ -72,7 +72,7 @@ final class DiscoveryEngineTest {
     }
 
     /** One phone. */
-    private final class Phone implements DiscoveryEngine.Radio {
+    private final class Phone implements DiscoveryRadio {
         final String token;
         final Air air;
         final DiscoveryEngine engine;

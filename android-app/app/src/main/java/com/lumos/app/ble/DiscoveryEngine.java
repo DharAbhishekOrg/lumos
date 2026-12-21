@@ -23,7 +23,7 @@
  * bound passes, so this phone does not keep opening links (and saying HELLO)
  * to someone the person blocked.
  *
- * The radio is the Radio seam: the GATT client and server adapters on a
+ * The radio is the DiscoveryRadio seam: the GATT client and server adapters on a
  * device (once CR-010 names the characteristics), an in-memory air in the
  * tests. They report whole frames - fragmentation is FrameLink's - and
  * opaque link handles, which never leave this class and are never shown,
@@ -47,60 +47,6 @@ import java.util.Map;
 /** One device's discovery. */
 public final class DiscoveryEngine {
 
-    /** The radio, as discovery uses it. */
-    public interface Radio {
-        /**
-         * Connects out to a sighted peer as the central. The adapter later
-         * reports {@link #onLinkReady} (subscribed to LINK_OUT), frames, and
-         * {@link #onLinkClosed} under the same handle.
-         *
-         * @param handle this engine's name for the link
-         * @param linkToken the sighting's transport handle
-         */
-        void connect(String handle, String linkToken);
-
-        /**
-         * Sends one whole frame on a link (the adapter fragments it).
-         *
-         * @param handle the link
-         * @param frame the encoded frame
-         */
-        void send(String handle, byte[] frame);
-
-        /**
-         * Closes a link. Idempotent; the adapter need not report it back.
-         *
-         * @param handle the link
-         */
-        void disconnect(String handle);
-    }
-
-    /** This device's identity, as a fresh exchange per link. */
-    public interface Identity {
-        /**
-         * @return a fresh HELLO exchange for one link
-         */
-        HelloExchange freshExchange();
-
-        /**
-         * One link's handshake: a v2 exchange and its fresh keyring (CR-011).
-         * Identities that cannot key a link (tests, v1-only) keep the default.
-         *
-         * @return the exchange and its keyring, or a null keyring for v1
-         */
-        default Handshake freshHandshake() {
-            return new Handshake(freshExchange(), null);
-        }
-    }
-
-    /**
-     * A link's exchange and the keyring its ephemeral key came from.
-     *
-     * @param exchange the HELLO exchange
-     * @param keyring the link's secrets, or null for a v1-only link
-     */
-    public record Handshake(HelloExchange exchange, LinkKeyring keyring) {}
-
     /** Hears about every peer a link verified, on the engine's executor. */
     public interface Found {
         /**
@@ -113,8 +59,8 @@ public final class DiscoveryEngine {
     /** Links kept free for peers that connect to us. */
     static final int INBOUND_RESERVE = 1;
 
-    private final Radio radio;
-    private final Identity identity;
+    private final DiscoveryRadio radio;
+    private final DiscoveryIdentity identity;
     private final LinkSession.Nonces nonces;
     private final long handshakeTimeoutMillis;
     private final DiscoveryTriage triage = new DiscoveryTriage();
@@ -129,6 +75,7 @@ public final class DiscoveryEngine {
     private final LinkSession.Refusals refusals;
     private final ConsentQueue consent = new ConsentQueue();
     private final Map<String, Long> listeningSince = new HashMap<>();
+    private final Rendezvous rendezvous;
     private ConsentListener onConsent;
     private Found onFound;
     private boolean running;
@@ -141,8 +88,8 @@ public final class DiscoveryEngine {
      * @param handshakeTimeoutMillis how long a link may take (CR-010's register value on a device)
      */
     public DiscoveryEngine(
-            final Radio radio,
-            final Identity identity,
+            final DiscoveryRadio radio,
+            final DiscoveryIdentity identity,
             final LinkSession.Nonces nonces,
             final long handshakeTimeoutMillis) {
         this(radio, identity, nonces, handshakeTimeoutMillis, new PresenceTable());
@@ -160,8 +107,8 @@ public final class DiscoveryEngine {
      * @param presence the presence table the feed reads
      */
     public DiscoveryEngine(
-            final Radio radio,
-            final Identity identity,
+            final DiscoveryRadio radio,
+            final DiscoveryIdentity identity,
             final LinkSession.Nonces nonces,
             final long handshakeTimeoutMillis,
             final PresenceTable presence) {
@@ -179,14 +126,15 @@ public final class DiscoveryEngine {
      * @param refusals identities never answered or recorded (the block list)
      */
     public DiscoveryEngine(
-            final Radio radio,
-            final Identity identity,
+            final DiscoveryRadio radio,
+            final DiscoveryIdentity identity,
             final LinkSession.Nonces nonces,
             final long handshakeTimeoutMillis,
             final PresenceTable presence,
             final LinkSession.Refusals refusals) {
         this.refusals = refusals;
         this.radio = radio;
+        this.rendezvous = new Rendezvous(radio);
         this.identity = identity;
         this.nonces = nonces;
         this.handshakeTimeoutMillis = handshakeTimeoutMillis;
@@ -247,9 +195,15 @@ public final class DiscoveryEngine {
                 nowMillis + (long) LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000));
     }
 
+    /** @return meet by code (ADR-019): show this phone's code, or meet the person whose code was scanned */
+    public Rendezvous rendezvous() {
+        return rendezvous;
+    }
+
     /** Starts discovery: sightings count and links may open. */
     public void start() {
         running = true;
+        rendezvous.start();
     }
 
     /**
@@ -270,6 +224,7 @@ public final class DiscoveryEngine {
         refusedUntil.clear();
         listeningSince.clear();
         consent.clear();
+        rendezvous.stop();
         for (final DiscoveryTriage.Candidate c : triage.candidates()) {
             triage.remove(c.key());
         }
@@ -320,6 +275,7 @@ public final class DiscoveryEngine {
                 onConsent.unreachable(gone.peerKey(), gone.messageClass());
             }
         }
+        rendezvous.expire(nowMillis);
         if (!running) {
             return;
         }
@@ -337,10 +293,13 @@ public final class DiscoveryEngine {
                 break;
             }
             budget--;
-            final String handle = "k" + (++nextHandle);
-            links.put(handle, session(LinkSession.Role.CENTRAL, handle));
-            consent.dialled(handle, item);
-            radio.connect(handle, consent.token(item.peerKey()).orElseThrow());
+            consent.dialled(dial("k", consent.token(item.peerKey()).orElseThrow()), item);
+        }
+        // A scanned code's phone, already on a card, is dialled again for it (ADR-019).
+        final String address = budget > 0 ? rendezvous.takeDial() : null;
+        if (address != null) {
+            budget--;
+            dial("q", address);
         }
         for (final DiscoveryTriage.Candidate candidate : triage.candidates()) {
             if (budget <= 0) {
@@ -351,12 +310,17 @@ public final class DiscoveryEngine {
                 continue;
             }
             budget--;
-            final String handle = "c" + (++nextHandle);
-            links.put(handle, session(LinkSession.Role.CENTRAL, handle));
-            candidateByLink.put(handle, candidate.key());
-            tokenByLink.put(handle, candidate.linkToken());
-            radio.connect(handle, candidate.linkToken());
+            candidateByLink.put(dial("c", candidate.linkToken()), candidate.key());
         }
+    }
+
+    /** Opens an outgoing link to a radio address; returns its handle. */
+    private String dial(final String prefix, final String address) {
+        final String handle = prefix + (++nextHandle);
+        links.put(handle, session(LinkSession.Role.CENTRAL, handle));
+        tokenByLink.put(handle, address);
+        radio.connect(handle, address);
+        return handle;
     }
 
     private boolean alreadyPresent(final String candidateKey) {
@@ -374,7 +338,7 @@ public final class DiscoveryEngine {
     }
 
     private LinkSession session(final LinkSession.Role role, final String handle) {
-        final Handshake handshake = identity.freshHandshake();
+        final DiscoveryIdentity.Handshake handshake = identity.freshHandshake();
         return new LinkSession(
                 role,
                 handshake.exchange(),
@@ -430,21 +394,26 @@ public final class DiscoveryEngine {
             return;
         }
         if (link.state() == LinkSession.State.DONE && listeningSince.containsKey(handle)) {
-            receiveConsent(handle, link, frame);
+            receiveSealed(handle, link, frame, nowMillis);
             return;
         }
         link.onFrame(frame, nowMillis);
         settle(handle, link, nowMillis);
     }
 
-    /** A sealed frame on a DONE inbound link: a consent item, or the link closes. */
-    private void receiveConsent(final String handle, final LinkSession link, final byte[] blob) {
+    /** A sealed frame on a DONE link that listens: a meet-by-code token or echo, a consent item, or the link closes. */
+    private void receiveSealed(final String handle, final LinkSession link, final byte[] blob, final long nowMillis) {
         try {
             final Frame opened = link.receiveSealed(blob);
             // CR-013: a frame whose routing flags contradict its class is
             // dropped before anything uses it; nothing is kept.
             final boolean routable = RoutePolicy.flagsAgree(opened.header().type, opened.header().flags);
-            if (onConsent != null && routable) {
+            final boolean code = opened.header().type == MessageClass.QR_RENDEZVOUS.code();
+            if (routable && code && rendezvous.onFrame(handle, link, opened.payload(), nowMillis)) {
+                listeningSince.put(handle, nowMillis);
+                return;
+            }
+            if (onConsent != null && routable && !code) {
                 onConsent.received(link.peer(), opened.header().type, opened.header().messageId, opened.payload());
             }
         } catch (final Frame.WireException refused) {
@@ -460,6 +429,7 @@ public final class DiscoveryEngine {
      * @param handle the link
      */
     public void onLinkClosed(final String handle) {
+        rendezvous.linkGone(handle);
         links.remove(handle);
         candidateByLink.remove(handle);
         tokenByLink.remove(handle);
@@ -475,33 +445,11 @@ public final class DiscoveryEngine {
 
     private void settle(final String handle, final LinkSession link, final long nowMillis) {
         if (link.state() == LinkSession.State.DONE) {
-            if (listeningSince.containsKey(handle)) {
-                if (nowMillis - listeningSince.get(handle) >= handshakeTimeoutMillis) {
-                    close(handle);
-                }
-                return;
+            if (!listeningSince.containsKey(handle)) {
+                verified(handle, link, nowMillis);
+            } else if (nowMillis - listeningSince.get(handle) >= handshakeTimeoutMillis) {
+                close(handle);
             }
-            final PresenceTable.Card card = presence.record(link.peer(), nowMillis);
-            if (onFound != null) {
-                onFound.found(link.peer(), nowMillis);
-            }
-            final String candidate = candidateByLink.get(handle);
-            if (candidate != null) {
-                peerByCandidate.put(candidate, card.peerKey());
-                consent.remember(card.peerKey(), tokenByLink.get(handle));
-            }
-            if (consent.carries(handle)) {
-                deliver(handle, link, card.peerKey());
-                // Stay up until the receiver hangs up (or the timeout), so the
-                // written frame is never cut off by our own disconnect.
-                listeningSince.put(handle, nowMillis);
-                return;
-            } else if (link.role() == LinkSession.Role.PERIPHERAL && link.encrypted()) {
-                // An inbound keyed link may be a consent link: listen briefly for one sealed item.
-                listeningSince.put(handle, nowMillis);
-                return;
-            }
-            close(handle);
         } else if (link.state() == LinkSession.State.FAILED) {
             consent.finish(handle).ifPresent(this::unreachableNow);
             final String candidate = candidateByLink.get(handle);
@@ -510,6 +458,36 @@ public final class DiscoveryEngine {
             }
             close(handle);
         }
+    }
+
+    /** A link just verified its peer: a card, then what the link is for. */
+    private void verified(final String handle, final LinkSession link, final long nowMillis) {
+        final PresenceTable.Card card = presence.record(link.peer(), nowMillis);
+        if (onFound != null) {
+            onFound.found(link.peer(), nowMillis);
+        }
+        final String candidate = candidateByLink.get(handle);
+        if (candidate != null) {
+            peerByCandidate.put(candidate, card.peerKey());
+            consent.remember(card.peerKey(), tokenByLink.get(handle));
+        }
+        if (rendezvous.offer(handle, link, tokenByLink.get(handle), !consent.carries(handle))) {
+            // ADR-019 decision 3.2: the token went out as the first sealed frame; wait for the echo.
+            listeningSince.put(handle, nowMillis);
+            return;
+        }
+        if (consent.carries(handle)) {
+            deliver(handle, link, card.peerKey());
+            // Stay up until the receiver hangs up (or the timeout), so the
+            // written frame is never cut off by our own disconnect.
+            listeningSince.put(handle, nowMillis);
+            return;
+        } else if (link.role() == LinkSession.Role.PERIPHERAL && link.encrypted()) {
+            // An inbound keyed link may be a consent link: listen briefly for one sealed item.
+            listeningSince.put(handle, nowMillis);
+            return;
+        }
+        close(handle);
     }
 
     /** Seals the consent item to the verified person on this link, or reports it unreachable. */
@@ -538,6 +516,7 @@ public final class DiscoveryEngine {
     }
 
     private void close(final String handle) {
+        rendezvous.linkGone(handle);
         links.remove(handle);
         candidateByLink.remove(handle);
         tokenByLink.remove(handle);

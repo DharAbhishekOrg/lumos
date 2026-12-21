@@ -584,4 +584,17 @@
     <Method name="&lt;init&gt;"/>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
+
+  <!--
+    WP-06 S11b: DiscoveryEngine.rendezvous() hands out the engine's one
+    Rendezvous on purpose, as ChatRuntime.chat() hands out its one store: the
+    screens show and scan codes through the same object the engine's links
+    report to, so a copy would be a second code nobody's links ever check.
+    Scoped to that one accessor.
+  -->
+  <Match>
+    <Class name="com.lumos.app.ble.DiscoveryEngine"/>
+    <Method name="rendezvous"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
 </FindBugsFilter>

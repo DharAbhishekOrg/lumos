@@ -54,6 +54,8 @@ public final class DiscoveryEngine {
     private let refuses: (String) -> Bool
     private let consent = ConsentQueue()
     private var listeningSince: [String: Int64] = [:]
+    /// Meet by code (ADR-019): show this phone's code, or meet the person whose code was scanned.
+    public let rendezvous: Rendezvous
     /// Hears about consent items (ADR-016); weak, so it never keeps its owner alive.
     public weak var onConsent: ConsentListener?
     private var nextHandle = 0
@@ -82,6 +84,7 @@ public final class DiscoveryEngine {
         self.refuses = refuses
         self.freshHandshake = freshHandshake
         self.radio = radio
+        self.rendezvous = Rendezvous(radio: radio)
         self.freshExchange = freshExchange
         self.nonces = nonces
         self.handshakeTimeoutMillis = handshakeTimeoutMillis
@@ -101,6 +104,7 @@ public final class DiscoveryEngine {
     /// Starts discovery.
     public func start() {
         running = true
+        rendezvous.start()
     }
 
     /// Queues one sealed consent item for a person on a card (ADR-016): a fresh
@@ -146,6 +150,7 @@ public final class DiscoveryEngine {
         refusedUntil.removeAll()
         listeningSince.removeAll()
         consent.clear()
+        rendezvous.stop()
         for candidate in triage.candidates() {
             _ = triage.remove(key: candidate.key)
         }
@@ -171,6 +176,7 @@ public final class DiscoveryEngine {
         for gone in consent.expire(nowMillis: nowMillis) {
             onConsent?.unreachable(peerKey: gone.peerKey, messageClass: gone.messageClass)
         }
+        rendezvous.expire(nowMillis: nowMillis)
         guard running else { return }
         // A peer already on a card is dropped from rotation without spending
         // budget; otherwise the same strongest few, all known, would fill
@@ -185,6 +191,15 @@ public final class DiscoveryEngine {
             add(handle, session(.central, handle))
             consent.dialled(handle: handle, item: item)
             radio.connect(handle: handle, linkToken: token)
+        }
+        // A scanned code's phone, already on a card, is dialled again for it (ADR-019).
+        if budget > 0, let address = rendezvous.takeDial() {
+            budget -= 1
+            nextHandle += 1
+            let handle = "q\(nextHandle)"
+            add(handle, session(.central, handle))
+            tokenByLink[handle] = address
+            radio.connect(handle: handle, linkToken: address)
         }
         for candidate in triage.candidates() where budget > 0 {
             _ = triage.remove(key: candidate.key)
@@ -249,20 +264,27 @@ public final class DiscoveryEngine {
     public func onFrame(handle: String, frame: Data, nowMillis: Int64) {
         guard let link = links[handle] else { return }
         if link.state == .done && listeningSince[handle] != nil {
-            receiveConsent(handle, link, frame)
+            receiveSealed(handle, link, frame, nowMillis)
             return
         }
         link.onFrame(frame, nowMillis: nowMillis)
         settle(handle, link, nowMillis)
     }
 
-    /// A sealed frame on a done link: a consent item, or the link ends with nothing kept.
-    private func receiveConsent(_ handle: String, _ link: LinkSession, _ blob: Data) {
+    /// A sealed frame on a done link that listens: a meet-by-code token or
+    /// echo, a consent item, or the link ends with nothing kept.
+    private func receiveSealed(_ handle: String, _ link: LinkSession, _ blob: Data, _ nowMillis: Int64) {
         // CR-013: a frame whose routing flags contradict its class is dropped
         // before anything uses it; nothing is kept.
-        if let peer = link.peer, let opened = try? link.receiveSealed(blob),
-            RoutePolicy.flagsAgree(opened.header.type, opened.header.flags)
-        {
+        let opened = (try? link.receiveSealed(blob)).flatMap {
+            RoutePolicy.flagsAgree($0.header.type, $0.header.flags) ? $0 : nil
+        }
+        if let opened, opened.header.type == MessageClass.qrRendezvous.rawValue {
+            if rendezvous.onFrame(handle, link, opened.payload, nowMillis: nowMillis) {
+                listeningSince[handle] = nowMillis
+                return
+            }
+        } else if let peer = link.peer, let opened {
             onConsent?.received(
                 peer: peer, messageClass: opened.header.type, messageID: opened.header.messageID,
                 plaintext: opened.payload)
@@ -272,6 +294,7 @@ public final class DiscoveryEngine {
 
     /// The link dropped.
     public func onLinkClosed(handle: String) {
+        rendezvous.linkGone(handle)
         forget(handle)
         if let item = consent.finish(handle) {
             onConsent?.unreachable(peerKey: item.peerKey, messageClass: item.messageClass)
@@ -291,6 +314,11 @@ public final class DiscoveryEngine {
                 if let token = tokenByLink[handle] {
                     consent.remember(peerKey: card.peerKey, linkToken: token)
                 }
+            }
+            if rendezvous.offer(handle, link, address: tokenByLink[handle], free: !consent.carries(handle)) {
+                // ADR-019 decision 3.2: the token went out as the first sealed frame; wait for the echo.
+                listeningSince[handle] = nowMillis
+                return
             }
             if consent.carries(handle) {
                 deliver(handle, link, card.peerKey)
@@ -343,6 +371,7 @@ public final class DiscoveryEngine {
     }
 
     private func close(_ handle: String) {
+        rendezvous.linkGone(handle)
         forget(handle)
         radio.disconnect(handle: handle)
     }

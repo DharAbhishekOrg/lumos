@@ -302,7 +302,8 @@ public final class LinkSession {
     public Frame receiveSealed(final byte[] blob) throws Frame.WireException {
         final Frame frame = open(blob);
         final MessageClass kind = frame.header().messageClass();
-        if (!carries(kind)) {
+        // CR-019: a meet-by-code token (or its echo) is the other class a sealed link takes.
+        if (!carries(kind) && kind != MessageClass.QR_RENDEZVOUS) {
             throw new Frame.WireException(LumosErrors.ERR_FRAME_UNKNOWN_TYPE, "not a consent-link class");
         }
         return frame;

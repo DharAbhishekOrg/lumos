@@ -20,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.lumos.app.Fixtures;
 import com.lumos.app.ble.DiscoveryEngine;
+import com.lumos.app.ble.DiscoveryIdentity;
+import com.lumos.app.ble.DiscoveryRadio;
 import com.lumos.app.ble.DiscoverySuccessMetric;
 import com.lumos.app.ble.LinkSession;
 import com.lumos.app.ble.PresenceTable;
@@ -49,7 +51,7 @@ final class DiscoveryFeedTest {
     DiscoveryFeedTest() throws Exception {}
 
     /** One end of a back-to-back radio: the other phone's engine is the far end. */
-    private final class End implements DiscoveryEngine.Radio {
+    private final class End implements DiscoveryRadio {
         End other;
         DiscoveryEngine engine;
         String token;
@@ -78,7 +80,7 @@ final class DiscoveryFeedTest {
         }
     }
 
-    private DiscoveryEngine.Identity identity(final int index) throws Exception {
+    private DiscoveryIdentity identity(final int index) throws Exception {
         final PeerFixtures.Party party = fixtures.peer(index, 1);
         return party::freshExchange;
     }

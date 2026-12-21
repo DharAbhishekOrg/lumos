@@ -57,7 +57,7 @@ final class LinkSessionKeyedTest {
     private LinkSession keyed(
             final LinkSession.Role role, final PeerFixtures.Party who, final LinkSession.Outbox outbox)
             throws Exception {
-        final DiscoveryEngine.Handshake handshake = who.freshHandshake();
+        final DiscoveryIdentity.Handshake handshake = who.freshHandshake();
         return new LinkSession(
                 role, handshake.exchange(), outbox, nonces(), TIMEOUT, LinkSession.Refusals.NONE, handshake.keyring());
     }
@@ -131,8 +131,8 @@ final class LinkSessionKeyedTest {
 
     @Test
     void theEphemeralSecretIsGoneOnceKeyedAndWhenALinkFails() throws Exception {
-        final DiscoveryEngine.Handshake a = alice.freshHandshake();
-        final DiscoveryEngine.Handshake b = bob.freshHandshake();
+        final DiscoveryIdentity.Handshake a = alice.freshHandshake();
+        final DiscoveryIdentity.Handshake b = bob.freshHandshake();
         final LinkSession c = new LinkSession(
                 LinkSession.Role.CENTRAL,
                 a.exchange(),
@@ -157,7 +157,7 @@ final class LinkSessionKeyedTest {
                 () -> a.keyring().derive(a.exchange(), c.peer()),
                 "the keyring is spent: its scalar was wiped");
 
-        final DiscoveryEngine.Handshake lonely = alice.freshHandshake();
+        final DiscoveryIdentity.Handshake lonely = alice.freshHandshake();
         final LinkSession timedOut = new LinkSession(
                 LinkSession.Role.CENTRAL,
                 lonely.exchange(),

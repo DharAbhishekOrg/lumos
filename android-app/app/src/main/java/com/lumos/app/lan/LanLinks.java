@@ -40,7 +40,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
 
-/** DiscoveryEngine.Radio over TCP connections on the local Wi-Fi network. */
+/** DiscoveryRadio over TCP connections on the local Wi-Fi network. */
 public final class LanLinks implements LinkRadio, LanDiscovery.Server {
 
     /** How sockets are made: bound to Wi-Fi on a phone, loopback in tests. */

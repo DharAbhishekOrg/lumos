@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.lumos.app.Fixtures;
 import com.lumos.app.ble.BleScanner;
 import com.lumos.app.ble.DiscoveryEngine;
+import com.lumos.app.ble.DiscoveryIdentity;
 import com.lumos.app.ble.LinkRadio;
 import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.ScanSighting;
@@ -156,16 +157,16 @@ final class NearbyDiscoveryTest {
             if (lanLinks != null) {
                 closing.add(lanLinks::shutdown);
             }
-            final DiscoveryEngine.Identity identity = new DiscoveryEngine.Identity() {
+            final DiscoveryIdentity identity = new DiscoveryIdentity() {
                 @Override
                 public com.lumos.protocol.hello.HelloExchange freshExchange() {
                     return party.freshExchange();
                 }
 
                 @Override
-                public DiscoveryEngine.Handshake freshHandshake() {
+                public DiscoveryIdentity.Handshake freshHandshake() {
                     try {
-                        return keyed ? party.freshHandshake() : new DiscoveryEngine.Handshake(freshExchange(), null);
+                        return keyed ? party.freshHandshake() : new DiscoveryIdentity.Handshake(freshExchange(), null);
                     } catch (final java.security.GeneralSecurityException unkeyable) {
                         throw new IllegalStateException(unkeyable);
                     }

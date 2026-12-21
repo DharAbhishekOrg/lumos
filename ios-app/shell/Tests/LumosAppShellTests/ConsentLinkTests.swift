@@ -19,6 +19,7 @@ private final class Air {
     var peerHandle: [String: String] = [:]
     var owner: [String: ConsentPhone] = [:]
     var pending: [() -> Void] = []
+    var onAir: [Data] = []
     var serverHandles = 0
     var now: Int64 = 1_000_000
 
@@ -28,7 +29,7 @@ private final class Air {
 }
 
 /// One phone, with a log of what its consent listener heard.
-private final class ConsentPhone: DiscoveryRadio, ConsentListener {
+private final class ConsentPhone: DiscoveryRadio, ConsentListener, RendezvousListener {
     let token: String
     let air: Air
     var engine: DiscoveryEngine!
@@ -39,15 +40,19 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener {
     var silent = false
     let kAdv = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
 
+    /// Each phone's own rotating EID: its token's first letter, then zeros.
+    let eid: Data
+
     init(_ air: Air, token: String, keyed: Bool) throws {
         self.token = token
         self.air = air
+        self.eid = Data([token.utf8.first ?? 0]) + Data(count: Hello.eidLen - 1)
         let signing = Curve25519.Signing.PrivateKey()
         let agreement = Curve25519.KeyAgreement.PrivateKey()
         let xPublic = agreement.publicKey.rawRepresentation
         let fields = Hello.Fields(
             protocolVersion: LumosConstants.protocolVersionEncoded, capabilityBits: 0, venueHint: 0,
-            eid: Data(count: Hello.eidLen), ed25519Public: signing.publicKey.rawRepresentation,
+            eid: eid, ed25519Public: signing.publicKey.rawRepresentation,
             x25519Public: xPublic,
             bindingSignature: try signing.signature(for: Data(LumosConstants.x3dhIdentityBindingInfoValue.utf8) + xPublic),
             nonce: Data(count: Hello.nonceLen))
@@ -73,6 +78,7 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener {
             nonces: { Data((0..<Hello.nonceLen).map { _ in UInt8.random(in: 0...255) }) },
             handshakeTimeoutMillis: 10_000, freshHandshake: handshake)
         engine.onConsent = self
+        engine.rendezvous.listener = self
         air.byToken[token] = self
         engine.start()
     }
@@ -102,6 +108,7 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener {
         guard let to = air.peerHandle["\(token)/\(handle)"], let receiver = air.owner[to] else { return }
         let theirs = String(to.split(separator: "/")[1])
         let now = air.now
+        air.onAir.append(frame)
         air.pending.append {
             if !receiver.silent { receiver.engine.onFrame(handle: theirs, frame: frame, nowMillis: now) }
         }
@@ -113,6 +120,16 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener {
         guard let other = air.owner[to] else { return }
         let theirs = String(to.split(separator: "/")[1])
         air.pending.append { other.engine.onLinkClosed(handle: theirs) }
+    }
+
+    func met(peer: HelloExchange.Peer) { heard.append("met \(PresenceTable.keyFor(peerId: peer.id))") }
+    func notConfirmed() { heard.append("not confirmed") }
+    func shownTo(peer: HelloExchange.Peer) { heard.append("shown to \(PresenceTable.keyFor(peerId: peer.id))") }
+
+    /// This phone's code: a fresh token, shown now.
+    func showCode(_ fill: UInt8) -> QrBootstrap.Meet {
+        let token = Data(repeating: fill, count: QrBootstrap.tokenLen)
+        return QrBootstrap.Meet(eid: eid, token: token, expiresAt: engine.rendezvous.show(token, nowMillis: air.now))
     }
 
     func delivered(peerKey: String, messageClass: UInt8) { heard.append("delivered \(peerKey)") }
@@ -318,5 +335,90 @@ final class ConsentLinkTests: XCTestCase {
         XCTAssertEqual(queue.finish("k1"), item)
         queue.clear()
         XCTAssertNil(queue.token("ravi"))
+    }
+
+    // MARK: - WP-06 S11b: meet by code (ADR-019 decision 3), twins of Android's
+
+    func testAScannedCodeMeetsItsPersonOnceEvenWhenAlreadyOnACard() throws {
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        let meera = try ConsentPhone(air, token: "M", keyed: true)
+        try rounds(air, 4)
+        XCTAssertEqual(ravi.engine.cards.count, 2, "Asha is already on Ravi's screen")
+
+        let code = asha.showCode(0x42)
+        XCTAssertTrue(ravi.engine.rendezvous.scan(code, nowMillis: air.now))
+        try rounds(air, 3)
+        XCTAssertEqual(ravi.heard, ["met \(asha.key)"], "Asha's phone confirmed her own code")
+        XCTAssertEqual(asha.heard, ["shown to \(ravi.key)"])
+
+        XCTAssertTrue(meera.engine.rendezvous.scan(code, nowMillis: air.now), "the same code, photographed by someone else")
+        try rounds(air, 3)
+        XCTAssertEqual(meera.heard, ["not confirmed"], "a token is used once")
+        XCTAssertEqual(asha.heard, ["shown to \(ravi.key)"], "and Asha hears nothing new")
+    }
+
+    func testAWrongTokenIsRefusedAndTheRealCodeStillWorks() throws {
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        try rounds(air, 4)
+        let real = asha.showCode(0x42)
+        let wrong = QrBootstrap.Meet(
+            eid: asha.eid, token: Data(repeating: 0x24, count: QrBootstrap.tokenLen), expiresAt: real.expiresAt)
+
+        XCTAssertTrue(ravi.engine.rendezvous.scan(wrong, nowMillis: air.now))
+        try rounds(air, 3)
+        XCTAssertEqual(ravi.heard, ["not confirmed"])
+        XCTAssertTrue(asha.heard.isEmpty, "a wrong token is refused with nothing kept")
+
+        XCTAssertTrue(ravi.engine.rendezvous.scan(real, nowMillis: air.now))
+        try rounds(air, 3)
+        XCTAssertEqual(ravi.heard, ["not confirmed", "met \(asha.key)"], "a wrong try does not use the code up")
+    }
+
+    func testAnExpiredCodeIsRefusedBeforeAnythingConnects() throws {
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        try rounds(air, 4)
+        let code = asha.showCode(0x42)
+        let later = Int64(code.expiresAt + UInt64(LumosConstants.meshClockSkewSecDefault) + 1) * 1000
+        let before = air.onAir.count
+
+        XCTAssertFalse(ravi.engine.rendezvous.scan(code, nowMillis: later), "past expiry plus the clock skew")
+        XCTAssertEqual(air.onAir.count, before, "nothing was sent")
+        XCTAssertTrue(ravi.heard.isEmpty)
+    }
+
+    func testAPhoneShowingNoCodeAcceptsNoToken() throws {
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        try rounds(air, 4)
+        let code = asha.showCode(0x42)
+        asha.engine.rendezvous.clearShown()
+
+        XCTAssertTrue(ravi.engine.rendezvous.scan(code, nowMillis: air.now))
+        try rounds(air, 3)
+        XCTAssertEqual(ravi.heard, ["not confirmed"])
+        XCTAssertTrue(asha.heard.isEmpty)
+    }
+
+    func testTheTokenNeverCrossesTheRadioInClear() throws {
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        try rounds(air, 4)
+        let code = asha.showCode(0x42)
+        air.onAir.removeAll()
+
+        XCTAssertTrue(ravi.engine.rendezvous.scan(code, nowMillis: air.now))
+        try rounds(air, 3)
+        XCTAssertEqual(ravi.heard, ["met \(asha.key)"])
+        for frame in air.onAir {
+            XCTAssertNil(frame.range(of: code.token), "ADR-019 decision 3.3: only sealed, never in clear")
+        }
     }
 }
