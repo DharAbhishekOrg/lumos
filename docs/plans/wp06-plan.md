@@ -117,7 +117,8 @@ Every slice follows the WP-05 pattern:
 | S9b (Wi-Fi discovery, links, Nearby, consent, counts) | built on both (#201); the radio disclosure updated with the owner's wording, 2026-12-19 | twin tests | twin tests |
 | S11a | `QrBootstrap`, `QrTokenBook` (the code itself) | yes | yes |
 | S11b (engine) | `Rendezvous`: token sent and checked in the sealed link (#203) | twin tests | twin tests |
-| S10, S11c | not built yet | — | — |
+| S11c1 | `QrImage`: the code drawn as a QR and read back | twin tests | twin tests |
+| S10, S11c2 (screens) | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -261,7 +262,12 @@ Every slice follows the WP-05 pattern:
   - The shown phone accepts the token once, before its own expiry, echoes it sealed and reports who scanned it. A wrong, used or expired token closes the link with nothing kept; an expired code is refused before anything connects.
   - `Rendezvous` holds all of it, handed out as `engine.rendezvous()` (iPhone `engine.rendezvous`). Twin tests on both phones: meets once even when already on a card; a wrong token is refused and the real code still works; an expired code is refused; a phone showing no code accepts nothing; the token never crosses the radio in clear.
   - The Android engine was split to stay within the class budget (TRS-CODE-004): the radio and identity interfaces now live in `DiscoveryRadio` and `DiscoveryIdentity`.
-  - Still to do (S11c): the show-code and scan screens on both phones (Android CameraX 1.6.2 and ZXing core 3.5.4, owner-approved 2026-12-19; iPhone AVFoundation, reading the binary payload), and the safety-number screen.
+- **S11c1, done 2026-12-21, the picture layer on both phones (no screens yet):**
+  - Android `QrImage` draws the payload as one QR byte-mode segment (ISO-8859-1, which maps every byte to itself, so no ECI header), medium error correction, four-module quiet zone, and reads the raw byte segments back, never the decoder's text. New dependency: ZXing core 3.5.4 (Apache-2.0, owner-approved 2026-12-19), recorded in the catalogue, the toolchain manifest (with its SHA-256), the shipped third-party notices and the SBOM.
+  - iPhone `QrImage`, no dependency: Core Image draws the code; the bytes are read from the `CIQRCodeDescriptor` the camera or the detector gives (its error-corrected payload), taking byte-mode segments only. Any other mode, a character-set change, a cut stream or no bytes reads as nothing.
+  - Both only carry bytes; `QrBootstrap` still decides whether they are a valid code, after reading and before anything connects.
+  - Twin tests replay every payload in `transport/qr_bootstrap.json` (codec and decode cases, malformed ones included) through a drawn picture and back, byte for byte: Android at three pixel sizes through ZXing; iPhone through Core Image's own detector, independent of the reader under test. Plus the stream rules on iPhone, and empty or oversized payloads never drawn on both.
+  - Still to do (S11c2): the show-code and scan screens on both phones (Android CameraX 1.6.2, owner-approved 2026-12-19; iPhone AVFoundation), the camera permission asked only on the tap, and the safety-number screen.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics

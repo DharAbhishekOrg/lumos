@@ -492,6 +492,12 @@ unmodified; the licence text is reproduced once at the end of this file.
 Google's Maven repository at `androidx.recyclerview:recyclerview:1.3.2`. Used
 unmodified; the licence text is reproduced once at the end of this file.
 
+## ZXing core 3.5.4 - Apache License 2.0
+
+<https://github.com/zxing/zxing>. From Maven Central at
+`com.google.zxing:core:3.5.4`. Draws the meet-by-code QR. Used unmodified;
+the licence text is reproduced once at the end of this file.
+
 ## Java Native Access (JNA) 5.17.0 - Apache License 2.0
 
 <https://github.com/java-native-access/jna>. JNA is dual-licensed under the
