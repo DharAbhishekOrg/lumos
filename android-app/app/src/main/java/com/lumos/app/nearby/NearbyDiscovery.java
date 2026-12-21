@@ -43,6 +43,7 @@ import com.lumos.app.ble.BlePermissions;
 import com.lumos.app.ble.BleScanner;
 import com.lumos.app.ble.ConsentListener;
 import com.lumos.app.ble.DiscoveryEngine;
+import com.lumos.app.ble.DiscoveryIdentity;
 import com.lumos.app.ble.DiscoverySuccessMetric;
 import com.lumos.app.ble.LinkRadio;
 import com.lumos.app.ble.PresenceTable;
@@ -125,7 +126,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     public NearbyDiscovery(
             final LinkRadio link,
             final BleScanner scanner,
-            final DiscoveryEngine.Identity identity,
+            final DiscoveryIdentity identity,
             final LocalStore store,
             final ScheduledExecutorService linkExecutor,
             final Executor storage,
@@ -148,7 +149,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     public NearbyDiscovery(
             final LinkRadio link,
             final BleScanner scanner,
-            final DiscoveryEngine.Identity identity,
+            final DiscoveryIdentity identity,
             final LocalStore store,
             final ScheduledExecutorService linkExecutor,
             final Executor storage,

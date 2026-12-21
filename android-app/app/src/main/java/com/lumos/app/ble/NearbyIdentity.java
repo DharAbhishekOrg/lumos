@@ -36,7 +36,7 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 
 /** This install as discovery's identity. */
-public final class NearbyIdentity implements DiscoveryEngine.Identity {
+public final class NearbyIdentity implements DiscoveryIdentity {
 
     /** No capability claims until the profile composes them. */
     static final int NO_CAPABILITIES = 0;
@@ -101,19 +101,19 @@ public final class NearbyIdentity implements DiscoveryEngine.Identity {
     }
 
     @Override
-    public DiscoveryEngine.Handshake freshHandshake() {
+    public DiscoveryIdentity.Handshake freshHandshake() {
         if (identityDh == null) {
-            return new DiscoveryEngine.Handshake(freshExchange(), null);
+            return new DiscoveryIdentity.Handshake(freshExchange(), null);
         }
         final byte[] scalar = new byte[LinkKeys.KEY_LEN];
         random.nextBytes(scalar);
         try {
             final LinkKeyring keyring = new LinkKeyring(identityDh, Hello.peerId(own.ed25519Public()), scalar);
-            return new DiscoveryEngine.Handshake(
+            return new DiscoveryIdentity.Handshake(
                     new HelloExchange(signer, own.asV2(keyring.ephemeralPublic())), keyring);
         } catch (final GeneralSecurityException unavailable) {
             // No X25519 backend: this link stays v1, a card and nothing else.
-            return new DiscoveryEngine.Handshake(freshExchange(), null);
+            return new DiscoveryIdentity.Handshake(freshExchange(), null);
         } finally {
             Arrays.fill(scalar, (byte) 0);
         }

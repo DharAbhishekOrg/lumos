@@ -14,6 +14,7 @@
 
 package com.lumos.app.nearby;
 
+import com.lumos.app.ble.DiscoveryIdentity;
 import com.lumos.app.ble.PresenceTable;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.hello.Hello;
@@ -82,13 +83,12 @@ public final class PeerFixtures {
          * @return the v2 exchange and its fresh keyring
          * @throws java.security.GeneralSecurityException when the JCA refuses
          */
-        public com.lumos.app.ble.DiscoveryEngine.Handshake freshHandshake()
-                throws java.security.GeneralSecurityException {
+        public DiscoveryIdentity.Handshake freshHandshake() throws java.security.GeneralSecurityException {
             final byte[] eph = new byte[32];
             new SecureRandom().nextBytes(eph);
             final com.lumos.app.ble.LinkKeyring keyring = new com.lumos.app.ble.LinkKeyring(
                     peer -> LumosCrypto.x25519(idScalar, peer), Hello.peerId(fields.ed25519Public()), eph);
-            return new com.lumos.app.ble.DiscoveryEngine.Handshake(
+            return new DiscoveryIdentity.Handshake(
                     new HelloExchange(this::sign, fields.asV2(keyring.ephemeralPublic())), keyring);
         }
 

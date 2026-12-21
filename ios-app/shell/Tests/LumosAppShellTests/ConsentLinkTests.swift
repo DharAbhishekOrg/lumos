@@ -78,7 +78,7 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener, RendezvousLis
             nonces: { Data((0..<Hello.nonceLen).map { _ in UInt8.random(in: 0...255) }) },
             handshakeTimeoutMillis: 10_000, freshHandshake: handshake)
         engine.onConsent = self
-        engine.onRendezvous = self
+        engine.rendezvous.listener = self
         air.byToken[token] = self
         engine.start()
     }
@@ -129,7 +129,7 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener, RendezvousLis
     /// This phone's code: a fresh token, shown now.
     func showCode(_ fill: UInt8) -> QrBootstrap.Meet {
         let token = Data(repeating: fill, count: QrBootstrap.tokenLen)
-        return QrBootstrap.Meet(eid: eid, token: token, expiresAt: engine.showCode(token: token, nowMillis: air.now))
+        return QrBootstrap.Meet(eid: eid, token: token, expiresAt: engine.rendezvous.show(token, nowMillis: air.now))
     }
 
     func delivered(peerKey: String, messageClass: UInt8) { heard.append("delivered \(peerKey)") }
@@ -348,12 +348,12 @@ final class ConsentLinkTests: XCTestCase {
         XCTAssertEqual(ravi.engine.cards.count, 2, "Asha is already on Ravi's screen")
 
         let code = asha.showCode(0x42)
-        XCTAssertTrue(ravi.engine.meetByCode(code, nowMillis: air.now))
+        XCTAssertTrue(ravi.engine.rendezvous.scan(code, nowMillis: air.now))
         try rounds(air, 3)
         XCTAssertEqual(ravi.heard, ["met \(asha.key)"], "Asha's phone confirmed her own code")
         XCTAssertEqual(asha.heard, ["shown to \(ravi.key)"])
 
-        XCTAssertTrue(meera.engine.meetByCode(code, nowMillis: air.now), "the same code, photographed by someone else")
+        XCTAssertTrue(meera.engine.rendezvous.scan(code, nowMillis: air.now), "the same code, photographed by someone else")
         try rounds(air, 3)
         XCTAssertEqual(meera.heard, ["not confirmed"], "a token is used once")
         XCTAssertEqual(asha.heard, ["shown to \(ravi.key)"], "and Asha hears nothing new")
@@ -368,12 +368,12 @@ final class ConsentLinkTests: XCTestCase {
         let wrong = QrBootstrap.Meet(
             eid: asha.eid, token: Data(repeating: 0x24, count: QrBootstrap.tokenLen), expiresAt: real.expiresAt)
 
-        XCTAssertTrue(ravi.engine.meetByCode(wrong, nowMillis: air.now))
+        XCTAssertTrue(ravi.engine.rendezvous.scan(wrong, nowMillis: air.now))
         try rounds(air, 3)
         XCTAssertEqual(ravi.heard, ["not confirmed"])
         XCTAssertTrue(asha.heard.isEmpty, "a wrong token is refused with nothing kept")
 
-        XCTAssertTrue(ravi.engine.meetByCode(real, nowMillis: air.now))
+        XCTAssertTrue(ravi.engine.rendezvous.scan(real, nowMillis: air.now))
         try rounds(air, 3)
         XCTAssertEqual(ravi.heard, ["not confirmed", "met \(asha.key)"], "a wrong try does not use the code up")
     }
@@ -387,7 +387,7 @@ final class ConsentLinkTests: XCTestCase {
         let later = Int64(code.expiresAt + UInt64(LumosConstants.meshClockSkewSecDefault) + 1) * 1000
         let before = air.onAir.count
 
-        XCTAssertFalse(ravi.engine.meetByCode(code, nowMillis: later), "past expiry plus the clock skew")
+        XCTAssertFalse(ravi.engine.rendezvous.scan(code, nowMillis: later), "past expiry plus the clock skew")
         XCTAssertEqual(air.onAir.count, before, "nothing was sent")
         XCTAssertTrue(ravi.heard.isEmpty)
     }
@@ -398,9 +398,9 @@ final class ConsentLinkTests: XCTestCase {
         let ravi = try ConsentPhone(air, token: "R", keyed: true)
         try rounds(air, 4)
         let code = asha.showCode(0x42)
-        asha.engine.clearCode()
+        asha.engine.rendezvous.clearShown()
 
-        XCTAssertTrue(ravi.engine.meetByCode(code, nowMillis: air.now))
+        XCTAssertTrue(ravi.engine.rendezvous.scan(code, nowMillis: air.now))
         try rounds(air, 3)
         XCTAssertEqual(ravi.heard, ["not confirmed"])
         XCTAssertTrue(asha.heard.isEmpty)
@@ -414,7 +414,7 @@ final class ConsentLinkTests: XCTestCase {
         let code = asha.showCode(0x42)
         air.onAir.removeAll()
 
-        XCTAssertTrue(ravi.engine.meetByCode(code, nowMillis: air.now))
+        XCTAssertTrue(ravi.engine.rendezvous.scan(code, nowMillis: air.now))
         try rounds(air, 3)
         XCTAssertEqual(ravi.heard, ["met \(asha.key)"])
         for frame in air.onAir {

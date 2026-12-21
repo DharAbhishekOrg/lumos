@@ -55,7 +55,7 @@ final class ConsentLinkTest {
     ConsentLinkTest() throws Exception {}
 
     /** One phone, with a log of what its consent listener heard. */
-    private final class Phone implements DiscoveryEngine.Radio, ConsentListener, RendezvousListener {
+    private final class Phone implements DiscoveryRadio, ConsentListener, RendezvousListener {
         final String token;
         final DiscoveryEngine engine;
         final byte[] peerId;
@@ -71,16 +71,16 @@ final class ConsentLinkTest {
             java.util.Arrays.fill(kAdv, (byte) (index * 17));
             final PeerFixtures.Party party = fixtures.peer(index, 1);
             this.peerId = Hello.peerId(party.ed25519Public());
-            final DiscoveryEngine.Identity identity = new DiscoveryEngine.Identity() {
+            final DiscoveryIdentity identity = new DiscoveryIdentity() {
                 @Override
                 public HelloExchange freshExchange() {
                     return party.freshExchange();
                 }
 
                 @Override
-                public DiscoveryEngine.Handshake freshHandshake() {
+                public DiscoveryIdentity.Handshake freshHandshake() {
                     try {
-                        return keyed ? party.freshHandshake() : new DiscoveryEngine.Handshake(freshExchange(), null);
+                        return keyed ? party.freshHandshake() : new DiscoveryIdentity.Handshake(freshExchange(), null);
                     } catch (final java.security.GeneralSecurityException e) {
                         throw new IllegalStateException(e);
                     }
@@ -97,7 +97,7 @@ final class ConsentLinkTest {
                     },
                     TIMEOUT);
             engine.setOnConsent(this);
-            engine.setOnRendezvous(this);
+            engine.rendezvous().setListener(this);
             this.eid = new byte[Hello.EID_LEN];
             eid[0] = (byte) index;
             eid[1] = (byte) (index >> 8);
@@ -174,7 +174,7 @@ final class ConsentLinkTest {
         QrBootstrap.Meet showCode(final byte fill) {
             final byte[] token = new byte[QrBootstrap.TOKEN_LEN];
             Arrays.fill(token, fill);
-            return new QrBootstrap.Meet(eid, token, engine.showCode(token, now));
+            return new QrBootstrap.Meet(eid, token, engine.rendezvous().show(token, now));
         }
 
         @Override
@@ -399,12 +399,12 @@ final class ConsentLinkTest {
         assertEquals(2, ravi.engine.cards().size(), "Asha is already on Ravi's screen");
 
         final QrBootstrap.Meet code = asha.showCode((byte) 0x42);
-        assertTrue(ravi.engine.meetByCode(code, now));
+        assertTrue(ravi.engine.rendezvous().scan(code, now));
         rounds(3);
         assertEquals(List.of("met " + asha.key()), ravi.heard, "Asha's phone confirmed her own code");
         assertEquals(List.of("shown to " + ravi.key()), asha.heard);
 
-        assertTrue(meera.engine.meetByCode(code, now), "the same code, photographed by someone else");
+        assertTrue(meera.engine.rendezvous().scan(code, now), "the same code, photographed by someone else");
         rounds(3);
         assertEquals(List.of("not confirmed"), meera.heard, "a token is used once");
         assertEquals(List.of("shown to " + ravi.key()), asha.heard, "and Asha hears nothing new");
@@ -419,12 +419,12 @@ final class ConsentLinkTest {
         final byte[] wrong = new byte[QrBootstrap.TOKEN_LEN];
         Arrays.fill(wrong, (byte) 0x24);
 
-        assertTrue(ravi.engine.meetByCode(new QrBootstrap.Meet(asha.eid, wrong, real.expiresAt()), now));
+        assertTrue(ravi.engine.rendezvous().scan(new QrBootstrap.Meet(asha.eid, wrong, real.expiresAt()), now));
         rounds(3);
         assertEquals(List.of("not confirmed"), ravi.heard);
         assertTrue(asha.heard.isEmpty(), "a wrong token is refused with nothing kept");
 
-        assertTrue(ravi.engine.meetByCode(real, now));
+        assertTrue(ravi.engine.rendezvous().scan(real, now));
         rounds(3);
         assertEquals(List.of("not confirmed", "met " + asha.key()), ravi.heard, "a wrong try does not use the code up");
     }
@@ -438,7 +438,7 @@ final class ConsentLinkTest {
         final long later = (code.expiresAt() + LumosConstants.MESH_CLOCK_SKEW_SEC_DEFAULT + 1) * 1000;
         final int linksBefore = onAir.size();
 
-        assertFalse(ravi.engine.meetByCode(code, later), "past expiry plus the clock skew");
+        assertFalse(ravi.engine.rendezvous().scan(code, later), "past expiry plus the clock skew");
         assertEquals(linksBefore, onAir.size(), "nothing was sent");
         assertTrue(ravi.heard.isEmpty());
     }
@@ -449,9 +449,9 @@ final class ConsentLinkTest {
         final Phone ravi = new Phone("R", 2, true);
         rounds(4);
         final QrBootstrap.Meet code = asha.showCode((byte) 0x42);
-        asha.engine.clearCode();
+        asha.engine.rendezvous().clearShown();
 
-        assertTrue(ravi.engine.meetByCode(code, now));
+        assertTrue(ravi.engine.rendezvous().scan(code, now));
         rounds(3);
         assertEquals(List.of("not confirmed"), ravi.heard);
         assertTrue(asha.heard.isEmpty());
@@ -465,7 +465,7 @@ final class ConsentLinkTest {
         final QrBootstrap.Meet code = asha.showCode((byte) 0x42);
         onAir.clear();
 
-        assertTrue(ravi.engine.meetByCode(code, now));
+        assertTrue(ravi.engine.rendezvous().scan(code, now));
         rounds(3);
         assertEquals(List.of("met " + asha.key()), ravi.heard);
         final byte[] token = code.token();

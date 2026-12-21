@@ -53,7 +53,7 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.LongSupplier;
 
-/** DiscoveryEngine.Radio over Android's GATT client and server. */
+/** DiscoveryRadio over Android's GATT client and server. */
 public final class AndroidGattLink implements LinkRadio {
 
     /** Prefix of the handles this class gives links that peers open to us. */
@@ -171,7 +171,7 @@ public final class AndroidGattLink implements LinkRadio {
         serverOut = null;
     }
 
-    // ---- DiscoveryEngine.Radio, called on the link executor ----
+    // ---- DiscoveryRadio, called on the link executor ----
 
     @Override
     public void connect(final String handle, final String linkToken) {

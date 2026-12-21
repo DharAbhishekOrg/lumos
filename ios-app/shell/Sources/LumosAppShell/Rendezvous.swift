@@ -10,6 +10,11 @@
 /// due, and which links wait for the shown phone's echo. It remembers which
 /// radio address each verified EID answered at, so a person already on a card
 /// can be dialled again for the code. Cleared when discovery stops.
+/// It also does the meet-by-code part of a link, so the engine only hands it
+/// frames and link events: it seals the token (local-only, never meshed,
+/// CR-019), checks it on the shown phone, matches the echo on the scanning
+/// phone, and tells the listener how it went. The token only ever leaves this
+/// phone sealed, on a keyed link to the code's own EID (ADR-019 decision 3.3).
 
 import Foundation
 import LumosProtocol
@@ -26,38 +31,62 @@ public protocol RendezvousListener: AnyObject {
     func shownTo(peer: HelloExchange.Peer)
 }
 
-/// The engine's meet-by-code state.
-final class Rendezvous {
+/// Meet by code: show a code, meet the person whose code was scanned. Use on the engine's queue.
+public final class Rendezvous {
 
+    /// Hears how a meet-by-code went; weak, so it never keeps its owner alive.
+    public weak var listener: RendezvousListener?
+
+    private let radio: DiscoveryRadio
     private var shown = QrTokenBook(ttlSec: UInt64(LumosConstants.qrBootstrapTTLSecDefault))
     private var addressByEID: [Data: String] = [:]
     private var awaitingEcho: Set<String> = []
-    private(set) var scanned: QrBootstrap.Meet?
+    private var scanned: QrBootstrap.Meet?
     private var dialDue = false
+    private var running = false
+
+    init(radio: DiscoveryRadio) {
+        self.radio = radio
+    }
 
     // MARK: shown side
 
-    /// Starts showing a code; returns its expiry, Unix seconds.
-    func show(_ token: Data, nowMillis: Int64) -> UInt64 {
-        shown.show(token, nowSec: UInt64(max(0, nowMillis / 1000)))
+    /// Starts showing a code with a fresh token; any earlier one is forgotten.
+    /// The token is accepted once, before this expiry on this phone's clock,
+    /// from the first sealed frame of a keyed inbound link. Returns the code's
+    /// expiry, Unix seconds, for the QR payload.
+    public func show(_ token: Data, nowMillis: Int64) -> UInt64 {
+        shown.show(token, nowSec: Self.seconds(nowMillis))
     }
 
     /// Stops showing the code.
-    func clearShown() { shown.clear() }
-
-    /// Whether this is the shown code's token, in time; it is used up if so.
-    func accept(_ token: Data, nowMillis: Int64) -> Bool {
-        shown.accept(token, nowSec: UInt64(max(0, nowMillis / 1000)))
-    }
+    public func clearShown() { shown.clear() }
 
     // MARK: scanning side
 
-    /// Remembers a scanned code; false when it is already past expiry plus the clock skew.
-    func scan(_ meet: QrBootstrap.Meet, nowMillis: Int64) -> Bool {
-        guard !QrBootstrap.expired(meet, nowSec: UInt64(max(0, nowMillis / 1000))) else { return false }
+    /// Meets the person whose code was scanned: the next keyed link that
+    /// verifies the code's EID carries the token as its first sealed frame,
+    /// and the shown phone echoes it. A person already on a card is dialled
+    /// again for it. False when discovery is off or the code is past its
+    /// expiry and the clock skew.
+    public func scan(_ meet: QrBootstrap.Meet, nowMillis: Int64) -> Bool {
+        guard running, !QrBootstrap.expired(meet, nowSec: Self.seconds(nowMillis)) else { return false }
         scanned = meet
         dialDue = addressByEID[meet.eid] != nil
         return true
+    }
+
+    // MARK: the engine's hooks
+
+    /// Discovery started: codes may be scanned.
+    func start() { running = true }
+
+    /// Discovery stopped: everything is forgotten.
+    func stop() {
+        running = false
+        clearShown()
+        clearScanned()
+        addressByEID.removeAll()
     }
 
     /// The address to dial for the scanned code once, or nil.
@@ -67,45 +96,82 @@ final class Rendezvous {
         return addressByEID[meet.eid]
     }
 
-    /// Whether a verified EID is the scanned code's.
-    func isTarget(_ eid: Data) -> Bool { scanned?.eid == eid }
-
-    /// The token went out on this link; its echo is awaited.
-    func sent(_ handle: String) { awaitingEcho.insert(handle) }
-
-    /// Whether this link waits for the echo (and stops waiting).
-    func echoAwaited(_ handle: String) -> Bool { awaitingEcho.remove(handle) != nil }
-
-    /// Whether the echo is the scanned token (constant time).
-    func echoMatches(_ echo: Data) -> Bool {
-        guard let token = scanned?.token, token.count == echo.count else { return false }
-        return zip(token, echo).reduce(UInt8(0)) { $0 | ($1.0 ^ $1.1) } == 0
+    /// A tick: a scanned code that ran out (expiry plus clock skew) is not confirmed.
+    func expire(nowMillis: Int64) {
+        if let meet = scanned, QrBootstrap.expired(meet, nowSec: Self.seconds(nowMillis)) {
+            notConfirmed()
+        }
     }
 
-    /// Whether the scanned code has run out (expiry plus clock skew).
-    func scannedExpired(nowMillis: Int64) -> Bool {
-        guard let meet = scanned else { return false }
-        return QrBootstrap.expired(meet, nowSec: UInt64(max(0, nowMillis / 1000)))
+    /// A link verified its peer. Remembers the address its EID answered at;
+    /// on a free outgoing keyed link to the scanned code's EID, sends the
+    /// token as the first sealed frame (ADR-019 decision 3.2). True when the
+    /// token went out: the link waits for the echo.
+    func offer(_ handle: String, _ link: LinkSession, address: String?, free: Bool) -> Bool {
+        guard let peer = link.peer else { return false }
+        let eid = peer.fields.eid
+        if let address { addressByEID[eid] = address }
+        guard free, link.role == .central, link.encrypted, let meet = scanned, meet.eid == eid,
+            seal(handle, link, meet.token)
+        else { return false }
+        awaitingEcho.insert(handle)
+        return true
     }
 
-    /// The scanned code is finished with: met, refused or expired.
-    func clearScanned() {
+    /// A sealed QR_RENDEZVOUS frame (CR-019): on the scanning phone, the
+    /// shown phone's echo; on the shown phone, the scanner's token. A wrong,
+    /// used or expired token ends the link with nothing kept (ADR-019
+    /// decision 3.4). True keeps the link up (the shown phone waits for the
+    /// scanner to hang up).
+    func onFrame(_ handle: String, _ link: LinkSession, _ token: Data, nowMillis: Int64) -> Bool {
+        if awaitingEcho.remove(handle) != nil {
+            if let meet = scanned, Self.same(meet.token, token), let peer = link.peer {
+                clearScanned()
+                listener?.met(peer: peer)
+            } else {
+                notConfirmed()
+            }
+            return false
+        }
+        guard link.role == .peripheral, token.count == QrBootstrap.tokenLen,
+            shown.accept(token, nowSec: Self.seconds(nowMillis)), seal(handle, link, token),
+            let peer = link.peer
+        else { return false }
+        listener?.shownTo(peer: peer)
+        return true
+    }
+
+    /// A link ended (either side, or the listening time ran out): an awaited echo never came.
+    func linkGone(_ handle: String) {
+        if awaitingEcho.remove(handle) != nil { notConfirmed() }
+    }
+
+    private func seal(_ handle: String, _ link: LinkSession, _ token: Data) -> Bool {
+        let type = MessageClass.qrRendezvous.rawValue
+        guard let flags = RoutePolicy.requiredFlags(type) else { return false }
+        let header = FrameHeader(
+            type: type, flags: flags, sessionID: Data(count: 16), messageID: Data(count: 16),
+            expirySeconds: UInt32(LumosConstants.meshFrameTTLSecDefault))
+        guard let sealed = try? link.seal(header: header, plaintext: token) else { return false }
+        radio.send(handle: handle, frame: sealed)
+        return true
+    }
+
+    private func notConfirmed() {
+        clearScanned()
+        listener?.notConfirmed()
+    }
+
+    private func clearScanned() {
         scanned = nil
         dialDue = false
         awaitingEcho.removeAll()
     }
 
-    // MARK: addresses
+    private static func seconds(_ nowMillis: Int64) -> UInt64 { UInt64(max(0, nowMillis / 1000)) }
 
-    /// A verified EID answered at this radio address.
-    func remember(_ eid: Data, address: String?) {
-        if let address { addressByEID[eid] = address }
-    }
-
-    /// Discovery stopped: everything is forgotten.
-    func clear() {
-        clearShown()
-        clearScanned()
-        addressByEID.removeAll()
+    /// Constant-time comparison.
+    private static func same(_ lhs: Data, _ rhs: Data) -> Bool {
+        lhs.count == rhs.count && zip(lhs, rhs).reduce(UInt8(0)) { $0 | ($1.0 ^ $1.1) } == 0
     }
 }
