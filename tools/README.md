@@ -14,6 +14,7 @@ Go; part of the repository-root Go module `github.com/dharabhishekorg/lumos`.
 | `constantsgen/` | Present — tri-language constants codegen + generated error codes, class limits and config-override schema |
 | `tokensgen/` | Present — CR-008 design tokens to Android resources and Swift, with the WCAG AA gate on every promised pair (`-check` in CI) |
 | `tracecheck/` | Present — trace-matrix completeness / freshness / honesty gate, plus `-stamp` and the executed-test collector |
+| `pagecheck/` | Present — every 64-bit native library in each built APK meets Google Play's 16 KB page-size rule (LOAD alignment, GNU_RELRO end page, stored-entry offset); runs in `shell build - Android` |
 
 ## Rules
 
