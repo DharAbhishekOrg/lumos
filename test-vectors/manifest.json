@@ -225,6 +225,14 @@
       ]
     },
     {
+      "path": "test-vectors/transport/qr_segments.json",
+      "implements": [
+        "SRS-TRN-014",
+        "TRS-TRN-014",
+        "TRS-TST-001"
+      ]
+    },
+    {
       "path": "test-vectors/transport/mesh_limits.json",
       "implements": [
         "SRS-MSH-010",

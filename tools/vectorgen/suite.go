@@ -126,6 +126,11 @@ var ExtensionFiles = []string{
 	// what decoding refuses, and the shown phone's one-use token - so every
 	// platform reads the same code the same way and accepts a token once.
 	"test-vectors/transport/qr_bootstrap.json",
+	// WP-06 S11c (ADR-019 decision 4): a QR's data codewords and the bytes
+	// they carry, whatever modes the drawing phone chose (ZXing writes byte
+	// mode; Core Image may mix in numeric, alphanumeric and Kanji runs), so
+	// every phone reads the same bytes from every code.
+	"test-vectors/transport/qr_segments.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus

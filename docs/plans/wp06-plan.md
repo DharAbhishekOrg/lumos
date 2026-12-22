@@ -117,7 +117,8 @@ Every slice follows the WP-05 pattern:
 | S9b (Wi-Fi discovery, links, Nearby, consent, counts) | built on both (#201); the radio disclosure updated with the owner's wording, 2026-12-19 | twin tests | twin tests |
 | S11a | `QrBootstrap`, `QrTokenBook` (the code itself) | yes | yes |
 | S11b (engine) | `Rendezvous`: token sent and checked in the sealed link (#203) | twin tests | twin tests |
-| S10, S11c | not built yet | — | — |
+| S11c1 | `QrImage`: the code drawn as a QR and read back | twin tests | twin tests |
+| S10, S11c2 (screens) | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -261,7 +262,14 @@ Every slice follows the WP-05 pattern:
   - The shown phone accepts the token once, before its own expiry, echoes it sealed and reports who scanned it. A wrong, used or expired token closes the link with nothing kept; an expired code is refused before anything connects.
   - `Rendezvous` holds all of it, handed out as `engine.rendezvous()` (iPhone `engine.rendezvous`). Twin tests on both phones: meets once even when already on a card; a wrong token is refused and the real code still works; an expired code is refused; a phone showing no code accepts nothing; the token never crosses the radio in clear.
   - The Android engine was split to stay within the class budget (TRS-CODE-004): the radio and identity interfaces now live in `DiscoveryRadio` and `DiscoveryIdentity`.
-  - Still to do (S11c): the show-code and scan screens on both phones (Android CameraX 1.6.2 and ZXing core 3.5.4, owner-approved 2026-12-19; iPhone AVFoundation, reading the binary payload), and the safety-number screen.
+- **S11c1, done 2026-12-21, the picture layer on both phones (no screens yet):**
+  - Android `QrImage` draws the payload as one QR byte-mode segment (ISO-8859-1, the QR default, which maps every byte to itself; the character set is not named to ZXing, so no ECI header), medium error correction, four-module quiet zone. New dependency: ZXing core 3.5.4 (Apache-2.0, owner-approved 2026-12-19), recorded in the catalogue, the toolchain manifest (with its SHA-256), the shipped third-party notices and the SBOM.
+  - iPhone `QrImage`, no dependency: Core Image draws the code.
+  - **One reader on every platform, `QrSegments` (Go reference, Java, Swift; vectors `transport/qr_segments.json`).** Both phones read a code's data codewords with it: Android from ZXing's raw bytes (the version found from the codeword count and error-correction level), iPhone from the `CIQRCodeDescriptor`. Core Image may draw a run of digits or capitals in numeric or alphanumeric mode, or Shift-JIS pairs in Kanji mode, and ZXing writes an ECI header when a character set is named; the first version of this slice read byte segments only, and CI caught it on the iPhone (`text_wrapped`). All four data modes now read back to their bytes and ECI designators are read past; structured append, FNC1, Hanzi, cut streams, out-of-range values, no bytes or more than `QR_BOOTSTRAP_MAX_BYTES` refuse the code. 32 cases (14 read, 18 refused), written by a segment writer separate from the reader.
+  - Both only carry bytes; `QrBootstrap` still decides whether they are a valid code, after reading and before anything connects.
+  - Twin tests replay every payload in `transport/qr_bootstrap.json` (codec and decode cases, malformed ones included) through a drawn picture and back, byte for byte: Android at three pixel sizes through ZXing, plus a mixed-mode drawing (ZXing's compact encoder, as Core Image draws) that reading byte segments alone gets wrong, plus a check that Android's own codes are one byte segment with no ECI; iPhone through Core Image's own detector, independent of the reader under test. Go, Java and Swift replay `qr_segments.json`; empty or oversized payloads are never drawn on both phones.
+  - Store check of the approved libraries (2026-12-22, owner ask: no store hurdles, future-proof). ZXing core has no native code, so Play's 16 KB page-size rule (mandatory for updates from 1 Feb 2027) cannot touch it; it is in upstream maintenance mode, accepted because the QR standard is fixed, Apache-2.0 lets us patch it, and the reading logic is now our own `QrSegments`. CameraX: the current stable is 1.7.0 (18 Nov 2026), so S11c2 takes 1.7.0, not the 1.6.2 approved on 2026-12-19; its two native libraries were measured (64-bit, arm64 and x86_64): every LOAD segment 16 KB aligned, and the one library whose GNU_RELRO end is not 16 KB aligned (`libsurface_util_jni.so`) shares that page with no writable data, so the runtime crash case does not arise. Lazysodium 5.2.0's `libsodium.so` measured the same way: aligned, safe. iPhone: swift-sodium is not on Apple's list of SDKs needing a privacy manifest and signature, and the QR and camera work uses Apple frameworks only.
+  - Still to do (S11c2): the show-code and scan screens on both phones (Android CameraX 1.7.0; iPhone AVFoundation), the camera permission asked only on the tap, and the safety-number screen.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics

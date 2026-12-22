@@ -436,6 +436,17 @@
     "licence_note": "Apache-2.0, permissive; reproduced in docs/legal/third-party-notices.md as the notices file the app ships.",
     "artefact_sha256": "005cf51510493a24fa48baae1a455a5258515391351a71717dd33cba95211966",
     "raised_in": "WP-04 slice S1c: TRS-AND-003 mandates Material 3-compatible native Views/XML, and these three are the smallest runtime set that renders the Nearby feed. Declared explicitly because feed code imports them directly; their androidx transitives resolve through Gradle's locked graph."
+   },
+   {
+    "path": "com.google.zxing:core",
+    "version": "3.5.4",
+    "license": "Apache-2.0",
+    "why": "Draws the meet-by-code QR (WP-06 S11c, QrImage) and, with CameraX in a later slice, decodes the camera's frames (ADR-019 decision 4 A). A plain Java library: no network, no analytics, no Android or Play-services dependency, works on every supported phone. Android has no platform QR encoder or decoder; the iPhone needs no library (Core Image and AVFoundation).",
+    "catalogue_alias": "zxing",
+    "licence_note": "Apache-2.0, permissive; reproduced in docs/legal/third-party-notices.md. Owner-approved 2026-12-19 together with CameraX 1.6.2, which arrives with the scan screen.",
+    "licence_verification": "The JAR carries no licence file; the Apache-2.0 declaration is in the zxing-parent 3.5.4 POM (<licenses>), read from the downloaded artefact, 2026-12-21.",
+    "artefact_sha256": "71de5d89341b5fcf5dd89da7f44e84d825d0e084cdf3ec77c9abe26b0f0ceb13",
+    "raised_in": "WP-06 slice S11c (QR picture layer)."
    }
   ]
  },

@@ -123,6 +123,12 @@ lazysodium = "5.2.0"
 # from one pinned coordinate is what guarantees that. Lazysodium touches only
 # Native.register and NativeLong, unchanged across the whole 5.x line.
 jna = "5.17.0"
+# ZXing core 3.5.4, Apache-2.0. Owner-approved 2026-12-19 for WP-06 S11 (ADR-019
+# decision 4 A). A plain Java library with no network, no analytics and no
+# Android dependency: it draws the meet-by-code QR (S11c, this slice) and, with
+# CameraX in a later slice, decodes the camera's frames. Only the core artefact
+# is taken, never zxing-android-embedded or the "android" module.
+zxing = "3.5.4"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
@@ -152,3 +158,4 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "android
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
 lazysodium-android = { module = "com.goterl:lazysodium-android", version.ref = "lazysodium" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }

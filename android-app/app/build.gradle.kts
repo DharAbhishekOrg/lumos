@@ -321,6 +321,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.recyclerview)
+    // ADR-019 decision 4 A: draws (and later reads) the meet-by-code QR. Apache-2.0, owner-approved 2026-12-19.
+    implementation(libs.zxing.core)
 
     // Instrumented-test scope only; never in a release APK.
     androidTestImplementation(libs.androidx.test.junit)
