@@ -408,6 +408,17 @@ jobs:
         run: |
           ./gradlew -PlumosAndroid=true :app:assembleDevDebug :app:assembleProdRelease \
             --no-daemon --console=plain
+      # Google Play refuses updates whose 64-bit native libraries do not
+      # support 16 KB memory pages (from 1 February 2027; required since
+      # November 2025 for apps targeting Android 15+). Every library a new
+      # dependency or version brings is measured here, so a store blocker
+      # fails the pull request instead of the upload (owner ask 2026-12-22).
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: 16 KB page-size check of every native library
+        run: go run ./tools/pagecheck android-app/app/build/outputs/apk/*/*/*.apk
       - name: android lint (warnings are errors)
         run: ./gradlew -PlumosAndroid=true :app:lintDevDebug --no-daemon --console=plain
       - name: upload lint report on failure
