@@ -9,7 +9,9 @@
  * several pixel sizes and read back: the bytes must come back exactly, so
  * the picture layer never changes, fixes or drops a byte, and QrBootstrap
  * still decides validity after reading. The iPhone's QrImageTests replays
- * the same file.
+ * the same file. A code drawn with mixed modes (ZXing's compact encoder, as
+ * Core Image draws on an iPhone) must read back exactly too: the case that
+ * reading only the decoder's byte segments got wrong.
  */
 
 package com.lumos.app.qr;
@@ -22,19 +24,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.EncodeHintType;
 import com.google.zxing.LuminanceSource;
 import com.google.zxing.RGBLuminanceSource;
+import com.google.zxing.ResultMetadataType;
 import com.google.zxing.common.BitMatrix;
+import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+import com.google.zxing.qrcode.decoder.Version;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.qr.QrBootstrap;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 final class QrImageTest {
@@ -147,5 +161,75 @@ final class QrImageTest {
         final int[] blank = new int[64 * 64];
         Arrays.fill(blank, 0xFFFFFFFF);
         assertEquals(0, QrImage.read(new RGBLuminanceSource(64, 64, blank)).length);
+    }
+
+    /** Draws with ZXing's compact encoder, which mixes modes as Core Image may. */
+    private static BitMatrix drawMixed(final byte[] payload) throws Exception {
+        final Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
+        hints.put(EncodeHintType.CHARACTER_SET, StandardCharsets.ISO_8859_1.name());
+        hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+        hints.put(EncodeHintType.QR_COMPACT, Boolean.TRUE);
+        hints.put(EncodeHintType.MARGIN, 4);
+        return new QRCodeWriter()
+                .encode(new String(payload, StandardCharsets.ISO_8859_1), BarcodeFormat.QR_CODE, 0, 0, hints);
+    }
+
+    /** What reading only the decoder's byte segments would give (the first version of read). */
+    private static byte[] byteSegmentsOnly(final LuminanceSource picture) throws Exception {
+        final Object segments = new QRCodeReader()
+                .decode(new BinaryBitmap(new HybridBinarizer(picture)))
+                .getResultMetadata()
+                .get(ResultMetadataType.BYTE_SEGMENTS);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        if (segments instanceof List<?> list) {
+            for (final Object part : list) {
+                out.writeBytes((byte[]) part);
+            }
+        }
+        return out.toByteArray();
+    }
+
+    @Test
+    void aCodeDrawnWithMixedModesReadsBackExactly() throws Exception {
+        final JsonArray decode = vectors().getAsJsonArray("decode");
+        byte[] wrapped = null;
+        for (int i = 0; i < decode.size(); i++) {
+            final JsonObject c = decode.get(i).getAsJsonObject();
+            if ("text_wrapped".equals(c.get("name").getAsString())) {
+                wrapped = HexFormat.of().parseHex(c.get("payload_hex").getAsString());
+            }
+        }
+        final byte[] digits = Arrays.copyOf(wrapped, wrapped.length + 12);
+        System.arraycopy("201912345678".getBytes(StandardCharsets.US_ASCII), 0, digits, wrapped.length, 12);
+        for (final byte[] payload : List.of(wrapped, digits)) {
+            final LuminanceSource picture = render(drawMixed(payload), 4);
+            assertTrue(
+                    byteSegmentsOnly(picture).length < payload.length,
+                    "the drawing really mixes modes, so the byte segments alone lose bytes");
+            assertArrayEquals(payload, QrImage.read(picture));
+        }
+    }
+
+    @Test
+    void theVersionIsFoundFromTheCodewordCountAtEveryLevel() {
+        for (final ErrorCorrectionLevel level : ErrorCorrectionLevel.values()) {
+            for (int v = 1; v <= 40; v++) {
+                final Version version = Version.getVersionForNumber(v);
+                final int data = version.getTotalCodewords()
+                        - version.getECBlocksForLevel(level).getTotalECCodewords();
+                assertEquals(v, QrImage.version(data, level), level + " v" + v);
+            }
+        }
+        assertEquals(0, QrImage.version(17, ErrorCorrectionLevel.M), "no version has 17 data codewords at M");
+    }
+
+    @Test
+    void aDrawnCodeIsOneByteSegmentWithNoEciHeader() throws Exception {
+        for (final Object[] named : payloads()) {
+            final byte[] codewords = new QRCodeReader()
+                    .decode(new BinaryBitmap(new HybridBinarizer(render(QrImage.draw((byte[]) named[1]), 3))))
+                    .getRawBytes();
+            assertEquals(0b0100, (codewords[0] & 0xFF) >> 4, named[0] + ": starts in byte mode");
+        }
     }
 }
