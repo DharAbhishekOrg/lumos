@@ -129,6 +129,13 @@ targets:
         NSBluetoothAlwaysUsageDescription: >-
           Lumos uses Bluetooth to find people near you who are also using
           Lumos, and only while you have Visible Nearby turned on.
+        # WP-06 S11c2c (ADR-019 decision 4): the camera reads the other
+        # person's meet-by-code QR. Apple shows the prompt only when the
+        # person taps "Scan a code", never at launch; saying no leaves
+        # everything else working, including showing their own code.
+        NSCameraUsageDescription: >-
+          Lumos uses the camera only while you scan another person's Lumos
+          code, to connect your phones. Nothing is recorded or kept.
         # WP-06 S9b (ADR-018): Bonjour on Wi-Fi finds Lumos phones on the same
         # network (register transport.LAN_SERVICE_TYPE). Apple shows the prompt
         # the first time Visible Nearby turns on while on Wi-Fi, never at
