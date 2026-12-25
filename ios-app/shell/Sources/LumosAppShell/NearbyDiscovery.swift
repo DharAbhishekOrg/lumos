@@ -47,6 +47,7 @@ public final class NearbyDiscovery: @unchecked Sendable {
 
     private let link: LinkRadio
     private let scanner: BleScanning
+    private let identity: NearbyIdentity
     private let store: LocalStore
     private let linkQueue: DispatchQueue
     private let storage: DispatchQueue
@@ -112,6 +113,7 @@ public final class NearbyDiscovery: @unchecked Sendable {
     ) {
         self.link = link
         self.scanner = scanner
+        self.identity = identity
         self.store = store
         self.linkQueue = linkQueue
         self.storage = storage
@@ -202,6 +204,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
             self.publish()
         }
         linkQueue.async {
+            // ADR-020: a fresh EID secret for this session, before the first HELLO.
+            self.identity.sessionStarted()
             _ = self.link.openServer()
             self.engine.start()
             self.scanner.start(
@@ -278,6 +282,7 @@ public final class NearbyDiscovery: @unchecked Sendable {
             self.link.close()
             self.lan?.stop()
             self.wifiEngine?.stop()
+            self.identity.sessionEnded()
         }
         storage.async {
             try? self.feed?.viewEnded(nowMillis: self.clock())

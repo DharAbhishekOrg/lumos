@@ -511,6 +511,17 @@
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
   <!--
+    ADR-020: NearbyEid keeps the SecureRandom it is handed, for the same
+    reason (each session's secret comes from it); AppBoot passes it the same
+    platform SecureRandom NearbyIdentity uses. Scoped to that one field.
+  -->
+  <Match>
+    <Class name="com.lumos.app.ble.NearbyEid"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="random"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <!--
     WP-06 S7c/S7f: RouteBook is the composition root's one record of the
     route toward each matched person (memory only). NearbyChat reports link
     events into it and the conversation screen reads it, so LumosApplication hands out its one

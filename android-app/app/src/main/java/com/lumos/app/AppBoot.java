@@ -17,6 +17,7 @@
 package com.lumos.app;
 
 import android.content.Context;
+import com.lumos.app.ble.NearbyEid;
 import com.lumos.app.ble.NearbyIdentity;
 import com.lumos.app.data.DataKeyHierarchy;
 import com.lumos.app.data.KeyRootFile;
@@ -190,7 +191,13 @@ public final class AppBoot {
         // HELLO v2 (CR-011): every link is keyed; the identity DH private key
         // stays inside the unlocked identity and is used through this seam only.
         final byte[] identityDhPrivate = identity.identity().identityDhPriv();
+        final SecureRandom random = new SecureRandom();
         return Optional.of(new NearbyIdentity(
-                record.get(), identity::sign, peer -> LumosCrypto.x25519(identityDhPrivate, peer), new SecureRandom()));
+                record.get(),
+                identity::sign,
+                peer -> LumosCrypto.x25519(identityDhPrivate, peer),
+                random,
+                new NearbyEid(random),
+                System::currentTimeMillis));
     }
 }

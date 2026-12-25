@@ -135,6 +135,15 @@ public enum Hello {
                 nonce: nonce, helloVersion: Hello.v2, ephemeral: ephemeral)
         }
 
+        /// These fields carrying the phone's current rotating EID (ADR-020), everything else unchanged.
+        public func withEID(_ currentEID: Data) -> Fields {
+            Fields(
+                protocolVersion: protocolVersion, capabilityBits: capabilityBits,
+                venueHint: venueHint, eid: currentEID, ed25519Public: ed25519Public,
+                x25519Public: x25519Public, bindingSignature: bindingSignature,
+                nonce: nonce, helloVersion: helloVersion, ephemeral: ephemeral)
+        }
+
         /// These fields as v1, without an ephemeral key.
         public func asV1() -> Fields {
             Fields(
