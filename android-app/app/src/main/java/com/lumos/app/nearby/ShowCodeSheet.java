@@ -33,6 +33,8 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.zxing.common.BitMatrix;
 import com.lumos.app.R;
@@ -111,10 +113,35 @@ final class ShowCodeSheet implements MeetByCode.Listener {
             meet.setListener(null, main);
             presenter.close();
         });
+        closeWithTheScreen();
         meet.setListener(this, main);
         sheet.show();
         presenter.open();
         ticker.postDelayed(tick, TICK_MILLIS);
+    }
+
+    /** Closes the sheet: the code comes down. */
+    void dismiss() {
+        if (sheet != null) {
+            sheet.dismiss();
+        }
+    }
+
+    /**
+     * When the screen under the sheet goes away (turned, or closed), the sheet
+     * closes with it, so the code comes down and the countdown stops instead of
+     * drawing into a window that no longer exists.
+     */
+    private void closeWithTheScreen() {
+        if (context instanceof LifecycleOwner owner) {
+            owner.getLifecycle().addObserver(new DefaultLifecycleObserver() {
+                @Override
+                public void onDestroy(final LifecycleOwner gone) {
+                    gone.getLifecycle().removeObserver(this);
+                    dismiss();
+                }
+            });
+        }
     }
 
     /**
@@ -214,7 +241,7 @@ final class ShowCodeSheet implements MeetByCode.Listener {
 
     private void brightness(final boolean full) {
         final Window window = sheet == null ? null : sheet.getWindow();
-        if (window == null) {
+        if (window == null || !window.getDecorView().isAttachedToWindow()) {
             return;
         }
         final WindowManager.LayoutParams params = window.getAttributes();
