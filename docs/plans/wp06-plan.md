@@ -119,7 +119,8 @@ Every slice follows the WP-05 pattern:
 | S11b (engine) | `Rendezvous`: token sent and checked in the sealed link (#203) | twin tests | twin tests |
 | S11c1 | `QrImage`: the code drawn as a QR and read back | twin tests | twin tests |
 | S11c2a | `NearbyEid`: the real rotating EID in every HELLO (ADR-020) | yes | yes |
-| S10, S11c2 (screens) | not built yet | — | — |
+| S11c2b | `MeetByCode` over both engines; the "Your code" sheet | yes | yes |
+| S10, S11c2c (scan screen) | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -274,7 +275,11 @@ Every slice follows the WP-05 pattern:
   - Building the screens showed every HELLO still carried an all-zero EID, so a scanner could not tell one phone from another. ADR-020 (owner's choice A): a fresh 32-byte secret each time Visible Nearby turns on, kept only in memory and wiped when it turns off; `K_adv` and each epoch's EID come from the vector-pinned `Adv` derivation.
   - `NearbyEid` on both phones; `NearbyIdentity` builds every HELLO at link time with that moment's EID (`Hello.Fields.withEid` / `withEID`); discovery starts the session before the first HELLO and ends it after the last. Android keeps advertising UUID-only; the iPhone never puts an EID on air (ADR-002).
   - Twin tests: zeros outside a session; the shared derivation of the session's secret for now's epoch; one EID all epoch and a new one at the boundary; a new session shares nothing with the last; stopping wipes the key; a real HELLO (Android through a full link, iPhone parsed off the wire, v1 and keyed v2) carries the current EID and the next epoch's after the boundary.
-  - Still to do (S11c2): the meet-by-code coordinator over the Bluetooth and Wi-Fi engines, the show-code and scan screens on both phones (Android CameraX 1.7.0; iPhone AVFoundation), the camera permission asked only on the tap, and the safety-number screen.
+- **S11c2b, done 2026-12-25, one code over both engines and the "Your code" sheet on both phones:**
+  - `MeetByCode` (both phones) combines each engine's `Rendezvous` (now behind the `MeetDesk` seam): one fresh token goes to every engine and the first to accept it takes it off the others, so a code still works exactly once; a scan goes to every engine that takes it, the first "met" wins and the rest forget it silently, and "not confirmed" comes only when every engine has given up. A code carries the current EID, is made only while Visible Nearby runs, and is replaced at its expiry or the EID's epoch end, whichever is first.
+  - "Your code" (Android bottom sheet, iPhone sheet), opened from "Show my code" while Visible Nearby is on. The code sits on a paper card in the Daylight paper and ink tokens in both themes (16:1), sized from the space the sheet gets (width less margins, at most 45% of the height) at a whole number of pixels per module; a live "New code in m:ss" countdown; a "Connected" state when someone's phone is accepted; full screen brightness while a code shows, given back on close. Logic in `ShowCodePresenter` / `ShowCodeModel`, twin-tested.
+  - Android instrumented test: the real sheet on the emulator; the code lies wholly on screen, is square and at least a third of the screen's width, and the screenshot's own pixels decode through `QrImage` to the EID and token handed out.
+  - Still to do (S11c2c): the scan screen on both phones (Android CameraX 1.7.0; iPhone AVFoundation), the camera permission asked only on the tap, the met / not-confirmed outcomes on screen, and the safety-number screen.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics

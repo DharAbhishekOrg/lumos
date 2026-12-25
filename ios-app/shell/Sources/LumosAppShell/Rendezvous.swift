@@ -32,7 +32,7 @@ public protocol RendezvousListener: AnyObject {
 }
 
 /// Meet by code: show a code, meet the person whose code was scanned. Use on the engine's queue.
-public final class Rendezvous {
+public final class Rendezvous: MeetDesk {
 
     /// Hears how a meet-by-code went; weak, so it never keeps its owner alive.
     public weak var listener: RendezvousListener?
@@ -75,6 +75,9 @@ public final class Rendezvous {
         dialDue = addressByEID[meet.eid] != nil
         return true
     }
+
+    /// Forgets the scanned code without reporting anything (another engine met the person).
+    public func cancelScan() { clearScanned() }
 
     // MARK: the engine's hooks
 

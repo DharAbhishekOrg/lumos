@@ -197,6 +197,17 @@
     <string name="visible_nearby_action_hour">Be visible for an hour</string>
     <string name="visible_nearby_action_custom">Choose how long</string>
     <string name="visible_nearby_how">How this works</string>
+    <!-- WP-06 S11c2: meet by code (ADR-019). Plain words only (TRS-UX-005). -->
+    <string name="show_code_action">Show my code</string>
+    <string name="show_code_title">Your code</string>
+    <string name="show_code_explainer">Can\'t find each other? Let the person you\'re with scan this. It works once and changes every few minutes.</string>
+    <string name="show_code_countdown">New code in %1$s</string>
+    <string name="show_code_making">Making your code…</string>
+    <string name="show_code_not_visible">Turn on Visible Nearby to show your code.</string>
+    <string name="show_code_used_title">Connected</string>
+    <string name="show_code_used_body">Their phone found yours. Look for them in Nearby.</string>
+    <string name="show_code_done">Done</string>
+    <string name="show_code_image_description">Your code. Hold it up for the other person\'s camera.</string>
     <string name="visible_nearby_how_done">Got it</string>
     <string name="visible_nearby_how_mutual">You see people nearby only while they can see you too.</string>
     <string name="visible_nearby_indicator_on">You are visible to people nearby</string>

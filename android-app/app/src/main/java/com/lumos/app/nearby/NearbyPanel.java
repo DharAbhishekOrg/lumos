@@ -82,6 +82,7 @@ public final class NearbyPanel {
                 .setOnClickListener(view -> turnOn(DiscoveryVisibility.Selection.defaultSession()));
         root.findViewById(R.id.vn_custom).setOnClickListener(view -> chooseTime());
         root.findViewById(R.id.vn_how).setOnClickListener(view -> showHowItWorks());
+        root.findViewById(R.id.vn_code).setOnClickListener(view -> showCode());
         root.findViewById(R.id.vn_off).setOnClickListener(view -> {
             final VisibleNearbyController vn = host.visibleNearby();
             if (vn != null) {
@@ -189,6 +190,14 @@ public final class NearbyPanel {
                 .show();
     }
 
+    /** Opens "Your code": the meet-by-code QR (ADR-019), while Visible Nearby runs. */
+    private void showCode() {
+        final com.lumos.app.ble.MeetByCode meet = host.meetByCode();
+        if (meet != null) {
+            new ShowCodeSheet(root.getContext(), meet).show();
+        }
+    }
+
     /** Opens "How this works": the Visible Nearby rules, word for word, as a bottom sheet. */
     @SuppressLint("InflateParams") // a bottom sheet's content has no parent until setContentView
     private void showHowItWorks() {
@@ -230,6 +239,8 @@ public final class NearbyPanel {
         root.findViewById(R.id.vn_hour).setVisibility(vn.visible() ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.vn_custom).setVisibility(vn.visible() ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.vn_off).setVisibility(vn.visible() ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.vn_code)
+                .setVisibility(vn.visible() && host.meetByCode() != null ? View.VISIBLE : View.GONE);
         final TextView problem = root.findViewById(R.id.vn_problem);
         if (vn.visible()) {
             profileNeeded = false;

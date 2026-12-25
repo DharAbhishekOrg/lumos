@@ -46,6 +46,7 @@ import com.lumos.app.ble.DiscoveryEngine;
 import com.lumos.app.ble.DiscoveryIdentity;
 import com.lumos.app.ble.DiscoverySuccessMetric;
 import com.lumos.app.ble.LinkRadio;
+import com.lumos.app.ble.MeetByCode;
 import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.RescanLadder;
 import com.lumos.app.ble.ScanDutyCycle;
@@ -60,6 +61,7 @@ import com.lumos.protocol.hello.Hello;
 import com.lumos.protocol.hello.HelloExchange;
 import java.security.SecureRandom;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -99,6 +101,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     private volatile WifiCounts counts;
     private final BlockedPeers blocked;
     private final DiscoveryIdentity identity;
+    private final MeetByCode meetByCode;
     private final SecureRandom random = new SecureRandom();
 
     // Store-executor state.
@@ -181,6 +184,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
         if (wifi == null) {
             this.wifiEngine = null;
             this.lan = null;
+            this.meetByCode = new MeetByCode(identity, List.of(engine.rendezvous()), linkExecutor, clock, random);
             return;
         }
         this.wifiEngine = new DiscoveryEngine(
@@ -201,6 +205,8 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             });
         });
         this.lan = new LanDiscovery(wifi.directory, wifi.links, linkExecutor, wifiEngine::onSighting, clock);
+        this.meetByCode = new MeetByCode(
+                identity, List.of(engine.rendezvous(), wifiEngine.rendezvous()), linkExecutor, clock, random);
         linkExecutor.execute(() -> wifi.links.bind(wifiEngine));
     }
 
@@ -235,6 +241,11 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             this.links = links;
             this.directory = directory;
         }
+    }
+
+    /** @return meet by code over this phone's engines, Bluetooth first (ADR-019) */
+    public MeetByCode meetByCode() {
+        return meetByCode;
     }
 
     /** Starts looking, connecting and answering. Main thread; idempotent. */

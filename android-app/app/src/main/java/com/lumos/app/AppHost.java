@@ -436,6 +436,12 @@ public final class AppHost implements NearbyHost {
     }
 
     @Override
+    public com.lumos.app.ble.MeetByCode meetByCode() {
+        final NearbyDiscovery live = discovery;
+        return live == null ? null : live.meetByCode();
+    }
+
+    @Override
     public ConsentDesk.Snapshot consent() {
         final ConsentDesk desk = consent;
         return desk == null ? ConsentDesk.Snapshot.EMPTY : desk.snapshot();

@@ -91,6 +91,14 @@ public interface NearbyHost {
     }
 
     /**
+     * @return meet by code over the live discovery engines (ADR-019), or null when
+     *     there is no live discovery (the state demos)
+     */
+    default com.lumos.app.ble.MeetByCode meetByCode() {
+        return null;
+    }
+
+    /**
      * Interest requests both ways, as the Nearby screen draws them (ADR-016).
      *
      * @return the latest snapshot; empty for hosts without a consent desk

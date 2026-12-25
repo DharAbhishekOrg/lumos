@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A QR-code glyph for "Show my code".
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-TRN-014
+  ADRs: ADR-019
+  Threading: main
+  Notes: WP-06 S11c2. Drawn for Lumos on the 24 dp grid: three finder
+  squares and a scatter of modules, tinted by the view.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,3h8v8H3V3zM5,5v4h4V5H5zM13,3h8v8h-8V3zM15,5v4h4V5h-4zM3,13h8v8H3v-8zM5,15v4h4v-4H5zM6,6h2v2H6zM16,6h2v2h-2zM6,16h2v2H6zM13,13h2v2h-2zM15,15h2v2h-2zM17,13h4v2h-4zM13,17h2v4h-2zM17,17h2v2h-2zM19,19h2v2h-2zM19,15h2v2h-2z" />
+</vector>

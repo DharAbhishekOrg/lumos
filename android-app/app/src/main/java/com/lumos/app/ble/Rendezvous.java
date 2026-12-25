@@ -38,7 +38,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Meet by code: show a code, meet the person whose code was scanned. Use on the engine's executor. */
-public final class Rendezvous {
+public final class Rendezvous implements MeetDesk {
 
     private final DiscoveryRadio radio;
     private final QrTokenBook shown = new QrTokenBook(LumosConstants.QR_BOOTSTRAP_TTL_SEC_DEFAULT);
@@ -58,6 +58,7 @@ public final class Rendezvous {
      *
      * @param listener the listener, or null for none
      */
+    @Override
     public void setListener(final RendezvousListener listener) {
         this.listener = listener;
     }
@@ -73,11 +74,13 @@ public final class Rendezvous {
      * @param nowMillis now
      * @return the code's expiry, Unix seconds, for the QR payload
      */
+    @Override
     public long show(final byte[] token, final long nowMillis) {
         return shown.show(token, nowMillis / 1000);
     }
 
     /** Stops showing the code. */
+    @Override
     public void clearShown() {
         shown.clear();
     }
@@ -94,6 +97,7 @@ public final class Rendezvous {
      * @param nowMillis now
      * @return false when discovery is off or the code is past its expiry and the clock skew
      */
+    @Override
     public boolean scan(final QrBootstrap.Meet meet, final long nowMillis) {
         if (!running || QrBootstrap.expired(meet, nowMillis / 1000)) {
             return false;
@@ -101,6 +105,12 @@ public final class Rendezvous {
         scanned = meet;
         dialDue = addressByEid.containsKey(key(meet.eid()));
         return true;
+    }
+
+    /** Forgets the scanned code without reporting anything (another engine met the person). */
+    @Override
+    public void cancelScan() {
+        clearScanned();
     }
 
     // --- the engine's hooks ---
