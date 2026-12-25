@@ -147,31 +147,37 @@ public final class ShowCodeSheetInstrumentedTest {
                 opened.show();
                 sheet.set(opened);
             });
-            final Rect onScreen = waitForCode(instrumentation, sheet.get());
-            instrumentation.waitForIdleSync();
-            final Bitmap screen = instrumentation.getUiAutomation().takeScreenshot();
-            assertNotNull(screen);
+            try {
+                final Rect onScreen = waitForCode(instrumentation, sheet.get());
+                final Bitmap screen = instrumentation.getUiAutomation().takeScreenshot();
+                assertNotNull(screen);
 
-            assertTrue(
-                    "the code lies wholly on screen",
-                    new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(onScreen));
-            assertEquals("the code is square", onScreen.width(), onScreen.height());
-            assertTrue("the code is at least a third of the screen's width", onScreen.width() * 3 >= screen.getWidth());
+                assertTrue(
+                        "the code lies wholly on screen",
+                        new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(onScreen));
+                assertEquals("the code is square", onScreen.width(), onScreen.height());
+                assertTrue(
+                        "the code is at least a third of the screen's width",
+                        onScreen.width() * 3 >= screen.getWidth());
 
-            final Bitmap code =
-                    Bitmap.createBitmap(screen, onScreen.left, onScreen.top, onScreen.width(), onScreen.height());
-            final int[] pixels = new int[code.getWidth() * code.getHeight()];
-            code.getPixels(pixels, 0, code.getWidth(), 0, 0, code.getWidth(), code.getHeight());
-            final QrBootstrap.Decoded read =
-                    QrBootstrap.decode(QrImage.read(new RGBLuminanceSource(code.getWidth(), code.getHeight(), pixels)));
-            assertEquals("a camera reads a valid code", QrBootstrap.Result.OK, read.result());
-            assertArrayEquals(
-                    "the EID this phone's HELLO carries", EID, read.meet().eid());
-            assertArrayEquals(
-                    "the token this phone handed out", desk.token, read.meet().token());
+                // What a camera gets: the whole screen, read by the scanner's own QrImage.
+                final int[] pixels = new int[screen.getWidth() * screen.getHeight()];
+                screen.getPixels(pixels, 0, screen.getWidth(), 0, 0, screen.getWidth(), screen.getHeight());
+                final QrBootstrap.Decoded read = QrBootstrap.decode(
+                        QrImage.read(new RGBLuminanceSource(screen.getWidth(), screen.getHeight(), pixels)));
+                assertEquals("a camera reads a valid code", QrBootstrap.Result.OK, read.result());
+                assertArrayEquals(
+                        "the EID this phone's HELLO carries", EID, read.meet().eid());
+                assertArrayEquals(
+                        "the token this phone handed out",
+                        desk.token,
+                        read.meet().token());
 
-            final Rect done = new Rect();
-            assertTrue("Done is on screen", sheet.get().view(R.id.code_done).getGlobalVisibleRect(done));
+                final Rect done = new Rect();
+                assertTrue("Done is on screen", sheet.get().view(R.id.code_done).getGlobalVisibleRect(done));
+            } finally {
+                instrumentation.runOnMainSync(() -> sheet.get().dismiss());
+            }
         }
     }
 
@@ -179,6 +185,7 @@ public final class ShowCodeSheetInstrumentedTest {
     private static Rect waitForCode(final Instrumentation instrumentation, final ShowCodeSheet sheet)
             throws InterruptedException {
         final long until = System.currentTimeMillis() + WAIT_MILLIS;
+        Rect last = null;
         while (System.currentTimeMillis() < until) {
             final AtomicReference<Rect> found = new AtomicReference<>();
             instrumentation.runOnMainSync(() -> {
@@ -193,9 +200,11 @@ public final class ShowCodeSheetInstrumentedTest {
                     found.set(new Rect(left, top, left + w, top + h));
                 }
             });
-            if (found.get() != null) {
+            // The sheet slides up; the code counts as drawn once it has stopped moving.
+            if (found.get() != null && found.get().equals(last)) {
                 return found.get();
             }
+            last = found.get();
             Thread.sleep(POLL_MILLIS);
         }
         throw new AssertionError("the sheet never drew its code");
