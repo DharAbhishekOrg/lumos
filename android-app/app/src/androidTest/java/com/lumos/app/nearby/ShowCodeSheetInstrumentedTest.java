@@ -5,18 +5,19 @@
  * ADRs: ADR-019, ADR-020
  * Threading: test (sheet work on the main thread)
  * Notes: WP-06 S11c2. Opens the real sheet over the real MeetByCode (with a
- * scripted desk and a fixed EID instead of the radio), takes a screenshot,
- * and checks what a camera would get: the code lies wholly on screen, is
- * square and at least a third of the screen's width, and the screenshot's
- * own pixels decode, through the same QrImage reader the scanner uses, to
- * the EID and token this phone handed out. Done stays on screen too.
+ * scripted desk and a fixed EID instead of the radio) and checks what a
+ * camera would get: the code lies wholly on screen, is square and at least a
+ * third of the screen's width, and the code card's own pixels, drawn at
+ * their size on screen, decode through the same QrImage reader the scanner
+ * uses to the EID and token this phone handed out. (The card draws itself
+ * because CI's ATD emulator image returns black screenshots.) Done stays on
+ * screen too.
  */
 
 package com.lumos.app.nearby;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
@@ -49,8 +50,6 @@ public final class ShowCodeSheetInstrumentedTest {
 
     private static final long WAIT_MILLIS = 10_000L;
     private static final long POLL_MILLIS = 100L;
-    /** QrImage's quiet zone, in modules (package-private there). */
-    private static final int QUIET_ZONE_MODULES = 4;
 
     /** Visible Nearby is on and the scripted desk takes the code. */
     private static final class OpenHost implements NearbyHost {
@@ -151,30 +150,27 @@ public final class ShowCodeSheetInstrumentedTest {
             });
             try {
                 final Rect onScreen = waitForCode(instrumentation, sheet.get());
-                final Bitmap screen = instrumentation.getUiAutomation().takeScreenshot();
-                assertNotNull(screen);
-
+                final android.util.DisplayMetrics display =
+                        instrumentation.getTargetContext().getResources().getDisplayMetrics();
                 assertTrue(
                         "the code lies wholly on screen",
-                        new Rect(0, 0, screen.getWidth(), screen.getHeight()).contains(onScreen));
+                        new Rect(0, 0, display.widthPixels, display.heightPixels).contains(onScreen));
                 assertEquals("the code is square", onScreen.width(), onScreen.height());
                 assertTrue(
                         "the code is at least a third of the screen's width",
-                        onScreen.width() * 3 >= screen.getWidth());
+                        onScreen.width() * 3 >= display.widthPixels);
 
-                // What a camera gets: the whole screen, read by the scanner's own QrImage.
-                final int[] pixels = new int[screen.getWidth() * screen.getHeight()];
-                screen.getPixels(pixels, 0, screen.getWidth(), 0, 0, screen.getWidth(), screen.getHeight());
-                final byte[] bytes =
-                        QrImage.read(new RGBLuminanceSource(screen.getWidth(), screen.getHeight(), pixels));
+                // What a camera gets: the code card as the sheet draws it, at its size on screen, read by the
+                // scanner's own QrImage. (CI's test emulator gives black screenshots, so the card draws itself.)
+                final Bitmap card = drawn(instrumentation, sheet.get().view(R.id.code_card));
+                final int[] pixels = new int[card.getWidth() * card.getHeight()];
+                card.getPixels(pixels, 0, card.getWidth(), 0, 0, card.getWidth(), card.getHeight());
+                final byte[] bytes = QrImage.read(new RGBLuminanceSource(card.getWidth(), card.getHeight(), pixels));
                 final QrBootstrap.Decoded read = QrBootstrap.decode(bytes);
                 assertEquals(
-                        "a camera reads a valid code (" + bytes.length + " bytes read; screen " + screen.getWidth()
-                                + "x" + screen.getHeight() + " " + screen.getConfig() + "; code at " + onScreen
-                                + "; paper " + Integer.toHexString(screen.getPixel(onScreen.left + 1, onScreen.top + 1))
-                                + ", centre "
-                                + Integer.toHexString(screen.getPixel(onScreen.centerX(), onScreen.centerY()))
-                                + ", first finder module " + Integer.toHexString(finder(screen, onScreen)) + ")",
+                        "a camera reads a valid code (" + bytes.length + " bytes read from a " + card.getWidth() + "x"
+                                + card.getHeight() + " card; centre "
+                                + Integer.toHexString(card.getPixel(card.getWidth() / 2, card.getHeight() / 2)) + ")",
                         QrBootstrap.Result.OK,
                         read.result());
                 assertArrayEquals(
@@ -192,12 +188,15 @@ public final class ShowCodeSheetInstrumentedTest {
         }
     }
 
-    /** The pixel a quarter-module inside the top-left finder pattern (just past the four-module quiet zone). */
-    private static int finder(final Bitmap screen, final Rect code) {
-        final int modules = QrImage.draw(new byte[QrBootstrap.PAYLOAD_LEN]).getWidth();
-        final int px = code.width() / modules;
-        final int at = QUIET_ZONE_MODULES * px + px / 4;
-        return screen.getPixel(code.left + at, code.top + at);
+    /** The view as it draws itself, on the main thread, at its size on screen. */
+    private static Bitmap drawn(final Instrumentation instrumentation, final android.view.View view) {
+        final AtomicReference<Bitmap> picture = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            final Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+            view.draw(new android.graphics.Canvas(bitmap));
+            picture.set(bitmap);
+        });
+        return picture.get();
     }
 
     /** Waits for the sheet to draw its code; returns the code's rectangle on screen. */
