@@ -16,7 +16,6 @@
 import AVFoundation
 import CoreImage
 import LumosAppShell
-import LumosProtocol
 import SwiftUI
 import UIKit
 
@@ -106,7 +105,7 @@ final class ScanCodeController: ObservableObject, MeetByCodeListener {
             cancel: { meet.cancelScan() },
             clock: { Int64(Date().timeIntervalSince1970 * 1000) },
             render: { [weak self] next in self?.show(next) })
-        reader = CameraReader { bytes in
+        reader = CameraReader { [weak self] bytes in
             Task { @MainActor [weak self] in self?.model?.read(bytes) }
         }
     }
