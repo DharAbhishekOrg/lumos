@@ -56,6 +56,8 @@
          related feature is first invoked (SRS-ONB-004; the table is
          FeaturePermissions). The photo library needs no permission at all:
          the platform photo picker hands over only what the user picked.
+         The camera also reads a meet-by-code QR (ADR-019), asked for only
+         on the tap on "Scan a code".
          Neither camera nor microphone is required hardware - the app
          continues with a reduced feature set without them (SRS-ONB-005). -->
     <uses-permission android:name="android.permission.CAMERA" />

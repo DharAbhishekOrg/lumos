@@ -323,6 +323,12 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     // ADR-019 decision 4 A: draws (and later reads) the meet-by-code QR. Apache-2.0, owner-approved 2026-12-19.
     implementation(libs.zxing.core)
+    // ADR-019 decision 4 A: the scan screen's camera (preview and frames for ZXing). Apache-2.0,
+    // owner-approved 2026-12-19; 1.7.0 is the current stable and is 16 KB page safe.
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
 
     // Instrumented-test scope only; never in a release APK.
     androidTestImplementation(libs.androidx.test.junit)

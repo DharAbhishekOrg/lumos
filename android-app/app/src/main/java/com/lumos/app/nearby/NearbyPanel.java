@@ -83,6 +83,7 @@ public final class NearbyPanel {
         root.findViewById(R.id.vn_custom).setOnClickListener(view -> chooseTime());
         root.findViewById(R.id.vn_how).setOnClickListener(view -> showHowItWorks());
         root.findViewById(R.id.vn_code).setOnClickListener(view -> showCode());
+        root.findViewById(R.id.vn_scan).setOnClickListener(view -> scanCode());
         root.findViewById(R.id.vn_off).setOnClickListener(view -> {
             final VisibleNearbyController vn = host.visibleNearby();
             if (vn != null) {
@@ -198,6 +199,15 @@ public final class NearbyPanel {
         }
     }
 
+    /** Opens "Scan their code": the camera reads the other person's code (ADR-019), while Visible Nearby runs. */
+    private void scanCode() {
+        final com.lumos.app.ble.MeetByCode meet = host.meetByCode();
+        final VisibleNearbyController vn = host.visibleNearby();
+        if (meet != null) {
+            new ScanCodeSheet(root.getContext(), meet, asker, vn != null && vn.visible()).show();
+        }
+    }
+
     /** Opens "How this works": the Visible Nearby rules, word for word, as a bottom sheet. */
     @SuppressLint("InflateParams") // a bottom sheet's content has no parent until setContentView
     private void showHowItWorks() {
@@ -239,8 +249,9 @@ public final class NearbyPanel {
         root.findViewById(R.id.vn_hour).setVisibility(vn.visible() ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.vn_custom).setVisibility(vn.visible() ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.vn_off).setVisibility(vn.visible() ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.vn_code)
-                .setVisibility(vn.visible() && host.meetByCode() != null ? View.VISIBLE : View.GONE);
+        final int codes = vn.visible() && host.meetByCode() != null ? View.VISIBLE : View.GONE;
+        root.findViewById(R.id.vn_code).setVisibility(codes);
+        root.findViewById(R.id.vn_scan).setVisibility(codes);
         final TextView problem = root.findViewById(R.id.vn_problem);
         if (vn.visible()) {
             profileNeeded = false;

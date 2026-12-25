@@ -73,6 +73,9 @@ final class FeaturePermissionsTest {
                 List.of(Manifest.permission.CAMERA),
                 FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.PROFILE_PHOTO_CAPTURE, 36));
         assertEquals(
+                List.of(Manifest.permission.CAMERA),
+                FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.MEET_BY_CODE_SCAN, 36));
+        assertEquals(
                 List.of(Manifest.permission.RECORD_AUDIO),
                 FeaturePermissions.requiredRuntimePermissions(FeaturePermissions.Feature.VOICE_NOTES, 36));
         assertEquals(

@@ -168,6 +168,10 @@
         needs the camera.</string>
     <string name="perm_profile_photo_capture_denied">Without camera permission you cannot take
         a new photo here. You can still choose one from your library.</string>
+    <string name="perm_meet_by_code_scan_rationale">Lumos uses the camera only while this screen
+        is open, to read the other person\'s code. Nothing is recorded or kept.</string>
+    <string name="perm_meet_by_code_scan_denied">To scan a code, allow the camera for Lumos in
+        Settings. You can still show your own code.</string>
     <string name="perm_profile_photo_library_rationale">You pick a photo; Lumos receives only
         the one you picked.</string>
     <string name="perm_profile_photo_library_denied">You did not pick a photo. Nothing else
@@ -208,6 +212,28 @@
     <string name="show_code_used_body">Their phone found yours. Look for them in Nearby.</string>
     <string name="show_code_done">Done</string>
     <string name="show_code_image_description">Your code. Hold it up for the other person\'s camera.</string>
+    <string name="scan_code_action">Scan a code</string>
+    <string name="scan_code_title">Scan their code</string>
+    <string name="scan_code_explainer">Point your camera at the code on the other person\'s phone.</string>
+    <string name="scan_code_hint_point">Fit the whole code inside the frame and hold steady.</string>
+    <string name="scan_code_hint_not_lumos">That isn\'t a Lumos code. Ask them to tap \u201cShow my code\u201d.</string>
+    <string name="scan_code_hint_ran_out">That code has run out. Ask them for a fresh one.</string>
+    <string name="scan_code_connecting">Connecting…</string>
+    <string name="scan_code_camera_title">Allow the camera</string>
+    <string name="scan_code_camera_allow">Allow camera</string>
+    <string name="scan_code_camera_off_title">The camera is off for Lumos</string>
+    <string name="scan_code_open_settings">Open Settings</string>
+    <string name="scan_code_no_camera_title">No camera available</string>
+    <string name="scan_code_no_camera_body">This phone\'s camera can\'t be used right now. You can still show your own code.</string>
+    <string name="scan_code_not_visible_title">Visible Nearby is off</string>
+    <string name="scan_code_not_visible_body">Turn on Visible Nearby to scan a code.</string>
+    <string name="scan_code_met_title">Connected</string>
+    <string name="scan_code_met_body">You found each other. Look for them in Nearby.</string>
+    <string name="scan_code_not_confirmed_title">Not confirmed</string>
+    <string name="scan_code_not_confirmed_body">Their phone didn\'t confirm that code. Ask them for a fresh one, then try again.</string>
+    <string name="scan_code_try_again">Try again</string>
+    <string name="scan_code_cancel">Cancel</string>
+    <string name="scan_code_preview_description">What your camera sees. Fit their code inside the frame.</string>
     <string name="visible_nearby_how_done">Got it</string>
     <string name="visible_nearby_how_mutual">You see people nearby only while they can see you too.</string>
     <string name="visible_nearby_indicator_on">You are visible to people nearby</string>

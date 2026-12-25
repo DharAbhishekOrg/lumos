@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / The viewfinder's four corner marks, over the camera picture.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-TRN-014, TRS-UX-005
+  ADRs: ADR-019
+  Threading: main
+  Notes: WP-06 S11c2c. Scales with the square ScanCodeSheet sizes from the
+  screen. White with rounded ends, so the marks read on any picture and match
+  the extra-large corner of the frame they sit in.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <path
+        android:pathData="M18,58V40Q18,18 40,18H58M182,18H200Q222,18 222,40V58M222,182V200Q222,222 200,222H182M58,222H40Q18,222 18,200V182"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

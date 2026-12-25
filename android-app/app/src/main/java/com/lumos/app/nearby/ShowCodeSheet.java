@@ -5,11 +5,10 @@
  * ADRs: ADR-019, ADR-020
  * Threading: main
  * Notes: WP-06 S11c2. Draws ShowCodePresenter's views; holds no rules of its own.
- * The code is sized from the screen: the sheet's width (Material caps a
- * bottom sheet at 640 dp on large screens) less its margins, and at most
- * QR_HEIGHT_SHARE of the screen's height, so a landscape phone or a folded
- * screen still shows the whole code with the Done button in reach. It is
- * drawn at a whole number of pixels per module, so every module is a crisp
+ * The code is sized from the screen by CodeSide (the sheet's width less its
+ * margins, capped by the screen's height), the same square the scan sheet's
+ * viewfinder uses, so a landscape phone or a folded screen still shows the
+ * whole code with the Done button in reach. It is drawn at a whole number of pixels per module, so every module is a crisp
  * square at any density. The card uses the Daylight paper and ink tokens in
  * both themes (16:1), read through a light-mode configuration, so cameras
  * always get dark-on-light. While a code is on screen the sheet asks for full
@@ -21,7 +20,6 @@ package com.lumos.app.nearby;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -44,10 +42,6 @@ import java.util.concurrent.Executor;
 final class ShowCodeSheet implements MeetByCode.Listener {
 
     private static final long TICK_MILLIS = 1000L;
-    /** Material's largest bottom-sheet width; the sheet never grows past it. */
-    private static final int SHEET_MAX_WIDTH_DP = 640;
-    /** At most this share of the screen's height goes to the code. */
-    private static final float QR_HEIGHT_SHARE = 0.45f;
 
     private final Context context;
     private final MeetByCode meet;
@@ -151,11 +145,11 @@ final class ShowCodeSheet implements MeetByCode.Listener {
         final byte[] payload = view.payload();
         if (payload == null) {
             image.setImageDrawable(null);
-            image.setMinimumWidth(side());
-            image.setMinimumHeight(side());
+            image.setMinimumWidth(CodeSide.of(context));
+            image.setMinimumHeight(CodeSide.of(context));
             drawnPayload = null;
         } else if (!java.util.Arrays.equals(payload, drawnPayload)) {
-            image.setImageBitmap(bitmap(QrImage.draw(payload), side()));
+            image.setImageBitmap(bitmap(QrImage.draw(payload), CodeSide.of(context)));
             drawnPayload = payload;
         }
         status.setText(
@@ -166,18 +160,6 @@ final class ShowCodeSheet implements MeetByCode.Listener {
                     case USED -> "";
                 });
         brightness(phase == ShowCodePresenter.Phase.SHOWING);
-    }
-
-    /** The code's side in pixels: the sheet's width less its margins, capped by the screen's height. */
-    private int side() {
-        final Resources res = context.getResources();
-        final Configuration config = res.getConfiguration();
-        final float density = res.getDisplayMetrics().density;
-        final int margins = 2
-                * (res.getDimensionPixelSize(R.dimen.lumos_space_6) + res.getDimensionPixelSize(R.dimen.lumos_space_4));
-        final int byWidth = Math.round(Math.min(config.screenWidthDp, SHEET_MAX_WIDTH_DP) * density) - margins;
-        final int byHeight = Math.round(config.screenHeightDp * density * QR_HEIGHT_SHARE);
-        return Math.max(0, Math.min(byWidth, byHeight));
     }
 
     /** The modules at a whole number of pixels each, as close to `side` as that allows. */
