@@ -57,6 +57,8 @@ public final class NearbyDiscovery: @unchecked Sendable {
     private var engine: DiscoveryEngine!
     // WP-06 S9b: the Wi-Fi local link's engine and discovery, or nil for Bluetooth alone.
     private var wifiEngine: DiscoveryEngine?
+    /// Meet by code over this phone's engines, Bluetooth first (ADR-019); set once, in init.
+    public private(set) var meetByCode: MeetByCode?
     private var wifiLinks: LanLinks?
     private var lan: LanDiscovery?
     // S12a: where the Wi-Fi link's counts go (the route book's), behind the lock.
@@ -132,7 +134,12 @@ public final class NearbyDiscovery: @unchecked Sendable {
             }
         }
         linkQueue.async { self.link.bind(self.engine) }
-        guard let wifi else { return }
+        guard let wifi else {
+            meetByCode = MeetByCode(
+                currentEID: { identity.currentEID(nowMillis: $0) }, desks: [engine.rendezvous], linkQueue: linkQueue,
+                clock: clock)
+            return
+        }
         let wifiEngine = DiscoveryEngine(
             radio: wifi.links, freshExchange: identity.freshExchange, nonces: Self.nonce,
             handshakeTimeoutMillis: Int64(LumosConstants.helloHandshakeTimeoutSecDefault) * 1000,
@@ -147,6 +154,9 @@ public final class NearbyDiscovery: @unchecked Sendable {
         }
         self.wifiEngine = wifiEngine
         self.wifiLinks = wifi.links
+        meetByCode = MeetByCode(
+            currentEID: { identity.currentEID(nowMillis: $0) }, desks: [engine.rendezvous, wifiEngine.rendezvous],
+            linkQueue: linkQueue, clock: clock)
         self.lan = LanDiscovery(
             directory: wifi.directory, server: wifi.links, sightings: { wifiEngine.onSighting($0) }, clock: clock)
         linkQueue.async {

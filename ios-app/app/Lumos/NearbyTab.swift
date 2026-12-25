@@ -62,6 +62,9 @@ final class VisibilityModel: ObservableObject {
     /// Whether the controls can work at all (the store opened).
     var available: Bool { desk.available }
 
+    /// Meet by code over live discovery (ADR-019), or nil without it.
+    var meetByCode: MeetByCode? { desk.meetByCode }
+
     func refresh() { desk.refresh { [weak self] next in self?.show(next) } }
     /// Turns visibility on - only for a profile that can be shown (SRS-PRO-010),
     /// failing closed when it cannot be read; both judged on the lane in one hop.
@@ -94,6 +97,7 @@ struct NearbyTab: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var choosingTime = false
     @State private var showingHow = false
+    @State private var showingCode = false
     private let ticks = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -143,6 +147,9 @@ struct NearbyTab: View {
         }
         .sheet(isPresented: $choosingTime) { ChooseTimeSheet(model: model) }
         .sheet(isPresented: $showingHow) { NearbyHowSheet() }
+        .sheet(isPresented: $showingCode) {
+            if let meet = model.meetByCode { ShowCodeSheet(meet: meet) }
+        }
         .onAppear { model.refresh() }
         .onReceive(ticks) { _ in model.refresh() }
         .onChange(of: scenePhase) { phase in model.setForeground(phase == .active) }
@@ -171,6 +178,19 @@ struct NearbyTab: View {
             }
             .buttonStyle(LumosSecondaryButtonStyle())
             .padding(.top, 4)
+            if model.meetByCode != nil {
+                // WP-06 S11c2 (ADR-019): for two people whose phones cannot find each other.
+                Button {
+                    showingCode = true
+                } label: {
+                    Label("Show my code", systemImage: "qrcode")
+                        .font(.callout.weight(.semibold))
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(Color(LumosTokens.Color.accent))
+                .accessibilityIdentifier("show-my-code")
+            }
         }
         .padding(.vertical, 8)
     }

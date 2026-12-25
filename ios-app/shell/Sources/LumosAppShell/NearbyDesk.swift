@@ -98,6 +98,9 @@ public final class NearbyDesk: @unchecked Sendable {
     /// Whether the controls can work at all (the store opened).
     public var available: Bool { controller != nil }
 
+    /// Meet by code over live discovery's engines (ADR-019), or nil without live discovery.
+    public var meetByCode: MeetByCode? { discovery?.meetByCode }
+
     /// Where changes that start on the lane are delivered.
     public func onChange(_ handler: @escaping Answer) {
         lock.lock()
