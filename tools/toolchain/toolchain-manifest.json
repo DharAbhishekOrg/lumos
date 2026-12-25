@@ -447,6 +447,50 @@
     "licence_verification": "The JAR carries no licence file; the Apache-2.0 declaration is in the zxing-parent 3.5.4 POM (<licenses>), read from the downloaded artefact, 2026-12-21.",
     "artefact_sha256": "71de5d89341b5fcf5dd89da7f44e84d825d0e084cdf3ec77c9abe26b0f0ceb13",
     "raised_in": "WP-06 slice S11c (QR picture layer)."
+   },
+   {
+    "path": "androidx.camera:camera-core",
+    "version": "1.7.0",
+    "license": "Apache-2.0",
+    "why": "The scan screen's camera (WP-06 S11c2c, ScanCodeSheet): the use cases that give the live preview and the frames ZXing core reads (ADR-019 decision 4 A). Android's camera framework has no QR reading of its own, and CameraX is the AndroidX way to run the camera on every supported phone; no Google Play services, no ML Kit, no network.",
+    "catalogue_alias": "camerax",
+    "licence_note": "Apache-2.0, permissive; reproduced in docs/legal/third-party-notices.md. Owner-approved 2026-12-19 at 1.6.2 together with ZXing core; 1.7.0 is the current stable (18 Nov 2026) and was taken after the store check of 2026-12-22 (docs/plans/wp06-plan.md). CameraX brings these with it, all read from their POMs on 2026-12-25 and none copyleft: AndroidX camera-camera2-pipe, camera-common, camera-video, featurecombinationquery, viewfinder-core, concurrent-futures-ktx, core-backported-fixes, exifinterface, tracing-android, tracing-ktx; Media3 common, container and muxer 1.9.0; Guava 33.3.1-android and failureaccess; Dagger 2.59; javax.inject and jakarta.inject-api; auto-value-annotations; jsr305; j2objc-annotations; kotlinx atomicfu (all Apache-2.0); Checker Framework qualifiers 3.43.0 (MIT). The notices name every one and reproduce the MIT text.",
+    "licence_verification": "LICENSE.txt in the AAR (META-INF/androidx/camera/camera-core/LICENSE.txt) and the POM's <licenses>, read from the downloaded artefact, 2026-12-25.",
+    "artefact_sha256": "049523079931c0e65438f8ce91fa29de0c2736ef80e76f624afbcba50738b159",
+    "raised_in": "WP-06 slice S11c2c (the scan screen)."
+   },
+   {
+    "path": "androidx.camera:camera-camera2",
+    "version": "1.7.0",
+    "license": "Apache-2.0",
+    "why": "CameraX's implementation on the platform Camera2 API; without it CameraX has no camera to drive.",
+    "catalogue_alias": "camerax",
+    "licence_note": "Apache-2.0, permissive; reproduced in docs/legal/third-party-notices.md with camera-core, under the one CameraX entry.",
+    "licence_verification": "LICENSE.txt in the AAR (META-INF/androidx/camera/camera-camera2/LICENSE.txt) and the POM's <licenses>, read from the downloaded artefact, 2026-12-25.",
+    "artefact_sha256": "c5d6196f5b62165bae422871f640499947d3ee80b85e91a6f258c1aa8a06b184",
+    "raised_in": "WP-06 slice S11c2c (the scan screen)."
+   },
+   {
+    "path": "androidx.camera:camera-lifecycle",
+    "version": "1.7.0",
+    "license": "Apache-2.0",
+    "why": "Binds the camera to the scan sheet's lifecycle (ProcessCameraProvider), so the camera turns off the moment the sheet closes.",
+    "catalogue_alias": "camerax",
+    "licence_note": "Apache-2.0, permissive; reproduced in docs/legal/third-party-notices.md with camera-core, under the one CameraX entry.",
+    "licence_verification": "LICENSE.txt in the AAR (META-INF/androidx/camera/camera-lifecycle/LICENSE.txt) and the POM's <licenses>, read from the downloaded artefact, 2026-12-25.",
+    "artefact_sha256": "129ae5d3384fd63d67a85bbda971a1dc0e1a83f123404d855ab515d762eeed59",
+    "raised_in": "WP-06 slice S11c2c (the scan screen)."
+   },
+   {
+    "path": "androidx.camera:camera-view",
+    "version": "1.7.0",
+    "license": "Apache-2.0",
+    "why": "PreviewView: the live camera picture in the viewfinder, scaled and turned for the phone's orientation.",
+    "catalogue_alias": "camerax",
+    "licence_note": "Apache-2.0, permissive; reproduced in docs/legal/third-party-notices.md with camera-core, under the one CameraX entry.",
+    "licence_verification": "LICENSE.txt in the AAR (META-INF/androidx/camera/camera-view/LICENSE.txt) and the POM's <licenses>, read from the downloaded artefact, 2026-12-25.",
+    "artefact_sha256": "d21b9f168e8172f8d5b031f8ac820224f1750a7d64d788e89362d2cd392a41b5",
+    "raised_in": "WP-06 slice S11c2c (the scan screen)."
    }
   ]
  },

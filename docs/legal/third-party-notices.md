@@ -495,8 +495,56 @@ unmodified; the licence text is reproduced once at the end of this file.
 ## ZXing core 3.5.4 - Apache License 2.0
 
 <https://github.com/zxing/zxing>. From Maven Central at
-`com.google.zxing:core:3.5.4`. Draws the meet-by-code QR. Used unmodified;
+`com.google.zxing:core:3.5.4`. Draws the meet-by-code QR and reads it from the camera. Used unmodified;
 the licence text is reproduced once at the end of this file.
+
+## AndroidX CameraX 1.7.0 - Apache License 2.0
+
+<https://developer.android.com/jetpack/androidx/releases/camera>. From
+Google's Maven repository at `androidx.camera:camera-core:1.7.0`,
+`androidx.camera:camera-camera2:1.7.0`, `androidx.camera:camera-lifecycle:1.7.0`
+and `androidx.camera:camera-view:1.7.0`. Runs the camera while the person scans
+another person's meet-by-code QR; nothing is recorded or kept. Used unmodified;
+the licence text is reproduced once at the end of this file.
+
+CameraX brings these libraries with it, each used unmodified, each under the
+Apache License 2.0 (text at the end of this file) except where named:
+
+- AndroidX camera-camera2-pipe, camera-common, camera-video and
+  featurecombinationquery 1.7.0; camera viewfinder-core 1.5.1;
+  concurrent-futures-ktx 1.1.0; core-backported-fixes 1.0.0; ExifInterface
+  1.4.2; Tracing (tracing-android, tracing-ktx) 1.3.0.
+- AndroidX Media3 common, container and muxer 1.9.0.
+- Guava 33.3.1-android and failureaccess 1.0.2 (Google).
+- Dagger 2.59 (Google); javax.inject 1; Jakarta Inject API 2.0.1.
+- AutoValue annotations 1.6.3; JSR-305 annotations 3.0.2; J2ObjC annotations
+  3.0.0; kotlinx atomicfu 0.28.0.
+- Checker Framework qualifiers 3.43.0 - MIT License:
+
+```
+Checker Framework qualifiers
+Copyright 2004-present by the Checker Framework developers
+
+MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
 
 ## Java Native Access (JNA) 5.17.0 - Apache License 2.0
 

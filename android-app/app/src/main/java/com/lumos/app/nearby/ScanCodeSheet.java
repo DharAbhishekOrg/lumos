@@ -42,6 +42,8 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
@@ -145,9 +147,34 @@ final class ScanCodeSheet implements MeetByCode.Listener {
                 frames.shutdown();
             }
         });
+        closeWithTheScreen();
         meet.setListener(this, main);
         sheet.show();
         presenter.open(visible, cameraAllowed());
+    }
+
+    /** Closes the sheet: the camera turns off. */
+    void dismiss() {
+        if (sheet != null) {
+            sheet.dismiss();
+        }
+    }
+
+    /**
+     * When the screen under the sheet goes away (turned, or closed), the sheet
+     * closes with it, so the camera turns off and nothing draws into a window
+     * that no longer exists.
+     */
+    private void closeWithTheScreen() {
+        if (context instanceof LifecycleOwner owner) {
+            owner.getLifecycle().addObserver(new DefaultLifecycleObserver() {
+                @Override
+                public void onDestroy(final LifecycleOwner gone) {
+                    gone.getLifecycle().removeObserver(this);
+                    dismiss();
+                }
+            });
+        }
     }
 
     /**
