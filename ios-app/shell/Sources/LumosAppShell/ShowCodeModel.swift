@@ -38,6 +38,16 @@ public final class ShowCodeModel {
         public let secondsLeft: Int64
         /// The countdown as minutes and seconds, "2:41".
         public var countdown: String { ShowCodeModel.clock(secondsLeft) }
+
+        /// - Parameters:
+        ///   - phase: where the sheet is
+        ///   - payload: the QR payload to draw, or nil
+        ///   - secondsLeft: whole seconds until the code is replaced
+        public init(phase: Phase, payload: Data?, secondsLeft: Int64) {
+            self.phase = phase
+            self.payload = payload
+            self.secondsLeft = secondsLeft
+        }
     }
 
     private let make: (@escaping (MeetByCode.Shown?) -> Void) -> Void

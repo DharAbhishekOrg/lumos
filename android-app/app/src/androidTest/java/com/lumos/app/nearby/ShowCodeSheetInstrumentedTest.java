@@ -49,6 +49,8 @@ public final class ShowCodeSheetInstrumentedTest {
 
     private static final long WAIT_MILLIS = 10_000L;
     private static final long POLL_MILLIS = 100L;
+    /** QrImage's quiet zone, in modules (package-private there). */
+    private static final int QUIET_ZONE_MODULES = 4;
 
     /** Visible Nearby is on and the scripted desk takes the code. */
     private static final class OpenHost implements NearbyHost {
@@ -163,9 +165,18 @@ public final class ShowCodeSheetInstrumentedTest {
                 // What a camera gets: the whole screen, read by the scanner's own QrImage.
                 final int[] pixels = new int[screen.getWidth() * screen.getHeight()];
                 screen.getPixels(pixels, 0, screen.getWidth(), 0, 0, screen.getWidth(), screen.getHeight());
-                final QrBootstrap.Decoded read = QrBootstrap.decode(
-                        QrImage.read(new RGBLuminanceSource(screen.getWidth(), screen.getHeight(), pixels)));
-                assertEquals("a camera reads a valid code", QrBootstrap.Result.OK, read.result());
+                final byte[] bytes =
+                        QrImage.read(new RGBLuminanceSource(screen.getWidth(), screen.getHeight(), pixels));
+                final QrBootstrap.Decoded read = QrBootstrap.decode(bytes);
+                assertEquals(
+                        "a camera reads a valid code (" + bytes.length + " bytes read; screen " + screen.getWidth()
+                                + "x" + screen.getHeight() + " " + screen.getConfig() + "; code at " + onScreen
+                                + "; paper " + Integer.toHexString(screen.getPixel(onScreen.left + 1, onScreen.top + 1))
+                                + ", centre "
+                                + Integer.toHexString(screen.getPixel(onScreen.centerX(), onScreen.centerY()))
+                                + ", first finder module " + Integer.toHexString(finder(screen, onScreen)) + ")",
+                        QrBootstrap.Result.OK,
+                        read.result());
                 assertArrayEquals(
                         "the EID this phone's HELLO carries", EID, read.meet().eid());
                 assertArrayEquals(
@@ -179,6 +190,14 @@ public final class ShowCodeSheetInstrumentedTest {
                 instrumentation.runOnMainSync(() -> sheet.get().dismiss());
             }
         }
+    }
+
+    /** The pixel a quarter-module inside the top-left finder pattern (just past the four-module quiet zone). */
+    private static int finder(final Bitmap screen, final Rect code) {
+        final int modules = QrImage.draw(new byte[QrBootstrap.PAYLOAD_LEN]).getWidth();
+        final int px = code.width() / modules;
+        final int at = QUIET_ZONE_MODULES * px + px / 4;
+        return screen.getPixel(code.left + at, code.top + at);
     }
 
     /** Waits for the sheet to draw its code; returns the code's rectangle on screen. */
