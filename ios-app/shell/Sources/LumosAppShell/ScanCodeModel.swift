@@ -56,6 +56,14 @@ public final class ScanCodeModel {
         public let hint: Hint
         /// True while camera pictures should be read.
         public var reading: Bool { phase == .looking }
+
+        /// - Parameters:
+        ///   - phase: where the sheet is
+        ///   - hint: the note under the viewfinder while looking
+        public init(phase: Phase, hint: Hint) {
+            self.phase = phase
+            self.hint = hint
+        }
     }
 
     private let scan: (QrBootstrap.Meet, @escaping (Bool) -> Void) -> Void
