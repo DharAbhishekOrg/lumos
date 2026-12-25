@@ -98,6 +98,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     private final LanDiscovery lan;
     private volatile WifiCounts counts;
     private final BlockedPeers blocked;
+    private final DiscoveryIdentity identity;
     private final SecureRandom random = new SecureRandom();
 
     // Store-executor state.
@@ -158,6 +159,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             final WifiSide wifi) {
         this.link = link;
         this.scanner = scanner;
+        this.identity = identity;
         this.store = store;
         this.linkExecutor = linkExecutor;
         this.storage = storage;
@@ -257,6 +259,8 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             publish();
         });
         linkExecutor.execute(() -> {
+            // ADR-020: a fresh EID secret for this session, before the first HELLO.
+            identity.sessionStarted();
             link.openServer();
             engine.start();
             scanner.start(new BleScanner.Listener() {
@@ -322,6 +326,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                 lan.stop();
                 wifiEngine.stop();
             }
+            identity.sessionEnded();
         });
         storage.execute(() -> {
             if (feed != null) {

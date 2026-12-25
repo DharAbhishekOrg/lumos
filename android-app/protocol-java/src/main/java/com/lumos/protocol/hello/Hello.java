@@ -185,6 +185,24 @@ public final class Hello {
                     nonce);
         }
 
+        /**
+         * @param currentEid the phone's current rotating EID (ADR-020)
+         * @return these fields carrying that EID, everything else unchanged
+         */
+        public Fields withEid(final byte[] currentEid) {
+            return new Fields(
+                    helloVersion,
+                    ephemeral,
+                    protocolVersion,
+                    capabilityBits,
+                    venueHint,
+                    currentEid,
+                    ed25519Public,
+                    x25519Public,
+                    bindingSignature,
+                    nonce);
+        }
+
         /** @return these fields as v1, without an ephemeral key */
         public Fields asV1() {
             return new Fields(

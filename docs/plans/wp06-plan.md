@@ -118,6 +118,7 @@ Every slice follows the WP-05 pattern:
 | S11a | `QrBootstrap`, `QrTokenBook` (the code itself) | yes | yes |
 | S11b (engine) | `Rendezvous`: token sent and checked in the sealed link (#203) | twin tests | twin tests |
 | S11c1 | `QrImage`: the code drawn as a QR and read back | twin tests | twin tests |
+| S11c2a | `NearbyEid`: the real rotating EID in every HELLO (ADR-020) | yes | yes |
 | S10, S11c2 (screens) | not built yet | — | — |
 
 
@@ -269,7 +270,11 @@ Every slice follows the WP-05 pattern:
   - Both only carry bytes; `QrBootstrap` still decides whether they are a valid code, after reading and before anything connects.
   - Twin tests replay every payload in `transport/qr_bootstrap.json` (codec and decode cases, malformed ones included) through a drawn picture and back, byte for byte: Android at three pixel sizes through ZXing, plus a mixed-mode drawing (ZXing's compact encoder, as Core Image draws) that reading byte segments alone gets wrong, plus a check that Android's own codes are one byte segment with no ECI; iPhone through Core Image's own detector, independent of the reader under test. Go, Java and Swift replay `qr_segments.json`; empty or oversized payloads are never drawn on both phones.
   - Store check of the approved libraries (2026-12-22, owner ask: no store hurdles, future-proof). ZXing core has no native code, so Play's 16 KB page-size rule (mandatory for updates from 1 Feb 2027) cannot touch it; it is in upstream maintenance mode, accepted because the QR standard is fixed, Apache-2.0 lets us patch it, and the reading logic is now our own `QrSegments`. CameraX: the current stable is 1.7.0 (18 Nov 2026), so S11c2 takes 1.7.0, not the 1.6.2 approved on 2026-12-19; its two native libraries were measured (64-bit, arm64 and x86_64): every LOAD segment 16 KB aligned, and the one library whose GNU_RELRO end is not 16 KB aligned (`libsurface_util_jni.so`) shares that page with no writable data, so the runtime crash case does not arise. Lazysodium 5.2.0's `libsodium.so` measured the same way: aligned, safe. iPhone: swift-sodium is not on Apple's list of SDKs needing a privacy manifest and signature, and the QR and camera work uses Apple frameworks only.
-  - Still to do (S11c2): the show-code and scan screens on both phones (Android CameraX 1.7.0; iPhone AVFoundation), the camera permission asked only on the tap, and the safety-number screen.
+- **S11c2a, done 2026-12-25, the real rotating EID on both phones (ADR-020, owner ruling the same day):**
+  - Building the screens showed every HELLO still carried an all-zero EID, so a scanner could not tell one phone from another. ADR-020 (owner's choice A): a fresh 32-byte secret each time Visible Nearby turns on, kept only in memory and wiped when it turns off; `K_adv` and each epoch's EID come from the vector-pinned `Adv` derivation.
+  - `NearbyEid` on both phones; `NearbyIdentity` builds every HELLO at link time with that moment's EID (`Hello.Fields.withEid` / `withEID`); discovery starts the session before the first HELLO and ends it after the last. Android keeps advertising UUID-only; the iPhone never puts an EID on air (ADR-002).
+  - Twin tests: zeros outside a session; the shared derivation of the session's secret for now's epoch; one EID all epoch and a new one at the boundary; a new session shares nothing with the last; stopping wipes the key; a real HELLO (Android through a full link, iPhone parsed off the wire, v1 and keyed v2) carries the current EID and the next epoch's after the boundary.
+  - Still to do (S11c2): the meet-by-code coordinator over the Bluetooth and Wi-Fi engines, the show-code and scan screens on both phones (Android CameraX 1.7.0; iPhone AVFoundation), the camera permission asked only on the tap, and the safety-number screen.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics

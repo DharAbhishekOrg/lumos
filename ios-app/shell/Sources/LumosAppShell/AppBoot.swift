@@ -102,7 +102,8 @@ public enum AppBoot {
             record: record, signer: { try identity.sign($0) },
             identityDH: { peer in
                 try LumosCrypto.x25519(privateKeyRaw: identityDH, publicKeyRaw: peer)
-            })
+            },
+            eid: NearbyEid())
     }
 
     /// Opens the store under a key root, and excludes the database family
