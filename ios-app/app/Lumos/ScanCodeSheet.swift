@@ -130,7 +130,7 @@ final class ScanCodeController: ObservableObject, MeetByCodeListener {
     func act() -> Bool {
         switch view.phase {
         case .cameraNeeded:
-            AVCaptureDevice.requestAccess(for: .video) { granted in
+            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
                 Task { @MainActor [weak self] in self?.model?.cameraAnswered(granted) }
             }
             return false
