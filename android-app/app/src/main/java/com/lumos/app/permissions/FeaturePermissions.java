@@ -55,7 +55,10 @@ public final class FeaturePermissions {
         VOICE_NOTES,
 
         /** Showing notifications, including the TRS-AND-006 nearby notice. */
-        NOTIFICATIONS
+        NOTIFICATIONS,
+
+        /** Reading the other person's meet-by-code QR with the camera (ADR-019). */
+        MEET_BY_CODE_SCAN
     }
 
     private FeaturePermissions() {
@@ -75,6 +78,7 @@ public final class FeaturePermissions {
             case NEARBY_DISCOVERY:
                 return BlePermissions.requiredRuntimePermissions(sdkInt);
             case PROFILE_PHOTO_CAPTURE:
+            case MEET_BY_CODE_SCAN:
                 return List.of(Manifest.permission.CAMERA);
             case VOICE_NOTES:
                 return List.of(Manifest.permission.RECORD_AUDIO);

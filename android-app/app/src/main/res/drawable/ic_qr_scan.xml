@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A viewfinder glyph for "Scan a code".
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-TRN-014
+  ADRs: ADR-019
+  Threading: main
+  Notes: WP-06 S11c2c. Drawn for Lumos on the 24 dp grid: four rounded
+  corners and a reading line, tinted by the view; the twin of ic_qr_code.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,8V6a3,3 0,0 1,3,-3h2v2H6A1,1 0,0 0,5,6v2H3zM16,3h2a3,3 0,0 1,3,3v2h-2V6a1,1 0,0 0,-1,-1h-2V3zM21,16v2a3,3 0,0 1,-3,3h-2v-2h2a1,1 0,0 0,1,-1v-2h2zM8,21H6a3,3 0,0 1,-3,-3v-2h2v2a1,1 0,0 0,1,1h2v2zM3,11h18v2H3z" />
+</vector>

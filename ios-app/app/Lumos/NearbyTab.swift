@@ -98,6 +98,7 @@ struct NearbyTab: View {
     @State private var choosingTime = false
     @State private var showingHow = false
     @State private var showingCode = false
+    @State private var scanningCode = false
     private let ticks = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -150,6 +151,10 @@ struct NearbyTab: View {
         .sheet(isPresented: $showingCode) {
             if let meet = model.meetByCode { ShowCodeSheet(meet: meet) }
         }
+        .sheet(isPresented: $scanningCode) {
+            // Offered only while Visible Nearby is on (the actions below).
+            if let meet = model.meetByCode { ScanCodeSheet(meet: meet, visible: true) }
+        }
         .onAppear { model.refresh() }
         .onReceive(ticks) { _ in model.refresh() }
         .onChange(of: scenePhase) { phase in model.setForeground(phase == .active) }
@@ -190,6 +195,17 @@ struct NearbyTab: View {
                 .buttonStyle(.plain)
                 .foregroundColor(Color(LumosTokens.Color.accent))
                 .accessibilityIdentifier("show-my-code")
+                // WP-06 S11c2c: the other half, reading their code with the camera (asked only on this tap).
+                Button {
+                    scanningCode = true
+                } label: {
+                    Label("Scan a code", systemImage: "qrcode.viewfinder")
+                        .font(.callout.weight(.semibold))
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(Color(LumosTokens.Color.accent))
+                .accessibilityIdentifier("scan-a-code")
             }
         }
         .padding(.vertical, 8)

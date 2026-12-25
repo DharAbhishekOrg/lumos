@@ -163,6 +163,29 @@ final class QrImageTest {
         assertEquals(0, QrImage.read(new RGBLuminanceSource(64, 64, blank)).length);
     }
 
+    @Test
+    void aCameraFramesPaddedBrightnessPlaneReadsBackExactly() {
+        final byte[] payload = new byte[QrImage.QUIET_ZONE_MODULES * 8];
+        for (int i = 0; i < payload.length; i++) {
+            payload[i] = (byte) (i * 7 + 3);
+        }
+        final BitMatrix modules = QrImage.draw(payload);
+        final int scale = 5;
+        final int width = modules.getWidth() * scale;
+        final int height = modules.getHeight() * scale;
+        final int stride = width + 64;
+        final byte[] luma = new byte[stride * (height - 1) + width];
+        Arrays.fill(luma, (byte) 0x40);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                luma[y * stride + x] = modules.get(x / scale, y / scale) ? (byte) 0x10 : (byte) 0xF0;
+            }
+        }
+        assertArrayEquals(payload, QrImage.readFrame(luma, stride, width, height));
+        assertEquals(0, QrImage.readFrame(luma, width - 1, width, height).length);
+        assertEquals(0, QrImage.readFrame(new byte[8], stride, width, height).length);
+    }
+
     /** Draws with ZXing's compact encoder, which mixes modes as Core Image may. */
     private static BitMatrix drawMixed(final byte[] payload) throws Exception {
         final Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);

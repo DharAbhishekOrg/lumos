@@ -29,6 +29,7 @@ import com.google.zxing.BinaryBitmap;
 import com.google.zxing.DecodeHintType;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.LuminanceSource;
+import com.google.zxing.PlanarYUVLuminanceSource;
 import com.google.zxing.ReaderException;
 import com.google.zxing.Result;
 import com.google.zxing.ResultMetadataType;
@@ -42,6 +43,7 @@ import com.google.zxing.qrcode.decoder.Version;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.qr.QrSegments;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -104,6 +106,25 @@ public final class QrImage {
         }
         final int version = version(codewords.length, ErrorCorrectionLevel.valueOf(name));
         return version == 0 ? NOTHING : QrSegments.read(codewords, version);
+    }
+
+    /**
+     * Reads a QR's bytes from one camera frame's brightness plane (CameraX's
+     * YUV_420_888 Y plane). Camera buffers often pad each row, so the row
+     * stride can be wider than the picture.
+     *
+     * @param luma the plane's bytes, rowStride per row
+     * @param rowStride bytes from one row's start to the next
+     * @param width the picture's width in pixels
+     * @param height the picture's height in pixels
+     * @return the bytes, or none (an empty array) as for read
+     */
+    public static byte[] readFrame(final byte[] luma, final int rowStride, final int width, final int height) {
+        if (width <= 0 || height <= 0 || rowStride < width || luma.length < rowStride * (height - 1) + width) {
+            return NOTHING;
+        }
+        final byte[] packed = luma.length >= rowStride * height ? luma : Arrays.copyOf(luma, rowStride * height);
+        return read(new PlanarYUVLuminanceSource(packed, rowStride, height, 0, 0, width, height, false));
     }
 
     /**

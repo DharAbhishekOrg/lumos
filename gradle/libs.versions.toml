@@ -125,10 +125,17 @@ lazysodium = "5.2.0"
 jna = "5.17.0"
 # ZXing core 3.5.4, Apache-2.0. Owner-approved 2026-12-19 for WP-06 S11 (ADR-019
 # decision 4 A). A plain Java library with no network, no analytics and no
-# Android dependency: it draws the meet-by-code QR (S11c, this slice) and, with
-# CameraX in a later slice, decodes the camera's frames. Only the core artefact
+# Android dependency: it draws the meet-by-code QR (S11c) and, with CameraX
+# (S11c2c), decodes the camera's frames. Only the core artefact
 # is taken, never zxing-android-embedded or the "android" module.
 zxing = "3.5.4"
+# CameraX 1.7.0 (18 Nov 2026), Apache-2.0. Owner-approved 2026-12-19 at 1.6.2
+# for WP-06 S11 (ADR-019 decision 4 A); the current stable is taken instead
+# (docs/plans/wp06-plan.md, store check of 2026-12-22: its two native
+# libraries are 16 KB page safe, so Play's page-size rule cannot block an
+# update). It feeds the scan screen's camera frames to ZXing core; no Google
+# Play services, no ML Kit, no network. One version for every CameraX module.
+camerax = "1.7.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
@@ -159,3 +166,7 @@ androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTes
 lazysodium-android = { module = "com.goterl:lazysodium-android", version.ref = "lazysodium" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }

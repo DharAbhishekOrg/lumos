@@ -120,7 +120,8 @@ Every slice follows the WP-05 pattern:
 | S11c1 | `QrImage`: the code drawn as a QR and read back | twin tests | twin tests |
 | S11c2a | `NearbyEid`: the real rotating EID in every HELLO (ADR-020) | yes | yes |
 | S11c2b | `MeetByCode` over both engines; the "Your code" sheet | yes | yes |
-| S10, S11c2c (scan screen) | not built yet | — | — |
+| S11c2c | The "Scan their code" sheet: camera, read, met / not confirmed | yes | yes |
+| S10, S11d (safety-number screen) | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -278,8 +279,16 @@ Every slice follows the WP-05 pattern:
 - **S11c2b, done 2026-12-25, one code over both engines and the "Your code" sheet on both phones:**
   - `MeetByCode` (both phones) combines each engine's `Rendezvous` (now behind the `MeetDesk` seam): one fresh token goes to every engine and the first to accept it takes it off the others, so a code still works exactly once; a scan goes to every engine that takes it, the first "met" wins and the rest forget it silently, and "not confirmed" comes only when every engine has given up. A code carries the current EID, is made only while Visible Nearby runs, and is replaced at its expiry or the EID's epoch end, whichever is first.
   - "Your code" (Android bottom sheet, iPhone sheet), opened from "Show my code" while Visible Nearby is on. The code sits on a paper card in the Daylight paper and ink tokens in both themes (16:1), sized from the space the sheet gets (width less margins, at most 45% of the height) at a whole number of pixels per module; a live "New code in m:ss" countdown; a "Connected" state when someone's phone is accepted; full screen brightness while a code shows, given back on close. Logic in `ShowCodePresenter` / `ShowCodeModel`, twin-tested.
-  - Android instrumented test: the real sheet on the emulator; the code lies wholly on screen, is square and at least a third of the screen's width, and the screenshot's own pixels decode through `QrImage` to the EID and token handed out.
+  - Android instrumented test: the real sheet on the emulator; the code lies wholly on screen, is square and at least a third of the screen's width, and the code card's own drawing, at its size on screen, decodes through `QrImage` to the EID and token handed out (CI's ATD emulator image returns black screenshots, so the card draws itself). The sheet closes with its screen, so a turned or closed screen never leaves a countdown drawing into a dead window.
   - Still to do (S11c2c): the scan screen on both phones (Android CameraX 1.7.0; iPhone AVFoundation), the camera permission asked only on the tap, the met / not-confirmed outcomes on screen, and the safety-number screen.
+- **S11c2c, done 2026-12-25, "Scan their code" on both phones:**
+  - Opened from "Scan a code", under "Show my code", while Visible Nearby is on. The camera is asked for only on the tap on "Allow camera" (Android through `FeaturePermissions.MEET_BY_CODE_SCAN`; iPhone through `NSCameraUsageDescription`); a no turns the sheet to "The camera is off for Lumos" with "Open Settings", and showing one's own code still works.
+  - The viewfinder is the same square "Your code" draws (Android `CodeSide`, shared by both sheets; iPhone the same rule), with the picture clipped to the extra-large corner and white corner marks over it. The camera runs only while the sheet is open (Android: bound to the sheet's lifecycle; iPhone: the session stops on close); nothing is recorded, saved or sent.
+  - Android: CameraX 1.7.0 preview plus a keep-only-latest analysis; `QrImage.readFrame` reads each frame's brightness plane, padded rows included. iPhone: AVFoundation's QR detector, read through the same `QrImage`/`QrSegments` path.
+  - `ScanCodePresenter` / `ScanCodeModel` (twins) hold every rule: bytes that are not a Lumos code, or a code past its expiry plus the allowed clock skew, only change the hint; the first good code stops reading and goes to `MeetByCode`; "Connected", or "Not confirmed" with "Try again"; a refused code is not retried by itself; closing while connecting lets it go.
+  - New dependency CameraX 1.7.0 (Apache-2.0, owner-approved 2026-12-19 at 1.6.2; 1.7.0 after the store check). It brings Media3, Guava, Dagger and small annotation libraries with it, all Apache-2.0 except Checker Framework qualifiers (MIT); every one is named in the notices, the MIT text reproduced. The 16 KB check (`tools/pagecheck`) runs on the built APK in CI.
+  - Android instrumented test: the real sheet without the camera permission; nothing is asked before the tap, the tap asks for exactly the camera, a no shows "Open Settings" wholly on screen; with Visible Nearby off the camera is not asked for at all. The emulator has no camera to point at a code, so reading is covered by the padded-frame test and the presenter tests; a person-to-person check on two real phones is still to do.
+  - Still to do (S11d): the safety-number screen and its safety-code scan (`KIND` reserved in CR-018).
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics
