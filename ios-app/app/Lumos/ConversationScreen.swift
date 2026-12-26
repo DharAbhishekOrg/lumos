@@ -1,7 +1,7 @@
 /// Lumos - ios-app/app / One conversation: bubbles, replies, reactions, deletes, and the safety menu.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: SRS-RMT-003, SRS-RMT-005, SRS-RMT-010, SRS-RMT-011, SRS-SAF-001, SRS-UX-011, TRS-IOS-010, SRS-TRN-008
-/// ADRs: -
+/// Implements: SRS-RMT-003, SRS-RMT-005, SRS-RMT-010, SRS-RMT-011, SRS-SAF-001, SRS-UX-011, TRS-IOS-010, SRS-TRN-008, SRS-IDN-005
+/// ADRs: ADR-005
 /// Threading: main-actor
 /// Notes: The SwiftUI half of the Android ConversationActivity. Every rule
 /// lives in the shell's ConversationPresenter and ConversationRows, tested on
@@ -9,7 +9,8 @@
 ///
 /// A long press offers what the presenter allows: reply, a fixed set of
 /// reactions, copy, delete for me, delete for everyone (after a
-/// confirmation). The shield menu offers Unmatch and Block, each confirmed
+/// confirmation). The shield menu offers the safety number first (WP-06
+/// S11d1, SafetyNumberSheet), then Unmatch and Block, each confirmed
 /// with the same plain words as Android - the other person is not told, and
 /// it cannot be undone - and the screen closes after. A reply's quote is
 /// drawn from this phone's copy; only the answered message's id is sent
@@ -108,6 +109,20 @@ final class ConversationModel: ObservableObject {
         feed.deleteForEveryone(b) { [weak self] snapshot in self?.show(snapshot) }
     }
 
+    /// The safety number, once derived on the lane; nil while not shown.
+    @Published var safetyNumber: SafetyNumberText?
+
+    /// Derives the safety number on the lane, then shows it (ADR-005).
+    func showSafetyNumber() {
+        feed.safetyNumber { [weak self] number in
+            guard let number else {
+                self?.notice = "The safety number isn't ready yet. Try again in a moment."
+                return
+            }
+            self?.safetyNumber = number
+        }
+    }
+
     func end(_ how: ConversationSafety.Ending) {
         feed.end(how) { [weak self] finished in
             if finished {
@@ -163,6 +178,13 @@ struct ConversationScreen: View {
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
+                    // WP-06 S11d1: the calm check first, then the two endings.
+                    Button {
+                        model.showSafetyNumber()
+                    } label: {
+                        Label("Safety number", systemImage: "checkmark.shield")
+                    }
+                    Divider()
                     Button {
                         confirmEnding = .unmatch
                     } label: {
@@ -178,6 +200,9 @@ struct ConversationScreen: View {
                         .accessibilityLabel(Text("Safety options"))
                 }
             }
+        }
+        .sheet(isPresented: safetyNumberShown) {
+            if let number = model.safetyNumber { SafetyNumberSheet(number: number) }
         }
         .confirmationDialog(endingTitle, isPresented: endingShown, titleVisibility: .visible) {
             Button(confirmEnding == .block ? "Block" : "Unmatch", role: .destructive) {
@@ -276,6 +301,10 @@ struct ConversationScreen: View {
 
     private var endingShown: Binding<Bool> {
         Binding(get: { confirmEnding != nil }, set: { if !$0 { confirmEnding = nil } })
+    }
+
+    private var safetyNumberShown: Binding<Bool> {
+        Binding(get: { model.safetyNumber != nil }, set: { if !$0 { model.safetyNumber = nil } })
     }
 
     private var deleteShown: Binding<Bool> {

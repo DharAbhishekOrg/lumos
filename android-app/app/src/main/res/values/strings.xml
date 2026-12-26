@@ -212,6 +212,11 @@
     <string name="show_code_used_body">Their phone found yours. Look for them in Nearby.</string>
     <string name="show_code_done">Done</string>
     <string name="show_code_image_description">Your code. Hold it up for the other person\'s camera.</string>
+    <string name="safety_number_title">Safety number</string>
+    <string name="safety_number_detail">Check that this chat is really with %1$s</string>
+    <string name="safety_number_explainer">Compare these with the safety number on %1$s\'s phone. If they match, your chat is with %1$s and nobody in between.</string>
+    <string name="safety_number_footnote">It changes only if one of you sets up Lumos again, for example on a new phone.</string>
+    <string name="safety_number_unavailable">The safety number isn\'t ready yet. Try again in a moment.</string>
     <string name="scan_code_action">Scan a code</string>
     <string name="scan_code_title">Scan their code</string>
     <string name="scan_code_explainer">Point your camera at the code on the other person\'s phone.</string>

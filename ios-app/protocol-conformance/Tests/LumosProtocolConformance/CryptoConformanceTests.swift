@@ -94,51 +94,21 @@ final class CryptoConformanceTests: XCTestCase {
         for c in try Vectors.array(file, "cases") {
             let a = try Vectors.hex(c, "identity_a_ed_pub_hex")
             let b = try Vectors.hex(c, "identity_b_ed_pub_hex")
-            let (lo, hi) = compare(a, b) <= 0 ? (a, b) : (b, a)
-
-            XCTAssertEqual(
-                digits(lo) + digits(hi), try Vectors.string(c, "digits"),
-                "digits for \(caseName(c))")
-
-            let combined = LumosCrypto.sha256(
-                utf8(LumosConstants.safetyNumberKdfInfoValue) + lo + hi)
-            guard let indices = c["emoji_indices"] as? [Int],
-                let emoji = c["emoji"] as? [String]
-            else {
+            guard let emoji = c["emoji"] as? [String] else {
                 XCTFail("missing emoji fields"); continue
             }
-            for i in 0..<6 {
-                let idx = Int(combined[combined.startIndex + i]) % 64
-                XCTAssertEqual(idx, indices[i], "emoji index \(i)")
-                XCTAssertEqual(
-                    LumosConstants.safetyNumberEmojiAlphabetGlyphs[idx], emoji[i],
-                    "emoji glyph \(i)")
+            // The app's own derivation (WP-06 S11d1), both argument orders.
+            for number in [SafetyNumber.derive(a, b), SafetyNumber.derive(b, a)] {
+                guard let number else {
+                    XCTFail("no number for \(caseName(c))"); continue
+                }
+                XCTAssertEqual(number.digits, try Vectors.string(c, "digits"), "digits for \(caseName(c))")
+                XCTAssertEqual(number.groups.count, 12, "twelve groups of five")
+                XCTAssertEqual(number.groups.joined(), number.digits, "groups join back")
+                XCTAssertEqual(number.emoji, emoji, "emoji for \(caseName(c))")
             }
         }
-    }
-
-    private func compare(_ a: Data, _ b: Data) -> Int {
-        for i in 0..<min(a.count, b.count) {
-            let d = Int(a[a.startIndex + i]) - Int(b[b.startIndex + i])
-            if d != 0 { return d }
-        }
-        return a.count - b.count
-    }
-
-    private func digits(_ pub: Data) -> String {
-        var digest = LumosCrypto.sha256(utf8(LumosConstants.safetyNumberKdfInfoValue) + pub)
-        for _ in 1..<LumosConstants.safetyNumberIterationsDefault {
-            digest = LumosCrypto.sha256(digest + pub)
-        }
-        var out = ""
-        for chunk in 0..<6 {
-            var v: UInt64 = 0
-            for k in 0..<5 {
-                v = (v << 8) | UInt64(digest[digest.startIndex + chunk * 5 + k])
-            }
-            out += String(format: "%05d", v % 100000)
-        }
-        return out
+        XCTAssertNil(SafetyNumber.derive(Data(count: 31), Data(count: 32)))
     }
 
     func testX3DHSharedSecretsAndTranscripts() throws {

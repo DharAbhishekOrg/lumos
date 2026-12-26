@@ -33,6 +33,7 @@ import com.lumos.app.relay.RelayException;
 import com.lumos.app.relay.RelayJobs;
 import com.lumos.app.store.StoreException;
 import com.lumos.protocol.chat.RemoteText;
+import com.lumos.protocol.safety.SafetyNumber;
 import com.lumos.protocol.wire.Frame;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
@@ -127,6 +128,16 @@ public final class RuntimeConversationSource implements ConversationSource {
                     : SendOutcome.FAILED;
         } catch (final StoreException | GeneralSecurityException e) {
             return SendOutcome.FAILED;
+        }
+    }
+
+    @Override
+    public Optional<SafetyNumber> safetyNumber(final byte[] matchId) {
+        try {
+            final Optional<ChatRuntime> rt = runtime();
+            return rt.isPresent() ? rt.get().chat().safetyNumber(matchId) : Optional.empty();
+        } catch (final StoreException e) {
+            return Optional.empty();
         }
     }
 
