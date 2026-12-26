@@ -33,6 +33,7 @@ import com.lumos.protocol.chat.DeliveryMachine;
 import com.lumos.protocol.chat.RemoteSession;
 import com.lumos.protocol.chat.RemoteText;
 import com.lumos.protocol.ratchet.DoubleRatchet;
+import com.lumos.protocol.safety.SafetyNumber;
 import com.lumos.protocol.wire.LumosCrypto;
 import java.util.Arrays;
 import java.util.List;
@@ -380,6 +381,16 @@ public class ChatStoreTest {
         assertEquals(1, p[1].chat.messages(MATCH).size(), "the peer keeps their copy and is told nothing");
         assertTrue(p[0].chat.pendingOutbox().isEmpty(), "and nothing was queued to tell them");
         assertArrayEquals(p[1].keys.edPub, p[0].chat.peerIdentity(MATCH).orElseThrow(), "the pinned peer");
+    }
+
+    @Test
+    void bothPeoplesPhonesShowTheSameSafetyNumber() throws Exception {
+        final ChatTestDevice[] p = matchedPair();
+        p[0].chat.acceptConversation(MATCH, p[1].keys.edPub);
+        final SafetyNumber onAlice = p[0].chat.safetyNumber(MATCH).orElseThrow();
+        assertEquals(onAlice, p[1].chat.safetyNumber(MATCH).orElseThrow(), "the same number on both phones");
+        assertEquals(SafetyNumber.derive(p[0].keys.edPub, p[1].keys.edPub), onAlice);
+        assertTrue(p[0].chat.safetyNumber(new byte[MATCH.length]).isEmpty(), "no chat, no number");
     }
 
     @Test
