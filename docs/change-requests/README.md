@@ -27,6 +27,7 @@ frozen*, and names the slice that executes it.
 | [017](CR-017.md) | **Accepted** (2026-12-18) | WP-06 S9 | The Wi-Fi link's register values: `LAN_SERVICE_TYPE` `_lumos._tcp` and `LAN_INSTANCE_NAME_BYTES` 16 (ADR-018) |
 | [018](CR-018.md) | **Accepted** (2026-12-18) | WP-06 S11 | The QR handoff: `QR_BOOTSTRAP_TTL_SEC` 180 s (60..600), `QR_TOKEN_BYTES` 16, and the 38-byte "meet by code" payload (ADR-019) |
 | [019](CR-019.md) | **Accepted** (2026-12-19) | WP-06 S11b | The meet-by-code token frame: a new message class `QR_RENDEZVOUS` (code 8, control, never queued or meshed), 16-byte token payload (ADR-019 decision 3) |
+| [020](CR-020.md) | **Proposed** (2026-12-26) | WP-06 S11d2 | The safety-code scan: a 42-byte kind-2 QR (nonce + HMAC tag of the pair's safety digest + expiry), `SAFETY_CODE_TAG_INFO` and `SAFETY_CODE_TAG_BYTES`; and whether a chat keeps a "verified" mark |
 
 A CR is applied in exactly one slice. Applying one that moves `constants_hash`
 also regenerates every golden vector that embeds it and reruns the full
