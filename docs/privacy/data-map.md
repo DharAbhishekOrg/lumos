@@ -5,7 +5,9 @@
 **Baseline:** SRS v1.1 / TRS v1.1 / EDP v1.0
 **Scope of this revision:** personal data held **locally on the user's device** (Zone A)
 after WP-02 — identity, profile, consent, safety state and the recovery export.
-**Last revised:** WP-01..05 closure (2026-11-29) - nearby discovery, interest
+**Last revised:** WP-06 S11 (2026-12-26) - the session Nearby ID secret, the
+meet-by-code QR, camera frames while scanning, and the safety number (Sec. 2.6a).
+Earlier: WP-01..05 closure (2026-11-29) - nearby discovery, interest
 and matching, the chat, and the relay and push data held off the phone (Zone B)
 are mapped (Sec. 2.6 to 2.8); Sec. 6 keeps only what later packages add.
 Earlier: WP-02 slice S4c (2026-08-19) - consent evidence, the discarded date of
@@ -166,6 +168,17 @@ than have to infer it from an absence.
 | Match record (match id, state) | P | The match and its conversation | Contract | DB | No | Kept with its state on unmatch (SRS-MAT-010); until wipe |
 | Request rate budget | O | Anti-harassment limit (20 an hour) | Legitimate interest - safety | DB | No | Rolling hour |
 | Discovery success metric | O | Local diagnostics, closed grammar | Legitimate interest | DB | No | Until wipe |
+
+### 2.6a Meet by code, the session Nearby ID and the safety number (WP-06 S11, ADR-019, ADR-020)
+
+| Field | Class | Purpose | Lawful basis (working position) | Store | Leaves device? | Retention |
+| --- | --- | --- | --- | --- | --- | --- |
+| Session EID secret (32 random bytes) | K | Derive the rotating Nearby ID every HELLO carries (ADR-020) | Consent (Visible Nearby) | **Memory only** | **Never** (only the derived 12-byte EID, which rotates every `EID_ROTATION_SEC`) | New each Visible Nearby session; wiped at stop |
+| Shown meet-by-code QR (EID, one-use token, expiry; 38 bytes) | O | Let someone standing here connect when Bluetooth cannot find them (CR-018) | Consent (the person taps "Show my code") | **Memory only** (the token in the token book) | Shown on screen only; the token is checked inside the sealed link (CR-019) | Until used, replaced, the sheet closes, or Visible Nearby ends (at most `QR_BOOTSTRAP_TTL_SEC`) |
+| Camera frames while scanning a code | P (assume: a frame can show a face or a place) | Read the other person's QR | Consent (the camera is asked for only on the tap; ADR-019 decision 4) | **Memory only**, one frame at a time on one background thread | **Never**; only a read code's bytes reach the app's logic, and any QR that is not a Lumos code is ignored | Each frame dropped as soon as it is read; the camera runs only while the sheet is open |
+| Safety number (60 digits + 6 emoji) | O (a one-way hash of two public keys) | Let two matches confirm the chat is with each other (ADR-005) | Contract | Derived on demand, never stored | Shown on screen only | Not kept |
+
+Tests behind these rows: `NearbyEidTest` / `NearbyEidTests` (fresh per session, zeros outside one); `MeetByCodeTest`, `ShowCodePresenterTest` and their iPhone twins (one use, taken down on close); `ScanCodeSheetInstrumentedTest` (no camera question before the tap) and `ScanCodePresenterTest` (other QRs only change a hint); `SafetyNumberStoreTests` / `ChatStoreTest` and the safety vectors. The `no-logging` rule of `lumoslint` covers all of it.
 
 ### 2.7 The chat (WP-05)
 
