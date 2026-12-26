@@ -35,6 +35,13 @@ public protocol ConversationSource: AnyObject {
     func reach(_ matchID: Data) -> ConversationReach
     /// Whether this phone is online now.
     func online() -> Bool
+    /// The safety number to compare with the match (ADR-005); about ten thousand hashes, so lane-side.
+    func safetyNumber(_ matchID: Data) -> SafetyNumber?
+}
+
+extension ConversationSource {
+    /// No pinned identity, no number: the default for sources that have none.
+    public func safetyNumber(_ matchID: Data) -> SafetyNumber? { nil }
 }
 
 /// The conversation screen's logic.
@@ -174,6 +181,9 @@ public final class ConversationPresenter {
     /// Ends the conversation: unmatch or block. The screen closes after.
     public func end(_ how: ConversationSafety.Ending) -> Bool { source.end(matchID, how: how) }
 
+    /// The safety number to compare with the match (ADR-005); nil when this conversation has no pinned identity.
+    public func safetyNumber() -> SafetyNumber? { source.safetyNumber(matchID) }
+
     /// Marks the conversation read.
     public func markRead() { source.markRead(matchID) }
 }
@@ -248,5 +258,9 @@ public final class RuntimeConversationSource: ConversationSource {
         guard (try? runtime.safety.end(matchID: matchID, how: how)) ?? false else { return false }
         kick()
         return true
+    }
+
+    public func safetyNumber(_ matchID: Data) -> SafetyNumber? {
+        (try? runtime.chat.safetyNumber(matchID: matchID)) ?? nil
     }
 }

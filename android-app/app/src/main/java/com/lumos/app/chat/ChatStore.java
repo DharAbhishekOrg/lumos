@@ -44,6 +44,7 @@ import com.lumos.protocol.chat.Receipt;
 import com.lumos.protocol.chat.RemoteSession;
 import com.lumos.protocol.chat.RemoteText;
 import com.lumos.protocol.ratchet.DoubleRatchet;
+import com.lumos.protocol.safety.SafetyNumber;
 import com.lumos.protocol.wire.Frame;
 import com.lumos.protocol.x3dh.X3dh;
 import java.util.ArrayList;
@@ -144,6 +145,19 @@ public final class ChatStore {
      */
     public Optional<byte[]> peerIdentity(final byte[] matchId) throws StoreException {
         return conversation(matchId).map(MatchRecords.Conversation::peerIdentityEd);
+    }
+
+    /**
+     * The safety number this person and the match compare (ADR-005): derived
+     * from this device's identity and the identity the match pinned, so it
+     * is the same on both phones and changes only when an identity does.
+     *
+     * @param matchId the conversation
+     * @return the number, or empty for a conversation this device never accepted
+     * @throws StoreException on engine failure
+     */
+    public Optional<SafetyNumber> safetyNumber(final byte[] matchId) throws StoreException {
+        return peerIdentity(matchId).map(peer -> SafetyNumber.derive(own.identityEd(), peer));
     }
 
     private Optional<MatchRecords.Conversation> conversation(final byte[] matchId) throws StoreException {

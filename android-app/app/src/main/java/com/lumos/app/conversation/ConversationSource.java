@@ -16,7 +16,9 @@ package com.lumos.app.conversation;
 import com.lumos.app.chat.ChatRecords;
 import com.lumos.app.relay.ConversationSafety;
 import com.lumos.protocol.chat.RemoteText;
+import com.lumos.protocol.safety.SafetyNumber;
 import java.util.List;
+import java.util.Optional;
 
 /** The chat stack, as one conversation screen sees it. */
 public interface ConversationSource {
@@ -96,4 +98,15 @@ public interface ConversationSource {
      * @return true when ended; false when nothing changed
      */
     boolean end(byte[] matchId, ConversationSafety.Ending how);
+
+    /**
+     * The safety number this person and the match compare (ADR-005, SRS-IDN-005).
+     * Computed on the worker: it is about ten thousand hashes.
+     *
+     * @param matchId the conversation
+     * @return the number, or empty when this conversation has no pinned identity
+     */
+    default Optional<SafetyNumber> safetyNumber(final byte[] matchId) {
+        return Optional.empty();
+    }
 }

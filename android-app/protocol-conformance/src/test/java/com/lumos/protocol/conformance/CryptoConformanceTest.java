@@ -14,12 +14,14 @@ package com.lumos.protocol.conformance;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.lumos.protocol.LumosConstants;
+import com.lumos.protocol.safety.SafetyNumber;
 import com.lumos.protocol.wire.LumosCrypto;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -105,56 +107,26 @@ final class CryptoConformanceTest {
             final JsonObject c = Vectors.obj(el);
             final byte[] a = Vectors.hex(c, "identity_a_ed_pub_hex");
             final byte[] b = Vectors.hex(c, "identity_b_ed_pub_hex");
-
-            final byte[] lo;
-            final byte[] hi;
-            if (compare(a, b) <= 0) {
-                lo = a;
-                hi = b;
-            } else {
-                lo = b;
-                hi = a;
-            }
-            assertEquals(
-                    Vectors.str(c, "digits"), digitsFor(lo) + digitsFor(hi), "digits for " + Vectors.str(c, "name"));
-
-            final byte[] combined =
-                    LumosCrypto.sha256(LumosCrypto.concat(utf8(LumosConstants.SAFETY_NUMBER_KDF_INFO_VALUE), lo, hi));
-            for (int i = 0; i < 6; i++) {
-                final int idx = (combined[i] & 0xFF) % 64;
-                assertEquals(Vectors.arr(c, "emoji_indices").get(i).getAsInt(), idx, "emoji index " + i);
-                assertEquals(
-                        Vectors.arr(c, "emoji").get(i).getAsString(),
-                        LumosConstants.SAFETY_NUMBER_EMOJI_ALPHABET_GLYPHS.get(idx),
-                        "emoji glyph " + i);
+            // The app's own derivation (WP-06 S11d1), both argument orders.
+            for (final SafetyNumber number :
+                    new SafetyNumber[] {SafetyNumber.derive(a, b), SafetyNumber.derive(b, a)}) {
+                assertEquals(Vectors.str(c, "digits"), number.digits(), "digits for " + Vectors.str(c, "name"));
+                assertEquals(12, number.groups().size(), "twelve groups of five");
+                assertEquals(Vectors.str(c, "digits"), String.join("", number.groups()), "groups join back");
+                for (int i = 0; i < 6; i++) {
+                    final int idx = Vectors.arr(c, "emoji_indices").get(i).getAsInt();
+                    assertEquals(
+                            Vectors.arr(c, "emoji").get(i).getAsString(),
+                            number.emoji().get(i),
+                            "emoji " + i);
+                    assertEquals(
+                            LumosConstants.SAFETY_NUMBER_EMOJI_ALPHABET_GLYPHS.get(idx),
+                            number.emoji().get(i),
+                            "emoji index " + i);
+                }
             }
         }
-    }
-
-    private static int compare(final byte[] a, final byte[] b) {
-        for (int i = 0; i < Math.min(a.length, b.length); i++) {
-            final int d = (a[i] & 0xFF) - (b[i] & 0xFF);
-            if (d != 0) {
-                return d;
-            }
-        }
-        return a.length - b.length;
-    }
-
-    private static String digitsFor(final byte[] pub) {
-        byte[] digest = LumosCrypto.sha256(LumosCrypto.concat(utf8(LumosConstants.SAFETY_NUMBER_KDF_INFO_VALUE), pub));
-        for (int i = 1; i < LumosConstants.SAFETY_NUMBER_ITERATIONS_DEFAULT; i++) {
-            digest = LumosCrypto.sha256(LumosCrypto.concat(digest, pub));
-        }
-        final StringBuilder sb = new StringBuilder(30);
-        for (int chunk = 0; chunk < 6; chunk++) {
-            long v = 0;
-            for (int k = 0; k < 5; k++) {
-                v = (v << 8) | (digest[chunk * 5 + k] & 0xFF);
-            }
-            sb.append(String.format("%05d", v % 100000L));
-        }
-        return sb.toString();
+        assertThrows(IllegalArgumentException.class, () -> SafetyNumber.derive(new byte[31], new byte[32]));
     }
 
     @Test

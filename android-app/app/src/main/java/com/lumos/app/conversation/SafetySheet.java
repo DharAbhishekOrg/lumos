@@ -1,10 +1,11 @@
 /*
  * Lumos - android-app/app / The conversation's safety sheet and its confirmations.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-SAF-001, SRS-MAT-009, SRS-UX-012, SRS-NFR-A11Y-003
- * ADRs: ADR-012
+ * Implements: SRS-SAF-001, SRS-MAT-009, SRS-UX-012, SRS-NFR-A11Y-003, SRS-IDN-005
+ * ADRs: ADR-012, ADR-005
  * Threading: main
- * Notes: A bottom sheet with two actions, unmatch and block, then a
+ * Notes: WP-06 S11d1 puts "Safety number" first, the calm check that opens
+ * SafetyNumberSheet. Then two actions, unmatch and block, then a
  * confirmation that says exactly what will happen: the chat is deleted from
  * this phone, they are not told, and it cannot be undone. The choice is only
  * carried out after the confirmation, through the callback, so the activity
@@ -52,8 +53,36 @@ final class SafetySheet {
      */
     static SafetySheet show(
             final AppCompatActivity activity, final String name, final Consumer<ConversationSafety.Ending> chosen) {
+        return show(activity, name, chosen, null);
+    }
+
+    /**
+     * Opens the sheet with "Safety number" first.
+     *
+     * @param activity the conversation screen
+     * @param name the name the header shows
+     * @param chosen called with the confirmed choice, on the main thread
+     * @param safetyNumber opens the safety number, or null to leave the row out
+     * @return the open sheet
+     */
+    static SafetySheet show(
+            final AppCompatActivity activity,
+            final String name,
+            final Consumer<ConversationSafety.Ending> chosen,
+            final Runnable safetyNumber) {
         final SafetySheet s = new SafetySheet(activity, name, chosen);
         s.sheet.setContentView(R.layout.sheet_safety);
+        final View number = s.view(R.id.safety_number);
+        if (safetyNumber == null) {
+            number.setVisibility(View.GONE);
+        } else {
+            s.<TextView>view(R.id.safety_number_detail)
+                    .setText(activity.getString(R.string.safety_number_detail, name));
+            number.setOnClickListener(v -> {
+                s.sheet.dismiss();
+                safetyNumber.run();
+            });
+        }
         s.<TextView>view(R.id.safety_title).setText(activity.getString(R.string.safety_title, name));
         s.<TextView>view(R.id.safety_note).setText(activity.getString(R.string.safety_note, name));
         s.view(R.id.safety_unmatch).setOnClickListener(v -> s.confirm(ConversationSafety.Ending.UNMATCH));

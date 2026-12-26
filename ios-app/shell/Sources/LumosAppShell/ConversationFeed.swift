@@ -11,6 +11,7 @@
 /// between an action and its result.
 
 import Foundation
+import LumosProtocol
 
 /// The conversation screen's lane-side half.
 public final class ConversationFeed: @unchecked Sendable {
@@ -109,6 +110,11 @@ public final class ConversationFeed: @unchecked Sendable {
     /// Unmatches or blocks; true when it finished.
     public func end(_ how: ConversationSafety.Ending, _ done: @escaping @MainActor @Sendable (Bool) -> Void) {
         lane.run({ self.presenter.end(how) }, then: done)
+    }
+
+    /// Derives the safety number on the lane (ADR-005), ready to draw; nil when this conversation has no pinned identity.
+    public func safetyNumber(_ done: @escaping @MainActor @Sendable (SafetyNumberText?) -> Void) {
+        lane.run({ self.presenter.safetyNumber().map(SafetyNumberText.init) }, then: done)
     }
 }
 

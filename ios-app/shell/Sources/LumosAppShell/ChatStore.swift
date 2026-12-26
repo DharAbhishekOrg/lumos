@@ -97,6 +97,15 @@ public final class ChatStore {
         try conversation(matchID)?.peerIdentityEd
     }
 
+    /// The safety number this person and the match compare (ADR-005): derived
+    /// from this device's identity and the identity the match pinned, so it is
+    /// the same on both phones and changes only when an identity does.
+    /// - Returns: the number, or nil for a conversation this device never accepted
+    public func safetyNumber(matchID: Data) throws -> SafetyNumber? {
+        guard let peer = try peerIdentity(matchID: matchID) else { return nil }
+        return SafetyNumber.derive(own.identityEd, peer)
+    }
+
     private func conversation(_ matchID: Data) throws -> ChatRecords.Conversation? {
         try store.findByNaturalKey(kind: .conversation, naturalKey: matchID).first.map(ChatRecords.Conversation.decode)
     }
