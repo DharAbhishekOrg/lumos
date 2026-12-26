@@ -23,11 +23,13 @@ import com.lumos.protocol.MessageClassLimits;
 import com.lumos.protocol.TextEventKind;
 import com.lumos.protocol.chat.DeliveryMachine;
 import com.lumos.protocol.chat.RemoteText;
+import com.lumos.protocol.safety.SafetyNumber;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 
 /** The conversation screen's logic. */
@@ -276,6 +278,15 @@ public final class ConversationPresenter {
      */
     public boolean deleteForMe(final ConversationRows.Bubble b) {
         return actionsFor(b).contains(Action.DELETE_FOR_ME) && source.deleteForMe(b.messageId());
+    }
+
+    /**
+     * The safety number to compare with the match (ADR-005); run on the worker.
+     *
+     * @return the number, or empty when this conversation has no pinned identity
+     */
+    public Optional<SafetyNumber> safetyNumber() {
+        return source.safetyNumber(matchId);
     }
 
     /**

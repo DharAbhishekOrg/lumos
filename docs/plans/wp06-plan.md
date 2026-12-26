@@ -121,7 +121,8 @@ Every slice follows the WP-05 pattern:
 | S11c2a | `NearbyEid`: the real rotating EID in every HELLO (ADR-020) | yes | yes |
 | S11c2b | `MeetByCode` over both engines; the "Your code" sheet | yes | yes |
 | S11c2c | The "Scan their code" sheet: camera, read, met / not confirmed | yes | yes |
-| S10, S11d (safety-number screen) | not built yet | — | — |
+| S11d1 | The safety number in production code, and its screen | yes | yes |
+| S10, S11d2 (safety-code scan) | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -289,6 +290,12 @@ Every slice follows the WP-05 pattern:
   - New dependency CameraX 1.7.0 (Apache-2.0, owner-approved 2026-12-19 at 1.6.2; 1.7.0 after the store check). It brings Media3, Guava, Dagger and small annotation libraries with it, all Apache-2.0 except Checker Framework qualifiers (MIT); every one is named in the notices, the MIT text reproduced. The 16 KB check (`tools/pagecheck`) runs on the built APK in CI.
   - Android instrumented test: the real sheet without the camera permission; nothing is asked before the tap, the tap asks for exactly the camera, a no shows "Open Settings" wholly on screen; with Visible Nearby off the camera is not asked for at all. The emulator has no camera to point at a code, so reading is covered by the padded-frame test and the presenter tests; a person-to-person check on two real phones is still to do.
   - Still to do (S11d): the safety-number screen and its safety-code scan (`KIND` reserved in CR-018).
+- **S11d1, done 2026-12-26, the safety number on both phones:**
+  - The derivation moves out of the conformance tests into production code: Java `com.lumos.protocol.safety.SafetyNumber`, Swift `LumosProtocol.SafetyNumber`, the twins of Go `protocol/crypto/safety`. The conformance tests now replay `test-vectors/crypto/safety_number.json` through them, in both argument orders, and check a wrong-length key is refused.
+  - `ChatStore.safetyNumber(matchId)` on both phones: this device's identity and the identity the match pinned, so both phones show the same number and it changes only when an identity does (TRS-CRY-004). Derived on the worker (Android) / chat lane (iPhone).
+  - "Safety number" is now first in each chat's safety menu, above Unmatch and Block. The sheet shows one card: the six emoji large, a hairline, then the sixty digits in four rows of three groups of five, in tabular figures. `SafetyNumberText` (twins) holds the layout and the spoken sentence; Android shrinks the digits and emoji only when a row would not fit its column, iPhone scales each one-line row the same way, so the number is whole on any phone at any text size. A screen reader hears the whole number in order.
+  - Tests: Java conformance (vectors through the production class), `SafetyNumberTextTest` (4) and its iPhone twin `SafetyNumberTextTests` (4); `SafetyNumberInstrumentedTest` on the emulator (offered first as a 64 dp row; four rows of three that read back as the digits; every group within its column and on screen; the spoken sentence; Done closes).
+  - Still to do (S11d2): scanning the other person's safety code instead of reading it. The kind-2 payload (CR-018 reserved it) is an owner decision by CR before code; a "verified" mark that is kept is part of that decision.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics
