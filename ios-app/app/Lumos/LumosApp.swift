@@ -58,7 +58,16 @@ struct LumosApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(model: model)
+            #if DEBUG
+                // The screens workflow's tour only (WP-06 S11d2b); never in the App Store build.
+                if ScreenGallery.requested {
+                    ScreenGalleryView()
+                } else {
+                    RootView(model: model)
+                }
+            #else
+                RootView(model: model)
+            #endif
         }
     }
 }

@@ -79,7 +79,7 @@ jobs:
             sleep 2
             adb install -r -t android-app/app/build/outputs/apk/dev/debug/app-dev-debug.apk
             adb install -r -t android-app/app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk
-            adb shell am instrument -w -e lumosTour true -e class com.lumos.app.tour.ScreenTourInstrumentedTest com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee tour.txt
+            adb shell am instrument -w -e lumosTour true -e class com.lumos.app.tour.ScreenTourInstrumentedTest,com.lumos.app.tour.SafetyTourInstrumentedTest com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee tour.txt
             mkdir -p screens && adb pull /sdcard/Android/data/com.lumos.app.dev/files/screens screens/ || true
             ls -R screens
 
