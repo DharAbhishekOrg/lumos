@@ -171,11 +171,14 @@ struct SafetyCodeSheet: View {
                             .buttonStyle(LumosPrimaryButtonStyle())
                             .padding(.top, 24)
                     }
-                    Button("Close") { dismiss() }
-                        .font(.body.weight(.semibold))
-                        .foregroundColor(Color(LumosTokens.Color.accent))
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .padding(.top, 8)
+                    // Verified has one way out: "Done" already closes the sheet.
+                    if controller.view.phase != .verified {
+                        Button("Close") { dismiss() }
+                            .font(.body.weight(.semibold))
+                            .foregroundColor(Color(LumosTokens.Color.accent))
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .padding(.top, 8)
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 32)

@@ -258,8 +258,8 @@ public final class SafetyTourInstrumentedTest {
                 return shown[0];
             });
             snap("safety-number-verified");
-        } finally {
-            shell("pm revoke " + context.getPackageName() + " " + Manifest.permission.CAMERA);
         }
+        // The camera is not revoked here: revoking a permission kills the app's process, which
+        // is this test's own ("Process crashed"). The tour's emulator is thrown away after the run.
     }
 }
