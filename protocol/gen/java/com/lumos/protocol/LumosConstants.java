@@ -7,7 +7,7 @@
  * GENERATED - DO NOT EDIT. Generator: tools/constantsgen
  * Source register: protocol/constants/lumos_constants.json
  * Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
- * constants_hash: sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77
+ * constants_hash: sha256:8769efcb6a3dd3e671c14faa14f51306358ad332d785293da7ccad751444395c
  */
 package com.lumos.protocol;
 
@@ -24,7 +24,7 @@ public final class LumosConstants {
     public static final String SERVICE_UUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609";
 
     /** Binds generated code to the register that produced it (TRS-CONST-005). */
-    public static final String CONSTANTS_HASH = "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77";
+    public static final String CONSTANTS_HASH = "sha256:8769efcb6a3dd3e671c14faa14f51306358ad332d785293da7ccad751444395c";
 
     /** Register schema version. */
     public static final int SCHEMA_VERSION = 1;
@@ -386,6 +386,18 @@ public final class LumosConstants {
 
     /** crypto_protocol.RECOVERY_ARGON2ID.salt_bytes */
     public static final int RECOVERY_ARGON2ID_SALT_BYTES = 16;
+
+    /** crypto_protocol.SAFETY_CODE_TAG_BYTES.default */
+    public static final int SAFETY_CODE_TAG_BYTES_DEFAULT = 16;
+
+    /** crypto_protocol.SAFETY_CODE_TAG_BYTES.overridable */
+    public static final boolean SAFETY_CODE_TAG_BYTES_OVERRIDABLE = false;
+
+    /** crypto_protocol.SAFETY_CODE_TAG_INFO.overridable */
+    public static final boolean SAFETY_CODE_TAG_INFO_OVERRIDABLE = false;
+
+    /** crypto_protocol.SAFETY_CODE_TAG_INFO.value */
+    public static final String SAFETY_CODE_TAG_INFO_VALUE = "lumos/safety-code/v1";
 
     /** crypto_protocol.SAFETY_NUMBER_EMOJI_ALPHABET.glyphs */
     public static final List<String> SAFETY_NUMBER_EMOJI_ALPHABET_GLYPHS = List.of("\uD83D\uDC36", "\uD83D\uDC31", "\uD83D\uDC34", "\uD83D\uDC2E", "\uD83D\uDC37", "\uD83D\uDC38", "\uD83D\uDC35", "\uD83D\uDC14", "\uD83D\uDC27", "\uD83D\uDC22", "\uD83D\uDC1D", "\uD83E\uDD8B", "\uD83D\uDC19", "\uD83D\uDC2C", "\uD83D\uDC18", "\uD83D\uDC0A", "\uD83C\uDF4E", "\uD83C\uDF4C", "\uD83C\uDF47", "\uD83C\uDF53", "\uD83C\uDF49", "\uD83C\uDF4D", "\uD83C\uDF3D", "\uD83C\uDF44", "\uD83C\uDF5E", "\uD83C\uDF55", "\uD83C\uDF82", "\uD83C\uDF69", "\u2615", "\uD83C\uDF66", "\uD83C\uDF35", "\uD83C\uDF32", "\uD83C\uDF3B", "\uD83C\uDF39", "\uD83C\uDF41", "\u2B50", "\uD83C\uDF08", "\uD83D\uDD25", "\uD83D\uDCA7", "\u26A1", "\uD83D\uDD11", "\uD83D\uDD12", "\uD83C\uDF88", "\uD83C\uDF81", "\u26BD", "\uD83C\uDFB8", "\uD83C\uDFBA", "\uD83C\uDFAF", "\uD83D\uDE80", "\u2693", "\uD83D\uDEB2", "\uD83D\uDE82", "\u23F0", "\uD83D\uDCA1", "\uD83D\uDD14", "\uD83C\uDFA7", "\uD83D\uDCF7", "\uD83D\uDD2D", "\uD83C\uDFA8", "\uD83C\uDFAA", "\uD83D\uDC99", "\uD83C\uDFB5", "\uD83C\uDFC6", "\uD83D\uDC51");

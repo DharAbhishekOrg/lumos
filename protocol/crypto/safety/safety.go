@@ -54,17 +54,38 @@ func Derive(a, b ed25519.PublicKey) (*Number, error) {
 	n := &Number{Digits: digitsFor(lo) + digitsFor(hi)}
 
 	// Emoji derive from the combined pair, so they change if either identity does.
-	h := sha256.New()
-	h.Write([]byte(lumosconstants.SafetyNumberKdfInfoValue))
-	h.Write(lo)
-	h.Write(hi)
-	combined := h.Sum(nil)
+	combined := combinedDigest(lo, hi)
 	for i := 0; i < EmojiLen; i++ {
 		idx := int(combined[i]) % len(lumosconstants.SafetyNumberEmojiAlphabetGlyphs)
 		n.EmojiIndices[i] = idx
 		n.Emoji[i] = lumosconstants.SafetyNumberEmojiAlphabetGlyphs[idx]
 	}
 	return n, nil
+}
+
+// Combined returns the pair's combined safety digest, SHA-256 over
+// SAFETY_NUMBER_KDF_INFO and the two keys in sorted order: the value the six
+// emoji are read from, and the key of the safety code's tag (CR-020). The
+// argument order does not matter.
+func Combined(a, b ed25519.PublicKey) ([sha256.Size]byte, error) {
+	var out [sha256.Size]byte
+	if len(a) != ed25519.PublicKeySize || len(b) != ed25519.PublicKeySize {
+		return out, fmt.Errorf("identity keys must be %d bytes", ed25519.PublicKeySize)
+	}
+	lo, hi := a, b
+	if bytes.Compare(lo, hi) > 0 {
+		lo, hi = hi, lo
+	}
+	copy(out[:], combinedDigest(lo, hi))
+	return out, nil
+}
+
+func combinedDigest(lo, hi []byte) []byte {
+	h := sha256.New()
+	h.Write([]byte(lumosconstants.SafetyNumberKdfInfoValue))
+	h.Write(lo)
+	h.Write(hi)
+	return h.Sum(nil)
 }
 
 // digitsFor computes one identity's 30-digit half: an iterated SHA-256

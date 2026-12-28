@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "generator": "tools/vectorgen",
+  "constants_hash": "sha256:8769efcb6a3dd3e671c14faa14f51306358ad332d785293da7ccad751444395c",
+  "implements": [
+    "SRS-IDN-005",
+    "TRS-CRY-014",
+    "SRS-NFR-PRI-002",
+    "TRS-TST-001"
+  ],
+  "key_provenance": "TESTONLY-lumos-vectors-v1",
+  "notes": "The safety code as CR-020 lays it out, binary in the QR with no wrapper: version (1), kind (2), a 16-byte nonce, the tag, the expiry as 8-byte big-endian Unix seconds - payload_len bytes. combined = SHA-256(SAFETY_NUMBER_KDF_INFO || lo || hi) over the two Ed25519 identity keys in sorted order; tag = HMAC-SHA256(key = combined, tag_info || nonce || expiry as 8 bytes BE) truncated to SAFETY_CODE_TAG_BYTES. codec: the fields give combined_hex, tag_hex and payload_hex, and decoding payload_hex gives them back. decode: decoding payload_hex gives expected, one of ok, wrong_length, unsupported_version, unsupported_kind (checked in that order). check: decode payload_hex, compute combined from the phone's own two keys, and expect expected: expired when now_sec \u003e expires_at + clock_skew_sec (reported before the tag is looked at), else match when the recomputed tag equals the code's in constant time, else mismatch.",
+  "payload_len": 42,
+  "clock_skew_sec": 120,
+  "tag_info": "lumos/safety-code/v1",
+  "codec": [
+    {
+      "name": "typical",
+      "description": "A code shown at a typical moment.",
+      "identity_a_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "identity_b_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "nonce_hex": "7dbeecccfd0cb8c6317fd1743b54af94",
+      "expires_at": 1766000180,
+      "combined_hex": "32568b37cadf41efb86c5cc95331dfe621e9a0c06caef442ef0c55a996c19e7e",
+      "tag_hex": "97a9f5cc29666bd45696b9f98fce86e5",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634"
+    },
+    {
+      "name": "keys_reversed",
+      "description": "The other phone of the same pair: the same digest, so the same tag for the same nonce.",
+      "identity_a_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "identity_b_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "nonce_hex": "7dbeecccfd0cb8c6317fd1743b54af94",
+      "expires_at": 1766000180,
+      "combined_hex": "32568b37cadf41efb86c5cc95331dfe621e9a0c06caef442ef0c55a996c19e7e",
+      "tag_hex": "97a9f5cc29666bd45696b9f98fce86e5",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634"
+    },
+    {
+      "name": "another_nonce",
+      "description": "The same pair with a fresh nonce: a different tag.",
+      "identity_a_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "identity_b_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "nonce_hex": "8c07af6827bd523d261430017f39c7a4",
+      "expires_at": 1766000180,
+      "combined_hex": "32568b37cadf41efb86c5cc95331dfe621e9a0c06caef442ef0c55a996c19e7e",
+      "tag_hex": "3b5d31799aefa0e7822fa5f9f372f479",
+      "payload_hex": "01028c07af6827bd523d261430017f39c7a43b5d31799aefa0e7822fa5f9f372f4790000000069430634"
+    }
+  ],
+  "decode": [
+    {
+      "name": "well_formed",
+      "description": "The bytes EncodeSafety writes.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "expected": "ok"
+    },
+    {
+      "name": "empty",
+      "description": "Nothing scanned.",
+      "payload_hex": "",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "one_byte_short",
+      "description": "One byte short.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e500000000694306",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "one_byte_long",
+      "description": "One byte long.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e5000000006943063400",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "a_meet_code",
+      "description": "A meet-by-code QR (38 bytes) is not a safety code.",
+      "payload_hex": "01010c2e4e96c15a00c548e9031a276f3dd84ac4c67314f77cef4e9dfe9a0000000069430580",
+      "expected": "wrong_length"
+    },
+    {
+      "name": "version_0",
+      "description": "Version 0 is refused.",
+      "payload_hex": "00027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "expected": "unsupported_version"
+    },
+    {
+      "name": "version_2",
+      "description": "A later version is refused, not guessed at.",
+      "payload_hex": "02027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "expected": "unsupported_version"
+    },
+    {
+      "name": "kind_meet",
+      "description": "Kind 1 at this length is refused: a safety code is kind 2.",
+      "payload_hex": "01017dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "expected": "unsupported_kind"
+    },
+    {
+      "name": "kind_0",
+      "description": "Kind 0 is refused.",
+      "payload_hex": "01007dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "expected": "unsupported_kind"
+    }
+  ],
+  "check": [
+    {
+      "name": "same_pair_other_phone",
+      "description": "Bob scans Alice's code from his side: his own key first.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "own_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "peer_identity_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "now_sec": 1766000000,
+      "expected": "match"
+    },
+    {
+      "name": "same_pair_same_order",
+      "description": "The order of the keys never matters.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "own_identity_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "peer_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "now_sec": 1766000000,
+      "expected": "match"
+    },
+    {
+      "name": "within_skew",
+      "description": "Past the expiry but inside the allowed clock skew still counts.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "own_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "peer_identity_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "now_sec": 1766000300,
+      "expected": "match"
+    },
+    {
+      "name": "another_pair",
+      "description": "A phone whose chat pinned another key (someone in between).",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "own_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "peer_identity_ed_pub_hex": "054b8af676dc697c421cb64e16af5c38bda37f6fae0bb3828f62d7dc1d3e3333",
+      "now_sec": 1766000000,
+      "expected": "mismatch"
+    },
+    {
+      "name": "tag_changed",
+      "description": "One bit of the tag changed.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9496a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "own_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "peer_identity_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "now_sec": 1766000000,
+      "expected": "mismatch"
+    },
+    {
+      "name": "nonce_changed",
+      "description": "One bit of the nonce changed: the tag no longer fits it.",
+      "payload_hex": "01027cbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "own_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "peer_identity_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "now_sec": 1766000000,
+      "expected": "mismatch"
+    },
+    {
+      "name": "expiry_changed",
+      "description": "One bit of the expiry changed: the tag covers it.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430635",
+      "own_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "peer_identity_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "now_sec": 1766000000,
+      "expected": "mismatch"
+    },
+    {
+      "name": "expired",
+      "description": "Past the expiry and the skew: ask for a fresh code.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "own_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "peer_identity_ed_pub_hex": "916a5636f22ecae46b5ece2c8c962031d6222b89b74b844f75cfebac3076c400",
+      "now_sec": 1766000301,
+      "expected": "expired"
+    },
+    {
+      "name": "expired_before_mismatch",
+      "description": "Expired and from another pair: expiry is reported first.",
+      "payload_hex": "01027dbeecccfd0cb8c6317fd1743b54af9497a9f5cc29666bd45696b9f98fce86e50000000069430634",
+      "own_identity_ed_pub_hex": "6feb112d2290e43897f497abd94795d479cdcd6abc0971ec7609bd8b2553878f",
+      "peer_identity_ed_pub_hex": "054b8af676dc697c421cb64e16af5c38bda37f6fae0bb3828f62d7dc1d3e3333",
+      "now_sec": 1766000301,
+      "expected": "expired"
+    }
+  ]
+}

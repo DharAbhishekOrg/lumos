@@ -122,7 +122,8 @@ Every slice follows the WP-05 pattern:
 | S11c2b | `MeetByCode` over both engines; the "Your code" sheet | yes | yes |
 | S11c2c | The "Scan their code" sheet: camera, read, met / not confirmed | yes | yes |
 | S11d1 | The safety number in production code, and its screen | yes | yes |
-| S10, S11d2 (safety-code scan) | not built yet | — | — |
+| S11d2a | The safety code (CR-020): register, codec and vectors | yes | yes |
+| S10, S11d2b (safety-code screens, Verified mark) | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -296,6 +297,11 @@ Every slice follows the WP-05 pattern:
   - "Safety number" is now first in each chat's safety menu, above Unmatch and Block. The sheet shows one card: the six emoji large, a hairline, then the sixty digits in four rows of three groups of five, in tabular figures. `SafetyNumberText` (twins) holds the layout and the spoken sentence; Android shrinks the digits and emoji only when a row would not fit its column, iPhone scales each one-line row the same way, so the number is whole on any phone at any text size. A screen reader hears the whole number in order.
   - Tests: Java conformance (vectors through the production class), `SafetyNumberTextTest` (4) and its iPhone twin `SafetyNumberTextTests` (4); `SafetyNumberInstrumentedTest` on the emulator (offered first as a 64 dp row; four rows of three that read back as the digits; every group within its column and on screen; the spoken sentence; Done closes).
   - Still to do (S11d2): scanning the other person's safety code instead of reading it, by CR-020 (**accepted 2026-12-27**): the 42-byte kind-2 code (nonce, HMAC tag keyed by the pair's safety digest, expiry), `SAFETY_CODE_TAG_INFO` and `SAFETY_CODE_TAG_BYTES` into the register first, then the codec with a vector family on Go, Java and Swift, "Show my safety code" / "Scan their code" on the safety-number screen of both phones, and the "Verified" mark kept sealed per chat (option A), cleared if that person's identity changes.
+- **S11d2a, done 2026-12-29, the safety code in the protocol:**
+  - CR-020's two values are in the register (`SAFETY_CODE_TAG_INFO` = `lumos/safety-code/v1`, `SAFETY_CODE_TAG_BYTES` = 16, neither overridable), with codegen for Go, Java and Swift; `constants_hash` is now `sha256:8769efcb…` and is recorded in CR-020.
+  - The safety code on all three platforms: Go `protocol/qr/safetycode.go` (the reference), Java `com.lumos.protocol.qr.SafetyCode`, Swift `LumosProtocol.SafetyCode`, and the pair's combined safety digest exposed by each `SafetyNumber` (`safety.Combined`). 42 bytes: version, kind 2, nonce, tag, expiry; the check reports an expired code before it looks at the tag, and compares tags in constant time.
+  - New vector family `test-vectors/transport/safety_code.json`: 3 codec cases (both phones of a pair make the same code; a fresh nonce changes it), 9 decode cases (a meet-by-code QR is not a safety code), 9 check cases (match from either side, within the skew; any changed byte of tag, nonce or expiry, or another pair, is a mismatch; expired is reported first). Replayed in Go, Java and Swift; a shape test holds the 42 bytes and that no key or digest appears in a code.
+  - Still to do (S11d2b): "Show my safety code" and "Scan their code" on the safety-number screen of both phones, and the kept Verified mark.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics

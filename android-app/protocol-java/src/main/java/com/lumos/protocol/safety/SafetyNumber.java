@@ -65,13 +65,31 @@ public final class SafetyNumber {
         final boolean ordered = compare(a, b) <= 0;
         final byte[] lo = ordered ? a : b;
         final byte[] hi = ordered ? b : a;
-        final byte[] combined = LumosCrypto.sha256(LumosCrypto.concat(info(), lo, hi));
+        final byte[] combined = combined(a, b);
         final List<String> glyphs = new ArrayList<>(LumosConstants.SAFETY_NUMBER_FORMAT_EMOJI_COUNT);
         for (int i = 0; i < LumosConstants.SAFETY_NUMBER_FORMAT_EMOJI_COUNT; i++) {
             final int index = (combined[i] & BYTE_MASK) % LumosConstants.SAFETY_NUMBER_EMOJI_ALPHABET_GLYPHS.size();
             glyphs.add(LumosConstants.SAFETY_NUMBER_EMOJI_ALPHABET_GLYPHS.get(index));
         }
         return new SafetyNumber(half(lo) + half(hi), glyphs);
+    }
+
+    /**
+     * The pair's combined safety digest: SHA-256 over SAFETY_NUMBER_KDF_INFO and
+     * the two keys in sorted order. The six emoji are read from it, and it keys
+     * the safety code's tag (CR-020). The order of the arguments does not matter.
+     *
+     * @param a one person's Ed25519 identity public key
+     * @param b the other's
+     * @return the 32-byte digest
+     * @throws IllegalArgumentException when a key is not KEY_LEN bytes
+     */
+    public static byte[] combined(final byte[] a, final byte[] b) {
+        if (a.length != KEY_LEN || b.length != KEY_LEN) {
+            throw new IllegalArgumentException("identity keys must be " + KEY_LEN + " bytes");
+        }
+        final boolean ordered = compare(a, b) <= 0;
+        return LumosCrypto.sha256(LumosCrypto.concat(info(), ordered ? a : b, ordered ? b : a));
     }
 
     /** @return the 60 digits: the smaller key's 30, then the larger's */
