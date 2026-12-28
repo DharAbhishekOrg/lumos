@@ -11,7 +11,9 @@
   on Daylight paper in both themes, the picture clipped to the extra-large
   corner with white corner marks. One block carries every other state: a
   glyph, a title and a line, with one primary action under them. The words
-  never say "key", "hash" or "fingerprint".
+  never say "key", "hash" or "fingerprint". The tabs are short ("My code",
+  "Their code") and may wrap to two lines, so they stay whole at the largest
+  text size (SafetyLargeTextInstrumentedTest).
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -50,8 +52,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:maxLines="2"
                 android:minHeight="48dp"
-                android:text="@string/safety_code_show" />
+                android:paddingStart="@dimen/lumos_space_2"
+                android:paddingEnd="@dimen/lumos_space_2"
+                android:text="@string/safety_code_tab_mine" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/sc_tab_scan"
@@ -59,8 +64,11 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:maxLines="2"
                 android:minHeight="48dp"
-                android:text="@string/safety_code_scan" />
+                android:paddingStart="@dimen/lumos_space_2"
+                android:paddingEnd="@dimen/lumos_space_2"
+                android:text="@string/safety_code_tab_theirs" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <TextView

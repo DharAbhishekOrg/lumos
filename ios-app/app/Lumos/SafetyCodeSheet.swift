@@ -149,8 +149,9 @@ struct SafetyCodeSheet: View {
                         .font(.lumosTitle)
                         .foregroundColor(Color(LumosTokens.Color.ink))
                     Picker("Safety code", selection: $tab) {
-                        Text("Show my code").tag(SafetyCodeModel.Tab.show)
-                        Text("Scan their code").tag(SafetyCodeModel.Tab.scan)
+                        // Short, so the segments stay whole at large text sizes.
+                        Text("My code").tag(SafetyCodeModel.Tab.show)
+                        Text("Their code").tag(SafetyCodeModel.Tab.scan)
                     }
                     .pickerStyle(.segmented)
                     .padding(.top, 16)

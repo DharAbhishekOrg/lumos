@@ -220,6 +220,8 @@
     <string name="safety_code_title">Safety code</string>
     <string name="safety_code_show">Show my code</string>
     <string name="safety_code_scan">Scan their code</string>
+    <string name="safety_code_tab_mine">My code</string>
+    <string name="safety_code_tab_theirs">Their code</string>
     <string name="safety_code_show_explainer">Let %1$s scan this with Lumos on their phone.</string>
     <string name="safety_code_scan_explainer">Scan the safety code on %1$s\'s phone.</string>
     <string name="safety_code_image_description">Your safety code, for %1$s to scan</string>
