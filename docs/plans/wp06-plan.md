@@ -310,6 +310,7 @@ Every slice follows the WP-05 pattern:
   - Shared now by every code screen: Android `QrPicture`, `QrCamera` and `CodeSide` (in `com.lumos.app.qr`); iPhone `CodePicture`, `CameraReader`, `CameraPreview`, `CornerMarks`.
   - Fixed on the way: in the dark theme the "Connecting…" words over the camera on "Scan their code" (#208) were near-black on a dark veil; the words over the camera are now white in both themes.
   - Tests: `SafetyCodesTest` / `SafetyCodesTests` (5 each) through real stores (Alice shows, Bob scans: only Bob's chat is Verified; someone in between, a changed byte, an expired code, another QR never verify; re-pin rules; old rows read as not verified); `SafetyCodePresenterTest` / `SafetyCodeModelTests` (6 each); `SafetyCodeInstrumentedTest` on the emulator (the shown code reads back from the card's own drawing; the scan tab asks nothing before the tap; a wrong code says "don't match", the right one says Verified and the header gains its tick).
+  - `SafetyLargeTextInstrumentedTest`: at Android's largest text size (200%), every digit group still fits its column, the emoji fit their line, the actions and tabs show their whole words, and the shown code stays a square within the screen.
   - Still to do: the person-to-person check on two real phones.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
