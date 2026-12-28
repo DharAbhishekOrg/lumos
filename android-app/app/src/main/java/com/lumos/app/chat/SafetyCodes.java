@@ -90,7 +90,7 @@ public final class SafetyCodes {
      * @throws StoreException on engine failure
      */
     public Optional<Shown> show(final byte[] matchId) throws StoreException {
-        final Optional<byte[]> digest = chat.safetyDigest(matchId);
+        final Optional<byte[]> digest = chat.checks().safetyDigest(matchId);
         if (digest.isEmpty()) {
             return Optional.empty();
         }
@@ -115,12 +115,12 @@ public final class SafetyCodes {
         if (decoded.result() != QrBootstrap.Result.OK) {
             return Outcome.NOT_A_SAFETY_CODE;
         }
-        final Optional<byte[]> digest = chat.safetyDigest(matchId);
+        final Optional<byte[]> digest = chat.checks().safetyDigest(matchId);
         if (digest.isEmpty()) {
             return Outcome.NO_CONVERSATION;
         }
         return switch (decoded.code().check(digest.get(), Math.floorDiv(clock.getAsLong(), MILLIS_PER_SECOND))) {
-            case MATCH -> chat.markVerified(matchId) ? Outcome.MATCH : Outcome.NO_CONVERSATION;
+            case MATCH -> chat.checks().markVerified(matchId) ? Outcome.MATCH : Outcome.NO_CONVERSATION;
             case MISMATCH -> Outcome.MISMATCH;
             case EXPIRED -> Outcome.EXPIRED;
         };

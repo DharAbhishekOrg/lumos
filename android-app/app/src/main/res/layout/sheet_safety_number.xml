@@ -10,8 +10,12 @@
   of three groups, tabular so every column lines up. SafetyNumberSheet fills
   the rows and fits the digits to the column on this screen. The words say
   what to do and what a match means, never "key" or "fingerprint".
+  WP-06 S11d2b adds "Verified" above the card once a scanned code matched,
+  and "Show my code" / "Scan their code" under it, which open the
+  safety-code sheet; Done becomes the quiet action.
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
@@ -40,6 +44,21 @@
             android:gravity="center_horizontal"
             android:textAppearance="@style/TextAppearance.Lumos.Body"
             android:textColor="@color/lumos_ink_muted" />
+
+        <TextView
+            android:id="@+id/sn_verified"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/lumos_space_4"
+            android:drawablePadding="@dimen/lumos_space_2"
+            android:gravity="center_vertical"
+            android:text="@string/safety_code_verified_badge"
+            android:textAppearance="@style/TextAppearance.Lumos.Callout"
+            android:textColor="@color/lumos_live"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_verified"
+            app:drawableTint="@color/lumos_live" />
 
         <LinearLayout
             android:id="@+id/sn_card"
@@ -89,11 +108,34 @@
             android:textAppearance="@style/TextAppearance.Lumos.Footnote"
             android:textColor="@color/lumos_ink_subtle" />
 
+        <!-- Stacked, full width: whole at any text size on any phone. -->
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/sn_done"
+            android:id="@+id/sn_scan_code"
+            style="@style/Widget.Material3.Button.Icon"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/lumos_space_6"
+            android:minHeight="48dp"
+            android:text="@string/safety_code_scan"
+            app:icon="@drawable/ic_qr_scan" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sn_show_code"
+            style="@style/Widget.Material3.Button.OutlinedButton.Icon"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_2"
+            android:minHeight="48dp"
+            android:text="@string/safety_code_show"
+            app:icon="@drawable/ic_qr_code" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sn_done"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/lumos_space_2"
+            android:minHeight="48dp"
             android:text="@string/show_code_done" />
     </LinearLayout>
 </ScrollView>

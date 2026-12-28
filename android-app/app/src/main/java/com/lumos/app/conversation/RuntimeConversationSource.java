@@ -27,6 +27,7 @@ import android.net.NetworkCapabilities;
 import com.lumos.app.BuildConfig;
 import com.lumos.app.LumosApplication;
 import com.lumos.app.chat.ChatRecords;
+import com.lumos.app.chat.SafetyCodes;
 import com.lumos.app.relay.ChatRuntime;
 import com.lumos.app.relay.ConversationSafety;
 import com.lumos.app.relay.RelayException;
@@ -44,6 +45,7 @@ import java.util.Optional;
 public final class RuntimeConversationSource implements ConversationSource {
 
     private final LumosApplication app;
+    private final java.security.SecureRandom nonces = new java.security.SecureRandom();
 
     /** @param app the running app */
     public RuntimeConversationSource(final LumosApplication app) {
@@ -132,10 +134,44 @@ public final class RuntimeConversationSource implements ConversationSource {
     }
 
     @Override
+    public Optional<SafetyCodes.Shown> showSafetyCode(final byte[] matchId) {
+        try {
+            final Optional<ChatRuntime> rt = runtime();
+            return rt.isPresent() ? codes(rt.get()).show(matchId) : Optional.empty();
+        } catch (final StoreException e) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    public SafetyCodes.Outcome scanSafetyCode(final byte[] matchId, final byte[] payload) {
+        try {
+            final Optional<ChatRuntime> rt = runtime();
+            return rt.isPresent() ? codes(rt.get()).scan(matchId, payload) : SafetyCodes.Outcome.NO_CONVERSATION;
+        } catch (final StoreException e) {
+            return SafetyCodes.Outcome.NO_CONVERSATION;
+        }
+    }
+
+    @Override
+    public boolean verified(final byte[] matchId) {
+        try {
+            final Optional<ChatRuntime> rt = runtime();
+            return rt.isPresent() && rt.get().chat().checks().verified(matchId);
+        } catch (final StoreException e) {
+            return false;
+        }
+    }
+
+    private SafetyCodes codes(final ChatRuntime rt) {
+        return new SafetyCodes(rt.chat(), nonces, System::currentTimeMillis);
+    }
+
+    @Override
     public Optional<SafetyNumber> safetyNumber(final byte[] matchId) {
         try {
             final Optional<ChatRuntime> rt = runtime();
-            return rt.isPresent() ? rt.get().chat().safetyNumber(matchId) : Optional.empty();
+            return rt.isPresent() ? rt.get().chat().checks().safetyNumber(matchId) : Optional.empty();
         } catch (final StoreException e) {
             return Optional.empty();
         }

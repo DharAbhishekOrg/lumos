@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / A filled shield with a tick: the chat is Verified.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-IDN-005
+  ADRs: ADR-005
+  Threading: n/a
+  Notes: WP-06 S11d2b. Drawn for Lumos on the 24 dp grid, tinted by the view;
+  the filled twin of ic_safety_number.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2L4,5v6c0,5.05 3.41,9.76 8,11 4.59,-1.24 8,-5.95 8,-11V5l-8,-3zM10.6,15.4l-3.5,-3.5 1.4,-1.4 2.1,2.1 4.9,-4.9 1.4,1.4 -6.3,6.3z" />
+</vector>

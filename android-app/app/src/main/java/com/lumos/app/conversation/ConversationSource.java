@@ -14,6 +14,7 @@
 package com.lumos.app.conversation;
 
 import com.lumos.app.chat.ChatRecords;
+import com.lumos.app.chat.SafetyCodes;
 import com.lumos.app.relay.ConversationSafety;
 import com.lumos.protocol.chat.RemoteText;
 import com.lumos.protocol.safety.SafetyNumber;
@@ -108,5 +109,34 @@ public interface ConversationSource {
      */
     default Optional<SafetyNumber> safetyNumber(final byte[] matchId) {
         return Optional.empty();
+    }
+
+    /**
+     * A fresh safety code to show the match (CR-020). Worker only.
+     *
+     * @param matchId the conversation
+     * @return the code, or empty when this conversation has no pinned identity
+     */
+    default Optional<SafetyCodes.Shown> showSafetyCode(final byte[] matchId) {
+        return Optional.empty();
+    }
+
+    /**
+     * Checks the match's scanned safety code; a match marks the chat Verified. Worker only.
+     *
+     * @param matchId the conversation
+     * @param payload the scanned bytes
+     * @return what the code says
+     */
+    default SafetyCodes.Outcome scanSafetyCode(final byte[] matchId, final byte[] payload) {
+        return SafetyCodes.Outcome.NO_CONVERSATION;
+    }
+
+    /**
+     * @param matchId the conversation
+     * @return whether a scanned safety code matched for the identity pinned now. Worker only.
+     */
+    default boolean verified(final byte[] matchId) {
+        return false;
     }
 }

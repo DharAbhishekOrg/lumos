@@ -7,7 +7,8 @@
  * Notes: WP-06 S11d2b, moved out of ScanCodeSheet so meet-by-code and the
  * safety code read the camera the same way. CameraX (1.7.0) is bound to the
  * lifecycle it is given (the sheet's own), so the camera turns off the moment
- * that sheet closes, and only two use cases run: the preview and a
+ * that sheet closes (or sooner, on stop(), when a sheet leaves scanning), and
+ * only two use cases run: the preview and a
  * keep-only-latest analysis whose brightness planes QrImage reads on the
  * frame thread. Pictures never leave that thread: nothing is saved, sent or
  * logged; only a read code's bytes are handed back, on the main thread. The
@@ -54,6 +55,7 @@ public final class QrCamera {
     private final Context context;
     private final Executor main;
     private ExecutorService frames;
+    private ProcessCameraProvider provider;
     private boolean started;
 
     /** @param context the screen */
@@ -101,10 +103,9 @@ public final class QrCamera {
         final ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(context);
         future.addListener(
                 () -> {
-                    if (!alive.getAsBoolean()) {
+                    if (!alive.getAsBoolean() || !started) {
                         return;
                     }
-                    final ProcessCameraProvider provider;
                     try {
                         provider = future.get();
                     } catch (final ExecutionException noCamera) {
@@ -134,17 +135,26 @@ public final class QrCamera {
                 main);
     }
 
-    /** Lets the frame thread go; the camera itself stops with its lifecycle. */
+    /**
+     * Turns the camera off now (the screen moved away from scanning, or closed)
+     * and lets the frame thread go; start() may run it again.
+     */
     public void stop() {
+        started = false;
+        if (provider != null) {
+            provider.unbindAll();
+            provider = null;
+        }
         if (frames != null) {
             frames.shutdown();
+            frames = null;
         }
     }
 
     /** The back camera, or the front one on a tablet or laptop that has only that. */
-    private static CameraSelector lens(final ProcessCameraProvider provider) {
+    private static CameraSelector lens(final ProcessCameraProvider cameras) {
         try {
-            return provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)
+            return cameras.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)
                     ? CameraSelector.DEFAULT_BACK_CAMERA
                     : CameraSelector.DEFAULT_FRONT_CAMERA;
         } catch (final CameraInfoUnavailableException unknown) {

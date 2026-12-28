@@ -71,10 +71,10 @@ final class SafetyCodesTest {
         final SafetyCodes.Shown shown = codes(p[0]).show(MATCH).orElseThrow();
         assertEquals(SafetyCode.PAYLOAD_LEN, shown.payload().length);
         assertEquals(T0 + LumosConstants.QR_BOOTSTRAP_TTL_SEC_DEFAULT * 1000L, shown.expiresAtMillis());
-        assertFalse(p[1].chat.verified(MATCH));
+        assertFalse(p[1].chat.checks().verified(MATCH));
         assertEquals(SafetyCodes.Outcome.MATCH, codes(p[1]).scan(MATCH, shown.payload()));
-        assertTrue(p[1].chat.verified(MATCH), "the scanning phone's chat is Verified");
-        assertFalse(p[0].chat.verified(MATCH), "the showing phone verifies by scanning back");
+        assertTrue(p[1].chat.checks().verified(MATCH), "the scanning phone's chat is Verified");
+        assertFalse(p[0].chat.checks().verified(MATCH), "the showing phone verifies by scanning back");
         assertArrayEquals(p[0].keys.edPub, p[1].chat.peerIdentity(MATCH).orElseThrow(), "the pinned identity is kept");
     }
 
@@ -107,19 +107,19 @@ final class SafetyCodesTest {
                 SafetyCodes.Outcome.NOT_A_SAFETY_CODE,
                 codes(p[1]).scan(MATCH, "https://example.com".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
         assertEquals(SafetyCodes.Outcome.NO_CONVERSATION, codes(p[1]).scan(filled(1, 16), old));
-        assertFalse(p[1].chat.verified(MATCH));
+        assertFalse(p[1].chat.checks().verified(MATCH));
         assertTrue(codes(p[1]).show(filled(1, 16)).isEmpty());
     }
 
     @Test
     void reAcceptingTheSameIdentityKeepsTheMarkAndAnotherIdentityClearsIt() throws Exception {
         final ChatTestDevice[] p = pinnedPair();
-        assertTrue(p[1].chat.markVerified(MATCH));
+        assertTrue(p[1].chat.checks().markVerified(MATCH));
         p[1].chat.acceptConversation(MATCH, p[0].keys.edPub);
-        assertTrue(p[1].chat.verified(MATCH), "same identity, mark kept");
+        assertTrue(p[1].chat.checks().verified(MATCH), "same identity, mark kept");
         p[1].chat.acceptConversation(MATCH, filled(0x77, 32));
-        assertFalse(p[1].chat.verified(MATCH), "another identity, mark cleared");
-        assertFalse(p[1].chat.markVerified(filled(1, 16)), "no conversation, nothing marked");
+        assertFalse(p[1].chat.checks().verified(MATCH), "another identity, mark cleared");
+        assertFalse(p[1].chat.checks().markVerified(filled(1, 16)), "no conversation, nothing marked");
     }
 
     @Test

@@ -44,7 +44,6 @@ import com.lumos.protocol.chat.Receipt;
 import com.lumos.protocol.chat.RemoteSession;
 import com.lumos.protocol.chat.RemoteText;
 import com.lumos.protocol.ratchet.DoubleRatchet;
-import com.lumos.protocol.safety.SafetyNumber;
 import com.lumos.protocol.wire.Frame;
 import com.lumos.protocol.x3dh.X3dh;
 import java.util.ArrayList;
@@ -59,6 +58,7 @@ public final class ChatStore {
     private final RemoteSession.Identity own;
     private final LocalStore.Clock clock;
     private final ChatSessions sessions;
+    private final ConversationChecks checks;
 
     /** What receiving one envelope did. */
     public enum Outcome {
@@ -89,6 +89,7 @@ public final class ChatStore {
             final DoubleRatchet.KeyProvider ratchetKeys) {
         this.store = store;
         this.own = own;
+        this.checks = new ConversationChecks(store, own);
         this.clock = clock;
         this.sessions = ChatSessions.over(store, own, clock, ratchetKeys);
     }
@@ -132,51 +133,11 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public void acceptConversation(final byte[] matchId, final byte[] peerIdentityEd) throws StoreException {
-        // A re-pinned identity drops the Verified mark; the same identity keeps it (CR-020).
-        final boolean keep = conversation(matchId)
-                .map(c -> c.verified() && java.security.MessageDigest.isEqual(c.peerIdentityEd(), peerIdentityEd))
-                .orElse(false);
         store.putByNaturalKey(
                 RecordKind.CONVERSATION,
-                new MatchRecords.Conversation(matchId, peerIdentityEd, keep).encode(),
+                new MatchRecords.Conversation(matchId, peerIdentityEd, checks.keepsMark(matchId, peerIdentityEd))
+                        .encode(),
                 matchId);
-    }
-
-    /**
-     * The pair's combined safety digest for a conversation: what keys the
-     * safety code's tag (CR-020).
-     *
-     * @param matchId the conversation
-     * @return the 32-byte digest, or empty for a conversation this device never accepted
-     * @throws StoreException on engine failure
-     */
-    public Optional<byte[]> safetyDigest(final byte[] matchId) throws StoreException {
-        return peerIdentity(matchId).map(peer -> SafetyNumber.combined(own.identityEd(), peer));
-    }
-
-    /**
-     * @param matchId the conversation
-     * @return whether a scanned safety code matched for the identity pinned now
-     * @throws StoreException on engine failure
-     */
-    public boolean verified(final byte[] matchId) throws StoreException {
-        return conversation(matchId).map(MatchRecords.Conversation::verified).orElse(false);
-    }
-
-    /**
-     * Marks a conversation Verified, after a scanned safety code matched.
-     *
-     * @param matchId the conversation
-     * @return false for a conversation this device never accepted
-     * @throws StoreException on engine failure
-     */
-    public boolean markVerified(final byte[] matchId) throws StoreException {
-        final Optional<MatchRecords.Conversation> c = conversation(matchId);
-        if (c.isEmpty()) {
-            return false;
-        }
-        store.putByNaturalKey(RecordKind.CONVERSATION, c.get().asVerified().encode(), matchId);
-        return true;
     }
 
     /**
@@ -190,22 +151,13 @@ public final class ChatStore {
         return conversation(matchId).map(MatchRecords.Conversation::peerIdentityEd);
     }
 
-    /**
-     * The safety number this person and the match compare (ADR-005): derived
-     * from this device's identity and the identity the match pinned, so it
-     * is the same on both phones and changes only when an identity does.
-     *
-     * @param matchId the conversation
-     * @return the number, or empty for a conversation this device never accepted
-     * @throws StoreException on engine failure
-     */
-    public Optional<SafetyNumber> safetyNumber(final byte[] matchId) throws StoreException {
-        return peerIdentity(matchId).map(peer -> SafetyNumber.derive(own.identityEd(), peer));
+    /** @return the safety number, safety digest and Verified mark of each conversation (CR-020) */
+    public ConversationChecks checks() {
+        return checks;
     }
 
     private Optional<MatchRecords.Conversation> conversation(final byte[] matchId) throws StoreException {
-        final List<byte[]> rows = store.findByNaturalKey(RecordKind.CONVERSATION, matchId);
-        return rows.isEmpty() ? Optional.empty() : Optional.of(MatchRecords.Conversation.decode(rows.get(0)));
+        return checks.conversation(matchId);
     }
 
     /**

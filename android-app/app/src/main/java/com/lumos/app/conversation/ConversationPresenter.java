@@ -17,6 +17,7 @@
 package com.lumos.app.conversation;
 
 import com.lumos.app.chat.ChatRecords;
+import com.lumos.app.chat.SafetyCodes;
 import com.lumos.app.relay.ConversationSafety;
 import com.lumos.protocol.MessageClass;
 import com.lumos.protocol.MessageClassLimits;
@@ -287,6 +288,24 @@ public final class ConversationPresenter {
      */
     public Optional<SafetyNumber> safetyNumber() {
         return source.safetyNumber(matchId);
+    }
+
+    /** @return a fresh safety code to show the match, or empty (worker) */
+    public Optional<SafetyCodes.Shown> showSafetyCode() {
+        return source.showSafetyCode(matchId);
+    }
+
+    /**
+     * @param payload the scanned bytes
+     * @return what the match's code says; a match marks the chat Verified (worker)
+     */
+    public SafetyCodes.Outcome scanSafetyCode(final byte[] payload) {
+        return source.scanSafetyCode(matchId, payload);
+    }
+
+    /** @return whether the chat is Verified for the identity pinned now (worker) */
+    public boolean verified() {
+        return source.verified(matchId);
     }
 
     /**
