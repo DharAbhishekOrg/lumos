@@ -19,9 +19,6 @@ package com.lumos.app.nearby;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.res.Configuration;
-import android.graphics.Bitmap;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
@@ -34,10 +31,10 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.zxing.common.BitMatrix;
 import com.lumos.app.R;
 import com.lumos.app.ble.MeetByCode;
-import com.lumos.app.qr.QrImage;
+import com.lumos.app.qr.CodeSide;
+import com.lumos.app.qr.QrPicture;
 import java.util.concurrent.Executor;
 
 /** The show-code sheet. */
@@ -96,7 +93,7 @@ final class ShowCodeSheet implements MeetByCode.Listener {
         used = content.findViewById(R.id.code_used);
         card = content.findViewById(R.id.code_card);
         status = content.findViewById(R.id.code_status);
-        card.setBackground(paperCard());
+        card.setBackground(QrPicture.paperCard(context));
         content.findViewById(R.id.code_done).setOnClickListener(view -> sheet.dismiss());
         sheet.setContentView(content);
         sheet.getBehavior().setSkipCollapsed(true);
@@ -176,7 +173,7 @@ final class ShowCodeSheet implements MeetByCode.Listener {
             image.setMinimumHeight(CodeSide.of(context));
             drawnPayload = null;
         } else if (!java.util.Arrays.equals(payload, drawnPayload)) {
-            image.setImageBitmap(bitmap(QrImage.draw(payload), CodeSide.of(context)));
+            image.setImageBitmap(QrPicture.of(context, payload, CodeSide.of(context)));
             drawnPayload = payload;
         }
         status.setText(
@@ -187,38 +184,6 @@ final class ShowCodeSheet implements MeetByCode.Listener {
                     case USED -> "";
                 });
         brightness(phase == ShowCodePresenter.Phase.SHOWING);
-    }
-
-    /** The modules at a whole number of pixels each, as close to `side` as that allows. */
-    private Bitmap bitmap(final BitMatrix modules, final int side) {
-        final int count = modules.getWidth();
-        final int scale = Math.max(1, side / count);
-        final int size = count * scale;
-        final Context paper = daylight();
-        final int ink = ContextCompat.getColor(paper, R.color.lumos_ink);
-        final int ground = ContextCompat.getColor(paper, R.color.lumos_canvas);
-        final int[] pixels = new int[size * size];
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                pixels[y * size + x] = modules.get(x / scale, y / scale) ? ink : ground;
-            }
-        }
-        return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888);
-    }
-
-    /** The card: Daylight paper with the extra-large corner, in both themes. */
-    private GradientDrawable paperCard() {
-        final GradientDrawable shape = new GradientDrawable();
-        shape.setColor(ContextCompat.getColor(daylight(), R.color.lumos_canvas));
-        shape.setCornerRadius(context.getResources().getDimension(R.dimen.lumos_radius_xl));
-        return shape;
-    }
-
-    /** This context as Daylight, to read the paper and ink tokens whatever the theme. */
-    private Context daylight() {
-        final Configuration light = new Configuration(context.getResources().getConfiguration());
-        light.uiMode = (light.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_NO;
-        return context.createConfigurationContext(light);
     }
 
     private void brightness(final boolean full) {

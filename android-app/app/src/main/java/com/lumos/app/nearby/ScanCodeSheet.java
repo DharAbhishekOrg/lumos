@@ -6,12 +6,10 @@
  * Threading: main (camera frames are read on one frame thread and handed back)
  * Notes: WP-06 S11c2c. Draws ScanCodePresenter's views; holds no rules of its
  * own. The camera permission is asked for only here, after the tap (ADR-019
- * decision 4). CameraX (1.7.0) is bound to this sheet's own lifecycle, so the
- * camera turns off the moment the sheet closes, and only two use cases run:
- * the preview and a keep-only-latest analysis whose frames are read by
- * QrImage (ZXing core) on the frame thread. Pictures never leave that thread:
- * nothing is saved, sent or logged; only a read code's bytes reach the
- * presenter. The viewfinder is the same square "Your code" draws (CodeSide),
+ * decision 4). The camera is QrCamera (shared with the safety code since
+ * S11d2b), bound to this sheet's own lifecycle, so it turns off the moment
+ * the sheet closes; pictures never leave its frame thread, and only a read
+ * code's bytes reach the presenter. The viewfinder is the same square "Your code" draws (CodeSide),
  * clipped to the extra-large corner.
  */
 
@@ -22,24 +20,12 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Outline;
 import android.net.Uri;
 import android.provider.Settings;
-import android.util.Size;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
 import android.widget.TextView;
-import androidx.camera.core.CameraInfoUnavailableException;
-import androidx.camera.core.CameraSelector;
-import androidx.camera.core.ImageAnalysis;
-import androidx.camera.core.ImageProxy;
-import androidx.camera.core.Preview;
-import androidx.camera.core.resolutionselector.ResolutionSelector;
-import androidx.camera.core.resolutionselector.ResolutionStrategy;
-import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
@@ -47,22 +33,14 @@ import androidx.lifecycle.LifecycleOwner;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
-import com.google.common.util.concurrent.ListenableFuture;
 import com.lumos.app.R;
 import com.lumos.app.ble.MeetByCode;
 import com.lumos.app.permissions.FeaturePermissions;
-import com.lumos.app.qr.QrImage;
-import java.nio.ByteBuffer;
-import java.util.concurrent.ExecutionException;
+import com.lumos.app.qr.QrCamera;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** The scan sheet. */
 final class ScanCodeSheet implements MeetByCode.Listener {
-
-    /** A QR on a phone fills much of the frame, so a 720p analysis picture is plenty and quick to read. */
-    private static final Size ANALYSIS_SIZE = new Size(1280, 720);
 
     private final Context context;
     private final MeetByCode meet;
@@ -70,6 +48,7 @@ final class ScanCodeSheet implements MeetByCode.Listener {
     private final boolean visible;
     private final Executor main;
     private final ScanCodePresenter presenter;
+    private final QrCamera camera;
     private BottomSheetDialog sheet;
     private View frame;
     private PreviewView preview;
@@ -81,7 +60,6 @@ final class ScanCodeSheet implements MeetByCode.Listener {
     private TextView stateBody;
     private MaterialButton action;
     private View cancel;
-    private ExecutorService frames;
     private boolean cameraBound;
     private ScanCodePresenter.Phase phase;
 
@@ -101,6 +79,7 @@ final class ScanCodeSheet implements MeetByCode.Listener {
         this.asker = asker;
         this.visible = visible;
         this.main = ContextCompat.getMainExecutor(context);
+        this.camera = new QrCamera(context);
         this.presenter = new ScanCodePresenter(
                 new ScanCodePresenter.Meets() {
                     @Override
@@ -143,9 +122,7 @@ final class ScanCodeSheet implements MeetByCode.Listener {
         sheet.setOnDismissListener(dialog -> {
             meet.setListener(null, main);
             presenter.close();
-            if (frames != null) {
-                frames.shutdown();
-            }
+            camera.stop();
         });
         closeWithTheScreen();
         meet.setListener(this, main);
@@ -334,101 +311,12 @@ final class ScanCodeSheet implements MeetByCode.Listener {
 
     /** The viewfinder: the CodeSide square, its picture clipped to the extra-large corner. */
     private void sizeFrame() {
-        final int side = CodeSide.of(context);
-        final ViewGroup.LayoutParams params = frame.getLayoutParams();
-        params.width = side;
-        params.height = side;
-        frame.setLayoutParams(params);
-        final float radius = context.getResources().getDimension(R.dimen.lumos_radius_xl);
-        frame.setOutlineProvider(new RoundedSquare(radius));
-        frame.setClipToOutline(true);
+        QrCamera.shapeViewfinder(frame);
     }
 
     /** Starts the preview and the frame reader, bound to this sheet: closing the sheet turns the camera off. */
     private void bindCamera() {
         cameraBound = true;
-        frames = Executors.newSingleThreadExecutor();
-        final ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(context);
-        future.addListener(
-                () -> {
-                    if (!sheet.isShowing()) {
-                        return;
-                    }
-                    final ProcessCameraProvider provider;
-                    try {
-                        provider = future.get();
-                    } catch (final ExecutionException noCamera) {
-                        presenter.cameraUnavailable();
-                        return;
-                    } catch (final InterruptedException stopped) {
-                        Thread.currentThread().interrupt();
-                        presenter.cameraUnavailable();
-                        return;
-                    }
-                    final Preview picture = new Preview.Builder().build();
-                    picture.setSurfaceProvider(preview.getSurfaceProvider());
-                    final ImageAnalysis analysis = new ImageAnalysis.Builder()
-                            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                            .setResolutionSelector(new ResolutionSelector.Builder()
-                                    .setResolutionStrategy(new ResolutionStrategy(
-                                            ANALYSIS_SIZE, ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
-                                    .build())
-                            .build();
-                    analysis.setAnalyzer(frames, new FrameReader());
-                    try {
-                        provider.bindToLifecycle(sheet, lens(provider), picture, analysis);
-                    } catch (final IllegalArgumentException | IllegalStateException noCamera) {
-                        presenter.cameraUnavailable();
-                    }
-                },
-                main);
-    }
-
-    /** The back camera, or the front one on a tablet or laptop that has only that. */
-    private static CameraSelector lens(final ProcessCameraProvider provider) {
-        try {
-            return provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)
-                    ? CameraSelector.DEFAULT_BACK_CAMERA
-                    : CameraSelector.DEFAULT_FRONT_CAMERA;
-        } catch (final CameraInfoUnavailableException unknown) {
-            return CameraSelector.DEFAULT_BACK_CAMERA;
-        }
-    }
-
-    /** The viewfinder's outline: its square with the given corner. */
-    private static final class RoundedSquare extends ViewOutlineProvider {
-        private final float radius;
-
-        RoundedSquare(final float radius) {
-            this.radius = radius;
-        }
-
-        @Override
-        public void getOutline(final View view, final Outline outline) {
-            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
-        }
-    }
-
-    /** Reads each frame's brightness plane on the frame thread; only a read code's bytes go to the main thread. */
-    private final class FrameReader implements ImageAnalysis.Analyzer {
-        private byte[] luma = new byte[0];
-
-        @Override
-        public void analyze(final ImageProxy image) {
-            try {
-                final ImageProxy.PlaneProxy plane = image.getPlanes()[0];
-                final ByteBuffer buffer = plane.getBuffer();
-                if (luma.length != buffer.remaining()) {
-                    luma = new byte[buffer.remaining()];
-                }
-                buffer.get(luma);
-                final byte[] read = QrImage.readFrame(luma, plane.getRowStride(), image.getWidth(), image.getHeight());
-                if (read.length > 0) {
-                    main.execute(() -> presenter.read(read));
-                }
-            } finally {
-                image.close();
-            }
-        }
+        camera.start(sheet, preview, sheet::isShowing, presenter::read, presenter::cameraUnavailable);
     }
 }
