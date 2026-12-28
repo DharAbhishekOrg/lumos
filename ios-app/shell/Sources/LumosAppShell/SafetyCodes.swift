@@ -70,7 +70,7 @@ public final class SafetyCodes {
     /// A fresh code for a chat; nil for a conversation this device never accepted.
     public func show(matchID: Data) throws -> Shown? {
         guard let digest = try chat.safetyDigest(matchID: matchID) else { return nil }
-        let expiresAt = UInt64(max(0, now() / 1000)) + UInt64(LumosConstants.qrBootstrapTtlSecDefault)
+        let expiresAt = UInt64(max(0, now() / 1000)) + UInt64(LumosConstants.qrBootstrapTTLSecDefault)
         let payload = SafetyCode.make(combined: digest, nonce: nonce(), expiresAt: expiresAt).encode()
         return Shown(payload: payload, expiresAtMillis: Int64(expiresAt) * 1000)
     }

@@ -45,7 +45,7 @@ final class SafetyCodesTests: XCTestCase {
         let (alice, bob) = try pinnedPair()
         let shown = try XCTUnwrap(try codes(alice).show(matchID: match))
         XCTAssertEqual(shown.payload.count, SafetyCode.payloadLen)
-        XCTAssertEqual(shown.expiresAtMillis, t0 + Int64(LumosConstants.qrBootstrapTtlSecDefault) * 1000)
+        XCTAssertEqual(shown.expiresAtMillis, t0 + Int64(LumosConstants.qrBootstrapTTLSecDefault) * 1000)
         XCTAssertFalse(try bob.chat.verified(matchID: match))
         XCTAssertEqual(try codes(bob).scan(matchID: match, payload: shown.payload), .match)
         XCTAssertTrue(try bob.chat.verified(matchID: match), "the scanning phone's chat is Verified")
@@ -71,7 +71,7 @@ final class SafetyCodesTests: XCTestCase {
         XCTAssertEqual(try codes(bob).scan(matchID: match, payload: changed), .mismatch)
 
         let old = try XCTUnwrap(try codes(alice).show(matchID: match)).payload
-        now += Int64(LumosConstants.qrBootstrapTtlSecDefault + LumosConstants.meshClockSkewSecDefault + 1) * 1000
+        now += Int64(LumosConstants.qrBootstrapTTLSecDefault + LumosConstants.meshClockSkewSecDefault + 1) * 1000
         XCTAssertEqual(try codes(bob).scan(matchID: match, payload: old), .expired)
 
         XCTAssertEqual(try codes(bob).scan(matchID: match, payload: Data("https://example.com".utf8)), .notASafetyCode)
