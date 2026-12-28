@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator": "tools/vectorgen",
-  "constants_hash": "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77",
+  "constants_hash": "sha256:8769efcb6a3dd3e671c14faa14f51306358ad332d785293da7ccad751444395c",
   "implements": [
     "TRS-CRY-008",
     "TRS-PROTO-010",

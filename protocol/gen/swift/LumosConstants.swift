@@ -6,7 +6,7 @@
 /// GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 /// Source register: protocol/constants/lumos_constants.json
 /// Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-/// constants_hash: sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77
+/// constants_hash: sha256:8769efcb6a3dd3e671c14faa14f51306358ad332d785293da7ccad751444395c
 
 public enum LumosConstants {
 
@@ -14,7 +14,7 @@ public enum LumosConstants {
     public static let serviceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
     /// Binds generated code to the register that produced it (TRS-CONST-005).
-    public static let constantsHash = "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77"
+    public static let constantsHash = "sha256:8769efcb6a3dd3e671c14faa14f51306358ad332d785293da7ccad751444395c"
 
     /// Register schema version.
     public static let schemaVersion = 1
@@ -376,6 +376,18 @@ public enum LumosConstants {
 
     /// crypto_protocol.RECOVERY_ARGON2ID.salt_bytes
     public static let recoveryArgon2idSaltBytes = 16
+
+    /// crypto_protocol.SAFETY_CODE_TAG_BYTES.default
+    public static let safetyCodeTagBytesDefault = 16
+
+    /// crypto_protocol.SAFETY_CODE_TAG_BYTES.overridable
+    public static let safetyCodeTagBytesOverridable = false
+
+    /// crypto_protocol.SAFETY_CODE_TAG_INFO.overridable
+    public static let safetyCodeTagInfoOverridable = false
+
+    /// crypto_protocol.SAFETY_CODE_TAG_INFO.value
+    public static let safetyCodeTagInfoValue = "lumos/safety-code/v1"
 
     /// crypto_protocol.SAFETY_NUMBER_EMOJI_ALPHABET.glyphs
     public static let safetyNumberEmojiAlphabetGlyphs: [String] = ["🐶", "🐱", "🐴", "🐮", "🐷", "🐸", "🐵", "🐔", "🐧", "🐢", "🐝", "🦋", "🐙", "🐬", "🐘", "🐊", "🍎", "🍌", "🍇", "🍓", "🍉", "🍍", "🌽", "🍄", "🍞", "🍕", "🎂", "🍩", "☕", "🍦", "🌵", "🌲", "🌻", "🌹", "🍁", "⭐", "🌈", "🔥", "💧", "⚡", "🔑", "🔒", "🎈", "🎁", "⚽", "🎸", "🎺", "🎯", "🚀", "⚓", "🚲", "🚂", "⏰", "💡", "🔔", "🎧", "📷", "🔭", "🎨", "🎪", "💙", "🎵", "🏆", "👑"]

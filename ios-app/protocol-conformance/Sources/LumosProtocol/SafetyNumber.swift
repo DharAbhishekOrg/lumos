@@ -48,12 +48,26 @@ public struct SafetyNumber: Equatable, Sendable {
         guard a.count == keyLen, b.count == keyLen else { return nil }
         let (lo, hi) = a.lexicographicallyPrecedes(b) || a == b ? (a, b) : (b, a)
         let info = Data(LumosConstants.safetyNumberKdfInfoValue.utf8)
-        let combined = Array(LumosCrypto.sha256(info + lo + hi))
+        let combined = Array(combinedDigest(lo, hi, info: info))
         let alphabet = LumosConstants.safetyNumberEmojiAlphabetGlyphs
         let emoji = (0..<LumosConstants.safetyNumberFormatEmojiCount).map {
             alphabet[Int(combined[$0]) % alphabet.count]
         }
         return SafetyNumber(digits: half(lo, info: info) + half(hi, info: info), emoji: emoji)
+    }
+
+    /// The pair's combined safety digest: SHA-256 over SAFETY_NUMBER_KDF_INFO and
+    /// the two keys in sorted order. The six emoji are read from it, and it keys
+    /// the safety code's tag (CR-020). The order of the arguments does not matter.
+    /// - Returns: 32 bytes, or nil when a key is not `keyLen` bytes
+    public static func combined(_ a: Data, _ b: Data) -> Data? {
+        guard a.count == keyLen, b.count == keyLen else { return nil }
+        let (lo, hi) = a.lexicographicallyPrecedes(b) || a == b ? (a, b) : (b, a)
+        return combinedDigest(lo, hi, info: Data(LumosConstants.safetyNumberKdfInfoValue.utf8))
+    }
+
+    private static func combinedDigest(_ lo: Data, _ hi: Data, info: Data) -> Data {
+        LumosCrypto.sha256(info + lo + hi)
     }
 
     /// One identity's 30 digits.

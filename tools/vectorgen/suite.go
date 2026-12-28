@@ -131,6 +131,10 @@ var ExtensionFiles = []string{
 	// mode; Core Image may mix in numeric, alphanumeric and Kanji runs), so
 	// every phone reads the same bytes from every code.
 	"test-vectors/transport/qr_segments.json",
+	// WP-06 S11d2a (CR-020): the safety code - its tag, payload, what
+	// decoding refuses and what a scan says - so every phone tells two
+	// people the same thing about the same code.
+	"test-vectors/transport/safety_code.json",
 }
 
 // SuiteFiles is everything generation must emit: the specification's tree plus

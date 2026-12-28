@@ -87,6 +87,9 @@ var expectedRegister = map[string][]string{
 		"RECOVERY_ARGON2ID",
 		"SAFETY_NUMBER_EMOJI_ALPHABET",
 		"SAFETY_NUMBER_ITERATIONS", "SAFETY_NUMBER_KDF_INFO",
+		// The safety code's HMAC info and tag size (CR-020), owner-accepted
+		// 2026-12-27: the TRS names a safety number but no scannable code.
+		"SAFETY_CODE_TAG_BYTES", "SAFETY_CODE_TAG_INFO",
 		// DEVICE_AUTH_SIGNING_INFO is NOT from TRS Sec. 23: TRS-BCK-007 requires
 		// device-key-bound backend auth but names no signing string, so WP-05
 		// S4 froze one here per TRS Sec. 19.
@@ -273,12 +276,14 @@ var goldenValues = map[string]int64{
 	"identity_discovery.ADV_V1_LAYOUT.auth_tag_len":            4,
 	"identity_discovery.ADV_V1_SCAN_RESPONSE_LAYOUT.total_len": 6,
 	"crypto_protocol.SAFETY_NUMBER_ITERATIONS.default":         5200,
-	"crypto_protocol.CHAIN_KEY_SEEDS.message":                  1,
-	"crypto_protocol.CHAIN_KEY_SEEDS.next":                     2,
-	"crypto_protocol.RATCHET_HEADER_LAYOUT.total_len":          40,
-	"crypto_protocol.X3DH_F_PREFIX.len":                        32,
-	"crypto_protocol.X3DH_F_PREFIX.fill_byte":                  255,
-	"crypto_protocol.X3DH_OPK_ID_NONE.default":                 4294967295,
+	// CR-020, as accepted by the owner (2026-12-27).
+	"crypto_protocol.SAFETY_CODE_TAG_BYTES.default":   16,
+	"crypto_protocol.CHAIN_KEY_SEEDS.message":         1,
+	"crypto_protocol.CHAIN_KEY_SEEDS.next":            2,
+	"crypto_protocol.RATCHET_HEADER_LAYOUT.total_len": 40,
+	"crypto_protocol.X3DH_F_PREFIX.len":               32,
+	"crypto_protocol.X3DH_F_PREFIX.fill_byte":         255,
+	"crypto_protocol.X3DH_OPK_ID_NONE.default":        4294967295,
 	// Argon2id work factors, transcribed by hand so a slip in the register is
 	// caught here rather than by a user whose export turns out cheap to crack.
 	"crypto_protocol.RECOVERY_ARGON2ID.memory_kib":     65536,

@@ -6,7 +6,7 @@
 // GENERATED - DO NOT EDIT. Generator: tools/constantsgen
 // Source register: protocol/constants/lumos_constants.json
 // Baseline: TRS v1.1 Sec. 23 / EDP v1.0 Sec. 4 (ADR-004)
-// constants_hash: sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77
+// constants_hash: sha256:8769efcb6a3dd3e671c14faa14f51306358ad332d785293da7ccad751444395c
 
 package lumosconstants
 
@@ -14,7 +14,7 @@ package lumosconstants
 const ServiceUUID = "E853EB6A-775C-4A49-A6BF-320E6A5CC609"
 
 // ConstantsHash binds generated code to the register that produced it (TRS-CONST-005).
-const ConstantsHash = "sha256:e293aef55664b9aebf43b37121e2e9d328bf5081fcb644926b319276a4d34c77"
+const ConstantsHash = "sha256:8769efcb6a3dd3e671c14faa14f51306358ad332d785293da7ccad751444395c"
 
 // SchemaVersion is the register schema version.
 const SchemaVersion = 1
@@ -370,6 +370,18 @@ const RecoveryArgon2idParallelism = 1
 
 // RecoveryArgon2idSaltBytes is crypto_protocol.RECOVERY_ARGON2ID.salt_bytes.
 const RecoveryArgon2idSaltBytes = 16
+
+// SafetyCodeTagBytesDefault is crypto_protocol.SAFETY_CODE_TAG_BYTES.default.
+const SafetyCodeTagBytesDefault = 16
+
+// SafetyCodeTagBytesOverridable is crypto_protocol.SAFETY_CODE_TAG_BYTES.overridable.
+const SafetyCodeTagBytesOverridable = false
+
+// SafetyCodeTagInfoOverridable is crypto_protocol.SAFETY_CODE_TAG_INFO.overridable.
+const SafetyCodeTagInfoOverridable = false
+
+// SafetyCodeTagInfoValue is crypto_protocol.SAFETY_CODE_TAG_INFO.value.
+const SafetyCodeTagInfoValue = "lumos/safety-code/v1"
 
 // SafetyNumberEmojiAlphabetOverridable is crypto_protocol.SAFETY_NUMBER_EMOJI_ALPHABET.overridable.
 const SafetyNumberEmojiAlphabetOverridable = false
