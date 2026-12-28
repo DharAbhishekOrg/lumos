@@ -37,11 +37,23 @@ public protocol ConversationSource: AnyObject {
     func online() -> Bool
     /// The safety number to compare with the match (ADR-005); about ten thousand hashes, so lane-side.
     func safetyNumber(_ matchID: Data) -> SafetyNumber?
+    /// A fresh safety code to show the match (CR-020); lane-side.
+    func showSafetyCode(_ matchID: Data) -> SafetyCodes.Shown?
+    /// What the match's scanned code says; a match marks the chat Verified. Lane-side.
+    func scanSafetyCode(_ matchID: Data, payload: Data) -> SafetyCodes.Outcome
+    /// Whether the chat is Verified for the identity pinned now. Lane-side.
+    func verified(_ matchID: Data) -> Bool
 }
 
 extension ConversationSource {
     /// No pinned identity, no number: the default for sources that have none.
     public func safetyNumber(_ matchID: Data) -> SafetyNumber? { nil }
+    /// No pinned identity, no code.
+    public func showSafetyCode(_ matchID: Data) -> SafetyCodes.Shown? { nil }
+    /// No pinned identity, nothing to check against.
+    public func scanSafetyCode(_ matchID: Data, payload: Data) -> SafetyCodes.Outcome { .noConversation }
+    /// Not verified unless a source says so.
+    public func verified(_ matchID: Data) -> Bool { false }
 }
 
 /// The conversation screen's logic.
@@ -184,6 +196,17 @@ public final class ConversationPresenter {
     /// The safety number to compare with the match (ADR-005); nil when this conversation has no pinned identity.
     public func safetyNumber() -> SafetyNumber? { source.safetyNumber(matchID) }
 
+    /// A fresh safety code to show the match, or nil (CR-020).
+    public func showSafetyCode() -> SafetyCodes.Shown? { source.showSafetyCode(matchID) }
+
+    /// What the match's scanned code says; a match marks the chat Verified.
+    public func scanSafetyCode(_ payload: Data) -> SafetyCodes.Outcome {
+        source.scanSafetyCode(matchID, payload: payload)
+    }
+
+    /// Whether the chat is Verified for the identity pinned now.
+    public func verified() -> Bool { source.verified(matchID) }
+
     /// Marks the conversation read.
     public func markRead() { source.markRead(matchID) }
 }
@@ -262,5 +285,21 @@ public final class RuntimeConversationSource: ConversationSource {
 
     public func safetyNumber(_ matchID: Data) -> SafetyNumber? {
         (try? runtime.chat.safetyNumber(matchID: matchID)) ?? nil
+    }
+
+    public func showSafetyCode(_ matchID: Data) -> SafetyCodes.Shown? {
+        (try? codes.show(matchID: matchID)) ?? nil
+    }
+
+    public func scanSafetyCode(_ matchID: Data, payload: Data) -> SafetyCodes.Outcome {
+        (try? codes.scan(matchID: matchID, payload: payload)) ?? .noConversation
+    }
+
+    public func verified(_ matchID: Data) -> Bool {
+        (try? runtime.chat.verified(matchID: matchID)) ?? false
+    }
+
+    private var codes: SafetyCodes {
+        SafetyCodes(chat: runtime.chat, clock: { Int64(Date().timeIntervalSince1970 * 1000) })
     }
 }

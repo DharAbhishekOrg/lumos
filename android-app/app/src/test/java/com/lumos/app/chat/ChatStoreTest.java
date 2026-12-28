@@ -387,10 +387,10 @@ public class ChatStoreTest {
     void bothPeoplesPhonesShowTheSameSafetyNumber() throws Exception {
         final ChatTestDevice[] p = matchedPair();
         p[0].chat.acceptConversation(MATCH, p[1].keys.edPub);
-        final SafetyNumber onAlice = p[0].chat.safetyNumber(MATCH).orElseThrow();
-        assertEquals(onAlice, p[1].chat.safetyNumber(MATCH).orElseThrow(), "the same number on both phones");
+        final SafetyNumber onAlice = p[0].chat.checks().safetyNumber(MATCH).orElseThrow();
+        assertEquals(onAlice, p[1].chat.checks().safetyNumber(MATCH).orElseThrow(), "the same number on both phones");
         assertEquals(SafetyNumber.derive(p[0].keys.edPub, p[1].keys.edPub), onAlice);
-        assertTrue(p[0].chat.safetyNumber(new byte[MATCH.length]).isEmpty(), "no chat, no number");
+        assertTrue(p[0].chat.checks().safetyNumber(new byte[MATCH.length]).isEmpty(), "no chat, no number");
     }
 
     @Test

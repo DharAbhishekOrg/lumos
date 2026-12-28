@@ -4,7 +4,8 @@
  * Implements: SRS-TRN-014, TRS-UX-005
  * ADRs: ADR-019
  * Threading: main
- * Notes: WP-06 S11c2c. One rule for "Your code" and "Scan their code", so the
+ * Notes: WP-06 S11c2c; shared with the safety-code sheets in S11d2b, so it
+ * lives beside QrImage. One rule for every code and viewfinder, so the
  * QR and the viewfinder are the same square on the same phone: the sheet's
  * width (Material caps a bottom sheet at 640 dp on large screens) less its
  * margins, and at most HEIGHT_SHARE of the screen's height, so a landscape
@@ -12,7 +13,7 @@
  * button in reach.
  */
 
-package com.lumos.app.nearby;
+package com.lumos.app.qr;
 
 import android.content.Context;
 import android.content.res.Configuration;
@@ -20,7 +21,7 @@ import android.content.res.Resources;
 import com.lumos.app.R;
 
 /** The side of the code square, in pixels, for this screen. */
-final class CodeSide {
+public final class CodeSide {
 
     /** Material's largest bottom-sheet width; the sheet never grows past it. */
     private static final int SHEET_MAX_WIDTH_DP = 640;
@@ -33,7 +34,7 @@ final class CodeSide {
      * @param context the sheet's context
      * @return the square's side in pixels: the sheet's width less its margins, capped by the screen's height
      */
-    static int of(final Context context) {
+    public static int of(final Context context) {
         final Resources res = context.getResources();
         final Configuration config = res.getConfiguration();
         final float density = res.getDisplayMetrics().density;

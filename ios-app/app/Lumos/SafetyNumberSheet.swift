@@ -10,6 +10,8 @@
 /// is one line that scales down only when it would not fit, so it is whole on
 /// any phone at any text size. The card is one accessibility element that
 /// reads the number in order. The words never say "key" or "fingerprint".
+/// WP-06 S11d2b adds "Verified" once a scanned code matched, and "Scan their
+/// code" / "Show my code", which open SafetyCodeSheet over this sheet.
 
 import LumosAppShell
 import SwiftUI
@@ -18,7 +20,14 @@ import SwiftUI
 struct SafetyNumberSheet: View {
 
     let number: SafetyNumberText
+    /// Whether the chat is Verified (WP-06 S11d2b).
+    var verified = false
+    /// The chat's lane, to show and scan safety codes; nil leaves the actions out.
+    var feed: ConversationFeed?
+    /// Called once a scanned code matched.
+    var onVerified: @MainActor () -> Void = {}
     @Environment(\.dismiss) private var dismiss
+    @State private var codes: SafetyCodeModel.Tab?
 
     var body: some View {
         ScrollView {
@@ -36,6 +45,12 @@ struct SafetyNumberSheet: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
+                if verified {
+                    Label("Verified", systemImage: "checkmark.shield.fill")
+                        .font(.callout.weight(.semibold))
+                        .foregroundColor(Color(LumosTokens.Color.live))
+                        .padding(.top, 16)
+                }
                 card.padding(.top, 24)
                 Text("It changes only if one of you sets up Lumos again, for example on a new phone.")
                     .font(.footnote)
@@ -43,9 +58,34 @@ struct SafetyNumberSheet: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 16)
-                Button("Done") { dismiss() }
+                if feed != nil {
+                    // Stacked, full width: whole at any text size on any phone.
+                    Button {
+                        codes = .scan
+                    } label: {
+                        Label("Scan their code", systemImage: "qrcode.viewfinder")
+                    }
                     .buttonStyle(LumosPrimaryButtonStyle())
                     .padding(.top, 24)
+                    Button {
+                        codes = .show
+                    } label: {
+                        Label("Show my code", systemImage: "qrcode")
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .foregroundColor(Color(LumosTokens.Color.accent))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LumosTokens.Radius.md, style: .continuous)
+                            .stroke(Color(LumosTokens.Color.accent), lineWidth: 1)
+                    )
+                    .padding(.top, 8)
+                }
+                Button("Done") { dismiss() }
+                    .font(.body.weight(.semibold))
+                    .foregroundColor(Color(LumosTokens.Color.accent))
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .padding(.top, 8)
             }
             .padding(.horizontal, 24)
             .padding(.top, 32)
@@ -54,6 +94,9 @@ struct SafetyNumberSheet: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color(LumosTokens.Color.canvas).ignoresSafeArea())
+        .sheet(isPresented: Binding(get: { codes != nil }, set: { if !$0 { codes = nil } })) {
+            if let feed, let tab = codes { SafetyCodeSheet(feed: feed, first: tab, onVerified: onVerified) }
+        }
     }
 
     /// The raised card: the emoji, a hairline, then four rows of digits.

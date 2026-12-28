@@ -111,6 +111,16 @@ final class ConversationModel: ObservableObject {
 
     /// The safety number, once derived on the lane; nil while not shown.
     @Published var safetyNumber: SafetyNumberText?
+    /// Whether the chat is Verified (a scanned safety code matched), read on the lane.
+    @Published private(set) var verified = false
+
+    /// The chat's lane, for the safety-code sheet.
+    var lane: ConversationFeed { feed }
+
+    /// Reads the Verified mark on the lane.
+    func refreshVerified() {
+        feed.verified { [weak self] now in self?.verified = now }
+    }
 
     /// Derives the safety number on the lane, then shows it (ADR-005).
     func showSafetyNumber() {
@@ -176,6 +186,19 @@ struct ConversationScreen: View {
         .navigationTitle("Your match")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // WP-06 S11d2b: the Verified tick beside the name once a scanned safety code matched.
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 6) {
+                    Text("Your match").font(.headline)
+                    if model.verified {
+                        Image(systemName: "checkmark.shield.fill")
+                            .foregroundColor(Color(LumosTokens.Color.live))
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(model.verified ? "Your match, Verified" : "Your match"))
+                .accessibilityAddTraits(.isHeader)
+            }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     // WP-06 S11d1: the calm check first, then the two endings.
@@ -202,7 +225,11 @@ struct ConversationScreen: View {
             }
         }
         .sheet(isPresented: safetyNumberShown) {
-            if let number = model.safetyNumber { SafetyNumberSheet(number: number) }
+            if let number = model.safetyNumber {
+                SafetyNumberSheet(
+                    number: number, verified: model.verified, feed: model.lane,
+                    onVerified: { model.refreshVerified() })
+            }
         }
         .confirmationDialog(endingTitle, isPresented: endingShown, titleVisibility: .visible) {
             Button(confirmEnding == .block ? "Block" : "Unmatch", role: .destructive) {
@@ -220,7 +247,10 @@ struct ConversationScreen: View {
         } message: {
             Text("It is removed for both of you. They may already have read it.")
         }
-        .onAppear { model.refresh() }
+        .onAppear {
+            model.refresh()
+            model.refreshVerified()
+        }
         .onReceive(ticks) { _ in model.refresh() }
         .onChange(of: model.closed) { closed in
             if closed { dismiss() }

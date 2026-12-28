@@ -528,6 +528,27 @@
     <Field name="random"/>
     <Bug pattern="EI_EXPOSE_REP2"/>
   </Match>
+  <!-- WP-06 S11d2b: QrCamera keeps the screen's Context it serves, like every view helper. -->
+  <Match>
+    <Class name="com.lumos.app.qr.QrCamera"/>
+    <Method name="&lt;init&gt;"/>
+    <Field name="context"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <!--
+    WP-06 S11d2b: SafetyCodes works on the chat store it is handed (the one
+    store of the conversation it serves) and keeps the SecureRandom it is
+    handed for each code's nonce; sharing both is the point, as above.
+  -->
+  <Match>
+    <Class name="com.lumos.app.chat.SafetyCodes"/>
+    <Method name="&lt;init&gt;"/>
+    <Or>
+      <Field name="chat"/>
+      <Field name="random"/>
+    </Or>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
   <!--
     WP-06 S7c/S7f: RouteBook is the composition root's one record of the
     route toward each matched person (memory only). NearbyChat reports link

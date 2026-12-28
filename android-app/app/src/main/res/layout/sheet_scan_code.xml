@@ -12,7 +12,9 @@
   it. The other states (camera question, camera off, Visible Nearby off,
   connected, not confirmed) share one block: a glyph, a title and a line, with
   one primary action under them. The words never mention EIDs, tokens or
-  radios (TRS-UX-005).
+  radios (TRS-UX-005). The veil's words are always white: they sit on the
+  camera picture under a dark scrim, whatever the theme (fixed in S11d2b;
+  the theme's on-accent colour is near-black in Midnight).
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -82,7 +84,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:indeterminate="true"
-                    android:indeterminateTint="@color/lumos_on_accent" />
+                    android:indeterminateTint="@android:color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -90,7 +92,7 @@
                     android:layout_marginTop="@dimen/lumos_space_3"
                     android:text="@string/scan_code_connecting"
                     android:textAppearance="@style/TextAppearance.Lumos.Callout"
-                    android:textColor="@color/lumos_on_accent" />
+                    android:textColor="@android:color/white" />
             </LinearLayout>
         </FrameLayout>
 

@@ -47,13 +47,11 @@ import com.lumos.app.R;
 import com.lumos.app.onboarding.AppSurface;
 import com.lumos.app.relay.ConversationSafety;
 import com.lumos.app.safety.RecentsRedaction;
-import com.lumos.protocol.safety.SafetyNumber;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.concurrent.Executor;
 
 /** Shows one conversation and its composer. */
@@ -72,7 +70,8 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
     private final Runnable refresh = this::refreshLoop;
     private ConversationPresenter presenter;
     private Executor worker;
-    private SafetyNumberSheet safetyNumberSheet;
+    private final ConversationSafetyFlow safety =
+            new ConversationSafetyFlow(this, () -> this.presenter, () -> this.worker, main, () -> this.shownName);
     private MessageAdapter adapter;
     private RecyclerView list;
     private EditText composer;
@@ -152,8 +151,8 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
         findViewById(R.id.conversation_reply_cancel).setOnClickListener(v -> stopReply());
         SwipeToReply.attach(list, this::bubbleAt, this::startReply);
         findViewById(R.id.conversation_safety)
-                .setOnClickListener(v ->
-                        safetySheet = SafetySheet.show(this, shownName, this::endConversation, this::showSafetyNumber));
+                .setOnClickListener(v -> safetySheet =
+                        SafetySheet.show(this, shownName, this::endConversation, safety::showSafetyNumber));
         ViewCompat.setAccessibilityHeading(findViewById(R.id.conversation_name), true);
     }
 
@@ -185,6 +184,7 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
     @Override
     protected void onResume() {
         super.onResume();
+        safety.refreshVerified();
         RecentsRedaction.leaving(this, AppSurface.CONVERSATIONS, false);
         visible = true;
         reload(true);
@@ -418,28 +418,14 @@ public final class ConversationActivity extends AppCompatActivity implements Mes
         return safetySheet;
     }
 
-    /** Derives the safety number on the worker, then shows it (ADR-005). */
-    private void showSafetyNumber() {
-        final String name = shownName;
-        worker.execute(() -> {
-            final Optional<SafetyNumber> number = presenter.safetyNumber();
-            main.post(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-                if (number.isEmpty()) {
-                    Snackbar.make(list, R.string.safety_number_unavailable, Snackbar.LENGTH_LONG)
-                            .show();
-                    return;
-                }
-                safetyNumberSheet = SafetyNumberSheet.show(this, name, number.get());
-            });
-        });
-    }
-
     /** @return the last safety-number sheet opened, for the instrumented test */
     SafetyNumberSheet safetyNumberSheet() {
-        return safetyNumberSheet;
+        return safety.numberSheet();
+    }
+
+    /** @return the chat's safety flows, for the instrumented test */
+    ConversationSafetyFlow safety() {
+        return safety;
     }
 
     /** Carries out a confirmed unmatch or block, then closes the screen. */

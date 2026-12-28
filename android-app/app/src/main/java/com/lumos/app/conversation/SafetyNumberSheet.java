@@ -10,7 +10,9 @@
  * the digits to the column on this screen, so every row is whole on a small
  * phone at the largest text size and never oversized on a tablet. The digits
  * are tabular figures, so the columns line up. The card is one accessibility
- * element that reads the whole number in order.
+ * element that reads the whole number in order. WP-06 S11d2b adds "Verified"
+ * once a scanned code matched, and "Scan their code" / "Show my code", which
+ * open SafetyCodeSheet.
  */
 
 package com.lumos.app.conversation;
@@ -55,6 +57,25 @@ final class SafetyNumberSheet {
      * @return the open sheet
      */
     static SafetyNumberSheet show(final Context context, final String name, final SafetyNumber number) {
+        return show(context, name, number, false, null);
+    }
+
+    /**
+     * Opens the sheet with the safety-code actions (WP-06 S11d2b).
+     *
+     * @param context the conversation screen
+     * @param name the match's shown name
+     * @param number the safety number
+     * @param verified whether the chat is Verified
+     * @param codes opens the safety-code sheet on a tab, or null to leave the actions out
+     * @return the open sheet
+     */
+    static SafetyNumberSheet show(
+            final Context context,
+            final String name,
+            final SafetyNumber number,
+            final boolean verified,
+            final java.util.function.Consumer<SafetyCodePresenter.Tab> codes) {
         final BottomSheetDialog dialog = new BottomSheetDialog(context);
         dialog.setContentView(R.layout.sheet_safety_number);
         final SafetyNumberSheet s = new SafetyNumberSheet(dialog);
@@ -65,6 +86,22 @@ final class SafetyNumberSheet {
         final View card = s.view(R.id.sn_card);
         card.setContentDescription(SafetyNumberText.spoken(number, context.getString(R.string.safety_number_title)));
         s.view(R.id.sn_done).setOnClickListener(v -> dialog.dismiss());
+        s.view(R.id.sn_verified).setVisibility(verified ? View.VISIBLE : View.GONE);
+        final View scan = s.view(R.id.sn_scan_code);
+        final View showCode = s.view(R.id.sn_show_code);
+        if (codes == null) {
+            scan.setVisibility(View.GONE);
+            showCode.setVisibility(View.GONE);
+        } else {
+            scan.setOnClickListener(v -> {
+                dialog.dismiss();
+                codes.accept(SafetyCodePresenter.Tab.SCAN);
+            });
+            showCode.setOnClickListener(v -> {
+                dialog.dismiss();
+                codes.accept(SafetyCodePresenter.Tab.SHOW);
+            });
+        }
         dialog.getBehavior().setSkipCollapsed(true);
         dialog.setOnShowListener(d -> dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED));
         dialog.show();
