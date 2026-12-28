@@ -120,6 +120,43 @@ final class ScreenTourUITests: XCTestCase {
         shot("17-large-text-profile-middle")
     }
 
+    /// WP-06 S11d2b: a chat's safety screens, over the debug-only gallery's scripted
+    /// chat (-lumosGallery; never in the App Store build), at the default and the
+    /// largest standard text size.
+    func testSafetyScreensGallery() throws {
+        continueAfterFailure = true
+        for (prefix, size) in [("20", ""), ("30", "UICTContentSizeCategoryXXXL")] {
+            app.terminate()
+            app.launchArguments = ["-lumosGallery"]
+            if !size.isEmpty {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", size]
+            }
+            app.launch()
+            let shield = app.buttons["Safety options"]
+            XCTAssertTrue(shield.waitForExistence(timeout: 60), "the gallery chat did not appear")
+            sleep(1)
+            let large = size.isEmpty ? "" : "large-text-"
+            shot("\(prefix)-\(large)safety-chat")
+            shield.tap()
+            let number = app.buttons["Safety number"]
+            XCTAssertTrue(number.waitForExistence(timeout: 10), "the shield menu did not open")
+            shot("\(prefix)a-\(large)safety-menu")
+            number.tap()
+            let scan = app.buttons["Scan their code"]
+            XCTAssertTrue(scan.waitForExistence(timeout: 15), "the safety number did not appear")
+            sleep(1)
+            shot("\(prefix)b-\(large)safety-number")
+            app.buttons["Show my code"].tap()
+            let theirs = app.buttons["Their code"]
+            XCTAssertTrue(theirs.waitForExistence(timeout: 15), "the safety-code sheet did not appear")
+            sleep(2)
+            shot("\(prefix)c-\(large)safety-my-code")
+            theirs.tap()
+            sleep(1)
+            shot("\(prefix)d-\(large)safety-their-code")
+        }
+    }
+
     /// Saves the screen as a PNG (when the runner names a folder) and as a kept attachment,
     /// inside a named XCTest activity, so the test log shows how far the tour got.
     private func shot(_ name: String) {
