@@ -19,8 +19,9 @@ import LumosAppShell
 import SwiftUI
 import UIKit
 
-/// Runs the camera and reports each QR's bytes; lives on its own queue.
-private final class CameraReader: NSObject, AVCaptureMetadataOutputObjectsDelegate, @unchecked Sendable {
+/// Runs the camera and reports each QR's bytes; lives on its own queue. Shared with the
+/// safety-code sheet (WP-06 S11d2b).
+final class CameraReader: NSObject, AVCaptureMetadataOutputObjectsDelegate, @unchecked Sendable {
 
     let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "in.dharabhishek.lumos.scan-camera")
@@ -177,7 +178,7 @@ private struct MainCallbackBox<T>: @unchecked Sendable {
 }
 
 /// The camera picture, filling its square.
-private struct CameraPreview: UIViewRepresentable {
+struct CameraPreview: UIViewRepresentable {
 
     let session: AVCaptureSession
 
@@ -200,7 +201,7 @@ private struct CameraPreview: UIViewRepresentable {
 }
 
 /// The viewfinder's four rounded corner marks.
-private struct CornerMarks: Shape {
+struct CornerMarks: Shape {
     func path(in rect: CGRect) -> Path {
         let inset = rect.width * 0.075
         let arm = rect.width * 0.17

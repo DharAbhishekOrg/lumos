@@ -176,7 +176,7 @@ struct ShowCodeSheet: View {
     /// The paper card: Daylight paper and ink in both themes, the extra-large corner, a soft lift.
     private func card(side: CGFloat) -> some View {
         ZStack {
-            if let payload = controller.view.payload, let image = qrImage(payload, side: side) {
+            if let payload = controller.view.payload, let image = CodePicture.image(payload, side: side, scale: displayScale) {
                 Image(uiImage: image)
                     .interpolation(.none)
                     .resizable()
@@ -195,25 +195,8 @@ struct ShowCodeSheet: View {
         .padding(.top, 24)
     }
 
-    /// The code's side in points: the width less the margins, at most 45% of the height.
+    /// The code's side in points (CodePicture.side: the width less the margins, at most 45% of the height).
     private func side(in size: CGSize) -> CGFloat {
-        max(0, min(size.width - 2 * (24 + 16), size.height * 0.45))
-    }
-
-    /// The modules at a whole number of pixels each, in Daylight ink on Daylight paper.
-    private func qrImage(_ payload: Data, side: CGFloat) -> UIImage? {
-        guard let code = QrImage.draw(payload), code.extent.width > 0,
-            let colored = CIFilter(
-                name: "CIFalseColor",
-                parameters: [
-                    kCIInputImageKey: code,
-                    "inputColor0": CIColor(color: UIColor(rgba: LumosTokens.Color.ink.daylight)),
-                    "inputColor1": CIColor(color: UIColor(rgba: LumosTokens.Color.canvas.daylight))
-                ])?.outputImage
-        else { return nil }
-        let factor = max(1, floor(side * displayScale / code.extent.width))
-        let scaled = colored.samplingNearest().transformed(by: CGAffineTransform(scaleX: factor, y: factor))
-        guard let image = CIContext().createCGImage(scaled, from: scaled.extent) else { return nil }
-        return UIImage(cgImage: image, scale: displayScale, orientation: .up)
+        CodePicture.side(in: size)
     }
 }

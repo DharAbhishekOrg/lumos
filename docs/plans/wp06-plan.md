@@ -123,7 +123,8 @@ Every slice follows the WP-05 pattern:
 | S11c2c | The "Scan their code" sheet: camera, read, met / not confirmed | yes | yes |
 | S11d1 | The safety number in production code, and its screen | yes | yes |
 | S11d2a | The safety code (CR-020): register, codec and vectors | yes | yes |
-| S10, S11d2b (safety-code screens, Verified mark) | not built yet | — | — |
+| S11d2b | Show and scan the safety code; the kept Verified mark | yes | yes |
+| S10 | not built yet | — | — |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:
@@ -302,6 +303,14 @@ Every slice follows the WP-05 pattern:
   - The safety code on all three platforms: Go `protocol/qr/safetycode.go` (the reference), Java `com.lumos.protocol.qr.SafetyCode`, Swift `LumosProtocol.SafetyCode`, and the pair's combined safety digest exposed by each `SafetyNumber` (`safety.Combined`). 42 bytes: version, kind 2, nonce, tag, expiry; the check reports an expired code before it looks at the tag, and compares tags in constant time.
   - New vector family `test-vectors/transport/safety_code.json`: 3 codec cases (both phones of a pair make the same code; a fresh nonce changes it), 9 decode cases (a meet-by-code QR is not a safety code), 9 check cases (match from either side, within the skew; any changed byte of tag, nonce or expiry, or another pair, is a mismatch; expired is reported first). Replayed in Go, Java and Swift; a shape test holds the 42 bytes and that no key or digest appears in a code.
   - Still to do (S11d2b): "Show my safety code" and "Scan their code" on the safety-number screen of both phones, and the kept Verified mark.
+- **S11d2b, done 2026-12-29, show and scan the safety code; Verified:**
+  - The conversation record gains an optional trailing Verified byte, written only when set, so every stored row reads as before (not verified) and no schema version changes. Re-pinning the same identity keeps the mark; another identity drops it. Android `ConversationChecks` (split out of `ChatStore` for TRS-CODE-004) and iPhone `ChatStore` hold the digest, the mark and the safety number.
+  - `SafetyCodes` (twins): a fresh code per show (new nonce, `QR_BOOTSTRAP_TTL_SEC` life); a scan says match (and marks the chat Verified), mismatch, expired, or not a safety code. Only a match writes anything; a mismatch never blocks (owner's choice, 2026-12-27).
+  - The safety-number sheet shows "Verified" once checked, and "Scan their code" / "Show my code" (stacked, full width). They open one safety-code sheet with two tabs (`SafetyCodePresenter` / `SafetyCodeModel` twins): the code on Daylight paper at the shared square with a countdown and full brightness; the camera asked for only on the tap and running only while reading; "Verified" or "Safety numbers don't match" with Try again. The chat header shows a Verified shield beside the name, spoken as "…, Verified".
+  - Shared now by every code screen: Android `QrPicture`, `QrCamera` and `CodeSide` (in `com.lumos.app.qr`); iPhone `CodePicture`, `CameraReader`, `CameraPreview`, `CornerMarks`.
+  - Fixed on the way: in the dark theme the "Connecting…" words over the camera on "Scan their code" (#208) were near-black on a dark veil; the words over the camera are now white in both themes.
+  - Tests: `SafetyCodesTest` / `SafetyCodesTests` (5 each) through real stores (Alice shows, Bob scans: only Bob's chat is Verified; someone in between, a changed byte, an expired code, another QR never verify; re-pin rules; old rows read as not verified); `SafetyCodePresenterTest` / `SafetyCodeModelTests` (6 each); `SafetyCodeInstrumentedTest` on the emulator (the shown code reads back from the card's own drawing; the scan tab asks nothing before the tap; a wrong code says "don't match", the right one says Verified and the header gains its tick).
+  - Still to do: the person-to-person check on two real phones.
 - Any QR library needs its name, version and licence stated before it is added. iOS needs none.
 
 ### S12: Capability memory and diagnostics

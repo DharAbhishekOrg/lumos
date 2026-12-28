@@ -39,6 +39,12 @@ public final class SafetyCodes {
         public let payload: Data
         /// When it runs out, in milliseconds.
         public let expiresAtMillis: Int64
+
+        /// - Parameters: see the properties
+        public init(payload: Data, expiresAtMillis: Int64) {
+            self.payload = payload
+            self.expiresAtMillis = expiresAtMillis
+        }
     }
 
     private let chat: ChatStore

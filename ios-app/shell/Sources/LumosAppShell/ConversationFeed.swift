@@ -112,6 +112,21 @@ public final class ConversationFeed: @unchecked Sendable {
         lane.run({ self.presenter.end(how) }, then: done)
     }
 
+    /// A fresh safety code from the lane (CR-020); nil when none can be made.
+    public func showSafetyCode(_ done: @escaping @MainActor @Sendable (SafetyCodes.Shown?) -> Void) {
+        lane.run({ self.presenter.showSafetyCode() }, then: done)
+    }
+
+    /// What a scanned code says, checked on the lane; a match marks the chat Verified.
+    public func scanSafetyCode(_ payload: Data, _ done: @escaping @MainActor @Sendable (SafetyCodes.Outcome) -> Void) {
+        lane.run({ self.presenter.scanSafetyCode(payload) }, then: done)
+    }
+
+    /// Whether the chat is Verified, read on the lane.
+    public func verified(_ done: @escaping @MainActor @Sendable (Bool) -> Void) {
+        lane.run({ self.presenter.verified() }, then: done)
+    }
+
     /// Derives the safety number on the lane (ADR-005), ready to draw; nil when this conversation has no pinned identity.
     public func safetyNumber(_ done: @escaping @MainActor @Sendable (SafetyNumberText?) -> Void) {
         lane.run({ self.presenter.safetyNumber().map(SafetyNumberText.init) }, then: done)
