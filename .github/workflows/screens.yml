@@ -82,6 +82,9 @@ jobs:
             adb shell am instrument -w -e lumosTour true -e class com.lumos.app.tour.ScreenTourInstrumentedTest,com.lumos.app.tour.SafetyTourInstrumentedTest com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee tour.txt
             mkdir -p screens && adb pull /sdcard/Android/data/com.lumos.app.dev/files/screens screens/ || true
             ls -R screens
+            # A tour that took no pictures (the emulator went offline, say) is a failure, not a pass.
+            # (One line: the emulator runner runs each script line as its own command.)
+            find screens -name '*.png' | grep -q . || { echo "::error::the Android tour took no screenshots"; exit 1; }
 
       - name: upload the screenshots
         if: always()
