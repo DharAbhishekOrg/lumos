@@ -82,13 +82,38 @@ public final class ChatStore {
 
     /// Pins a matched peer's identity, so its first message can be accepted.
     public func acceptConversation(matchID: Data, peerIdentityEd: Data) throws {
+        // A re-pinned identity drops the Verified mark; the same identity keeps it (CR-020).
+        let keep = try conversation(matchID).map { $0.verified && $0.peerIdentityEd == peerIdentityEd } ?? false
         try store.putByNaturalKey(
             kind: .conversation,
             plaintext: ChatRecords.Conversation(
                 matchID: matchID,
-                peerIdentityEd: peerIdentityEd
+                peerIdentityEd: peerIdentityEd,
+                verified: keep
             ).encoded,
             naturalKey: matchID)
+    }
+
+    /// The pair's combined safety digest for a conversation: what keys the
+    /// safety code's tag (CR-020).
+    /// - Returns: 32 bytes, or nil for a conversation this device never accepted
+    public func safetyDigest(matchID: Data) throws -> Data? {
+        guard let peer = try peerIdentity(matchID: matchID) else { return nil }
+        return SafetyNumber.combined(own.identityEd, peer)
+    }
+
+    /// Whether a scanned safety code matched for the identity pinned now.
+    public func verified(matchID: Data) throws -> Bool {
+        try conversation(matchID)?.verified ?? false
+    }
+
+    /// Marks a conversation Verified, after a scanned safety code matched.
+    /// - Returns: false for a conversation this device never accepted
+    @discardableResult
+    public func markVerified(matchID: Data) throws -> Bool {
+        guard let c = try conversation(matchID) else { return false }
+        try store.putByNaturalKey(kind: .conversation, plaintext: c.asVerified.encoded, naturalKey: matchID)
+        return true
     }
 
     /// The identity a match pinned for its peer: what a send must address.

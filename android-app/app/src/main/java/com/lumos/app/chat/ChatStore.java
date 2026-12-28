@@ -132,8 +132,51 @@ public final class ChatStore {
      * @throws StoreException on engine failure
      */
     public void acceptConversation(final byte[] matchId, final byte[] peerIdentityEd) throws StoreException {
+        // A re-pinned identity drops the Verified mark; the same identity keeps it (CR-020).
+        final boolean keep = conversation(matchId)
+                .map(c -> c.verified() && java.security.MessageDigest.isEqual(c.peerIdentityEd(), peerIdentityEd))
+                .orElse(false);
         store.putByNaturalKey(
-                RecordKind.CONVERSATION, new MatchRecords.Conversation(matchId, peerIdentityEd).encode(), matchId);
+                RecordKind.CONVERSATION,
+                new MatchRecords.Conversation(matchId, peerIdentityEd, keep).encode(),
+                matchId);
+    }
+
+    /**
+     * The pair's combined safety digest for a conversation: what keys the
+     * safety code's tag (CR-020).
+     *
+     * @param matchId the conversation
+     * @return the 32-byte digest, or empty for a conversation this device never accepted
+     * @throws StoreException on engine failure
+     */
+    public Optional<byte[]> safetyDigest(final byte[] matchId) throws StoreException {
+        return peerIdentity(matchId).map(peer -> SafetyNumber.combined(own.identityEd(), peer));
+    }
+
+    /**
+     * @param matchId the conversation
+     * @return whether a scanned safety code matched for the identity pinned now
+     * @throws StoreException on engine failure
+     */
+    public boolean verified(final byte[] matchId) throws StoreException {
+        return conversation(matchId).map(MatchRecords.Conversation::verified).orElse(false);
+    }
+
+    /**
+     * Marks a conversation Verified, after a scanned safety code matched.
+     *
+     * @param matchId the conversation
+     * @return false for a conversation this device never accepted
+     * @throws StoreException on engine failure
+     */
+    public boolean markVerified(final byte[] matchId) throws StoreException {
+        final Optional<MatchRecords.Conversation> c = conversation(matchId);
+        if (c.isEmpty()) {
+            return false;
+        }
+        store.putByNaturalKey(RecordKind.CONVERSATION, c.get().asVerified().encode(), matchId);
+        return true;
     }
 
     /**

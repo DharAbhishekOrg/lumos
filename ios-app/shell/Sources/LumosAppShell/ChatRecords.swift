@@ -116,16 +116,31 @@ public enum ChatRecords {
     // MARK: records
 
     /// A conversation with a matched peer.
+    ///
+    /// WP-06 S11d2b (CR-020): an optional trailing byte marks the chat
+    /// Verified, written only when set, so every row stored before reads exactly
+    /// as before (not verified). The twin of Android's MatchRecords.Conversation.
     public struct Conversation: Equatable, Sendable {
+        /// The trailing byte of a Verified conversation.
+        private static let verifiedByte: UInt8 = 1
+
         /// The match identifier.
         public let matchID: Data
         /// The peer's Ed25519 identity, pinned at the match.
         public let peerIdentityEd: Data
+        /// Whether a scanned safety code matched for this identity.
+        public let verified: Bool
 
         /// Creates the record.
-        public init(matchID: Data, peerIdentityEd: Data) {
+        public init(matchID: Data, peerIdentityEd: Data, verified: Bool = false) {
             self.matchID = matchID
             self.peerIdentityEd = peerIdentityEd
+            self.verified = verified
+        }
+
+        /// The same conversation, marked Verified.
+        public var asVerified: Conversation {
+            Conversation(matchID: matchID, peerIdentityEd: peerIdentityEd, verified: true)
         }
 
         /// The record bytes.
@@ -133,13 +148,20 @@ public enum ChatRecords {
             var w = Writer()
             w.prefixed(matchID)
             w.prefixed(peerIdentityEd)
+            if verified { w.byte(Self.verifiedByte) }
             return w.data
         }
 
         /// - Throws: ``StoreError/engine(_:)`` when the bytes are not one
         public static func decode(_ b: Data) throws -> Conversation {
             var r = try Reader(b)
-            return Conversation(matchID: try r.prefixed(), peerIdentityEd: try r.prefixed())
+            let match = try r.prefixed()
+            let peer = try r.prefixed()
+            let verified = r.remaining > 0
+            if verified {
+                guard try r.byte() == verifiedByte, r.remaining == 0 else { throw ChatRecords.corrupt() }
+            }
+            return Conversation(matchID: match, peerIdentityEd: peer, verified: verified)
         }
     }
 
