@@ -235,6 +235,10 @@ public final class SafetyCodeInstrumentedTest {
             sc.onActivity(a -> {
                 final SafetyCodeSheet s = a.safety().codeSheet();
                 assertEquals(a.getString(R.string.scan_code_try_again), text(s, R.id.sc_action));
+                assertEquals(
+                        "a mismatch keeps Close",
+                        View.VISIBLE,
+                        s.view(R.id.sc_close).getVisibility());
                 assertTrue("never Verified by a mismatch", !a.safety().verifiedShown());
                 s.view(R.id.sc_action).performClick();
                 s.presenter().read(CODE);
@@ -248,6 +252,11 @@ public final class SafetyCodeInstrumentedTest {
                 final SafetyCodeSheet s = a.safety().codeSheet();
                 assertEquals(a.getString(R.string.safety_code_verified_title), text(s, R.id.sc_state_title));
                 assertEquals(View.GONE, s.view(R.id.sc_frame).getVisibility());
+                assertEquals(a.getString(R.string.show_code_done), text(s, R.id.sc_action));
+                assertEquals(
+                        "Verified has one way out",
+                        View.GONE,
+                        s.view(R.id.sc_close).getVisibility());
                 final TextView name = a.findViewById(R.id.conversation_name);
                 assertEquals("Aanya, Verified", String.valueOf(name.getContentDescription()));
                 assertTrue("the tick is drawn", name.getCompoundDrawablesRelative()[2] != null);

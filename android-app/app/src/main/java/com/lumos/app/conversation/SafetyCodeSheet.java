@@ -291,6 +291,8 @@ final class SafetyCodeSheet {
         if (actionText != 0) {
             action.setText(actionText);
         }
+        // Verified has one way out: "Done" already closes the sheet, so a second "Close" goes.
+        view(R.id.sc_close).setVisibility(phase == SafetyCodePresenter.Phase.VERIFIED ? View.GONE : View.VISIBLE);
     }
 
     private void stateWith(final int drawable, final int tint, final String title, final String body) {
