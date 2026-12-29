@@ -249,6 +249,30 @@ Every slice follows the WP-05 pattern:
 - Requirements: TRS-TRN-007, SRS-TRN-003.
 
 ### S10: Fast local paths
+- **Owner ruling 2026-12-29 (accepted "Yes to all these" on Claude's recommendations):**
+  1. **Android Wi-Fi Aware on Android 13 (API 33) and newer only,** under `NEARBY_WIFI_DEVICES` with `neverForLocation`. Wi-Fi Aware asks for no location permission on any version. Android 8 to 12 phones keep Bluetooth and the same-Wi-Fi path (S9). Android 8 to 11 already need location for the Bluetooth scan itself (capped at API 30 in the manifest); that is unchanged.
+  2. **iPhone to iPhone uses Apple's Network-framework peer-to-peer** (no Multipeer, AMD-006), with no new library.
+  3. **Android to iPhone has no direct Wi-Fi.** It uses Bluetooth and, when both are on the same Wi-Fi, the S9 local network path (already built; the iPhone prompt was approved 2026-12-19). Over Bluetooth alone, text, profile cards and safety codes work fully. Photos and voice notes get a size cap and an on-screen "sending slowly" line. The cap's value comes by change request.
+  4. **A declined Wi-Fi permission falls back to Bluetooth silently.** Lumos never re-asks in a loop. One plain line in Settings explains what the permission adds.
+  5. **The fast Wi-Fi paths run only while Lumos is open on screen** in version 1. Bluetooth and mesh behaviour are unchanged (SRS-NOT-002, TRS-AND-006). Any background use comes later as an opt-in, by change request.
+  6. **Store paperwork ships with the slice:**
+     - plain-language permission texts (iPhone purpose strings, the Android "Nearby devices" explanation);
+     - the local-radio disclosure gains its Wi-Fi Aware and peer-to-peer section;
+     - the Play Data safety and App Store privacy answers say no location and nothing leaving the phone.
+  7. **Real-phone proof is owner-run.** Phones:
+     - Android 13 or newer (Pixel or Samsung);
+     - Android 10 to 12;
+     - an iPhone on iOS 17 or 18.
+
+     Pairs: Android-Android, iPhone-iPhone, Android-iPhone. Each pair runs find, match, chat, the safety code to Verified, and a photo. Claude prepares the step sheet.
+  8. **The privacy notice update** (safety code and the nearby permissions) is drafted as one document for the G-09 legal review.
+  9. **CI:** a PR merges only with every check green, iPhone included. A shortage of hosted Mac runners is waited out. A self-hosted Mac runner is brought back to the owner, with costs, only if the shortage lasts more than about two days.
+  10. **Order:**
+      1. merge #218;
+      2. the store paperwork (6) and the privacy notice draft (8);
+      3. S10 on both phones;
+      4. the step sheet;
+      5. the owner's real-phone run.
 - Android Wi-Fi Aware adapter: only after capability and permission checks, with sockets bound to the returned Network (TRS-TRN-005).
 - Apple Network-framework peer-to-peer adapter; no Multipeer, per AMD-006 (TRS-TRN-006).
 - The capability-absence matrix on the emulator: the baseline works with neither (AT-012, SRS-NFR-REL-012).
