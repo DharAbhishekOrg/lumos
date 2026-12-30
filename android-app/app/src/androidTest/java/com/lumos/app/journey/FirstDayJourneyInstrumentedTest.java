@@ -46,6 +46,7 @@ import androidx.test.runner.lifecycle.Stage;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.UiObject2;
+import androidx.test.uiautomator.Until;
 import com.lumos.app.AppBoot;
 import com.lumos.app.LumosApplication;
 import com.lumos.app.R;
@@ -412,7 +413,13 @@ public final class FirstDayJourneyInstrumentedTest {
     private void pick(final int label, final String choice) throws InterruptedException {
         steps.scrollsTo(By.text(context.getString(label)), context.getString(label) + " line")
                 .click();
+        // A tap while the sheet is still sliding up can be lost: tap until the
+        // choice shows as selected, as a person taps again when nothing happened.
         steps.taps(By.text(choice), "the '" + choice + "' choice");
+        if (!steps.device().wait(Until.hasObject(By.text(choice).checked(true)), JourneySteps.CHANGE_MS / 5)) {
+            steps.taps(By.text(choice), "the '" + choice + "' choice, again");
+        }
+        steps.sees(By.text(choice).checked(true), "'" + choice + "' selected", JourneySteps.CHANGE_MS);
         steps.taps(steps.id("answer_save"), "Save");
         JourneySteps.eventually(() -> !steps.device().hasObject(steps.id("answer_save")), "the sheet to close");
         steps.device().waitForIdle();
