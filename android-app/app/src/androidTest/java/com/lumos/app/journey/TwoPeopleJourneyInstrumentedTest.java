@@ -154,7 +154,7 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         steps.then("before they go visible, nobody is shown and nothing was sent", () -> {
             steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
             steps.doesNotSee(steps.words(R.string.nearby_card_title), "a card");
-            assertTrue("no link before going visible", room.linksAnswered() == 0);
+            assertTrue("no link before going visible", room.linksOpened() == 0);
         });
         steps.when("they allow Lumos to look nearby and choose to be visible for an hour", () -> {
             for (final String permission : BlePermissions.requiredRuntimePermissions(Build.VERSION.SDK_INT)) {
@@ -164,9 +164,10 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
                     .click();
         });
         steps.then("they are visible, with a way to stop", () -> steps.scrollsTo(steps.id("stop_nearby"), "Stop"));
-        steps.then("Aanya appears as someone nearby, after her phone answered the handshake", () -> {
+        steps.then("Aanya appears as someone nearby, after a real handshake between the phones", () -> {
             steps.sees(steps.words(R.string.nearby_card_title), "Someone nearby", FOUND_MS);
-            assertTrue("her phone answered a link", room.linksAnswered() >= 1);
+            // Either phone may dial first: the card needs one link and its HELLO.
+            assertTrue("a link opened between the phones", room.linksOpened() >= 1);
             steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested");
             steps.scrollsTo(steps.words(R.string.nearby_card_hide), "Hide");
             steps.everyTappableThingIsNamedAndBigEnough("Nearby with someone on it");

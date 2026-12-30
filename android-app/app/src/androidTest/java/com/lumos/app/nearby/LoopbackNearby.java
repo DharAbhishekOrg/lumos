@@ -121,8 +121,8 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
         return desk;
     }
 
-    /** @return how many links the other person has answered (one per HELLO) */
-    public int linksAnswered() {
+    /** @return how many links opened between the two phones, whichever dialled (one HELLO each) */
+    public int linksOpened() {
         return hellosAnswered.get();
     }
 
@@ -258,6 +258,7 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
             final String ourHandle = "loop-c" + serverHandles.incrementAndGet();
             ourHandleOf.put(handle, ourHandle);
             theirHandleOf.put(ourHandle, handle);
+            hellosAnswered.incrementAndGet();
             ourExecutor.execute(() -> engine.onCentralSubscribed(ourHandle, now()));
             theirs.execute(() -> aanya.onLinkReady(handle, now()));
         }
