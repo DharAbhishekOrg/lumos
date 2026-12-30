@@ -25,7 +25,7 @@ final class PersonJourneyUITests: XCTestCase {
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let screenWait: TimeInterval = 30
     let changeWait: TimeInterval = 10
-    let name = "Asha"
+    let personName = "Asha"
     let band = "25–34"
     let wipeWords = "erase everything"
 
@@ -102,7 +102,7 @@ final class PersonJourneyUITests: XCTestCase {
             sees(tab("Nearby"), "home")
             XCTAssertFalse(app.staticTexts["How old are you?"].exists, "not the age gate")
             tab("Profile").tap()
-            sees(app.staticTexts["\(name), \(band)"], "the card with name and age")
+            sees(app.staticTexts["\(personName), \(band)"], "the card with name and age")
         }
         step("When they open the emergency wipe and type the wrong words") {
             openWipe()
@@ -118,7 +118,7 @@ final class PersonJourneyUITests: XCTestCase {
             app.buttons["Keep everything"].tap()
         }
         step("Then their profile is still there") {
-            sees(app.staticTexts["\(name), \(band)"], "the card with name and age")
+            sees(app.staticTexts["\(personName), \(band)"], "the card with name and age")
         }
         step("When they wipe with the right words") {
             openWipe()
@@ -164,7 +164,7 @@ final class PersonJourneyUITests: XCTestCase {
         }
         step("Given a name and an age") {
             tab("Profile").tap()
-            typeAnswer("Name", name)
+            typeAnswer("Name", personName)
             chooseAge()
         }
         step("When they pick their pronouns and what they are looking for") {
@@ -183,11 +183,11 @@ final class PersonJourneyUITests: XCTestCase {
         }
         step("Then a match sees each answer, and never the one they declined") {
             previewAs(
-                "As a match", shows: [name, band, "she/her", "New friends"],
+                "As a match", shows: [personName, band, "she/her", "New friends"],
                 hides: ["Prefer not to say", "Sexuality"])
         }
         step("Then someone nearby still sees nothing") {
-            preview(shows: nil, hides: name)
+            preview(shows: nil, hides: personName)
         }
     }
 
@@ -326,21 +326,21 @@ final class PersonJourneyUITests: XCTestCase {
             preview(shows: nil, hides: nil)
         }
         step("When they type their name and save it") {
-            typeAnswer("Name", name)
+            typeAnswer("Name", personName)
         }
         step("When they choose their age band") {
             chooseAge()
         }
         step("Then the card shows name and age, and the add-name-and-age note is gone") {
             app.swipeDown()
-            sees(app.staticTexts["\(name), \(band)"], "the card with name and age")
+            sees(app.staticTexts["\(personName), \(band)"], "the card with name and age")
             XCTAssertFalse(
                 button(containing: "Add your name and age so people nearby can see you.").exists
                     || text(startingWith: "Add your name and age so people").exists,
                 "the note is gone")
         }
         step("Then by default someone nearby still sees nothing: every answer is for matches only") {
-            preview(shows: nil, hides: name)
+            preview(shows: nil, hides: personName)
         }
         step("When they let anyone nearby see their name") {
             let nameLine = scrollTo(button(startingWith: "Name"))
@@ -353,7 +353,7 @@ final class PersonJourneyUITests: XCTestCase {
             anyone.tap()
         }
         step("Then someone nearby sees the name and nothing else") {
-            preview(shows: name, hides: band)
+            preview(shows: personName, hides: band)
         }
     }
 }
