@@ -562,26 +562,52 @@ jobs:
           log="$RUNNER_TEMP/ios-journeys.log"
           : > "$log"
           status=0
+          sign=(CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER=)
+          # Built once for a generic simulator: building for one device compiles
+          # its asset catalog "thinned", and actool hung there for 40 minutes on
+          # 2026-12-30. Each device then runs the built tests.
+          if ! xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
+              "${sign[@]}" build-for-testing > "$RUNNER_TEMP/build-for-testing.log" 2>&1; then
+            grep -E "error:" "$RUNNER_TEMP/build-for-testing.log" | sort -u | head -40
+            tail -n 20 "$RUNNER_TEMP/build-for-testing.log"
+            echo "::error::the iPhone journeys did not build"
+            exit 1
+          fi
           run_on() {
             local udid="$1" bundle="$2"; shift 2
+            local part="$RUNNER_TEMP/$bundle.log"
             xcrun simctl boot "$udid" || true
-            # Each test's result streams into this job's log as it happens, so a
-            # run cut off by the time limit still says which journey failed where.
-            set +e
-            # A watchdog per run: one stuck simulator must not eat the whole step.
-            ( sleep 900; pkill -f "xcodebuild.*id=$udid" ) & local watchdog=$!
+            xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1 || true
+            # In the background, to a file, with a limit that stops the whole
+            # tree: a killed xcodebuild's child must not hold the step open.
             xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
               -resultBundlePath "$RUNNER_TEMP/$bundle.xcresult" "$@" \
               -collect-test-diagnostics never \
               -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
               -maximum-test-execution-time-allowance 420 \
-              CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
-              test 2>&1 | tee -a "$log" \
-              | grep --line-buffered -E "Test Case|error:|XCTAssert|expected to see|is not whole|passes the accessibility"
-            local code="${PIPESTATUS[0]}"
-            kill "$watchdog" 2>/dev/null || true
+              "${sign[@]}" test-without-building > "$part" 2>&1 &
+            local pid=$! waited=0
+            while kill -0 "$pid" 2>/dev/null; do
+              if [ "$waited" -ge 900 ]; then
+                echo "::error::$bundle ran past 15 minutes and was stopped"
+                pkill -TERM -P "$pid" || true
+                kill -TERM "$pid" || true
+                pkill -f actool || true
+                break
+              fi
+              sleep 10
+              waited=$((waited + 10))
+            done
+            set +e
+            wait "$pid"
+            local code=$?
             set -e
+            cat "$part" >> "$log"
+            echo "== $bundle (exit $code)"
+            grep -E "Test Case|error:|XCTAssert|expected to see|is not whole|passes the accessibility" "$part" \
+              | head -150 || true
             [ "$code" = 0 ] || status="$code"
             xcrun simctl shutdown "$udid" || true
           }
