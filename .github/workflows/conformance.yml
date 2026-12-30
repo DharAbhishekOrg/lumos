@@ -528,7 +528,7 @@ jobs:
       # required check drove an iPhone screen at all; this one does, on every
       # change to the iPhone app.
       - name: iPhone person journeys (simulator)
-        timeout-minutes: 40
+        timeout-minutes: 45
         run: |
           set -euo pipefail
           # Three simulators: the newest plain "iPhone NN Pro" (most phones) runs
@@ -565,13 +565,21 @@ jobs:
           run_on() {
             local udid="$1" bundle="$2"; shift 2
             xcrun simctl boot "$udid" || true
+            # Each test's result streams into this job's log as it happens, so a
+            # run cut off by the time limit still says which journey failed where.
+            set +e
             xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
               -resultBundlePath "$RUNNER_TEMP/$bundle.xcresult" "$@" \
-              -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
-              -maximum-test-execution-time-allowance 900 \
+              -collect-test-diagnostics never \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+              -maximum-test-execution-time-allowance 420 \
               CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
-              test >> "$log" 2>&1 || status=$?
+              test 2>&1 | tee -a "$log" \
+              | grep --line-buffered -E "Test Case|error:|XCTAssert|expected to see|is not whole|passes the accessibility"
+            local code="${PIPESTATUS[0]}"
+            set -e
+            [ "$code" = 0 ] || status="$code"
             xcrun simctl shutdown "$udid" || true
           }
           pro="$(pick pro)"
@@ -587,7 +595,6 @@ jobs:
               -only-testing:LumosUITests/PersonJourneyUITests/testTheFirstDayAtTheLargestTextSize \
               -only-testing:LumosUITests/PersonJourneyUITests/testTheFirstDayInLandscape
           done
-          grep -E "error:|Test Case|XCTAssert|expected to see|is not whole" "$log" | head -120 || true
           tail -n 15 "$log"
           # A run that executed no journey is a failure, not a pass.
           grep -q "Test Case .*PersonJourneyUITests.*passed" "$log" || { echo "::error::no iPhone journey passed"; exit 1; }
@@ -598,9 +605,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ios-journeys-xcresult
-          path: |
-            ${{ runner.temp }}/journeys-*.xcresult
-            ${{ runner.temp }}/ios-journeys.log
+          # The text log only: a result bundle is hundreds of megabytes and took
+          # longer to upload than the journeys took to run.
+          path: ${{ runner.temp }}/ios-journeys.log
           if-no-files-found: ignore
 
       - name: upload swift test results

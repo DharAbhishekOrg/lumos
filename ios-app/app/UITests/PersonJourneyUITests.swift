@@ -23,7 +23,7 @@ final class PersonJourneyUITests: XCTestCase {
 
     let app = XCUIApplication()
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    let screenWait: TimeInterval = 60
+    let screenWait: TimeInterval = 30
     let changeWait: TimeInterval = 10
     let name = "Asha"
     let band = "25–34"
