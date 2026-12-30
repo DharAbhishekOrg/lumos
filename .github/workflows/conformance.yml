@@ -568,6 +568,8 @@ jobs:
             # Each test's result streams into this job's log as it happens, so a
             # run cut off by the time limit still says which journey failed where.
             set +e
+            # A watchdog per run: one stuck simulator must not eat the whole step.
+            ( sleep 900; pkill -f "xcodebuild.*id=$udid" ) & local watchdog=$!
             xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
               -resultBundlePath "$RUNNER_TEMP/$bundle.xcresult" "$@" \
@@ -578,6 +580,7 @@ jobs:
               test 2>&1 | tee -a "$log" \
               | grep --line-buffered -E "Test Case|error:|XCTAssert|expected to see|is not whole|passes the accessibility"
             local code="${PIPESTATUS[0]}"
+            kill "$watchdog" 2>/dev/null || true
             set -e
             [ "$code" = 0 ] || status="$code"
             xcrun simctl shutdown "$udid" || true
@@ -586,6 +589,8 @@ jobs:
           test -n "$pro" || { echo "::error::no iPhone Pro simulator on this runner"; exit 1; }
           run_on "$pro" journeys-pro -only-testing:LumosUITests/PersonJourneyUITests
           for kind in small ipad; do
+            # The size journeys on other devices only once the main run passed.
+            [ "$status" = 0 ] || break
             udid="$(pick "$kind")"
             if [ -z "$udid" ]; then
               echo "::warning::no $kind simulator on this runner; the size journeys ran on the Pro only"
