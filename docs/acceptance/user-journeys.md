@@ -308,6 +308,7 @@ nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderatio
 | Date | Phone | What a person would have hit | Fixed |
 |---|---|---|---|
 | 2026-12-30 | Android | On a small phone (360×640 dp), Nearby's not-visible screen was taller than the space between the title and the tab bar and did not scroll, so **"Be visible for an hour" could not be reached**. Large text sizes do the same. | The part above the people list now scrolls as one (`panel_nearby.xml`, `NearbyPanel.scrollFills`). |
+| 2026-12-30 | Android | At the largest text size, after scrolling through the documents, the set-up step opened part-way down with its title off screen: the onboarding steps share one scroll view and nothing reset it. | Each new step now opens at its top (`OnboardingActivity.render`). |
 | 2026-12-30 | Android (tests) | The onboarding in progress lives in the app's process, so a journey that stopped half-way left the next test on its step. | `LumosApplication.forgetOnboardingInProgress()`, called before and after each journey. It erases nothing. |
 
 ## Requirements these journeys exercise but do not close

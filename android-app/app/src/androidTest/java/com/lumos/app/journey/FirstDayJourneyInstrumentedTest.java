@@ -284,7 +284,7 @@ public final class FirstDayJourneyInstrumentedTest {
             steps.taps(By.text(band()), "the 25 to 34 band");
         });
         steps.then("the card shows name and age, and the cannot-be-seen note is gone", () -> {
-            steps.sees(By.text(context.getString(R.string.profile_card_name_age, NAME, band())), "Asha, 25–34");
+            steps.scrollsTo(By.text(context.getString(R.string.profile_card_name_age, NAME, band())), "Asha, 25–34");
             JourneySteps.eventually(() -> !steps.device().hasObject(steps.id("profile_status")), "the note to go");
         });
         steps.then(
@@ -383,7 +383,7 @@ public final class FirstDayJourneyInstrumentedTest {
         steps.when("they choose Keep everything", () -> steps.taps(steps.id("wipe_cancel"), "Keep everything"));
         steps.then(
                 "they are back on their profile, unchanged",
-                () -> steps.sees(
+                () -> steps.scrollsTo(
                         By.text(context.getString(R.string.profile_card_name_age, NAME, band())), "Asha, 25–34"));
     }
 
@@ -396,7 +396,7 @@ public final class FirstDayJourneyInstrumentedTest {
             steps.sees(tab("home_tabs"), "the tab bar");
             steps.doesNotSee(steps.words(R.string.age_gate_title), "the age gate");
             steps.taps(tab("tab_profile"), "the Profile tab");
-            steps.sees(By.text(context.getString(R.string.profile_card_name_age, NAME, band())), "Asha, 25–34");
+            steps.scrollsTo(By.text(context.getString(R.string.profile_card_name_age, NAME, band())), "Asha, 25–34");
             steps.taps(tab("tab_nearby"), "the Nearby tab");
             steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
             steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");

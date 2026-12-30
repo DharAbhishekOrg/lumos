@@ -35,7 +35,7 @@ final class JourneySteps {
     static final long CHANGE_MS = 10_000; // lumoslint:allow-literal - a test wait, not a product value
 
     /** How many flings a scroll may take to reach something. */
-    private static final int MAX_SCROLLS = 8; // lumoslint:allow-literal - a test bound, not a product value
+    private static final int MAX_SCROLLS = 30; // lumoslint:allow-literal - a test bound; each way stops at its end
 
     /** A step's body. */
     @FunctionalInterface
