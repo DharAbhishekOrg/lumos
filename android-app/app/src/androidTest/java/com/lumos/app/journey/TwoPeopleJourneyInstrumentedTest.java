@@ -46,6 +46,9 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
 
     private static final String LOOPBACK_ARGUMENT = "lumosLoopback";
 
+    /** The person's first name. */
+    private static final String NAME = "Ravi";
+
     /** A sighting a second, then a handshake: well inside this. */
     private static final long FOUND_MS = 30_000; // lumoslint:allow-literal - a generous bound for the first card
 
@@ -145,7 +148,9 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
 
     /** Set up, go visible, and see Aanya's card after her phone answered. */
     private void meetsAanya() throws Exception {
-        steps.given("a person has just set Lumos up, and Aanya is nearby with Lumos open", this::setsUp);
+        steps.given(
+                "a person has just set Lumos up and added a name and age, and Aanya is nearby with Lumos open",
+                this::setsUp);
         steps.then("before they go visible, nobody is shown and nothing was sent", () -> {
             steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
             steps.doesNotSee(steps.words(R.string.nearby_card_title), "a card");
@@ -180,7 +185,7 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         return room.aanyaSees();
     }
 
-    /** The quickest adult onboarding; its every check is in FirstDayJourneyInstrumentedTest. */
+    /** The quickest adult onboarding, then the name and age Nearby needs; every check is in FirstDayJourneyInstrumentedTest. */
     private void setsUp() throws Exception {
         openLumos();
         steps.sees(steps.words(R.string.age_gate_title), "How old are you?");
@@ -193,6 +198,17 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         steps.taps(steps.id("onboarding_action"), "accept");
         steps.taps(steps.words(R.string.identity_start), "Set up Lumos on this phone");
         steps.sees(tab("home_tabs"), "the tab bar");
+        // Lumos asks for a name and age before anyone can be visible.
+        steps.taps(tab("tab_profile"), "the Profile tab");
+        steps.scrollsTo(By.text(context.getString(R.string.profile_field_alias)), "the Name line")
+                .click();
+        steps.sees(steps.id("answer_own"), "the name field").setText(NAME);
+        steps.taps(steps.id("answer_save"), "Save");
+        steps.sees(By.text(NAME), "their name on the page");
+        steps.scrollsTo(By.text(context.getString(R.string.profile_field_age_band)), "the Age line")
+                .click();
+        steps.taps(By.text(context.getResources().getStringArray(R.array.profile_age_bands)[1]), "25 to 34");
+        JourneySteps.eventually(() -> !steps.device().hasObject(steps.id("profile_status")), "the profile note to go");
         steps.taps(tab("tab_nearby"), "the Nearby tab");
     }
 }
