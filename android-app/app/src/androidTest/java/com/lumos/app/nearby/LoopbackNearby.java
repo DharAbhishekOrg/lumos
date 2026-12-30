@@ -14,8 +14,12 @@
  * through the app's own NearbyIdentity, so the app's card exists
  * only after a real HELLO and ACK, exactly as with a phone in the room.
  * Everything above the radio - discovery, the presence table, the feed, the
- * screens - is the production code. Interest and matching (step 2b) need
- * that person to hold a consent desk too; that comes next.
+ * screens - is the production code. Step 2b: the room is two-way. While
+ * the app advertises, Aanya sights it as "me" and may dial it (the app's
+ * link radio is a server too), her engine ticks once a second as the app's
+ * does, and she holds a consent desk (AanyasDesk) on her consent link, so
+ * interest, acceptance and the match cross the same sealed links a phone's
+ * would.
  */
 
 package com.lumos.app.nearby;
@@ -28,11 +32,12 @@ import com.lumos.app.ble.BleScanner;
 import com.lumos.app.ble.DiscoveryEngine;
 import com.lumos.app.ble.DiscoveryRadio;
 import com.lumos.app.ble.LinkRadio;
+import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.Radios;
 import com.lumos.app.ble.ScanSighting;
 import com.lumos.app.ble.TaskScheduler;
 import com.lumos.protocol.hello.Hello;
-import java.security.GeneralSecurityException;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
@@ -43,12 +48,16 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
+import java.util.stream.Collectors;
 
 /** Loopback radios with one other person in range. */
 public final class LoopbackNearby implements Radios, AutoCloseable {
 
     /** The other phone's transport token, as a scan would report it. */
     public static final String AANYA = "aanya";
+
+    /** This phone's transport token, as her scan reports it. */
+    private static final String ME = "me";
 
     private static final long HANDSHAKE_MS = 10_000; // lumoslint:allow-literal - a test handshake bound
     private static final long SIGHTING_EVERY_MS = 1_000; // lumoslint:allow-literal - a test scan pace
@@ -64,9 +73,14 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
     private volatile DiscoveryEngine ours;
     private volatile Executor ourExecutor = Runnable::run;
     private final AtomicInteger hellosAnswered = new AtomicInteger();
+    private final AanyasDesk desk;
+    private volatile boolean appVisible;
 
-    /** @throws GeneralSecurityException when the second identity cannot be made */
-    public LoopbackNearby() throws GeneralSecurityException {
+    /**
+     * @param context the app's context, for her in-memory store
+     * @throws Exception when her identity or store cannot be made
+     */
+    public LoopbackNearby(final Context context) throws Exception {
         final DevicePeers peers = new DevicePeers();
         final DevicePeers.Party person = peers.new Party(7); // lumoslint:allow-literal - a distinct test identity
         aanya = new DiscoveryEngine(
@@ -81,6 +95,30 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
                 },
                 HANDSHAKE_MS);
         theirs.execute(aanya::start);
+        desk = new AanyasDesk(context, person.peerId(), aanya, theirs, LoopbackNearby::now);
+        air.scheduleWithFixedDelay(
+                () -> theirs.execute(() -> {
+                    final long now = now();
+                    if (appVisible) {
+                        aanya.onSighting(new ScanSighting(ME, null, null, SIGNAL_DBM, now));
+                    }
+                    aanya.tick(now);
+                }),
+                SIGHTING_EVERY_MS,
+                SIGHTING_EVERY_MS,
+                TimeUnit.MILLISECONDS);
+    }
+
+    /** @return the card keys Aanya's phone shows now: the app's, once her phone met it */
+    public List<String> aanyaSees() {
+        return AanyasDesk.ask(
+                theirs,
+                () -> aanya.cards().stream().map(PresenceTable.Card::peerKey).collect(Collectors.toList()));
+    }
+
+    /** @return Aanya's consent desk: what reached her, and her answers */
+    public AanyasDesk aanya() {
+        return desk;
     }
 
     /** @return how many links the other person has answered (one per HELLO) */
@@ -92,6 +130,7 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
     public void close() {
         air.shutdownNow();
         theirs.shutdownNow();
+        desk.close();
     }
 
     private static long now() {
@@ -104,16 +143,17 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
             @Override
             public void startHint(final byte[] serviceData, final byte[] scanResponse, final Listener listener) {
                 // Always on air: no failure to report.
+                appVisible = true;
             }
 
             @Override
             public void startDegraded(final Listener listener) {
-                // Always on air: no failure to report.
+                appVisible = true;
             }
 
             @Override
             public void stop() {
-                // Nothing to stop.
+                appVisible = false;
             }
         };
     }
@@ -177,7 +217,7 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
             if (!AANYA.equals(linkToken)) {
                 return;
             }
-            final String theirHandle = "s" + serverHandles.incrementAndGet();
+            final String theirHandle = "loop-s" + serverHandles.incrementAndGet();
             theirHandleOf.put(handle, theirHandle);
             ourHandleOf.put(theirHandle, handle);
             hellosAnswered.incrementAndGet();
@@ -204,12 +244,22 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
         }
     }
 
-    /** The other person's side: answers on the link the app opened. */
+    /** The other person's side: answers on the links the app opens, and dials the app while it is visible. */
     private final class TheirRadio implements DiscoveryRadio {
 
         @Override
         public void connect(final String handle, final String linkToken) {
-            // This person only answers; the app does the connecting.
+            final DiscoveryEngine engine = ours;
+            if (!ME.equals(linkToken) || engine == null || !appVisible) {
+                // A connect that never completes is reported closed, as the adapters do.
+                theirs.execute(() -> aanya.onLinkClosed(handle));
+                return;
+            }
+            final String ourHandle = "loop-c" + serverHandles.incrementAndGet();
+            ourHandleOf.put(handle, ourHandle);
+            theirHandleOf.put(ourHandle, handle);
+            ourExecutor.execute(() -> engine.onCentralSubscribed(ourHandle, now()));
+            theirs.execute(() -> aanya.onLinkReady(handle, now()));
         }
 
         @Override

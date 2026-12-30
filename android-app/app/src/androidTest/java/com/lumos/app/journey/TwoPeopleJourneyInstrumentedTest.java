@@ -1,34 +1,39 @@
 /*
- * Lumos - android-app/app / Two people in one room, end to end on a device: going visible finds the other person after a real handshake.
+ * Lumos - android-app/app / Two people in one room, end to end on a device: they find each other, ask, match on one code, or hear nothing after Not now.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: TRS-TST-001, SRS-NBY-001, SRS-NBY-004
+ * Implements: TRS-TST-001, SRS-NBY-001, SRS-NBY-004, SRS-MAT-001, SRS-MAT-002
  * ADRs: ADR-002, ADR-003, ADR-012
  * Threading: test-only
- * Notes: G1 step 2a (docs/plans/g1-two-person-journey.md). CI's emulator has
+ * Notes: G1 steps 2a and 2b (docs/plans/g1-two-person-journey.md). CI's emulator has
  * no Bluetooth, so the app's three radios are LoopbackNearby's: one other
  * person, Aanya, is in range, and her own DiscoveryEngine answers the app's
  * HELLO with a signed identity. Everything above the radio is the app's.
  * The host builds its radios once per process, at the end of the first
  * onboarding, so this journey must run in a process of its own: it runs only
  * when the instrumentation argument lumosLoopback is true, which CI passes in
- * a separate `am instrument` run after the full suite. Granting the location
- * permission is the person tapping Allow; the refusal path is J5, in
- * FirstDayJourneyInstrumentedTest. Interest, the match moment and "Not now"
- * (step 2b) need Aanya to hold a consent desk and are not here yet.
+ * separate `am instrument` run after the full suite, one journey a process
+ * (each needs a fresh room). Granting the location permission is the person
+ * tapping Allow; the refusal path is J5, in FirstDayJourneyInstrumentedTest.
+ * Aanya's side is read from her own consent desk (AanyasDesk), the way her
+ * phone's screen would show it. Chat stops here: it needs a relay (G5).
  */
 
 package com.lumos.app.journey;
 
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.os.Build;
 import android.widget.DatePicker;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.By;
 import com.lumos.app.AppHost;
 import com.lumos.app.R;
 import com.lumos.app.ble.BlePermissions;
+import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.nearby.LoopbackNearby;
+import java.util.List;
 import org.junit.After;
 import org.junit.Assume;
 import org.junit.Before;
@@ -44,6 +49,9 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
     /** A sighting a second, then a handshake: well inside this. */
     private static final long FOUND_MS = 30_000; // lumoslint:allow-literal - a generous bound for the first card
 
+    /** Long enough for an answer to have crossed back, had one been sent. */
+    private static final long QUIET_MS = 5_000; // lumoslint:allow-literal - several link rounds
+
     private LoopbackNearby room;
 
     @Before
@@ -51,7 +59,7 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         Assume.assumeTrue(
                 "runs in its own process: pass -e " + LOOPBACK_ARGUMENT + " true",
                 "true".equals(InstrumentationRegistry.getArguments().getString(LOOPBACK_ARGUMENT)));
-        room = new LoopbackNearby();
+        room = new LoopbackNearby(context);
         AppHost.setRadiosForTest(room);
     }
 
@@ -66,6 +74,77 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
     /** G1 4.1: going visible, the person meets the one other person nearby, after a real HELLO. */
     @Test
     public void twoPeopleInOneRoomFindEachOther() throws Exception {
+        meetsAanya();
+        steps.when(
+                "they stop being visible",
+                () -> steps.scrollsTo(steps.id("stop_nearby"), "Stop").click());
+        steps.then("Lumos says they are not visible, and the Stop button goes", () -> {
+            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.id("stop_nearby"), "a Stop button with nothing to stop");
+        });
+    }
+
+    /** G1 4.2 to 4.4: they ask, Aanya sees only what they chose, she says yes, and both see one code. */
+    @Test
+    public void theyAskAanyaSaysYesAndBothSeeTheSameCode() throws Exception {
+        meetsAanya();
+        steps.when(
+                "they tap Interested on her card",
+                () -> steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested")
+                        .click());
+        steps.then(
+                "Lumos says the request was sent, and nothing more",
+                () -> steps.sees(steps.words(R.string.nearby_sent_delivered), "Request sent", FOUND_MS));
+        final ConsentDesk.Incoming[] asked = new ConsentDesk.Incoming[1];
+        steps.then("Aanya's phone has exactly one request, and it shows nothing of their profile", () -> {
+            JourneySteps.eventually(() -> incoming().size() == 1, "the request on her phone");
+            asked[0] = incoming().get(0);
+            // Every answer is for matches only by default, so someone nearby sees nothing.
+            assertTrue(
+                    "she sees nothing they did not choose to show",
+                    asked[0].fields().isEmpty());
+        });
+        steps.when("Aanya says yes", () -> room.aanya().interestedIn(asked[0].peerKey()));
+        steps.then("both phones show the match, with the same code to check before meeting", () -> {
+            JourneySteps.eventually(() -> momentOnHerPhone() != null, "the match on her phone");
+            final String code = String.join(" ", momentOnHerPhone().token().emoji());
+            steps.sees(steps.words(R.string.match_title), "It's a match", FOUND_MS);
+            steps.sees(By.textContains(code), "the code she sees too");
+        });
+        steps.when("they tap OK", () -> steps.taps(By.text(context.getString(R.string.match_ok)), "OK"));
+        steps.then("the moment closes", () -> steps.doesNotSee(steps.words(R.string.match_title), "It's a match"));
+    }
+
+    /** G1 4.6: Aanya asks first; "Not now" tells her nothing, and nothing matches. */
+    @Test
+    public void aanyaAsksAndNotNowTellsHerNothing() throws Exception {
+        meetsAanya();
+        steps.when("Aanya's phone meets theirs and she taps Interested", () -> {
+            JourneySteps.eventually(() -> !aanyaSees().isEmpty(), "their card on her phone");
+            room.aanya().interestedIn(aanyaSees().get(0));
+        });
+        steps.then("they see someone is interested, with her name and nothing else", () -> {
+            steps.sees(steps.words(R.string.nearby_request_title), "Someone nearby is interested", FOUND_MS);
+            steps.scrollsTo(By.text("Aanya"), "her name");
+            steps.scrollsTo(steps.words(R.string.nearby_request_no), "Not now");
+            steps.everyTappableThingIsNamedAndBigEnough("a request");
+        });
+        steps.when(
+                "they tap Not now",
+                () -> steps.taps(By.text(context.getString(R.string.nearby_request_no)), "Not now"));
+        steps.then("the request goes, and nothing matches", () -> {
+            steps.doesNotSee(steps.words(R.string.nearby_request_title), "the request");
+            Thread.sleep(QUIET_MS);
+            steps.doesNotSee(steps.words(R.string.match_title), "It's a match");
+        });
+        steps.then("Aanya's phone hears nothing: her request still reads as delivered, and no match", () -> {
+            assertNull("no match on her phone", momentOnHerPhone());
+            assertTrue("nothing came back to her", incoming().isEmpty());
+        });
+    }
+
+    /** Set up, go visible, and see Aanya's card after her phone answered. */
+    private void meetsAanya() throws Exception {
         steps.given("a person has just set Lumos up, and Aanya is nearby with Lumos open", this::setsUp);
         steps.then("before they go visible, nobody is shown and nothing was sent", () -> {
             steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
@@ -79,9 +158,7 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
             steps.scrollsTo(steps.words(R.string.visible_nearby_action_hour), "Be visible for an hour")
                     .click();
         });
-        steps.then("they are visible, with a way to stop", () -> {
-            steps.scrollsTo(steps.id("stop_nearby"), "Stop");
-        });
+        steps.then("they are visible, with a way to stop", () -> steps.scrollsTo(steps.id("stop_nearby"), "Stop"));
         steps.then("Aanya appears as someone nearby, after her phone answered the handshake", () -> {
             steps.sees(steps.words(R.string.nearby_card_title), "Someone nearby", FOUND_MS);
             assertTrue("her phone answered a link", room.linksAnswered() >= 1);
@@ -89,13 +166,18 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
             steps.scrollsTo(steps.words(R.string.nearby_card_hide), "Hide");
             steps.everyTappableThingIsNamedAndBigEnough("Nearby with someone on it");
         });
-        steps.when(
-                "they stop being visible",
-                () -> steps.scrollsTo(steps.id("stop_nearby"), "Stop").click());
-        steps.then("Lumos says they are not visible, and the Stop button goes", () -> {
-            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
-            steps.doesNotSee(steps.id("stop_nearby"), "a Stop button with nothing to stop");
-        });
+    }
+
+    private List<ConsentDesk.Incoming> incoming() {
+        return room.aanya().incoming();
+    }
+
+    private ConsentDesk.Moment momentOnHerPhone() {
+        return room.aanya().moment();
+    }
+
+    private List<String> aanyaSees() {
+        return room.aanyaSees();
     }
 
     /** The quickest adult onboarding; its every check is in FirstDayJourneyInstrumentedTest. */

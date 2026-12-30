@@ -70,6 +70,11 @@ final class DevicePeers {
             return new HelloExchange(this::sign, fields);
         }
 
+        /** @return the peer identifier every phone derives from this identity's Ed25519 key */
+        byte[] peerId() {
+            return Hello.peerId(fields.ed25519Public());
+        }
+
         /** @return this identity as the app's own NearbyIdentity: keyed links, HELLO v2, as a phone speaks */
         DiscoveryIdentity keyed() {
             final IdentityKeyRecord record = new IdentityKeyRecord(

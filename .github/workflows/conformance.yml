@@ -345,17 +345,21 @@ jobs:
           ram-size: 2048M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          # Then the two-person journey (G1), in a process of its own: the app
-          # builds its radios once per process, and this journey needs the
-          # loopback ones. `am instrument` exits 0 even when a test fails, so
-          # the run passes only on an "OK (N tests)" line with N at least 1.
+          # Then the two-person journeys (G1), each in a process of its own: the
+          # app builds its radios once per process, and each journey needs a
+          # fresh room of loopback ones. `am instrument` exits 0 even when a
+          # test fails, so each passes only on its own "OK (1 test)" line.
           # (One command a line: the emulator runner runs each line on its own.)
           script: |
             ./gradlew -PlumosAndroid=true :app:connectedDevDebugAndroidTest --no-daemon --console=plain
             adb install -r -t android-app/app/build/outputs/apk/dev/debug/app-dev-debug.apk
             adb install -r -t android-app/app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk
-            adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee two-people.txt
-            grep -Eq '^OK \([1-9][0-9]* tests?\)' two-people.txt || { echo "::error::the two-person journey did not pass"; exit 1; }
+            adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#twoPeopleInOneRoomFindEachOther com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey twoPeopleInOneRoomFindEachOther did not pass"; exit 1; }
+            adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#theyAskAanyaSaysYesAndBothSeeTheSameCode com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey theyAskAanyaSaysYesAndBothSeeTheSameCode did not pass"; exit 1; }
+            adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#aanyaAsksAndNotNowTellsHerNothing com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey aanyaAsksAndNotNowTellsHerNothing did not pass"; exit 1; }
 
       - name: upload instrumented results
         if: always()
