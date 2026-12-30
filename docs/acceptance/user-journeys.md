@@ -32,14 +32,17 @@ Android tests are named by class. iPhone tests are named by class too, and
 |---|---|---|
 | Device: `FirstDayJourneyInstrumentedTest.aPersonsFirstDay`, `OnboardingActivityInstrumentedTest`, `OnboardingInstrumentedTest` (AT-002) | Device: `PersonJourneyUITests.testAPersonsFirstDay` | — |
 
-### J1b. Someone under 18 is stopped
+### J1b. Someone under 18 is stopped, and stays stopped
 - **Given** a phone that has never had Lumos
 - **When** they give a date of birth under 18
 - **Then** they are told they must be 18, and there is no button forward
+- **And** the phone keeps only an empty marker: no date of birth, no key, no store
+- **When** they close Lumos and open it again
+- **Then** it opens on the same refusal, not the age gate (owner ruling Q1, 2026-12-30)
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Logic: `OnboardingMachineTest`, `OnboardingServiceTest`. Gap on device (see open question Q1) | Device: `PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor`; Logic: `OnboardingTests` | — |
+| Device: `FirstDayJourneyInstrumentedTest.aPersonUnderEighteenIsStoppedAndStaysStopped`; Logic: `AgeRefusalTest`, `OnboardingMachineTest`, `OnboardingServiceTest` | Device: `PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor`; Logic: `AgeRefusalTests`, `AppBootstrapTests.testARememberedAgeRefusalIsTheFirstScreenOfAFreshInstall`, `OnboardingTests` | — |
 
 ### J1c. Nothing opens before consent
 - **Given** a fresh install
@@ -342,8 +345,9 @@ them.
 4. **G5. Chat on the real app.** Every Android build flavor's `RELAY_BASE_URL` is empty, and the iPhone's relay is not deployed either, so the real app never starts its chat stack. Matches and Chats stay empty, and nobody can chat. Chat is proven per screen (scripted source) and in logic, including X3DH and the ratchet on the emulator. A real-app chat journey needs the staging relay (owner, `docs/ops/staging-deploy.md`), or CI's `lumosd` from the staging-integration job, reached from the emulator.
 5. **G4. Set-up failure on device,** on both phones.
 
-## Open question for the owner
+## Owner decisions recorded here
 
-**Q1.** Today a person stopped at the age gate can close the app, reopen it and enter
-another date (both phones keep the answer only while the app runs). Should a refusal
-be remembered on the phone?
+**Q1 (answered 2026-12-30: remember it).** Until then, a person stopped at the
+age gate could close the app, reopen it and enter another date. Both phones now
+keep an empty marker on the phone, and reopening shows the refusal again. Only
+removing Lumos clears it.

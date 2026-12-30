@@ -74,6 +74,8 @@ public final class AppBootstrap: @unchecked Sendable {
     public enum Outcome: Sendable {
         /// No key root or no identity: start at onboarding.
         case notOnboarded
+        /// No install, and this phone refused the age gate before (owner ruling Q1).
+        case refusedBefore
         /// Onboarded; the handles.
         case ready(Ready)
         /// A key root or store that exists but cannot be opened; the
@@ -127,6 +129,20 @@ public final class AppBootstrap: @unchecked Sendable {
     /// - Parameter done: receives the outcome on the main actor
     public func start(_ done: @escaping @MainActor @Sendable (Outcome) -> Void) {
         desk.run({ self.boot() }, then: done)
+    }
+
+    /// The age gate's remembered refusal, beside the store (owner ruling Q1).
+    private var ageRefusal: AgeRefusal {
+        AgeRefusal(directory: config.databaseURL.deletingLastPathComponent())
+    }
+
+    /// Remembers that the age gate refused, on the desk lane. A marker that
+    /// cannot be written leaves the gate shut for this run; the next launch
+    /// would ask again, which is the behaviour before the ruling.
+    public func rememberAgeRefusal() {
+        let refusal = ageRefusal
+        let config = self.config
+        desk.async { try? refusal.remember(excludeFromBackup: config.excludeFromBackup) }
     }
 
     /// Creates the key root, the store and the identity for the accepted consent, on the desk lane.
@@ -189,7 +205,9 @@ public final class AppBootstrap: @unchecked Sendable {
         // Each stage names itself, so the failure screen can say which one failed.
         var stage = BootFailure.keys
         do {
-            guard let root = try KeyRoot.open(from: config.vault) else { return .notOnboarded }
+            guard let root = try KeyRoot.open(from: config.vault) else {
+                return ageRefusal.remembered ? .refusedBefore : .notOnboarded
+            }
             stage = .store
             let store = try AppBoot.openStore(root, config)
             stage = .identity

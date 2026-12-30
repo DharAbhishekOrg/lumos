@@ -106,6 +106,11 @@ age and then **discards it**. What is kept is the fact that you passed, the
 date you passed, and the minimum you were checked against. Your date of birth
 is not saved on your phone and is not sent anywhere.
 
+If the date given is under the minimum age, Lumos keeps one thing on that
+phone: an empty marker saying the age check said no, so that Lumos stays closed
+when it is opened again. It holds no date and nothing about you, never leaves
+the phone, and is removed when Lumos is removed.
+
 ## Your photos
 
 When you add a photo, Lumos removes the hidden data that cameras add to image
@@ -156,6 +161,7 @@ above is `docs/privacy/data-map.md`.
 | Relay retention "at most 30 days" | `RELAY_ENVELOPE_TTL_DAYS`. | §2.8 |
 | **Removed** "the app's recovery setup makes one you control" | No screen in either app opens the recovery setup yet (the format is built and tested, the screen is not). The shipped sentence promises a feature a user cannot find. Put it back when the screen ships. | §2.5 |
 | **Removed** "delete your profile, reset your identity"; unmatch and block named | Neither app has a separate profile delete or identity reset: the emergency wipe does both. Unmatch and block exist, and the person is not told (the chat's safety sheet). | §2.4 |
+| The age-gate refusal marker | Owner ruling Q1 (2026-12-30): an empty file, kept on the phone only, until Lumos is removed. | §2.3 |
 | "Wi-Fi network you are on" added to Nearby | S9, ADR-018: same-Wi-Fi discovery and links. | §2.6 |
 
 ### To add when S10 ships (owner ruling 2026-12-29)

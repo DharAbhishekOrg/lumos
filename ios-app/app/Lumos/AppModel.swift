@@ -105,6 +105,9 @@ final class AppModel: ObservableObject {
         switch outcome {
         case .notOnboarded:
             phase = .onboarding(onboarding.machine.state)
+        case .refusedBefore:
+            // Owner ruling Q1: the gate said no on an earlier launch.
+            phase = .onboarding(onboarding.refusalRemembered())
         case .ready(let ready):
             becomeReady(ready)
         case .failed(let code):
@@ -114,7 +117,12 @@ final class AppModel: ObservableObject {
 
     /// The age gate's answer. The date is judged and dropped: nothing keeps it.
     func declareAge(dateOfBirth: Date) {
-        phase = .onboarding(onboarding.declareAge(dateOfBirth: dateOfBirth, today: Date()))
+        let judged = onboarding.declareAge(dateOfBirth: dateOfBirth, today: Date())
+        if judged == .blockedUnderAge {
+            // Owner ruling Q1: kept on this phone, off the main actor.
+            bootstrap.rememberAgeRefusal()
+        }
+        phase = .onboarding(judged)
     }
 
     /// The text of one shipped document, for reading before accepting.

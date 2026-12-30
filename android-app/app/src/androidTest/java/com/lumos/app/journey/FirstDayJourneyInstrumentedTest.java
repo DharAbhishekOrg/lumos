@@ -52,6 +52,7 @@ import com.lumos.app.R;
 import com.lumos.app.conversation.ConversationActivity;
 import com.lumos.app.home.HomeActivity;
 import com.lumos.app.nearby.NearbyActivity;
+import com.lumos.app.onboarding.AgeRefusal;
 import com.lumos.app.onboarding.OnboardingActivity;
 import com.lumos.app.store.room.LumosRoomDatabase;
 import java.security.KeyStore;
@@ -80,6 +81,7 @@ public final class FirstDayJourneyInstrumentedTest {
 
     private void wipeInstall() throws Exception {
         AppBoot.keyRootFile(context).delete();
+        AgeRefusal.of(context).file().delete();
         context.deleteDatabase(LumosRoomDatabase.DATABASE_FILE);
         final KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
         keyStore.load(null);
@@ -150,6 +152,53 @@ public final class FirstDayJourneyInstrumentedTest {
         triesToBeVisibleAndSaysNoToThePermission();
         opensTheWipeScreenButKeepsEverything();
         reopensAndFindsEverythingKept();
+    }
+
+    /** J1b: someone under 18 is stopped, and stays stopped after closing and reopening (owner ruling Q1). */
+    @Test
+    public void aPersonUnderEighteenIsStoppedAndStaysStopped() throws Exception {
+        steps.given(
+                "a phone that has never had Lumos",
+                () -> assertFalse("no refusal yet", AgeRefusal.of(context).remembered()));
+        steps.when("they give a date of birth that is under 18 and continue", () -> {
+            openLumos();
+            steps.sees(steps.words(R.string.age_gate_title), "How old are you?");
+            final java.time.LocalDate sixteen =
+                    java.time.LocalDate.now().minusYears(16); // lumoslint:allow-literal - a minor
+            instrumentation.runOnMainSync(() -> ((DatePicker) resumedOnMain().findViewById(R.id.age_picker))
+                    .updateDate(sixteen.getYear(), sixteen.getMonthValue() - 1, sixteen.getDayOfMonth()));
+            JourneySteps.eventually(
+                    () -> steps.device()
+                            .findObject(steps.id("onboarding_action"))
+                            .isEnabled(),
+                    "Continue to turn on");
+            steps.taps(steps.id("onboarding_action"), "Continue");
+        });
+        steps.then("they are told they must be 18, with no way forward", () -> {
+            steps.sees(steps.words(R.string.age_gate_blocked_title), "You need to be 18");
+            steps.doesNotSee(steps.id("onboarding_action"), "a button forward");
+            steps.doesNotSee(steps.id("doc_terms"), "the documents");
+            steps.everyTappableThingIsNamedAndBigEnough("the under-18 screen");
+        });
+        steps.then("the phone remembers only that the gate said no", () -> {
+            JourneySteps.eventually(() -> AgeRefusal.of(context).remembered(), "the refusal to be kept");
+            assertTrue("the marker is empty", AgeRefusal.of(context).file().length() == 0L);
+            assertFalse("no key root was made", AppBoot.keyRootFile(context).exists());
+            assertFalse(
+                    "no store was made",
+                    context.getDatabasePath(LumosRoomDatabase.DATABASE_FILE).exists());
+        });
+        steps.when("they close Lumos and open it again", () -> {
+            steps.device().pressHome();
+            // As after a restart: nothing of this run's onboarding is left in memory.
+            ((LumosApplication) context).forgetOnboardingInProgress();
+            openLumos();
+        });
+        steps.then("it opens on the same refusal, not on the age gate", () -> {
+            steps.sees(steps.words(R.string.age_gate_blocked_title), "You need to be 18");
+            steps.doesNotSee(steps.id("age_picker"), "the date picker");
+            steps.doesNotSee(steps.id("onboarding_action"), "a button forward");
+        });
     }
 
     /** J4b, J6d, J8 preview: learning how Nearby works, a time chooser left alone, and a fuller profile. */

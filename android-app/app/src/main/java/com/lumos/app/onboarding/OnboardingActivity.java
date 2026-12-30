@@ -85,6 +85,7 @@ public final class OnboardingActivity extends AppCompatActivity {
                 onboarded = null;
             }
             final LocalStore done = onboarded;
+            final boolean refusedBefore = done == null && AgeRefusal.of(this).remembered();
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
@@ -93,6 +94,10 @@ public final class OnboardingActivity extends AppCompatActivity {
                     app.onboardingCompleted(done);
                     openHome();
                 } else {
+                    if (refusedBefore) {
+                        // Owner ruling Q1: the gate said no on an earlier launch.
+                        service.refusalRemembered();
+                    }
                     render();
                 }
             });
@@ -113,13 +118,32 @@ public final class OnboardingActivity extends AppCompatActivity {
         findViewById(id).setOnClickListener(view -> startActivity(LegalDocumentActivity.intent(this, document)));
     }
 
+    /**
+     * Keeps the refusal on this phone (owner ruling Q1), off the main thread.
+     * If the write fails the gate still holds for this run; the next launch
+     * would ask again, which is the behaviour before the ruling.
+     */
+    private void rememberRefusal() {
+        final AgeRefusal refusal = AgeRefusal.of(this);
+        worker.execute(() -> {
+            try {
+                refusal.remember();
+            } catch (final IOException unwritable) {
+                // Nothing more to do: the screen is already the refusal.
+            }
+        });
+    }
+
     /** The action button's meaning for the current step. */
     private void act() {
         switch (service.machine().state()) {
             case AGE_GATE:
                 final DatePicker picker = findViewById(R.id.age_picker);
-                service.declareAge(
+                final OnboardingState judged = service.declareAge(
                         LocalDate.of(picker.getYear(), picker.getMonth() + 1, picker.getDayOfMonth()), LocalDate.now());
+                if (judged == OnboardingState.BLOCKED_UNDER_AGE) {
+                    rememberRefusal();
+                }
                 render();
                 break;
             case LEGAL_CONSENT:

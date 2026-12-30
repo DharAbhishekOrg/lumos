@@ -183,6 +183,20 @@ final class AppBootstrapTests: XCTestCase {
         XCTAssertEqual(vault.loads, 1)
     }
 
+    func testARememberedAgeRefusalIsTheFirstScreenOfAFreshInstall() throws {
+        let vault = CountingVault()
+        let boot = bootstrap(vault, lanes: Lanes())
+        boot.rememberAgeRefusal()
+        // The desk lane is serial: the refusal is written before the start runs.
+        let outcome: Box<AppBootstrap.Outcome> = result("start") { boot.start($0) }
+        guard case .refusedBefore? = outcome.value else {
+            return XCTFail("a refused phone starts refused: \(String(describing: outcome.value))")
+        }
+        let marker = directory.appendingPathComponent(AgeRefusal.name)
+        XCTAssertEqual(try Data(contentsOf: marker).count, 0, "the marker holds nothing about the person")
+        XCTAssertEqual(vault.loads, 1, "nothing else was opened")
+    }
+
     func testCreatingTheInstallThenStartingOpensItWithOneKeyRootRead() throws {
         let vault = CountingVault()
         let lanes = Lanes()

@@ -121,6 +121,7 @@ precisely what makes it a design input.
 | Field | Class | Purpose | Lawful basis (working position) | Store | Leaves device? | Retention |
 | --- | --- | --- | --- | --- | --- | --- |
 | Age-gate affirmation + timestamp | P | Adult-only eligibility evidence | Legal obligation | DB | No | Until wipe |
+| Age-gate refusal marker (an empty file; its existence is the record: no date of birth, age, time or identifier) | O | Keeps someone stopped at the age gate stopped after reopening (owner ruling Q1, 2026-12-30) | Legal obligation | File beside the key root (Android no-backup folder) or the store (iPhone, excluded from backup) | No | Until Lumos is removed from the phone |
 | Accepted Terms / Privacy / Community Rules versions | P | Consent evidence | Legal obligation | DB | No | Until wipe |
 | Local-radio disclosure acknowledgement | P | Informed consent to BLE use | Consent | DB | No | Until wipe |
 | Permission grant state | O | Feature availability | Legitimate interest | Platform-owned | No | Platform-managed |

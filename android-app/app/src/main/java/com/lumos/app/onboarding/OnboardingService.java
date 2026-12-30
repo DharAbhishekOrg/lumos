@@ -116,6 +116,16 @@ public final class OnboardingService {
     }
 
     /**
+     * The phone refused the age gate on an earlier launch (owner ruling Q1):
+     * the gate is shut again, with nothing about the person known.
+     *
+     * @return the state after: BLOCKED_UNDER_AGE from the age gate, otherwise unchanged
+     */
+    public OnboardingState refusalRemembered() {
+        return machine.on(new OnboardingEvent.RefusalRemembered());
+    }
+
+    /**
      * Step two: accept the documents that were shown (SRS-ONB-002). The
      * versions come from the documents themselves, so what is recorded is what
      * was displayed. Held until the identity is created.
