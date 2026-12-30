@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -1722,7 +1722,8 @@
     "java:app-dev:VisibleNearbyDurationTest.theDefaultSessionEndsExactlyOnTheRegisterDefault",
     "java:app-dev:VisibleNearbyDurationTest.aCustomDurationIsHeldToTheRegisterBounds",
     "java:app-dev:VisibleNearbyDurationTest.untilVenueExitEndsOnTheVenueEventAndOnlyThen",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
    ],
    "evidence": [],
    "adr": [
@@ -1741,7 +1742,8 @@
    "tests": [
     "java:app-dev:VisibleNearbyDurationTest.theDefaultSessionEndsExactlyOnTheRegisterDefault",
     "java:app-dev:OnboardingCopyTest.theVisibilityCopyPromisesSelfExpiryAndNeverSelfStart",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
    ],
    "evidence": [],
    "adr": [
@@ -3655,7 +3657,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -4466,7 +4468,8 @@
     "swift:LumosAppShell:OnboardingTests.testVisibleNearbyIsOffOnAFreshDevice",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
     "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
    ],
    "evidence": [],
    "adr": [
@@ -4591,7 +4594,8 @@
     "java:app-instrumented:RoomStoreInstrumentedTest.theGeneratedDaoRoundTripsASealedRow",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
     "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
    ],
    "evidence": [],
    "adr": [],
@@ -4611,7 +4615,8 @@
     "java:app-dev:ProfileRepositoryTest.selfDescriptionIsFreeTextNotAFixedOption",
     "swift:LumosAppShell:ProfileTests.testTheThreeAnswerStatesAreDistinct",
     "swift:LumosAppShell:ProfileTests.testSelfDescriptionIsFreeTextNotAFixedOption",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
    ],
    "evidence": [],
    "adr": [],
@@ -4633,7 +4638,8 @@
     "swift:LumosAppShell:ProfileTests.testNoPreviewEverExposesAFieldThePolicyHides",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
     "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
    ],
    "evidence": [],
    "adr": [],
@@ -4731,7 +4737,8 @@
     "swift:LumosAppShell:ProfileTests.testTighteningThePolicyChangesTheNextPreviewImmediately",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
     "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
    ],
    "evidence": [],
    "adr": [],
@@ -6709,7 +6716,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6719,7 +6726,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6729,7 +6736,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6753,7 +6760,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6775,7 +6782,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6794,7 +6801,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6804,7 +6811,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6814,7 +6821,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6824,7 +6831,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6834,7 +6841,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6844,7 +6851,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -6854,7 +6861,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -7537,7 +7544,7 @@
     "evidence/wp01/owner-laptop-run-2026-11-30.md"
    ],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -7637,7 +7644,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8775,7 +8782,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8785,7 +8792,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8805,7 +8812,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8815,7 +8822,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8825,7 +8832,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8835,7 +8842,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8857,7 +8864,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8867,7 +8874,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8877,7 +8884,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8887,7 +8894,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8897,7 +8904,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -8907,7 +8914,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -10109,7 +10116,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -10139,7 +10146,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {
@@ -10214,7 +10221,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "d29a148",
+   "last_commit": "a7f7fca",
    "updated": "2026-12-30"
   },
   {

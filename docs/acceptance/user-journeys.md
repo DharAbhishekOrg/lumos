@@ -99,7 +99,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Device: `FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile` (pronouns and "Looking for" picked, sexuality declined; a match sees every answer and never the declined one); Screen: `ProfilePanelInstrumentedTest.nameAndAgeCompleteTheProfileAndDeclineIsKeptAsItself` | Logic: `ProfileEditorTests` | — |
+| Device: `FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile` (pronouns and "Looking for" picked, sexuality declined; a match sees every answer and never the declined one); Screen: `ProfilePanelInstrumentedTest.nameAndAgeCompleteTheProfileAndDeclineIsKeptAsItself` | Device: `PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile`; Logic: `ProfileEditorTests` | — |
 
 ### J4c. Photos
 - **Given** a profile
@@ -147,7 +147,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Device: `FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile` | Gap on device | — |
+| Device: `FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile` | Device: `PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile` | — |
 
 ### J6c. Bluetooth off, busy or missing
 - **Given** each radio situation

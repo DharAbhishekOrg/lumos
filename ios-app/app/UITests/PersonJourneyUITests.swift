@@ -134,6 +134,62 @@ final class PersonJourneyUITests: XCTestCase {
         }
     }
 
+    /// J4b, J6d: learning how Nearby works, a time chooser left alone, and a fuller profile.
+    func testAPersonLearnsHowNearbyWorksAndShapesTheirProfile() throws {
+        onboards(checkWhole: false)
+        step("When they open How this works") {
+            scrollTo(app.buttons["How this works"]).tap()
+        }
+        step("Then it says Lumos never turns visible by itself, and that seeing others needs being seen") {
+            sees(text(startingWith: "Lumos never turns this on by itself"), "that it never turns on by itself")
+            sees(text(startingWith: "You see people nearby only while they can see you too."), "that it is mutual")
+            app.buttons["Got it"].tap()
+            sees(app.staticTexts["You're not visible"], "You're not visible")
+        }
+        step("When they open Choose how long and change their mind (or are told why they cannot)") {
+            let choose = scrollTo(app.buttons["Choose how long"])
+            sees(choose, "Choose how long")
+            if choose.isEnabled {
+                choose.tap()
+                sees(app.navigationBars["For a time you choose"], "the time chooser")
+                app.navigationBars["For a time you choose"].buttons["Cancel"].tap()
+            } else {
+                sees(explanation(), "a sentence saying why it is off")
+            }
+        }
+        step("Then nothing changed: they are still not visible") {
+            sees(app.staticTexts["You're not visible"], "You're not visible")
+            XCTAssertFalse(app.staticTexts["You are visible to people nearby"].exists, "not visible")
+        }
+        step("Given a name and an age") {
+            tab("Profile").tap()
+            typeAnswer("Name", name)
+            chooseAge()
+        }
+        step("When they pick their pronouns and what they are looking for") {
+            pick("Pronouns", "she/her")
+            pick("Looking for", "New friends")
+        }
+        step("When they would rather not say their sexuality") {
+            scrollTo(button(startingWith: "Sexuality")).tap()
+            let decline = app.buttons["Prefer not to say"]
+            sees(decline, "Prefer not to say")
+            decline.tap()
+        }
+        step("Then the line says Prefer not to say, kept as itself") {
+            let line = scrollTo(button(startingWith: "Sexuality"))
+            XCTAssertTrue(line.label.contains("Prefer not to say"), "the line reads: \(line.label)")
+        }
+        step("Then a match sees each answer, and never the one they declined") {
+            previewAs(
+                "As a match", shows: [name, band, "she/her", "New friends"],
+                hides: ["Prefer not to say", "Sexuality"])
+        }
+        step("Then someone nearby still sees nothing") {
+            preview(shows: nil, hides: name)
+        }
+    }
+
     /// J10: the first day at the largest standard text size; every step's action stays whole on screen.
     func testTheFirstDayAtTheLargestTextSize() throws {
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
@@ -224,18 +280,10 @@ final class PersonJourneyUITests: XCTestCase {
             preview(shows: nil, hides: nil)
         }
         step("When they type their name and save it") {
-            scrollTo(button(startingWith: "Name")).tap()
-            let field = app.textFields.firstMatch
-            sees(field, "the name field")
-            field.tap()
-            field.typeText(name)
-            app.buttons["Save"].tap()
+            typeAnswer("Name", name)
         }
         step("When they choose their age band") {
-            scrollTo(button(startingWith: "Age")).tap()
-            let choice = button(startingWith: band)
-            sees(choice, "the \(band) band")
-            choice.tap()
+            chooseAge()
         }
         step("Then the card shows name and age, and the add-name-and-age note is gone") {
             app.swipeDown()
@@ -321,19 +369,53 @@ final class PersonJourneyUITests: XCTestCase {
 
     /// Opens "As someone nearby": it shows exactly `shows` (or nothing), never `hides`.
     private func preview(shows: String?, hides: String?) {
-        scrollTo(button(startingWith: "As someone nearby")).tap()
-        let alert = app.alerts["As someone nearby"]
-        sees(alert, "the nearby preview")
+        previewAs(
+            "As someone nearby", shows: shows.map { [$0] } ?? ["They see nothing from your profile yet."],
+            hides: hides.map { [$0] } ?? [])
+    }
+
+    /// Opens one audience's preview: it shows every one of `shows` and none of `hides`.
+    private func previewAs(_ title: String, shows: [String], hides: [String]) {
+        scrollTo(button(startingWith: title)).tap()
+        let alert = app.alerts[title]
+        sees(alert, "the preview \(title.lowercased())")
         let body = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
-        if let shows {
-            XCTAssertTrue(body.contains(shows), "the preview shows \(shows): \(body)")
-        } else {
-            XCTAssertTrue(body.contains("They see nothing from your profile yet."), "the preview is empty: \(body)")
+        for one in shows {
+            XCTAssertTrue(body.contains(one), "the preview shows \(one): \(body)")
         }
-        if let hides {
-            XCTAssertFalse(body.contains(hides), "the preview never shows \(hides): \(body)")
+        for one in hides {
+            XCTAssertFalse(body.contains(one), "the preview never shows \(one): \(body)")
         }
         alert.buttons["Close"].tap()
+    }
+
+    /// Types an answer to a typed question and saves it.
+    private func typeAnswer(_ label: String, _ words: String) {
+        scrollTo(button(startingWith: label)).tap()
+        let field = app.textFields.firstMatch
+        sees(field, "the \(label.lowercased()) field")
+        field.tap()
+        field.typeText(words)
+        app.buttons["Save"].tap()
+    }
+
+    /// Chooses the 25 to 34 age band.
+    private func chooseAge() {
+        scrollTo(button(startingWith: "Age")).tap()
+        let choice = button(startingWith: band)
+        sees(choice, "the \(band) band")
+        choice.tap()
+    }
+
+    /// Picks one choice for a question with a list, and saves it.
+    private func pick(_ label: String, _ choice: String) {
+        scrollTo(button(startingWith: label)).tap()
+        let option = button(startingWith: choice)
+        sees(option, "the '\(choice)' choice")
+        option.tap()
+        app.buttons["Save"].tap()
+        let line = scrollTo(button(startingWith: label))
+        XCTAssertTrue(line.label.contains(choice), "the \(label) line reads: \(line.label)")
     }
 
     /// Taps "Be visible for an hour"; if it is off, the screen must say why in words.
