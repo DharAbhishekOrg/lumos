@@ -19,6 +19,11 @@ the same pull request.
 Android tests are named by class. iPhone tests are named by class too, and
 `PersonJourneyUITests` is the iPhone device journey.
 
+**Where each phone's journeys run.**
+- **Android:** every pull request, in the required `android instrumented tests` job.
+- **iPhone:** `.github/workflows/journeys.yml`, every night and by hand. They are not in a required check: on 2026-12-30 four Mac runs in a row ended with no result, and they blocked every iPhone pull request while they did.
+- **iPhone status:** until a journeys run passes, the iPhone "Device" entries below are written and compiled, but **not yet proven**.
+
 ---
 
 ## Feature 1: First launch
