@@ -1,0 +1,353 @@
+/*
+ * Lumos - android-app/app / One person's first day, end to end on a device: install to home, profile, Nearby, wipe screen, reopen.
+ * Author: dhar.abhishek.email@gmail.com
+ * Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-004, SRS-ONB-005, SRS-ONB-006, SRS-ONB-008, SRS-PRO-001,
+ *             SRS-PRO-003, SRS-PRO-008, SRS-PRO-010, SRS-SAF-009, SRS-SAF-010, SRS-NFR-A11Y-001, TRS-TST-001
+ * ADRs: ADR-003, ADR-012
+ * Threading: test-only
+ * Notes: Journeys J1 to J6 and J9 of docs/acceptance/user-journeys.md, on the
+ * real app: the production launcher, DeviceInstallation, Keystore, Room store,
+ * AppHost and screens, with no scripted source anywhere. Each step is a
+ * person's action found by its words on screen (UI Automator), including
+ * Android's own permission prompt, answered "Deny" as a cautious person
+ * would. The one shortcut is the date of birth, set on the picker itself,
+ * because a spinner date picker cannot be turned reliably by gestures.
+ * The wipe itself is not run here: a finished wipe ends the app's process
+ * (and with it this test), so its erasing half stays in WipeInstrumentedTest
+ * and EmergencyWipeInstrumentedTest; this journey proves the screen's guard.
+ * "Reopen" relaunches the launcher in the same process, so it proves the
+ * store, not a cold boot. The second journey repeats the first day at the
+ * largest standard text size (font scale 2.0) and checks each step's action
+ * is whole on screen (AT-023).
+ */
+
+package com.lumos.app.journey;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.widget.DatePicker;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.BySelector;
+import androidx.test.uiautomator.UiObject2;
+import com.lumos.app.AppBoot;
+import com.lumos.app.LumosApplication;
+import com.lumos.app.R;
+import com.lumos.app.conversation.ConversationActivity;
+import com.lumos.app.home.HomeActivity;
+import com.lumos.app.nearby.NearbyActivity;
+import com.lumos.app.onboarding.OnboardingActivity;
+import com.lumos.app.store.room.LumosRoomDatabase;
+import java.security.KeyStore;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** A person's first day with Lumos, on a device. */
+@RunWith(AndroidJUnit4.class)
+public final class FirstDayJourneyInstrumentedTest {
+
+    private static final String PERMISSION_UI = "com.android.permissioncontroller";
+    private static final String NAME = "Asha";
+    private static final int BIRTH_YEAR = 1990; // lumoslint:allow-literal - an adult's date of birth
+    private static final float LARGEST_TEXT = 2.0f; // lumoslint:allow-literal - Android's largest font scale
+
+    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    private final Context context = ApplicationProvider.getApplicationContext();
+    private final JourneySteps steps = new JourneySteps(context);
+
+    private void wipeInstall() throws Exception {
+        AppBoot.keyRootFile(context).delete();
+        context.deleteDatabase(LumosRoomDatabase.DATABASE_FILE);
+        final KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (keyStore.containsAlias(AppBoot.KEK_ALIAS)) {
+            keyStore.deleteEntry(AppBoot.KEK_ALIAS);
+        }
+    }
+
+    @Before
+    public void freshInstall() throws Exception {
+        wipeInstall();
+        // The real wiring: no scripted source left behind by another test.
+        HomeActivity.setSource(null);
+        HomeActivity.setProfileSource(null);
+        HomeActivity.setProfilePhotos(null);
+        ConversationActivity.setSource(null);
+        NearbyActivity.setHost(((LumosApplication) context).host());
+        textSize(1.0f);
+    }
+
+    @After
+    public void leave() throws Exception {
+        ((LumosApplication) context).host().stopNearby();
+        steps.device().pressHome();
+        textSize(1.0f);
+        NearbyActivity.setHost(null);
+        wipeInstall();
+    }
+
+    private void textSize(final float scale) throws Exception {
+        steps.device().executeShellCommand("settings put system font_scale " + scale);
+    }
+
+    private void openLumos() {
+        context.startActivity(new Intent(context, OnboardingActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+    }
+
+    private Activity resumed() {
+        final AtomicReference<Activity> found = new AtomicReference<>();
+        instrumentation.runOnMainSync(() -> {
+            final java.util.Collection<Activity> all =
+                    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED);
+            if (!all.isEmpty()) {
+                found.set(all.iterator().next());
+            }
+        });
+        return found.get();
+    }
+
+    private BySelector tab(final String name) {
+        return steps.id(name);
+    }
+
+    /** J1 to J6, J9: install, onboard, look around, fill the profile, Nearby, the wipe guard, reopen. */
+    @Test
+    public void aPersonsFirstDay() throws Exception {
+        steps.given(
+                "a phone that has never had Lumos",
+                () -> assertFalse("no key root", AppBoot.keyRootFile(context).exists()));
+        onboards(false);
+        looksAroundAnEmptyHome();
+        fillsTheProfileAndChoosesWhoSeesIt();
+        triesToBeVisibleAndSaysNoToThePermission();
+        opensTheWipeScreenButKeepsEverything();
+        reopensAndFindsEverythingKept();
+    }
+
+    /** J10: the same first day at the largest standard text size; every step's action stays whole. */
+    @Test
+    public void theFirstDayAtTheLargestTextSize() throws Exception {
+        steps.given("a phone set to the largest text size", () -> textSize(LARGEST_TEXT));
+        onboards(true);
+        steps.then("each tab and its main words are whole on screen", () -> {
+            for (final String name : new String[] {"tab_nearby", "tab_matches", "tab_chats", "tab_profile"}) {
+                steps.isWholeOnScreen(steps.sees(tab(name), name), name);
+            }
+            steps.isWholeOnScreen(
+                    steps.scrollsTo(steps.words(R.string.visible_nearby_action_hour), "Be visible for an hour"),
+                    "Be visible for an hour");
+            steps.taps(tab("tab_profile"), "the Profile tab");
+            steps.isWholeOnScreen(steps.sees(steps.words(R.string.profile_card_name_unset), "Your name"), "Your name");
+            steps.isWholeOnScreen(steps.scrollsTo(steps.id("profile_wipe"), "Emergency wipe"), "Emergency wipe");
+        });
+    }
+
+    private void onboards(final boolean checkWhole) throws Exception {
+        steps.when("they open Lumos", this::openLumos);
+        steps.then("it asks their age first, and Continue waits for a date", () -> {
+            steps.sees(steps.words(R.string.age_gate_title), "How old are you?");
+            final UiObject2 next = steps.sees(steps.id("onboarding_action"), "Continue");
+            assertFalse("Continue is off before a date is chosen", next.isEnabled());
+            if (checkWhole) {
+                steps.isWholeOnScreen(next, "Continue");
+            }
+        });
+        steps.when("they give an adult date of birth and continue", () -> {
+            instrumentation.runOnMainSync(() -> ((DatePicker) resumed().findViewById(R.id.age_picker))
+                    .updateDate(BIRTH_YEAR, 0, 15)); // lumoslint:allow-literal - 15 January
+            JourneySteps.eventually(
+                    () -> steps.device()
+                            .findObject(steps.id("onboarding_action"))
+                            .isEnabled(),
+                    "Continue to turn on");
+            steps.taps(steps.id("onboarding_action"), "Continue");
+        });
+        steps.then("the four documents are offered, and one opens to read in full", () -> {
+            steps.sees(steps.words(R.string.consent_title), "the documents step");
+            for (final int doc : new int[] {
+                R.string.consent_doc_terms, R.string.consent_doc_privacy,
+                R.string.consent_doc_community, R.string.consent_doc_radio
+            }) {
+                steps.scrollsTo(steps.words(doc), context.getString(doc));
+            }
+            steps.taps(steps.words(R.string.consent_doc_terms), "Terms of Use");
+            steps.sees(steps.words(R.string.legal_close), "the document's Close");
+            steps.device().pressBack();
+            steps.sees(steps.words(R.string.consent_title), "the documents step again");
+            assertFalse(
+                    "nothing is written before the last step",
+                    AppBoot.keyRootFile(context).exists());
+        });
+        steps.when("they accept the documents and set Lumos up on the phone", () -> {
+            final UiObject2 accept = steps.sees(steps.id("onboarding_action"), "accept");
+            if (checkWhole) {
+                steps.isWholeOnScreen(accept, "accept");
+            }
+            accept.click();
+            steps.sees(steps.words(R.string.identity_title), "the set-up step");
+            final UiObject2 start = steps.sees(steps.words(R.string.identity_start), "Set up Lumos on this phone");
+            if (checkWhole) {
+                steps.isWholeOnScreen(start, "Set up Lumos on this phone");
+            }
+            start.click();
+        });
+        steps.then("home opens on Nearby, and they are not visible to anyone", () -> {
+            steps.sees(tab("home_tabs"), "the tab bar");
+            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");
+            assertTrue("the key root now exists", AppBoot.keyRootFile(context).exists());
+        });
+    }
+
+    private void looksAroundAnEmptyHome() throws Exception {
+        steps.when("they look at Matches and Chats", () -> {
+            steps.taps(tab("tab_matches"), "the Matches tab");
+            steps.sees(steps.words(R.string.matches_empty), "the empty matches sentence");
+            steps.taps(tab("tab_chats"), "the Chats tab");
+            steps.sees(steps.words(R.string.chats_empty), "the empty chats sentence");
+        });
+        steps.then("each empty list is a sentence saying what will appear there", () -> {
+            steps.doesNotSee(By.clazz("android.widget.ProgressBar"), "a spinner on an empty list");
+        });
+    }
+
+    private void fillsTheProfileAndChoosesWhoSeesIt() throws Exception {
+        steps.given("an empty profile", () -> {
+            steps.taps(tab("tab_profile"), "the Profile tab");
+            steps.sees(steps.words(R.string.profile_card_name_unset), "Your name");
+            steps.sees(steps.id("profile_status"), "the note that the profile cannot be seen yet");
+        });
+        steps.then("someone nearby sees nothing of it", () -> previewAsNearby(null, null));
+        steps.when("they type their name and save it", () -> {
+            steps.taps(By.text(context.getString(R.string.profile_field_alias)), "the Name line");
+            steps.sees(steps.id("answer_own"), "the name field").setText(NAME);
+            steps.taps(steps.id("answer_save"), "Save");
+            steps.sees(By.text(NAME), "their name on the page");
+        });
+        steps.when("they choose their age band", () -> {
+            steps.taps(By.text(context.getString(R.string.profile_field_age_band)), "the Age line");
+            steps.taps(By.text(band()), "the 25 to 34 band");
+        });
+        steps.then("the card shows name and age, and the cannot-be-seen note is gone", () -> {
+            steps.sees(By.text(context.getString(R.string.profile_card_name_age, NAME, band())), "Asha, 25–34");
+            JourneySteps.eventually(() -> !steps.device().hasObject(steps.id("profile_status")), "the note to go");
+        });
+        steps.then(
+                "by default someone nearby still sees nothing: every answer is for matches only",
+                () -> previewAsNearby(null, NAME));
+        steps.when("they let anyone nearby see their name", () -> {
+            final String matchesOnly = context.getString(
+                    R.string.profile_audience_label, context.getString(R.string.profile_audience_match));
+            final List<UiObject2> lines = steps.device().findObjects(By.text(matchesOnly));
+            assertFalse("each answer has a who-can-see line", lines.isEmpty());
+            lines.get(0).click(); // the first line is the name's (SRS-PRO-001 order)
+            steps.taps(By.text(context.getString(R.string.profile_audience_nearby)), "Anyone near you on Lumos");
+        });
+        steps.then("someone nearby sees the name and nothing else", () -> previewAsNearby(NAME, band()));
+    }
+
+    private String band() {
+        return context.getResources().getStringArray(R.array.profile_age_bands)[1];
+    }
+
+    /** Opens "As someone nearby": shows exactly {@code shown} (or nothing), never {@code hidden}. */
+    private void previewAsNearby(final String shown, final String hidden) {
+        steps.scrollsTo(steps.words(R.string.profile_preview_as_nearby), "As someone nearby")
+                .click();
+        if (shown == null) {
+            steps.sees(steps.words(R.string.profile_preview_nothing), "They see nothing from your profile yet.");
+        } else {
+            steps.sees(By.textContains(shown), "'" + shown + "' in the preview", JourneySteps.CHANGE_MS);
+        }
+        if (hidden != null) {
+            final UiObject2 message = steps.device().findObject(By.res("android", "message"));
+            if (message != null) {
+                assertFalse(
+                        "the preview never shows " + hidden, message.getText().contains(hidden));
+            }
+        }
+        steps.taps(By.text(context.getString(R.string.profile_preview_close)), "Close");
+    }
+
+    private void triesToBeVisibleAndSaysNoToThePermission() throws Exception {
+        steps.when("they ask to be visible for an hour, and Android asks for the permission it needs", () -> {
+            steps.taps(tab("tab_nearby"), "the Nearby tab");
+            steps.scrollsTo(steps.words(R.string.visible_nearby_action_hour), "Be visible for an hour")
+                    .click();
+        });
+        steps.then("Lumos never goes visible without the permission, and says exactly what is missing", () -> {
+            final BySelector deny = By.res(PERMISSION_UI, "permission_deny_button");
+            final BySelector problem = steps.id("vn_problem");
+            final UiObject2 first = steps.device()
+                    .wait(
+                            androidx.test.uiautomator.Until.findObject(By.res(java.util.regex.Pattern.compile(
+                                    "(" + PERMISSION_UI + ":id/permission_deny_button)|(" + context.getPackageName()
+                                            + ":id/vn_problem)"))),
+                            JourneySteps.SCREEN_MS);
+            if (first == null) {
+                throw new AssertionError(
+                        "tapping 'Be visible for an hour' did nothing: no permission prompt and no explanation");
+            }
+            if (steps.device().hasObject(deny)) {
+                steps.taps(deny, "Deny");
+                steps.sees(steps.words(R.string.visible_nearby_problem_not_allowed), "the not-allowed sentence");
+            } else {
+                // The permission was already held on this device: whatever the
+                // radio then did, the screen must say it in words.
+                steps.sees(problem, "an explanation of what Nearby cannot do");
+            }
+            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");
+        });
+    }
+
+    private void opensTheWipeScreenButKeepsEverything() throws Exception {
+        steps.when("they open the emergency wipe and type the wrong words", () -> {
+            steps.taps(tab("tab_profile"), "the Profile tab");
+            steps.scrollsTo(steps.id("profile_wipe"), "Emergency wipe").click();
+            steps.sees(steps.words(R.string.wipe_body), "what the wipe erases");
+            steps.sees(steps.words(R.string.wipe_irreversible), "that it cannot be undone");
+            steps.sees(steps.id("wipe_phrase"), "the words field").setText("erase every thing");
+            steps.taps(steps.id("wipe_button"), "Erase everything now");
+        });
+        steps.then("nothing is erased and the screen says the words did not match", () -> {
+            steps.sees(steps.words(R.string.wipe_not_confirmed), "the not-confirmed sentence");
+            assertTrue("the install is untouched", AppBoot.keyRootFile(context).exists());
+        });
+        steps.when("they choose Keep everything", () -> steps.taps(steps.id("wipe_cancel"), "Keep everything"));
+        steps.then(
+                "they are back on their profile, unchanged",
+                () -> steps.sees(
+                        By.text(context.getString(R.string.profile_card_name_age, NAME, band())), "Asha, 25–34"));
+    }
+
+    private void reopensAndFindsEverythingKept() throws Exception {
+        steps.when("they leave Lumos and open it again", () -> {
+            steps.device().pressHome();
+            openLumos();
+        });
+        steps.then("it goes straight home, not back to the age gate, with the profile kept", () -> {
+            steps.sees(tab("home_tabs"), "the tab bar");
+            steps.doesNotSee(steps.words(R.string.age_gate_title), "the age gate");
+            steps.taps(tab("tab_profile"), "the Profile tab");
+            steps.sees(By.text(context.getString(R.string.profile_card_name_age, NAME, band())), "Asha, 25–34");
+            steps.taps(tab("tab_nearby"), "the Nearby tab");
+            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");
+        });
+    }
+}

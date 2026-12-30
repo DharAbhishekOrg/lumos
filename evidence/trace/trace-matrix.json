@@ -2093,7 +2093,8 @@
     "android-app/app/src/main/java/com/lumos/app/conversation/MessageAdapter.java"
    ],
    "tests": [
-    "java:app-instrumented:ConversationInstrumentedTest.thePersonAndAScreenReaderGetTheWholeConversation"
+    "java:app-instrumented:ConversationInstrumentedTest.thePersonAndAScreenReaderGetTheWholeConversation",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.theFirstDayAtTheLargestTextSize"
    ],
    "evidence": [],
    "adr": [],
@@ -4186,7 +4187,9 @@
     "swift:LumosAppShell:OnboardingTests.testEverythingOpensOnlyWhenOnboardingIsComplete",
     "swift:LumosAppShell:OnboardingTests.testTheDayBeforeAnEighteenthBirthdayIsRefused",
     "swift:LumosAppShell:OnboardingTests.testTheDecisionRecordsWhatItWasJudgedAgainst",
-    "swift:LumosAppShell:OnboardingTests.testTheMinimumComesFromTheRegisterAndIsEighteen"
+    "swift:LumosAppShell:OnboardingTests.testTheMinimumComesFromTheRegisterAndIsEighteen",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.theFirstDayAtTheLargestTextSize"
    ],
    "evidence": [],
    "adr": [
@@ -4242,7 +4245,8 @@
     "swift:LumosAppShell:OnboardingTests.testAnUnknownPayloadVersionFailsClosed",
     "swift:LumosAppShell:OnboardingTests.testConsentIsStoredAndReAskedForWhenAVersionMoves",
     "swift:LumosAppShell:OnboardingTests.testTheEncodingIsTheOneAndroidWrites",
-    "swift:LumosAppShell:OnboardingTests.testTheVersionIsReadFromTheDeclarationRatherThanFromProse"
+    "swift:LumosAppShell:OnboardingTests.testTheVersionIsReadFromTheDeclarationRatherThanFromProse",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -4272,7 +4276,8 @@
    ],
    "tests": [
     "java:app-dev:FeaturePermissionsTest.theTableIsExactlyTheDeclaredNeeds",
-    "java:app-dev:FeaturePermissionsTest.thereIsNoRequestEverythingEntryPoint"
+    "java:app-dev:FeaturePermissionsTest.thereIsNoRequestEverythingEntryPoint",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -4290,7 +4295,8 @@
    ],
    "tests": [
     "java:app-dev:FeaturePermissionsTest.everyFeatureHasItsRationaleAndItsDeniedCapabilityCopy",
-    "java:app-dev:FeaturePermissionsTest.deniedCopyNamesWhatContinuesNotJustWhatStops"
+    "java:app-dev:FeaturePermissionsTest.deniedCopyNamesWhatContinuesNotJustWhatStops",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -4321,7 +4327,8 @@
     "java:app-instrumented:OnboardingInstrumentedTest.at002OnboardingCompletesOfflineAndCreatesALocalIdentity",
     "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.ed25519SignatureSupportTracksTheApiLevelWhileGenerationNeverArrives",
     "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.thePlatformStillCannotGenerateEd25519Keys",
-    "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.x25519GenerationTracksTheApiLevelExactlyAsSliceS1Said"
+    "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.x25519GenerationTracksTheApiLevelExactlyAsSliceS1Said",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -4444,7 +4451,8 @@
     "java:app-instrumented:ProductEntryInstrumentedTest.at001AFreshInstallBlocksEveryProductSurfaceUntilConsent",
     "swift:LumosAppShell:OnboardingTests.testAnUnreadableVisibilityRecordReadsAsOff",
     "swift:LumosAppShell:OnboardingTests.testOnlyAnExplicitRequestTurnsVisibleNearbyOn",
-    "swift:LumosAppShell:OnboardingTests.testVisibleNearbyIsOffOnAFreshDevice"
+    "swift:LumosAppShell:OnboardingTests.testVisibleNearbyIsOffOnAFreshDevice",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -4566,7 +4574,8 @@
     "java:app-dev:ProfileRepositoryTest.aProfileRoundTripsThroughTheSealedStore",
     "java:app-dev:ProfileRepositoryTest.mediaOrderIsPreservedAndTheFirstEntryIsPrimary",
     "swift:LumosAppShell:ProfileTests.testMediaOrderIsPreservedAndTheFirstEntryIsPrimary",
-    "java:app-instrumented:RoomStoreInstrumentedTest.theGeneratedDaoRoundTripsASealedRow"
+    "java:app-instrumented:RoomStoreInstrumentedTest.theGeneratedDaoRoundTripsASealedRow",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -4604,7 +4613,8 @@
     "java:app-dev:ProfilePreviewTest.noPreviewEverExposesAFieldThePolicyHides",
     "java:app-dev:ProfileRepositoryTest.policyRoundTripsAndDefaultsPrivateWhenAbsent",
     "swift:LumosAppShell:ProfileTests.testEveryAudienceSeesExactlyWhatThePolicyAdmits",
-    "swift:LumosAppShell:ProfileTests.testNoPreviewEverExposesAFieldThePolicyHides"
+    "swift:LumosAppShell:ProfileTests.testNoPreviewEverExposesAFieldThePolicyHides",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -4699,7 +4709,8 @@
    "tests": [
     "java:app-dev:ProfileRepositoryTest.theStoredPreviewPathAgreesWithDirectDerivation",
     "java:app-dev:ProfilePreviewTest.tighteningThePolicyChangesTheNextPreviewImmediately",
-    "swift:LumosAppShell:ProfileTests.testTighteningThePolicyChangesTheNextPreviewImmediately"
+    "swift:LumosAppShell:ProfileTests.testTighteningThePolicyChangesTheNextPreviewImmediately",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -4732,7 +4743,8 @@
    "tests": [
     "java:app-dev:ProfileRepositoryTest.anEmptyProfileIsNotShowable",
     "java:app-dev:ProfileRepositoryTest.decliningSensitiveFieldsNeverMakesAProfileIncomplete",
-    "swift:LumosAppShell:ProfileTests.testAnEmptyProfileIsNotShowable"
+    "swift:LumosAppShell:ProfileTests.testAnEmptyProfileIsNotShowable",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -5606,7 +5618,8 @@
     "swift:LumosAppShell:OnboardingTests.testTheCoverageStatementNamesEverySrsSaf010ItemHonestly",
     "swift:LumosAppShell:OnboardingTests.testTheRightPhraseInTimeConfirmsAndTheWrongOneDoesNot",
     "java:app-instrumented:WipeInstrumentedTest.theWipeScreenShowsEveryConsequenceAndAWrongPhraseErasesNothing",
-    "swift:LumosAppShell:AppWipeTests.testAConfirmationForAnotherActionErasesNothing"
+    "swift:LumosAppShell:AppWipeTests.testAConfirmationForAnotherActionErasesNothing",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -5664,7 +5677,8 @@
     "swift:LumosAppShell:AppWipeTests.testTheInstallsWipeRunsKeysFirstThenEverythingElseAndLeavesNothing",
     "swift:LumosAppShell:AppWipeTests.testAnUnreadableKeyRootStillErasesWhatIsOnDisk",
     "java:app-dev:AppWipeTest.whatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending",
-    "swift:LumosAppShell:AppWipeTests.testWhatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending"
+    "swift:LumosAppShell:AppWipeTests.testWhatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending",
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -6671,8 +6685,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-002",
@@ -6681,8 +6695,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-003",
@@ -6691,8 +6705,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-004",
@@ -6715,8 +6729,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-005",
@@ -6737,8 +6751,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-006",
@@ -6756,8 +6770,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-007",
@@ -6766,8 +6780,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-008",
@@ -6776,8 +6790,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-009",
@@ -6786,8 +6800,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-010",
@@ -6796,8 +6810,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-011",
@@ -6806,8 +6820,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-AND-012",
@@ -6816,8 +6830,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-ARCH-001",
@@ -10071,8 +10085,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "46be630",
-   "updated": "2026-12-25"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-REP-004",
@@ -10101,8 +10115,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-REP-005",
@@ -10176,8 +10190,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "d5ed60f",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-REP-008",
