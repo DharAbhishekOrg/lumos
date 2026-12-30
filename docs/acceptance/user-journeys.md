@@ -303,6 +303,15 @@ Venues (AT-013, AT-014), billing (AT-016), ads (AT-015), photo and voice transfe
 nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderation
 (AT-022). Each gets its journeys when its slice lands.
 
+## Requirements these journeys exercise but do not close
+
+The size and text-size journeys exercise SRS-UX-005 (layouts for every size),
+SRS-UX-007 (dynamic type) and SRS-SAF-016 (safety actions at large text). The
+trace matrix keeps those requirements `not_started`. Foldables, master-detail
+chat, reduced motion and the screen-reader audit are not covered, so linking
+the journeys would overstate them. A dedicated accessibility slice closes
+them.
+
 ## Gaps to close next, in order
 
 1. **G1. Two people on one test device.** Match, chat and the safety code end to end on one emulator, with a second Lumos identity in the test speaking the real protocol over the local Wi-Fi path. This is the largest remaining gap: today those steps are proven by logic tests and per-screen tests, and on two real phones only by the owner.

@@ -1,7 +1,7 @@
 /// Lumos - ios-app/app / One person's journeys, end to end on an iPhone simulator, as Given/When/Then.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-004, SRS-ONB-005, SRS-ONB-006, SRS-ONB-008, SRS-PRO-001, SRS-UX-005,
-///             SRS-PRO-003, SRS-PRO-008, SRS-PRO-010, SRS-SAF-009, SRS-SAF-010, SRS-SAF-016, SRS-UX-007,
+/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-004, SRS-ONB-005, SRS-ONB-006, SRS-ONB-008, SRS-PRO-001,
+///             SRS-PRO-003, SRS-PRO-008, SRS-PRO-010, SRS-SAF-009, SRS-SAF-010,
 ///             SRS-NFR-A11Y-001, TRS-TST-001
 /// ADRs: ADR-003
 /// Threading: main-actor (XCUITest)
