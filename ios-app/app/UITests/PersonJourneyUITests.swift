@@ -1,7 +1,8 @@
 /// Lumos - ios-app/app / One person's journeys, end to end on an iPhone simulator, as Given/When/Then.
 /// Author: dhar.abhishek.email@gmail.com
-/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-004, SRS-ONB-005, SRS-ONB-006, SRS-ONB-008, SRS-PRO-001,
-///             SRS-PRO-003, SRS-PRO-008, SRS-PRO-010, SRS-SAF-009, SRS-SAF-010, SRS-NFR-A11Y-001, TRS-TST-001
+/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-004, SRS-ONB-005, SRS-ONB-006, SRS-ONB-008, SRS-PRO-001, SRS-UX-005,
+///             SRS-PRO-003, SRS-PRO-008, SRS-PRO-010, SRS-SAF-009, SRS-SAF-010, SRS-SAF-016, SRS-UX-007,
+///             SRS-NFR-A11Y-001, TRS-TST-001
 /// ADRs: ADR-003
 /// Threading: main-actor (XCUITest)
 /// Notes: The iPhone twin of Android's FirstDayJourneyInstrumentedTest, and
@@ -146,6 +147,29 @@ final class PersonJourneyUITests: XCTestCase {
             app.tabBars.buttons["Profile"].tap()
             isWhole(scrollTo(app.buttons["Emergency wipe"]), "Emergency wipe")
         }
+    }
+
+    /// J11d: home on its side; nothing the person needs is cut off (CI also runs this on the
+    /// smallest iPhone and an iPad).
+    func testTheFirstDayInLandscape() throws {
+        onboards(checkWhole: true)
+        step("When the phone is turned on its side") {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(1)
+        }
+        step("Then each tab and the main actions are whole on screen") {
+            for tab in ["Nearby", "Matches", "Chats", "Profile"] {
+                isWhole(app.tabBars.buttons[tab], tab)
+            }
+            app.tabBars.buttons["Nearby"].tap()
+            isWhole(scrollTo(app.buttons["Be visible for an hour"]), "Be visible for an hour")
+            app.tabBars.buttons["Profile"].tap()
+            isWhole(scrollTo(app.buttons["Emergency wipe"]), "Emergency wipe")
+        }
+    }
+
+    override func tearDownWithError() throws {
+        XCUIDevice.shared.orientation = .portrait
     }
 
     // MARK: - Shared journeys

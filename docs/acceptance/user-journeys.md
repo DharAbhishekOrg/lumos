@@ -293,7 +293,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Gap (screenshot tour at one size) | Gap (screenshot tour at one size) | Owner: AT-023 |
+| Device: `FirstDayJourneyInstrumentedTest.theFirstDayOnASmallPhoneATabletAndInLandscape` (the emulator's screen resized to 360×640 dp, then 800×1280 dp, then turned on its side) | Device: `PersonJourneyUITests.testTheFirstDayInLandscape` and `testTheFirstDayAtTheLargestTextSize`, on the newest iPhone Pro, the smallest iPhone the runner has, and an iPad (the app is universal) | Owner: AT-023 |
 
 ---
 
@@ -306,7 +306,7 @@ nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderatio
 ## Gaps to close next, in order
 
 1. **G1. Two people on one test device.** Match, chat and the safety code end to end on one emulator, with a second Lumos identity in the test speaking the real protocol over the local Wi-Fi path. This is the largest remaining gap: today those steps are proven by logic tests and per-screen tests, and on two real phones only by the owner.
-2. **G2. Small phone, tablet and landscape.** Run the person journeys on a small and a large simulator and emulator, not one size.
+2. **G2. Every journey on every size.** The size journeys run on three sizes. The full first day runs on one.
 3. **G3. iPhone screen reader and themes,** on the simulator.
 4. **G4. Set-up failure on device,** on both phones.
 

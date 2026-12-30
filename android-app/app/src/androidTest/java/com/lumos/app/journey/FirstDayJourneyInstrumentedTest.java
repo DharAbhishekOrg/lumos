@@ -1,8 +1,9 @@
 /*
  * Lumos - android-app/app / One person's first day, end to end on a device: install to home, profile, Nearby, wipe screen, reopen.
  * Author: dhar.abhishek.email@gmail.com
- * Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-004, SRS-ONB-005, SRS-ONB-006, SRS-ONB-008, SRS-PRO-001,
- *             SRS-PRO-003, SRS-PRO-008, SRS-PRO-010, SRS-SAF-009, SRS-SAF-010, SRS-NFR-A11Y-001, TRS-TST-001
+ * Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-004, SRS-ONB-005, SRS-ONB-006, SRS-ONB-008, SRS-PRO-001, SRS-UX-005,
+ *             SRS-PRO-003, SRS-PRO-008, SRS-PRO-010, SRS-SAF-009, SRS-SAF-010, SRS-SAF-016, SRS-UX-007,
+ *             SRS-NFR-A11Y-001, TRS-TST-001
  * ADRs: ADR-003, ADR-012
  * Threading: test-only
  * Notes: Journeys J1 to J6 and J9 of docs/acceptance/user-journeys.md, on the
@@ -18,7 +19,9 @@
  * "Reopen" relaunches the launcher in the same process, so it proves the
  * store, not a cold boot. The second journey repeats the first day at the
  * largest standard text size (font scale 2.0) and checks each step's action
- * is whole on screen (AT-023).
+ * is whole on screen (AT-023). The third resizes the emulator's screen to a
+ * small phone, then a tablet, then turns the small phone on its side, and
+ * checks the same (J11d); every size is put back afterwards.
  */
 
 package com.lumos.app.journey;
@@ -62,6 +65,8 @@ public final class FirstDayJourneyInstrumentedTest {
     private static final String NAME = "Asha";
     private static final int BIRTH_YEAR = 1990; // lumoslint:allow-literal - an adult's date of birth
     private static final float LARGEST_TEXT = 2.0f; // lumoslint:allow-literal - Android's largest font scale
+    private static final String SMALL_PHONE = "720x1280 320"; // lumoslint:allow-literal - 360 by 640 dp
+    private static final String TABLET = "1600x2560 320"; // lumoslint:allow-literal - 800 by 1280 dp
 
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private final Context context = ApplicationProvider.getApplicationContext();
@@ -80,6 +85,7 @@ public final class FirstDayJourneyInstrumentedTest {
     @Before
     public void freshInstall() throws Exception {
         wipeInstall();
+        ((LumosApplication) context).forgetOnboardingInProgress();
         // The real wiring: no scripted source left behind by another test.
         HomeActivity.setSource(null);
         HomeActivity.setProfileSource(null);
@@ -92,10 +98,15 @@ public final class FirstDayJourneyInstrumentedTest {
     @After
     public void leave() throws Exception {
         ((LumosApplication) context).host().stopNearby();
+        steps.device().setOrientationNatural();
+        steps.device().unfreezeRotation();
+        screen(null);
         steps.device().pressHome();
         textSize(1.0f);
         NearbyActivity.setHost(null);
         wipeInstall();
+        // A journey that stopped part-way must not leave the next test on its step.
+        ((LumosApplication) context).forgetOnboardingInProgress();
     }
 
     private void textSize(final float scale) throws Exception {
@@ -140,17 +151,49 @@ public final class FirstDayJourneyInstrumentedTest {
     public void theFirstDayAtTheLargestTextSize() throws Exception {
         steps.given("a phone set to the largest text size", () -> textSize(LARGEST_TEXT));
         onboards(true);
-        steps.then("each tab and its main words are whole on screen", () -> {
-            for (final String name : new String[] {"tab_nearby", "tab_matches", "tab_chats", "tab_profile"}) {
-                steps.isWholeOnScreen(steps.sees(tab(name), name), name);
-            }
-            steps.isWholeOnScreen(
-                    steps.scrollsTo(steps.words(R.string.visible_nearby_action_hour), "Be visible for an hour"),
-                    "Be visible for an hour");
-            steps.taps(tab("tab_profile"), "the Profile tab");
-            steps.isWholeOnScreen(steps.sees(steps.words(R.string.profile_card_name_unset), "Your name"), "Your name");
-            steps.isWholeOnScreen(steps.scrollsTo(steps.id("profile_wipe"), "Emergency wipe"), "Emergency wipe");
+        steps.then("each tab and its main words are whole on screen", this::homeIsWhole);
+    }
+
+    /** J11d: a small phone, a tablet and landscape; nothing the person needs is cut off. */
+    @Test
+    public void theFirstDayOnASmallPhoneATabletAndInLandscape() throws Exception {
+        steps.given("a small phone (360 by 640 dp)", () -> screen(SMALL_PHONE));
+        onboards(true);
+        steps.then("home is whole on the small phone", this::homeIsWhole);
+        steps.when("the same screens are on a tablet (800 by 1280 dp)", () -> screen(TABLET));
+        steps.then("home is whole on the tablet", this::homeIsWhole);
+        steps.when("the small phone is turned on its side", () -> {
+            screen(SMALL_PHONE);
+            steps.device().setOrientationLeft();
         });
+        steps.then("home is whole in landscape", this::homeIsWhole);
+    }
+
+    /** Every tab, Nearby's main action and the profile's card and wipe are whole on screen. */
+    private void homeIsWhole() throws Exception {
+        steps.taps(tab("tab_nearby"), "the Nearby tab");
+        for (final String name : new String[] {"tab_nearby", "tab_matches", "tab_chats", "tab_profile"}) {
+            steps.isWholeOnScreen(steps.sees(tab(name), name), name);
+        }
+        steps.isWholeOnScreen(
+                steps.scrollsTo(steps.words(R.string.visible_nearby_action_hour), "Be visible for an hour"),
+                "Be visible for an hour");
+        steps.taps(tab("tab_profile"), "the Profile tab");
+        steps.isWholeOnScreen(steps.scrollsTo(steps.id("profile_card_name"), "the profile card's name"), "the card");
+        steps.isWholeOnScreen(steps.scrollsTo(steps.id("profile_wipe"), "Emergency wipe"), "Emergency wipe");
+    }
+
+    /** Resizes the emulator's screen: "WIDTHxHEIGHT DENSITY", or null for its own. */
+    private void screen(final String size) throws Exception {
+        if (size == null) {
+            steps.device().executeShellCommand("wm size reset");
+            steps.device().executeShellCommand("wm density reset");
+        } else {
+            final String[] parts = size.split(" ");
+            steps.device().executeShellCommand("wm size " + parts[0]);
+            steps.device().executeShellCommand("wm density " + parts[1]);
+        }
+        steps.device().waitForIdle();
     }
 
     private void onboards(final boolean checkWhole) throws Exception {
@@ -182,7 +225,7 @@ public final class FirstDayJourneyInstrumentedTest {
                 steps.scrollsTo(steps.words(doc), context.getString(doc));
             }
             steps.taps(steps.words(R.string.consent_doc_terms), "Terms of Use");
-            steps.sees(steps.words(R.string.legal_close), "the document's Close");
+            steps.sees(By.desc(context.getString(R.string.legal_close)), "the document's Close");
             steps.device().pressBack();
             steps.sees(steps.words(R.string.consent_title), "the documents step again");
             assertFalse(

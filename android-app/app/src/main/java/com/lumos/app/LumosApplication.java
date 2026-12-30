@@ -89,6 +89,18 @@ public final class LumosApplication extends Application {
     }
 
     /**
+     * Drops an onboarding in progress, so the next launch starts at the age
+     * gate. Only the instrumented person journeys call it: the flow lives in
+     * the process (see onboarding()), so a journey that stops part-way would
+     * otherwise leave every later test on its step. Nothing in the app calls
+     * it, and it erases nothing: an install that finished onboarding is read
+     * from disk, not from here.
+     */
+    public synchronized void forgetOnboardingInProgress() {
+        onboarding = null;
+    }
+
+    /**
      * Records that onboarding completed: entry opens, Visible Nearby attaches
      * to the store, and the finished flow is dropped.
      *

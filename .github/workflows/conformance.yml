@@ -528,36 +528,66 @@ jobs:
       # required check drove an iPhone screen at all; this one does, on every
       # change to the iPhone app.
       - name: iPhone person journeys (simulator)
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: |
           set -euo pipefail
-          # The newest plain "iPhone NN Pro" simulator this runner has, as the screens workflow picks.
-          udid="$(xcrun simctl list devices available -j | python3 -c '
+          # Three simulators: the newest plain "iPhone NN Pro" (most phones) runs
+          # every journey; the smallest iPhone and an iPad run the ones about
+          # size. The app is universal, so App Review may open it on an iPad.
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
+          pick() {
+            python3 - "$1" "$RUNNER_TEMP/sims.json" <<'PY'
           import json, re, sys
-          d = json.load(sys.stdin)["devices"]
-          best = None
-          for rt, devs in d.items():
-              if "iOS" not in rt:
-                  continue
-              for dev in devs:
-                  m = re.fullmatch(r"iPhone (\d+) Pro", dev["name"])
-                  if m and (best is None or int(m.group(1)) > best[0]):
-                      best = (int(m.group(1)), dev["udid"], dev["name"], rt)
-          print(best[1]); print(best[2], best[3], file=sys.stderr)
-          ')"
-          xcrun simctl boot "$udid" || true
+          kind, path = sys.argv[1], sys.argv[2]
+          devs = [(rt, d) for rt, ds in json.load(open(path))["devices"].items() if "iOS" in rt for d in ds]
+          def num(name):
+              m = re.search(r"(\d+)", name)
+              return int(m.group(1)) if m else 0
+          if kind == "pro":
+              c = [(num(d["name"]), d) for rt, d in devs if re.fullmatch(r"iPhone \d+ Pro", d["name"])]
+          elif kind == "small":
+              # The smallest screen first: SE (4.7"), then mini (5.4"), then the "e" models (6.1").
+              for pattern in (r"iPhone SE\b", r"iPhone \d+ mini", r"iPhone \d+e\b"):
+                  c = [(num(d["name"]), d) for rt, d in devs if re.match(pattern, d["name"])]
+                  if c:
+                      break
+          else:
+              c = [(num(d["name"]), d) for rt, d in devs if re.fullmatch(r"iPad( \(.*\))?|iPad \(A\d+\)", d["name"])]
+              c = c or [(num(d["name"]), d) for rt, d in devs if d["name"].startswith("iPad")]
+          if c:
+              best = max(c, key=lambda x: x[0])[1]
+              print(best["udid"]); print(kind, best["name"], file=sys.stderr)
+          PY
+          }
           log="$RUNNER_TEMP/ios-journeys.log"
+          : > "$log"
           status=0
-          xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
-            -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
-            -resultBundlePath "$RUNNER_TEMP/journeys.xcresult" \
-            -only-testing:LumosUITests/PersonJourneyUITests \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
-            -maximum-test-execution-time-allowance 900 \
-            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
-            test > "$log" 2>&1 || status=$?
-          xcrun simctl shutdown "$udid" || true
-          grep -E "error:|Test Case|XCTAssert|expected to see|is not whole" "$log" | head -80 || true
+          run_on() {
+            local udid="$1" bundle="$2"; shift 2
+            xcrun simctl boot "$udid" || true
+            xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
+              -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
+              -resultBundlePath "$RUNNER_TEMP/$bundle.xcresult" "$@" \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
+              -maximum-test-execution-time-allowance 900 \
+              CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
+              test >> "$log" 2>&1 || status=$?
+            xcrun simctl shutdown "$udid" || true
+          }
+          pro="$(pick pro)"
+          test -n "$pro" || { echo "::error::no iPhone Pro simulator on this runner"; exit 1; }
+          run_on "$pro" journeys-pro -only-testing:LumosUITests/PersonJourneyUITests
+          for kind in small ipad; do
+            udid="$(pick "$kind")"
+            if [ -z "$udid" ]; then
+              echo "::warning::no $kind simulator on this runner; the size journeys ran on the Pro only"
+              continue
+            fi
+            run_on "$udid" "journeys-$kind" \
+              -only-testing:LumosUITests/PersonJourneyUITests/testTheFirstDayAtTheLargestTextSize \
+              -only-testing:LumosUITests/PersonJourneyUITests/testTheFirstDayInLandscape
+          done
+          grep -E "error:|Test Case|XCTAssert|expected to see|is not whole" "$log" | head -120 || true
           tail -n 15 "$log"
           # A run that executed no journey is a failure, not a pass.
           grep -q "Test Case .*PersonJourneyUITests.*passed" "$log" || { echo "::error::no iPhone journey passed"; exit 1; }
@@ -569,7 +599,7 @@ jobs:
         with:
           name: ios-journeys-xcresult
           path: |
-            ${{ runner.temp }}/journeys.xcresult
+            ${{ runner.temp }}/journeys-*.xcresult
             ${{ runner.temp }}/ios-journeys.log
           if-no-files-found: ignore
 
