@@ -2094,7 +2094,8 @@
    ],
    "tests": [
     "java:app-instrumented:ConversationInstrumentedTest.thePersonAndAScreenReaderGetTheWholeConversation",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.theFirstDayAtTheLargestTextSize"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.theFirstDayAtTheLargestTextSize",
+    "swift:LumosUITests:PersonJourneyUITests.testTheFirstDayAtTheLargestTextSize"
    ],
    "evidence": [],
    "adr": [],
@@ -4189,7 +4190,10 @@
     "swift:LumosAppShell:OnboardingTests.testTheDecisionRecordsWhatItWasJudgedAgainst",
     "swift:LumosAppShell:OnboardingTests.testTheMinimumComesFromTheRegisterAndIsEighteen",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.theFirstDayAtTheLargestTextSize"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.theFirstDayAtTheLargestTextSize",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor",
+    "swift:LumosUITests:PersonJourneyUITests.testTheFirstDayAtTheLargestTextSize"
    ],
    "evidence": [],
    "adr": [
@@ -4246,7 +4250,8 @@
     "swift:LumosAppShell:OnboardingTests.testConsentIsStoredAndReAskedForWhenAVersionMoves",
     "swift:LumosAppShell:OnboardingTests.testTheEncodingIsTheOneAndroidWrites",
     "swift:LumosAppShell:OnboardingTests.testTheVersionIsReadFromTheDeclarationRatherThanFromProse",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -4277,7 +4282,8 @@
    "tests": [
     "java:app-dev:FeaturePermissionsTest.theTableIsExactlyTheDeclaredNeeds",
     "java:app-dev:FeaturePermissionsTest.thereIsNoRequestEverythingEntryPoint",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -4296,7 +4302,8 @@
    "tests": [
     "java:app-dev:FeaturePermissionsTest.everyFeatureHasItsRationaleAndItsDeniedCapabilityCopy",
     "java:app-dev:FeaturePermissionsTest.deniedCopyNamesWhatContinuesNotJustWhatStops",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -4328,7 +4335,8 @@
     "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.ed25519SignatureSupportTracksTheApiLevelWhileGenerationNeverArrives",
     "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.thePlatformStillCannotGenerateEd25519Keys",
     "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.x25519GenerationTracksTheApiLevelExactlyAsSliceS1Said",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -4452,7 +4460,8 @@
     "swift:LumosAppShell:OnboardingTests.testAnUnreadableVisibilityRecordReadsAsOff",
     "swift:LumosAppShell:OnboardingTests.testOnlyAnExplicitRequestTurnsVisibleNearbyOn",
     "swift:LumosAppShell:OnboardingTests.testVisibleNearbyIsOffOnAFreshDevice",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -4575,7 +4584,8 @@
     "java:app-dev:ProfileRepositoryTest.mediaOrderIsPreservedAndTheFirstEntryIsPrimary",
     "swift:LumosAppShell:ProfileTests.testMediaOrderIsPreservedAndTheFirstEntryIsPrimary",
     "java:app-instrumented:RoomStoreInstrumentedTest.theGeneratedDaoRoundTripsASealedRow",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -4614,7 +4624,8 @@
     "java:app-dev:ProfileRepositoryTest.policyRoundTripsAndDefaultsPrivateWhenAbsent",
     "swift:LumosAppShell:ProfileTests.testEveryAudienceSeesExactlyWhatThePolicyAdmits",
     "swift:LumosAppShell:ProfileTests.testNoPreviewEverExposesAFieldThePolicyHides",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -4710,7 +4721,8 @@
     "java:app-dev:ProfileRepositoryTest.theStoredPreviewPathAgreesWithDirectDerivation",
     "java:app-dev:ProfilePreviewTest.tighteningThePolicyChangesTheNextPreviewImmediately",
     "swift:LumosAppShell:ProfileTests.testTighteningThePolicyChangesTheNextPreviewImmediately",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -4744,7 +4756,8 @@
     "java:app-dev:ProfileRepositoryTest.anEmptyProfileIsNotShowable",
     "java:app-dev:ProfileRepositoryTest.decliningSensitiveFieldsNeverMakesAProfileIncomplete",
     "swift:LumosAppShell:ProfileTests.testAnEmptyProfileIsNotShowable",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [],
@@ -5619,7 +5632,8 @@
     "swift:LumosAppShell:OnboardingTests.testTheRightPhraseInTimeConfirmsAndTheWrongOneDoesNot",
     "java:app-instrumented:WipeInstrumentedTest.theWipeScreenShowsEveryConsequenceAndAWrongPhraseErasesNothing",
     "swift:LumosAppShell:AppWipeTests.testAConfirmationForAnotherActionErasesNothing",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -5678,7 +5692,8 @@
     "swift:LumosAppShell:AppWipeTests.testAnUnreadableKeyRootStillErasesWhatIsOnDisk",
     "java:app-dev:AppWipeTest.whatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending",
     "swift:LumosAppShell:AppWipeTests.testWhatTheWipeCoversIsSaidOutLoudAndOnlyVenueTokensArePending",
-    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay"
+    "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
    ],
    "evidence": [],
    "adr": [
@@ -6685,7 +6700,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6695,7 +6710,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6705,7 +6720,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6729,7 +6744,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6751,7 +6766,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6770,7 +6785,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6780,7 +6795,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6790,7 +6805,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6800,7 +6815,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6810,7 +6825,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6820,7 +6835,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -6830,7 +6845,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -7513,8 +7528,8 @@
     "evidence/wp01/owner-laptop-run-2026-11-30.md"
    ],
    "adr": [],
-   "last_commit": "7904742",
-   "updated": "2026-12-28"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-CICD-002",
@@ -7613,8 +7628,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "7904742",
-   "updated": "2026-12-28"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-CICD-008",
@@ -8751,8 +8766,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-002",
@@ -8761,8 +8776,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-003",
@@ -8781,8 +8796,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-004",
@@ -8791,8 +8806,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-005",
@@ -8801,8 +8816,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-006",
@@ -8811,8 +8826,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-007",
@@ -8833,8 +8848,8 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-008",
@@ -8843,8 +8858,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-009",
@@ -8853,8 +8868,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-010",
@@ -8863,8 +8878,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-011",
@@ -8873,8 +8888,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-IOS-012",
@@ -8883,8 +8898,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "2fcfedc",
-   "updated": "2026-12-29"
+   "last_commit": "1025d68",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-LOC-001",
@@ -10085,7 +10100,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -10115,7 +10130,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {
@@ -10190,7 +10205,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "d5ed60f",
+   "last_commit": "1025d68",
    "updated": "2026-12-30"
   },
   {

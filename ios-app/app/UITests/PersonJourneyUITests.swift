@@ -1,0 +1,365 @@
+/// Lumos - ios-app/app / One person's journeys, end to end on an iPhone simulator, as Given/When/Then.
+/// Author: dhar.abhishek.email@gmail.com
+/// Implements: SRS-ONB-001, SRS-ONB-002, SRS-ONB-004, SRS-ONB-005, SRS-ONB-006, SRS-ONB-008, SRS-PRO-001,
+///             SRS-PRO-003, SRS-PRO-008, SRS-PRO-010, SRS-SAF-009, SRS-SAF-010, SRS-NFR-A11Y-001, TRS-TST-001
+/// ADRs: ADR-003
+/// Threading: main-actor (XCUITest)
+/// Notes: The iPhone twin of Android's FirstDayJourneyInstrumentedTest, and
+/// journeys J1 to J10 of docs/acceptance/user-journeys.md, on the real app
+/// (no gallery, no scripted source). Every step is a tap or typing found by
+/// the words a person sees, including iOS's own permission alert, answered
+/// "Don't Allow". Unlike Android, the iPhone wipe returns to the age gate in
+/// the same process, so the first day ends with a real wipe and the next
+/// journey starts from a fresh install; setUp also wipes an install a failed
+/// journey left onboarded, so one red journey never turns the rest red.
+/// Runs in the swift conformance job on every change to the iPhone app.
+
+import XCTest
+
+@MainActor
+final class PersonJourneyUITests: XCTestCase {
+
+    private let app = XCUIApplication()
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private let screenWait: TimeInterval = 60
+    private let changeWait: TimeInterval = 10
+    private let name = "Asha"
+    private let band = "25–34"
+    private let wipeWords = "erase everything"
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app.launchArguments = []
+        app.launch()
+        if waitForEither(app.staticTexts["How old are you?"], app.tabBars.buttons["Nearby"]) == 1 {
+            wipe()
+        }
+        app.terminate()
+    }
+
+    // MARK: - Journeys
+
+    /// J1b: someone under 18 is stopped, with no way forward.
+    func testAPersonUnderEighteenIsStoppedAtTheDoor() throws {
+        step("Given a phone that has never had Lumos, opened") {
+            app.launch()
+            sees(app.staticTexts["How old are you?"], "the age gate")
+            XCTAssertFalse(app.buttons["Continue"].isEnabled, "Continue waits for a date")
+        }
+        step("When they give a date of birth that is under 18 and continue") {
+            // The wheel starts on today; one day back is still a newborn.
+            let wheels = app.datePickers.pickerWheels
+            sees(wheels.firstMatch, "the date wheels")
+            wheels.element(boundBy: 0).swipeDown()
+            sleep(1)
+            XCTAssertTrue(app.buttons["Continue"].isEnabled, "choosing a date turns Continue on")
+            app.buttons["Continue"].tap()
+        }
+        step("Then they are told they must be 18, and there is no button forward") {
+            sees(app.staticTexts["You need to be 18 to use Lumos"], "the under-18 screen")
+            XCTAssertFalse(app.buttons["Continue"].exists, "no Continue")
+            XCTAssertFalse(app.buttons["I have read these and I accept them"].exists, "no documents")
+        }
+    }
+
+    /// J1 to J9: onboarding, an empty home, the profile and who sees it, Nearby, reopening, the wipe.
+    func testAPersonsFirstDay() throws {
+        onboards(checkWhole: false)
+        step("When they look at Matches and Chats") {
+            app.tabBars.buttons["Matches"].tap()
+            sees(text(startingWith: "No matches yet."), "the empty matches sentence")
+            app.tabBars.buttons["Chats"].tap()
+            sees(text(startingWith: "No chats yet."), "the empty chats sentence")
+        }
+        var tapped = false
+        step("When they try to be visible before their profile is ready") {
+            app.tabBars.buttons["Nearby"].tap()
+            tapped = tapVisibleOrExplain()
+        }
+        step("Then Lumos says to add a name and age first (or why it cannot), and they stay invisible") {
+            if tapped {
+                sees(text(startingWith: "Add your name and age in Profile first"), "the profile-first note")
+            }
+            XCTAssertFalse(app.staticTexts["You are visible to people nearby"].exists, "not visible")
+        }
+        fillsTheProfileAndChoosesWhoSeesIt()
+        step("When they ask to be visible for an hour, and iOS asks for Bluetooth") {
+            app.tabBars.buttons["Nearby"].tap()
+            tapVisibleOrExplain()
+            answerSystemAlert("Don’t Allow", "Don't Allow")
+        }
+        step("Then Lumos never goes visible without it, and says in words what is missing") {
+            sees(explanation(), "an explanation of what Nearby cannot do")
+            XCTAssertFalse(app.staticTexts["You are visible to people nearby"].exists, "not visible")
+        }
+        step("When they close Lumos and open it again") {
+            app.terminate()
+            app.launch()
+        }
+        step("Then it opens at home, not the age gate, with the profile kept") {
+            sees(app.tabBars.buttons["Nearby"], "home")
+            XCTAssertFalse(app.staticTexts["How old are you?"].exists, "not the age gate")
+            app.tabBars.buttons["Profile"].tap()
+            sees(app.staticTexts["\(name), \(band)"], "the card with name and age")
+        }
+        step("When they open the emergency wipe and type the wrong words") {
+            openWipe()
+            sees(text(startingWith: "This erases everything Lumos holds on this phone."), "what the wipe erases")
+            sees(text(startingWith: "This cannot be undone"), "that it cannot be undone")
+            typeIntoWipe("erase every thing")
+            app.buttons["Erase everything now"].tap()
+        }
+        step("Then nothing is erased and the screen says the words did not match") {
+            sees(text(startingWith: "Those words don't match"), "the not-confirmed sentence")
+        }
+        step("When they choose Keep everything") {
+            app.buttons["Keep everything"].tap()
+        }
+        step("Then their profile is still there") {
+            sees(app.staticTexts["\(name), \(band)"], "the card with name and age")
+        }
+        step("When they wipe with the right words") {
+            openWipe()
+            typeIntoWipe(wipeWords)
+            app.buttons["Erase everything now"].tap()
+        }
+        step("Then Lumos starts again from the age gate, as on a new phone") {
+            sees(app.staticTexts["How old are you?"], "the age gate after the wipe")
+        }
+        step("And reopening still starts from the age gate") {
+            app.terminate()
+            app.launch()
+            sees(app.staticTexts["How old are you?"], "the age gate after reopening")
+        }
+    }
+
+    /// J10: the first day at the largest standard text size; every step's action stays whole on screen.
+    func testTheFirstDayAtTheLargestTextSize() throws {
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        onboards(checkWhole: true)
+        step("Then each tab and the main actions are whole on screen") {
+            for tab in ["Nearby", "Matches", "Chats", "Profile"] {
+                isWhole(app.tabBars.buttons[tab], tab)
+            }
+            app.tabBars.buttons["Nearby"].tap()
+            isWhole(scrollTo(app.buttons["Be visible for an hour"]), "Be visible for an hour")
+            app.tabBars.buttons["Profile"].tap()
+            isWhole(scrollTo(app.buttons["Emergency wipe"]), "Emergency wipe")
+        }
+    }
+
+    // MARK: - Shared journeys
+
+    private func onboards(checkWhole: Bool) {
+        step("Given a phone that has never had Lumos, opened") {
+            app.launch()
+            sees(app.staticTexts["How old are you?"], "the age gate")
+            XCTAssertFalse(app.buttons["Continue"].isEnabled, "Continue waits for a date")
+            if checkWhole { isWhole(app.buttons["Continue"], "Continue") }
+        }
+        step("When they give an adult date of birth and continue") {
+            let wheels = app.datePickers.pickerWheels
+            sees(wheels.firstMatch, "the date wheels")
+            // A few fast flicks of the year wheel always reach an adult year
+            // (adjust(toPickerWheelValue:) can spin without end off screen).
+            let year = wheels.element(boundBy: wheels.count - 1)
+            for _ in 0..<3 {
+                year.swipeDown(velocity: .fast)
+                sleep(1)
+            }
+            app.buttons["Continue"].tap()
+        }
+        step("Then the four documents are offered, and one opens to be read in full") {
+            let accept = app.buttons["I have read these and I accept them"]
+            sees(accept, "the documents step")
+            for title in ["Terms of Use", "Privacy Notice", "Community Rules", "radio"] {
+                XCTAssertTrue(button(containing: title).exists, "\(title) is offered")
+            }
+            button(containing: "Terms of Use").tap()
+            sees(app.navigationBars.buttons.element(boundBy: 0), "the document's way back")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sees(accept, "the documents step again")
+            if checkWhole { isWhole(accept, "the accept button") }
+        }
+        step("When they accept the documents") {
+            app.buttons["I have read these and I accept them"].tap()
+        }
+        step("Then Lumos sets up on the phone and home opens on Nearby, not visible to anyone") {
+            sees(app.tabBars.buttons["Nearby"], "home")
+            sees(app.staticTexts["You're not visible"], "You're not visible")
+            XCTAssertFalse(app.staticTexts["You are visible to people nearby"].exists, "not visible")
+        }
+    }
+
+    private func fillsTheProfileAndChoosesWhoSeesIt() {
+        step("Given an empty profile") {
+            app.tabBars.buttons["Profile"].tap()
+            sees(app.staticTexts["Your name"], "the card's Your name")
+        }
+        step("Then someone nearby sees nothing of it") {
+            preview(shows: nil, hides: nil)
+        }
+        step("When they type their name and save it") {
+            scrollTo(button(startingWith: "Name")).tap()
+            let field = app.textFields.firstMatch
+            sees(field, "the name field")
+            field.tap()
+            field.typeText(name)
+            app.buttons["Save"].tap()
+        }
+        step("When they choose their age band") {
+            scrollTo(button(startingWith: "Age")).tap()
+            let choice = button(startingWith: band)
+            sees(choice, "the \(band) band")
+            choice.tap()
+        }
+        step("Then the card shows name and age, and the add-name-and-age note is gone") {
+            app.swipeDown()
+            sees(app.staticTexts["\(name), \(band)"], "the card with name and age")
+            XCTAssertFalse(
+                button(containing: "Add your name and age so people nearby can see you.").exists
+                    || text(startingWith: "Add your name and age so people").exists,
+                "the note is gone")
+        }
+        step("Then by default someone nearby still sees nothing: every answer is for matches only") {
+            preview(shows: nil, hides: name)
+        }
+        step("When they let anyone nearby see their name") {
+            let nameLine = scrollTo(button(startingWith: "Name"))
+            let lines = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Who can see this"))
+            let below = lines.allElementsBoundByIndex.first { $0.frame.minY >= nameLine.frame.maxY - 1 }
+            guard let audience = below else { return XCTFail("the name has a who-can-see line") }
+            audience.tap()
+            let anyone = app.buttons["Anyone near you on Lumos"]
+            sees(anyone, "Anyone near you on Lumos")
+            anyone.tap()
+        }
+        step("Then someone nearby sees the name and nothing else") {
+            preview(shows: name, hides: band)
+        }
+    }
+
+    // MARK: - Steps
+
+    private func step(_ sentence: String, _ body: () -> Void) {
+        XCTContext.runActivity(named: sentence) { _ in body() }
+    }
+
+    private func sees(_ element: XCUIElement, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: screenWait), "expected to see \(what)", file: file, line: line)
+    }
+
+    private func text(startingWith words: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    private func button(startingWith words: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+    }
+
+    private func button(containing words: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
+    /// The first of two elements to appear: 0, 1, or -1 when neither does.
+    private func waitForEither(_ first: XCUIElement, _ second: XCUIElement) -> Int {
+        let deadline = Date().addingTimeInterval(screenWait)
+        while Date() < deadline {
+            if first.exists { return 0 }
+            if second.exists { return 1 }
+            usleep(200_000)
+        }
+        return -1
+    }
+
+    /// Swipes up until the element is on screen (hittable), then returns it.
+    @discardableResult
+    private func scrollTo(_ element: XCUIElement) -> XCUIElement {
+        for _ in 0..<8 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
+        return element
+    }
+
+    private func isWhole(_ element: XCUIElement, _ what: String) {
+        XCTAssertTrue(element.waitForExistence(timeout: changeWait), "expected to see \(what)")
+        let window = app.windows.firstMatch.frame
+        XCTAssertTrue(
+            window.contains(element.frame) && !element.frame.isEmpty,
+            "\(what) is not whole on screen: \(element.frame) in \(window)")
+    }
+
+    /// Opens "As someone nearby": it shows exactly `shows` (or nothing), never `hides`.
+    private func preview(shows: String?, hides: String?) {
+        scrollTo(app.buttons["As someone nearby"]).tap()
+        let alert = app.alerts["As someone nearby"]
+        sees(alert, "the nearby preview")
+        let body = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
+        if let shows {
+            XCTAssertTrue(body.contains(shows), "the preview shows \(shows): \(body)")
+        } else {
+            XCTAssertTrue(body.contains("They see nothing from your profile yet."), "the preview is empty: \(body)")
+        }
+        if let hides {
+            XCTAssertFalse(body.contains(hides), "the preview never shows \(hides): \(body)")
+        }
+        alert.buttons["Close"].tap()
+    }
+
+    /// Taps "Be visible for an hour"; if it is off, the screen must say why in words.
+    /// - Returns: whether it was tapped
+    @discardableResult
+    private func tapVisibleOrExplain() -> Bool {
+        let visible = scrollTo(app.buttons["Be visible for an hour"])
+        sees(visible, "Be visible for an hour")
+        if visible.isEnabled {
+            visible.tap()
+            return true
+        }
+        sees(explanation(), "a sentence saying why Be visible is off")
+        return false
+    }
+
+    /// Any of the screen's honest sentences about what Nearby cannot do now.
+    private func explanation() -> XCUIElement {
+        let sentences = [
+            "Add your name and age in Profile first", "Lumos is not allowed to use Bluetooth",
+            "This phone cannot be visible over Bluetooth", "Bluetooth is off", "Bluetooth did not start",
+            "Nearby is not available on this phone", "Lumos needs Bluetooth permission"
+        ]
+        let any = NSCompoundPredicate(
+            orPredicateWithSubpredicates: sentences.map { NSPredicate(format: "label BEGINSWITH %@", $0) })
+        return app.staticTexts.matching(any).firstMatch
+    }
+
+    /// Answers iOS's own alert, if it shows, with the first button label present.
+    private func answerSystemAlert(_ labels: String...) {
+        let alert = springboard.alerts.firstMatch
+        guard alert.waitForExistence(timeout: changeWait) else { return }
+        for label in labels where alert.buttons[label].exists {
+            alert.buttons[label].tap()
+            return
+        }
+    }
+
+    private func openWipe() {
+        app.tabBars.buttons["Profile"].tap()
+        scrollTo(app.buttons["Emergency wipe"]).tap()
+        sees(app.navigationBars["Emergency wipe"], "the wipe screen")
+    }
+
+    private func typeIntoWipe(_ words: String) {
+        let field = app.textFields.firstMatch
+        sees(field, "the words field")
+        field.tap()
+        field.typeText(words)
+    }
+
+    /// Wipes an install a failed journey left behind, back to the age gate.
+    private func wipe() {
+        openWipe()
+        typeIntoWipe(wipeWords)
+        app.buttons["Erase everything now"].tap()
+        sees(app.staticTexts["How old are you?"], "the age gate after the reset wipe")
+    }
+}

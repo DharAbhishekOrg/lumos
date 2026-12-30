@@ -1,0 +1,317 @@
+# Lumos person journeys (BDD)
+
+What a person does with Lumos, written as Given / When / Then. Each scenario names the
+tests that prove it today, and says plainly where proof is still missing.
+
+Written 2026-12-30. Keep it current: a new screen or flow adds its scenario here in
+the same pull request.
+
+## How to read the proof column
+
+| Mark | Meaning |
+|---|---|
+| **Device** | Runs on CI's Android emulator or iPhone simulator on every pull request, driving the real screens. |
+| **Screen** | Runs on the emulator against the real screen, but with a scripted source behind it. |
+| **Logic** | Runs on every pull request, below the screens (JVM, or the iPhone shell library). |
+| **Owner** | Needs real phones, real radios or the cloud. It is ready to run, and stays unproven until the owner runs it (EDP §8). |
+| **Gap** | Nothing proves it yet. |
+
+Android tests are named by class. iPhone tests are named by class too, and
+`PersonJourneyUITests` is the iPhone device journey.
+
+---
+
+## Feature 1: First launch
+
+### J1. An adult gets in, offline, with no account
+- **Given** a phone that has never had Lumos
+- **When** they open it, give an adult date of birth, read a document, accept the four documents and set up
+- **Then** home opens on Nearby, they are visible to nobody, and nothing asked for a phone number, email or login
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest.aPersonsFirstDay`, `OnboardingActivityInstrumentedTest`, `OnboardingInstrumentedTest` (AT-002) | Device: `PersonJourneyUITests.testAPersonsFirstDay` | — |
+
+### J1b. Someone under 18 is stopped
+- **Given** a phone that has never had Lumos
+- **When** they give a date of birth under 18
+- **Then** they are told they must be 18, and there is no button forward
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Logic: `OnboardingMachineTest`, `OnboardingServiceTest`. Gap on device (see open question Q1) | Device: `PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor`; Logic: `OnboardingTests` | — |
+
+### J1c. Nothing opens before consent
+- **Given** a fresh install
+- **When** any part of Lumos is opened directly
+- **Then** it refuses until the age is affirmed and the current documents are accepted
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `ProductEntryInstrumentedTest` (AT-001, every surface) | Logic: `OnboardingTests`, `AppBootstrapTests` | — |
+
+### J1d. Set-up fails
+- **Given** a phone that is full, or that refuses to make keys
+- **When** they set up
+- **Then** they see a plain sentence and a way to try again, and nothing half-made is left behind
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Gap (the failure sentence exists; no test forces the failure on device) | Logic: `BootFailureTests` | — |
+
+## Feature 2: Home
+
+### J2. An empty home explains itself
+- **Given** a new account
+- **When** they open Matches and Chats
+- **Then** each says in one sentence what will appear there, with no spinner
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest`; Screen: `HomeInstrumentedTest` | Device: `PersonJourneyUITests.testAPersonsFirstDay`; Logic: `HomeListsTests` | — |
+
+## Feature 3: Profile
+
+### J3. Name and age make the profile showable
+- **Given** an empty profile, with the note that it cannot be seen yet
+- **When** they type a name and choose an age band
+- **Then** the card shows "Asha, 25–34" and the note goes
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest`; Screen: `ProfilePanelInstrumentedTest` | Device: `PersonJourneyUITests.testAPersonsFirstDay`; Logic: `ProfileEditorTests` | — |
+
+### J4. People see only what the person chose
+- **Given** a complete profile
+- **When** they look "As someone nearby"
+- **Then** they see nothing, because every answer is for matches only by default
+- **When** they let anyone nearby see their name
+- **Then** "As someone nearby" shows the name and nothing else
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest`; Screen: `ProfilePanelInstrumentedTest.eachAudienceSeesExactlyWhatThePersonChose` | Device: `PersonJourneyUITests.testAPersonsFirstDay`; Logic: `ProfileTests` | — |
+
+### J4b. "Prefer not to say" is kept as itself
+- **Given** an optional question
+- **When** they choose "Prefer not to say"
+- **Then** it counts as answered, and nobody is ever shown it as a value
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `ProfilePanelInstrumentedTest.nameAndAgeCompleteTheProfileAndDeclineIsKeptAsItself` | Logic: `ProfileEditorTests` | — |
+
+### J4c. Photos
+- **Given** a profile
+- **When** they add photos, choose the main one and remove one
+- **Then** the order and main photo are kept, and photos are for matches only by default
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `ProfilePhotoStripInstrumentedTest`; Device: `BitmapReencoderInstrumentedTest` | Logic: `ProfilePhotosTests`, `MediaSanitizerTests`. Gap on device (needs the system photo picker) | — |
+
+## Feature 4: Being visible
+
+### J5. An unfinished profile cannot be visible
+- **Given** no name or age yet
+- **When** they ask to be visible for an hour
+- **Then** Lumos says to add a name and age first, and they stay invisible
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `VisibleNearbyInstrumentedTest.anIncompleteProfileCannotBecomeVisibleAndTheScreenSaysWhy` | Device: `PersonJourneyUITests.testAPersonsFirstDay` | — |
+
+### J6. Saying no to the permission
+- **Given** a complete profile
+- **When** they ask to be visible, and say no to the phone's own permission prompt
+- **Then** they are never visible, and the screen says in words what is missing (SRS-ONB-004, SRS-ONB-005)
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest.aPersonsFirstDay` (Android's prompt, answered Deny) | Device: `PersonJourneyUITests.testAPersonsFirstDay` (iOS's alert, answered Don't Allow, or the simulator's no-Bluetooth sentence) | — |
+
+### J6b. Visible for a time, then off
+- **Given** they are visible for an hour
+- **When** the time is up, or they tap Stop on any tab
+- **Then** they are invisible at once, and the screen says so
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndBothStopsTurnItOffAtOnce`, `HomeInstrumentedTest.whileVisibleEveryTabSaysSoAndOneTapAnywhereStopsIt` | Logic: `DiscoveryVisibilityTests`, `NearbyDeskTests` | Owner: AT-003, on real radios |
+
+### J6c. Bluetooth off, busy or missing
+- **Given** each radio situation
+- **When** they open Nearby
+- **Then** each has its own sentence, never a spinner
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `NearbyStatesInstrumentedTest.everyRadioSituationShowsItsOwnSentenceAndEmptyIsASentenceNotASpinner` | Logic: `NearbyFeedTests` | Owner: AT-012 |
+
+## Feature 5: Meeting someone
+
+### J7a. Only real people appear
+- **Given** they are visible
+- **When** someone nearby finishes the authenticated hello
+- **Then** a card appears; hiding it takes it away and tells nobody
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `NearbyStatesInstrumentedTest`, with real HELLO peers (`DevicePeers`) | Logic: `PresenceTableTests`, `DiscoveryFeedTests` | Owner: AT-004, a crowd of phones |
+
+### J7b. Showing interest, and "Not now"
+- **Given** a card
+- **When** they tap Interested
+- **Then** the other person sees exactly what the asker chose to show
+- **And** "Not now" tells the asker nothing
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `NearbyStatesInstrumentedTest.interestedGoesFromTheCardAndARequestShowsOnlyWhatTheAskerChose`; Logic, two stores over one loopback link: `MutualConsentFlowTest` | Logic: `ConsentDeskTests`, `ConsentLinkTests` | Owner: AT-005 on two phones |
+
+### J7c. Both interested: it's a match
+- **Given** two people interested in each other
+- **When** the second says yes
+- **Then** both see the match moment once, and the match is in Matches
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Logic: `MutualConsentFlowTest`; Screen: `HomeInstrumentedTest`. Gap: no single-device journey with two identities (G1) | Logic: `MatchSessionTests`, `MatchIsolationTests` | Owner: AT-005 |
+
+### J7d. Meeting by code
+- **Given** two people side by side whose phones cannot find each other
+- **When** one shows a code and the other scans it
+- **Then** they connect
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `ShowCodeSheetInstrumentedTest`, `ScanCodeSheetInstrumentedTest` | Logic: `ShowCodeModelTests`, `ScanCodeModelTests`, `MeetByCodeTests` | Owner: two phones with cameras |
+
+## Feature 6: Chat
+
+### J8a. Sending, ticks and replies
+- **Given** a match
+- **When** they send a message, reply to one, and the other reads it
+- **Then** each delivery state shows without reopening, and the read tick follows the read-receipts setting
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `ConversationInstrumentedTest`, `HomeInstrumentedTest.theReadReceiptSwitchShowsTheStoredChoiceAndSavesATap`; Device crypto: `ChatCryptoInstrumentedTest` | Logic: `ChatStoreTests`, `DeliveryTicksTests`, `ConversationScreenTests`, `ChatSettingsTests` | Owner: AT-006 on two phones |
+
+### J8b. Checking it is really them
+- **Given** a chat
+- **When** they compare safety numbers, or scan each other's safety code
+- **Then** a match marks the chat Verified (kept on reopening). A mismatch warns without blocking. An expired code says it ran out.
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `SafetyNumberInstrumentedTest`, `SafetyCodeInstrumentedTest`, `SafetyLargeTextInstrumentedTest` | Logic: `SafetyCodesTests`, `SafetyCodeModelTests`, `SafetyNumberStoreTests` | Owner: two phones |
+
+### J8c. Ending a conversation or blocking
+- **Given** a chat
+- **When** they open the shield menu and confirm
+- **Then** it acts only after confirming, and names the person
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `ConversationInstrumentedTest.theSafetySheetNamesThePersonActsOnlyWhenConfirmedAndThenCloses` | Logic: `ConversationSafetyTests` | Owner: AT-018, a block across every path |
+
+## Feature 7: Safety and privacy
+
+### J9. The wipe guard
+- **Given** a profile
+- **When** they open Emergency wipe and type the wrong words
+- **Then** nothing is erased, and the screen says the words did not match
+- **And** "Keep everything" goes back
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest`, `WipeInstrumentedTest` | Device: `PersonJourneyUITests.testAPersonsFirstDay` | — |
+
+### J9b. The wipe
+- **When** they type the right words
+- **Then** everything is erased, keys first, and Lumos starts again at the age gate
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `WipeInstrumentedTest.theWipeErasesARealInstallUnderTheRealKeystore`, `EmergencyWipeInstrumentedTest` (AT-019). A finished wipe ends the app's process, so the journey stops at the guard | Device: `PersonJourneyUITests.testAPersonsFirstDay`; Logic: `AppWipeTests`, `PostWipeRemnantScanTests` | — |
+
+### J9c. Nothing private in the app switcher
+- **When** they leave the home or chat screen
+- **Then** its app-switcher thumbnail is blank
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `HomeInstrumentedTest`, `ConversationInstrumentedTest` | Logic: `ScreenPrivacyPolicyTests`. Gap on device | — |
+
+### J9d. A recovery file
+- **When** they save their content to a file and open it on a new phone
+- **Then** the content comes back without any keys, and a wrong passphrase is refused
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device (format only): `RecoveryFlowInstrumentedTest`, `RecoveryRecordInstrumentedTest`. Gap: no screen opens it yet | Logic: `RecoveryRecordTests`. Gap: no screen | — |
+
+## Feature 8: Coming back
+
+### J10. Reopening keeps everything
+- **Given** an account with a profile
+- **When** they close Lumos and open it again
+- **Then** it opens at home, not the age gate, with the profile as they left it
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest` (relaunched in the same process), `OnboardingActivityInstrumentedTest` | Device: `PersonJourneyUITests.testAPersonsFirstDay` (a real cold relaunch) | — |
+
+## Feature 9: Every phone, every person
+
+### J11. The largest text size
+- **Given** the phone set to its largest standard text size
+- **When** they go through the first day
+- **Then** each step's action and each tab is whole on screen
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest.theFirstDayAtTheLargestTextSize`, `SafetyLargeTextInstrumentedTest` | Device: `PersonJourneyUITests.testTheFirstDayAtTheLargestTextSize` | Owner: AT-023 |
+
+### J11b. Dark and light
+- **Then** both themes use the design tokens
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `ThemeTokensInstrumentedTest` | Logic: `LumosTokensTests`. Gap on device | — |
+
+### J11c. Screen readers
+- **Then** each row and card is read as one sentence
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Screen: `HomeInstrumentedTest`, `ConversationInstrumentedTest`, `SafetyNumberInstrumentedTest` | Gap | Owner: AT-023 |
+
+### J11d. Small phones, tablets and landscape
+- **Then** nothing is cut off or overlaps
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Gap (screenshot tour at one size) | Gap (screenshot tour at one size) | Owner: AT-023 |
+
+---
+
+## Not in these journeys yet, because the features are not in the app
+
+Venues (AT-013, AT-014), billing (AT-016), ads (AT-015), photo and voice transfer
+nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderation
+(AT-022). Each gets its journeys when its slice lands.
+
+## Gaps to close next, in order
+
+1. **G1. Two people on one test device.** Match, chat and the safety code end to end on one emulator, with a second Lumos identity in the test speaking the real protocol over the local Wi-Fi path. This is the largest remaining gap: today those steps are proven by logic tests and per-screen tests, and on two real phones only by the owner.
+2. **G2. Small phone, tablet and landscape.** Run the person journeys on a small and a large simulator and emulator, not one size.
+3. **G3. iPhone screen reader and themes,** on the simulator.
+4. **G4. Set-up failure on device,** on both phones.
+
+## Open question for the owner
+
+**Q1.** Today a person stopped at the age gate can close the app, reopen it and enter
+another date (both phones keep the answer only while the app runs). Should a refusal
+be remembered on the phone?
