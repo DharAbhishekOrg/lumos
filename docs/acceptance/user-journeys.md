@@ -327,6 +327,12 @@ nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderatio
 | 2026-12-30 | Android | At the largest text size, after scrolling through the documents, the set-up step opened part-way down with its title off screen: the onboarding steps share one scroll view and nothing reset it. | Each new step now opens at its top (`OnboardingActivity.render`). |
 | 2026-12-30 | Android (tests) | The onboarding in progress lives in the app's process, so a journey that stopped half-way left the next test on its step. | `LumosApplication.forgetOnboardingInProgress()`, called before and after each journey. It erases nothing. |
 
+## Open findings
+
+| Date | Phone | What the journeys saw | Next step |
+|---|---|---|---|
+| 2026-12-30 | iPhone | The first time the Profile tab opens, iOS reports the app is not idle for about 70 seconds ("App event loop idle notification not received"). Taps stay quick, so the main thread is not blocked; something keeps redrawing. The suspect is the system photo picker's "Add a photo" button, the one view only that screen has. Proven so far: onboarding (age gate, a document read, accept), home not visible, How this works, Choose how long cancelled, and the name and age saved. | Profile the tab with Instruments (Time Profiler and Core Animation) on a Mac. If it is the picker, build it lazily. |
+
 ## Requirements these journeys exercise but do not close
 
 The size and text-size journeys exercise SRS-UX-005 (layouts for every size),
