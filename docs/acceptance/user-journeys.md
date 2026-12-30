@@ -291,12 +291,13 @@ Android tests are named by class. iPhone tests are named by class too, and
 |---|---|---|
 | Device: `ThemeTokensInstrumentedTest` | Logic: `LumosTokensTests`. Gap on device | — |
 
-### J11c. Screen readers
-- **Then** each row and card is read as one sentence
+### J11c. Screen readers and touch
+- **Then** every button on every screen has a name a screen reader can say, and room for a finger
+- **And** each row and card is read as one sentence
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Screen: `HomeInstrumentedTest`, `ConversationInstrumentedTest`, `SafetyNumberInstrumentedTest` | Gap | Owner: AT-023 |
+| Device: `FirstDayJourneyInstrumentedTest.aPersonsFirstDay` checks every tappable thing on the age gate, documents, set-up, Nearby, Matches, Chats, Profile and wipe screens (named, at least 48 dp); Screen: `HomeInstrumentedTest`, `ConversationInstrumentedTest`, `SafetyNumberInstrumentedTest` (one sentence) | Device: `PersonJourneyUITests.testEveryScreenPassesTheAccessibilityAudit`, Apple's audit (labels, touch areas, clipped text, dynamic type, contrast) on the same screens | Owner: AT-023, with TalkBack and VoiceOver on |
 
 ### J11d. Small phones, tablets and landscape
 - **Then** nothing is cut off or overlaps
@@ -337,7 +338,7 @@ them.
    - **Recommended design:** a test-only link seam at the composition root (`AppHost`), alongside the existing `setHost`/`setSource` hooks. In instrumented tests it would let a second identity (today's `DevicePeers`, extended with the consent and chat sessions `MutualConsentFlowTest` already drives) connect over an in-process loopback link, while every screen, store and protocol codec above the radio stays real.
    - **The other option:** an API 33+ emulator image (it has a virtual Bluetooth controller). That changes the required instrumented job, and still needs a second device for the other person.
 2. **G2. Every journey on every size.** The size journeys run on three sizes. The full first day runs on one.
-3. **G3. iPhone screen reader and themes,** on the simulator.
+3. **G3. Themes on iPhone, and screen readers in use** (the audits check the labels; a person using TalkBack or VoiceOver is the owner's test).
 4. **G5. Chat on the real app.** Every Android build flavor's `RELAY_BASE_URL` is empty, and the iPhone's relay is not deployed either, so the real app never starts its chat stack. Matches and Chats stay empty, and nobody can chat. Chat is proven per screen (scripted source) and in logic, including X3DH and the ratchet on the emulator. A real-app chat journey needs the staging relay (owner, `docs/ops/staging-deploy.md`), or CI's `lumosd` from the staging-integration job, reached from the emulator.
 5. **G4. Set-up failure on device,** on both phones.
 

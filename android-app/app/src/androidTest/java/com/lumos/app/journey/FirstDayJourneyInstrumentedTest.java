@@ -254,6 +254,7 @@ public final class FirstDayJourneyInstrumentedTest {
         steps.then("it asks their age first, and Continue waits for a date", () -> {
             steps.sees(steps.words(R.string.age_gate_title), "How old are you?");
             final UiObject2 next = steps.sees(steps.id("onboarding_action"), "Continue");
+            steps.everyTappableThingIsNamedAndBigEnough("the age gate");
             assertFalse("Continue is off before a date is chosen", next.isEnabled());
             if (checkWhole) {
                 steps.isWholeOnScreen(next, "Continue");
@@ -271,6 +272,7 @@ public final class FirstDayJourneyInstrumentedTest {
         });
         steps.then("the four documents are offered, and one opens to read in full", () -> {
             steps.sees(steps.words(R.string.consent_title), "the documents step");
+            steps.everyTappableThingIsNamedAndBigEnough("the documents step");
             for (final int doc : new int[] {
                 R.string.consent_doc_terms, R.string.consent_doc_privacy,
                 R.string.consent_doc_community, R.string.consent_doc_radio
@@ -292,6 +294,7 @@ public final class FirstDayJourneyInstrumentedTest {
             }
             accept.click();
             steps.sees(steps.words(R.string.identity_title), "the set-up step");
+            steps.everyTappableThingIsNamedAndBigEnough("the set-up step");
             final UiObject2 start = steps.sees(steps.words(R.string.identity_start), "Set up Lumos on this phone");
             if (checkWhole) {
                 steps.isWholeOnScreen(start, "Set up Lumos on this phone");
@@ -307,11 +310,16 @@ public final class FirstDayJourneyInstrumentedTest {
     }
 
     private void looksAroundAnEmptyHome() throws Exception {
+        steps.then(
+                "everything they can tap on Nearby has a name and room for a finger",
+                () -> steps.everyTappableThingIsNamedAndBigEnough("Nearby"));
         steps.when("they look at Matches and Chats", () -> {
             steps.taps(tab("tab_matches"), "the Matches tab");
             steps.sees(steps.words(R.string.matches_empty), "the empty matches sentence");
+            steps.everyTappableThingIsNamedAndBigEnough("Matches");
             steps.taps(tab("tab_chats"), "the Chats tab");
             steps.sees(steps.words(R.string.chats_empty), "the empty chats sentence");
+            steps.everyTappableThingIsNamedAndBigEnough("Chats");
         });
         steps.then("each empty list is a sentence saying what will appear there", () -> {
             steps.doesNotSee(By.clazz("android.widget.ProgressBar"), "a spinner on an empty list");
@@ -323,6 +331,7 @@ public final class FirstDayJourneyInstrumentedTest {
             steps.taps(tab("tab_profile"), "the Profile tab");
             steps.sees(steps.words(R.string.profile_card_name_unset), "Your name");
             steps.sees(steps.id("profile_status"), "the note that the profile cannot be seen yet");
+            steps.everyTappableThingIsNamedAndBigEnough("Profile");
         });
         steps.then("someone nearby sees nothing of it", () -> previewAsNearby(null, null));
         steps.when("they type their name and save it", () -> {
@@ -466,6 +475,7 @@ public final class FirstDayJourneyInstrumentedTest {
             steps.scrollsTo(steps.id("profile_wipe"), "Emergency wipe").click();
             steps.sees(steps.words(R.string.wipe_body), "what the wipe erases");
             steps.sees(steps.words(R.string.wipe_irreversible), "that it cannot be undone");
+            steps.everyTappableThingIsNamedAndBigEnough("the wipe screen");
             steps.sees(steps.id("wipe_phrase"), "the words field").setText("erase every thing");
             steps.taps(steps.id("wipe_button"), "Erase everything now");
         });

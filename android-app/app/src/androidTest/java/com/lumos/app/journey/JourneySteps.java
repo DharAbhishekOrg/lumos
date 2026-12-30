@@ -151,6 +151,71 @@ final class JourneySteps {
         }
     }
 
+    /** The smallest touch target, in dp (Android's accessibility guidance). */
+    private static final int MIN_TOUCH_DP = 48; // lumoslint:allow-literal - Material's minimum touch target
+
+    /**
+     * Fails unless every tappable thing of the app's own on screen has a name a
+     * screen reader can say (its text, its description, or a child's text) and
+     * is at least 48 dp each way. Things cut by a screen edge are skipped: they
+     * are judged when scrolled into view.
+     */
+    void everyTappableThingIsNamedAndBigEnough(final String screen) {
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int min = Math.round((MIN_TOUCH_DP - 1) * density); // one dp of rounding slack
+        final StringBuilder problems = new StringBuilder();
+        for (final UiObject2 thing : device.findObjects(By.clickable(true).pkg(pkg))) {
+            final android.graphics.Rect seen = thing.getVisibleBounds();
+            if (!isWhole(seen)) {
+                continue;
+            }
+            if (!hasName(thing)) {
+                problems.append("\n  unnamed ").append(describe(thing));
+            }
+            if (seen.width() < min || seen.height() < min) {
+                problems.append("\n  too small (")
+                        .append(Math.round(seen.width() / density))
+                        .append('x')
+                        .append(Math.round(seen.height() / density))
+                        .append(" dp) ")
+                        .append(describe(thing));
+            }
+        }
+        if (problems.length() > 0) {
+            throw new AssertionError(screen + ":" + problems);
+        }
+    }
+
+    private boolean isWhole(final android.graphics.Rect seen) {
+        return !seen.isEmpty()
+                && seen.left > 0
+                && seen.top > 0
+                && seen.right < device.getDisplayWidth()
+                && seen.bottom < device.getDisplayHeight();
+    }
+
+    private static boolean hasName(final UiObject2 thing) {
+        if (present(thing.getText()) || present(thing.getContentDescription())) {
+            return true;
+        }
+        for (final UiObject2 child : thing.getChildren()) {
+            if (hasName(child)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean present(final String words) {
+        return words != null && !words.isBlank();
+    }
+
+    private static String describe(final UiObject2 thing) {
+        final String id = thing.getResourceName();
+        return thing.getClassName() + (id == null ? "" : " " + id) + " at "
+                + thing.getVisibleBounds().toShortString();
+    }
+
     /** Fails unless the thing is whole on screen: not cut by an edge. */
     void isWholeOnScreen(final UiObject2 thing, final String name) {
         final android.graphics.Rect seen = thing.getVisibleBounds();

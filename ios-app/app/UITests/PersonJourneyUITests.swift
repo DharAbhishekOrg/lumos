@@ -190,6 +190,51 @@ final class PersonJourneyUITests: XCTestCase {
         }
     }
 
+    /// J11c: Apple's own accessibility audit on every screen of the first day: labels, touch
+    /// areas, clipped text, text that does not scale, and contrast. Every issue is reported in one
+    /// run (continueAfterFailure), so one Mac run shows the whole list.
+    func testEveryScreenPassesTheAccessibilityAudit() throws {
+        guard #available(iOS 17.0, *) else { return XCTFail("the audit needs iOS 17; this simulator is older") }
+        continueAfterFailure = true
+        app.launch()
+        sees(app.staticTexts["How old are you?"], "the age gate")
+        try audit("the age gate")
+        let year = app.datePickers.pickerWheels.element(boundBy: app.datePickers.pickerWheels.count - 1)
+        for _ in 0..<3 {
+            year.swipeDown(velocity: .fast)
+            sleep(1)
+        }
+        app.buttons["Continue"].tap()
+        sees(app.buttons["I have read these and I accept them"], "the documents step")
+        try audit("the documents step")
+        button(containing: "Terms of Use").tap()
+        sleep(1)
+        try audit("a document")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["I have read these and I accept them"].tap()
+        sees(tab("Nearby"), "home")
+        try audit("Nearby")
+        scrollTo(app.buttons["How this works"]).tap()
+        sees(app.buttons["Got it"], "How this works")
+        try audit("How this works")
+        app.buttons["Got it"].tap()
+        for name in ["Matches", "Chats", "Profile"] {
+            tab(name).tap()
+            sleep(1)
+            try audit(name)
+        }
+        openWipe()
+        try audit("the wipe screen")
+        app.buttons["Keep everything"].tap()
+    }
+
+    @available(iOS 17.0, *)
+    private func audit(_ screen: String) throws {
+        try XCTContext.runActivity(named: "Then \(screen) passes the accessibility audit") { _ in
+            try app.performAccessibilityAudit()
+        }
+    }
+
     /// J10: the first day at the largest standard text size; every step's action stays whole on screen.
     func testTheFirstDayAtTheLargestTextSize() throws {
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
