@@ -13,20 +13,21 @@
 /// the same process, so the first day ends with a real wipe and the next
 /// journey starts from a fresh install; setUp also wipes an install a failed
 /// journey left onboarded, so one red journey never turns the rest red.
-/// Runs in the swift conformance job on every change to the iPhone app.
+/// Runs in the swift conformance job on every change to the iPhone app. The step helpers
+/// every journey shares are in PersonJourneySteps.swift.
 
 import XCTest
 
 @MainActor
 final class PersonJourneyUITests: XCTestCase {
 
-    private let app = XCUIApplication()
-    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    private let screenWait: TimeInterval = 60
-    private let changeWait: TimeInterval = 10
-    private let name = "Asha"
-    private let band = "25–34"
-    private let wipeWords = "erase everything"
+    let app = XCUIApplication()
+    let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    let screenWait: TimeInterval = 60
+    let changeWait: TimeInterval = 10
+    let name = "Asha"
+    let band = "25–34"
+    let wipeWords = "erase everything"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -354,169 +355,5 @@ final class PersonJourneyUITests: XCTestCase {
         step("Then someone nearby sees the name and nothing else") {
             preview(shows: name, hides: band)
         }
-    }
-
-    // MARK: - Steps
-
-    private func step(_ sentence: String, _ body: () -> Void) {
-        XCTContext.runActivity(named: sentence) { _ in body() }
-    }
-
-    private func sees(_ element: XCUIElement, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: screenWait), "expected to see \(what)", file: file, line: line)
-    }
-
-    /// A home tab. iPadOS 18 and later draw the tab bar at the top, where it may not be a classic tab bar.
-    private func tab(_ name: String) -> XCUIElement {
-        let classic = app.tabBars.buttons[name]
-        return classic.exists ? classic : app.buttons[name]
-    }
-
-    private func text(startingWith words: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
-    }
-
-    private func button(startingWith words: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
-    }
-
-    private func button(containing words: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-    }
-
-    /// The first of two elements to appear: 0, 1, or -1 when neither does.
-    private func waitForEither(_ first: XCUIElement, _ second: XCUIElement) -> Int {
-        let deadline = Date().addingTimeInterval(screenWait)
-        while Date() < deadline {
-            if first.exists { return 0 }
-            if second.exists { return 1 }
-            usleep(200_000)
-        }
-        return -1
-    }
-
-    /// Swipes up until the element is on screen (hittable), then returns it.
-    @discardableResult
-    private func scrollTo(_ element: XCUIElement) -> XCUIElement {
-        for _ in 0..<8 where !(element.exists && element.isHittable) {
-            app.swipeUp()
-        }
-        return element
-    }
-
-    private func isWhole(_ element: XCUIElement, _ what: String) {
-        XCTAssertTrue(element.waitForExistence(timeout: changeWait), "expected to see \(what)")
-        let window = app.windows.firstMatch.frame
-        XCTAssertTrue(
-            window.contains(element.frame) && !element.frame.isEmpty,
-            "\(what) is not whole on screen: \(element.frame) in \(window)")
-    }
-
-    /// Opens "As someone nearby": it shows exactly `shows` (or nothing), never `hides`.
-    private func preview(shows: String?, hides: String?) {
-        previewAs(
-            "As someone nearby", shows: shows.map { [$0] } ?? ["They see nothing from your profile yet."],
-            hides: hides.map { [$0] } ?? [])
-    }
-
-    /// Opens one audience's preview: it shows every one of `shows` and none of `hides`.
-    private func previewAs(_ title: String, shows: [String], hides: [String]) {
-        scrollTo(button(startingWith: title)).tap()
-        let alert = app.alerts[title]
-        sees(alert, "the preview \(title.lowercased())")
-        let body = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
-        for one in shows {
-            XCTAssertTrue(body.contains(one), "the preview shows \(one): \(body)")
-        }
-        for one in hides {
-            XCTAssertFalse(body.contains(one), "the preview never shows \(one): \(body)")
-        }
-        alert.buttons["Close"].tap()
-    }
-
-    /// Types an answer to a typed question and saves it.
-    private func typeAnswer(_ label: String, _ words: String) {
-        scrollTo(button(startingWith: label)).tap()
-        let field = app.textFields.firstMatch
-        sees(field, "the \(label.lowercased()) field")
-        field.tap()
-        field.typeText(words)
-        app.buttons["Save"].tap()
-    }
-
-    /// Chooses the 25 to 34 age band.
-    private func chooseAge() {
-        scrollTo(button(startingWith: "Age")).tap()
-        let choice = button(startingWith: band)
-        sees(choice, "the \(band) band")
-        choice.tap()
-    }
-
-    /// Picks one choice for a question with a list, and saves it.
-    private func pick(_ label: String, _ choice: String) {
-        scrollTo(button(startingWith: label)).tap()
-        let option = button(startingWith: choice)
-        sees(option, "the '\(choice)' choice")
-        option.tap()
-        app.buttons["Save"].tap()
-        let line = scrollTo(button(startingWith: label))
-        XCTAssertTrue(line.label.contains(choice), "the \(label) line reads: \(line.label)")
-    }
-
-    /// Taps "Be visible for an hour"; if it is off, the screen must say why in words.
-    /// - Returns: whether it was tapped
-    @discardableResult
-    private func tapVisibleOrExplain() -> Bool {
-        let visible = scrollTo(app.buttons["Be visible for an hour"])
-        sees(visible, "Be visible for an hour")
-        if visible.isEnabled {
-            visible.tap()
-            return true
-        }
-        sees(explanation(), "a sentence saying why Be visible is off")
-        return false
-    }
-
-    /// Any of the screen's honest sentences about what Nearby cannot do now.
-    private func explanation() -> XCUIElement {
-        let sentences = [
-            "Add your name and age in Profile first", "Lumos is not allowed to use Bluetooth",
-            "This phone cannot be visible over Bluetooth", "Bluetooth is off", "Bluetooth did not start",
-            "Nearby is not available on this phone", "Lumos needs Bluetooth permission"
-        ]
-        let any = NSCompoundPredicate(
-            orPredicateWithSubpredicates: sentences.map { NSPredicate(format: "label BEGINSWITH %@", $0) })
-        return app.staticTexts.matching(any).firstMatch
-    }
-
-    /// Answers iOS's own alert, if it shows, with the first button label present.
-    private func answerSystemAlert(_ labels: String...) {
-        let alert = springboard.alerts.firstMatch
-        guard alert.waitForExistence(timeout: changeWait) else { return }
-        for label in labels where alert.buttons[label].exists {
-            alert.buttons[label].tap()
-            return
-        }
-    }
-
-    private func openWipe() {
-        tab("Profile").tap()
-        scrollTo(app.buttons["Emergency wipe"]).tap()
-        sees(app.navigationBars["Emergency wipe"], "the wipe screen")
-    }
-
-    private func typeIntoWipe(_ words: String) {
-        let field = app.textFields.firstMatch
-        sees(field, "the words field")
-        field.tap()
-        field.typeText(words)
-    }
-
-    /// Wipes an install a failed journey left behind, back to the age gate.
-    private func wipe() {
-        openWipe()
-        typeIntoWipe(wipeWords)
-        app.buttons["Erase everything now"].tap()
-        sees(app.staticTexts["How old are you?"], "the age gate after the reset wipe")
     }
 }

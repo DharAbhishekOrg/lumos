@@ -22,6 +22,10 @@
  * is whole on screen (AT-023). The third resizes the emulator's screen to a
  * small phone, then a tablet, then turns the small phone on its side, and
  * checks the same (J11d); every size is put back afterwards.
+ * The journeys run in name order, the first day first: the app's host
+ * attaches the first install's store once per process (a real wipe ends the
+ * process, so a person never meets this), so the journeys after it start from
+ * a fresh onboarding over that same profile, and assume nothing about it.
  */
 
 package com.lumos.app.journey;
@@ -53,11 +57,14 @@ import com.lumos.app.store.room.LumosRoomDatabase;
 import java.security.KeyStore;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
 
 /** A person's first day with Lumos, on a device. */
 @RunWith(AndroidJUnit4.class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public final class FirstDayJourneyInstrumentedTest {
 
     private static final String PERMISSION_UI = "com.android.permissioncontroller";
@@ -147,7 +154,7 @@ public final class FirstDayJourneyInstrumentedTest {
 
     /** J4b, J6d, J8 preview: learning how Nearby works, a time chooser left alone, and a fuller profile. */
     @Test
-    public void aPersonLearnsHowNearbyWorksAndShapesTheirProfile() throws Exception {
+    public void anotherDayAPersonLearnsHowNearbyWorksAndShapesTheirProfile() throws Exception {
         onboards(false);
         steps.when(
                 "they open How this works",
@@ -174,6 +181,7 @@ public final class FirstDayJourneyInstrumentedTest {
             answerInOwnWords(R.string.profile_field_alias, NAME);
             chooseAge();
         });
+        steps.when("they keep their name for matches only", () -> nameFor(R.string.profile_audience_match));
         steps.when("they pick their pronouns and what they are looking for", () -> {
             pick(R.string.profile_field_pronouns, "she/her");
             pick(R.string.profile_field_relationship_intent, "New friends");
@@ -353,30 +361,32 @@ public final class FirstDayJourneyInstrumentedTest {
         steps.then(
                 "by default someone nearby still sees nothing: every answer is for matches only",
                 () -> previewAsNearby(null, NAME));
-        steps.when("they let anyone nearby see their name", () -> {
-            final String matchesOnly = context.getString(
-                    R.string.profile_audience_label, context.getString(R.string.profile_audience_match));
-            final UiObject2 nameLabel =
-                    steps.scrollsTo(By.text(context.getString(R.string.profile_field_alias)), "the Name line");
-            final int below = nameLabel.getVisibleBounds().bottom;
-            UiObject2 nameAudience = null;
-            for (final UiObject2 line : steps.device().findObjects(By.text(matchesOnly))) {
-                final int top = line.getVisibleBounds().top;
-                if (top >= below - 1 && (nameAudience == null || top < nameAudience.getVisibleBounds().top)) {
-                    nameAudience = line; // the who-can-see line right under the name, not the photos'
-                }
-            }
-            if (nameAudience == null) {
-                throw new AssertionError("the name has no who-can-see line under it");
-            }
-            nameAudience.click();
-            steps.taps(By.text(context.getString(R.string.profile_audience_nearby)), "Anyone near you on Lumos");
-        });
+        steps.when("they let anyone nearby see their name", () -> nameFor(R.string.profile_audience_nearby));
         steps.then("someone nearby sees the name and nothing else", () -> previewAsNearby(NAME, band()));
     }
 
     private String band() {
         return context.getResources().getStringArray(R.array.profile_age_bands)[1];
+    }
+
+    /** Opens the who-can-see line right under the name (not the photos') and chooses an audience. */
+    private void nameFor(final int audience) {
+        final UiObject2 nameLabel =
+                steps.scrollsTo(By.text(context.getString(R.string.profile_field_alias)), "the Name line");
+        final int below = nameLabel.getVisibleBounds().bottom;
+        final String opening = JourneySteps.opening(context.getString(R.string.profile_audience_label, ""));
+        UiObject2 line = null;
+        for (final UiObject2 candidate : steps.device().findObjects(By.textStartsWith(opening))) {
+            final int top = candidate.getVisibleBounds().top;
+            if (top >= below - 1 && (line == null || top < line.getVisibleBounds().top)) {
+                line = candidate;
+            }
+        }
+        if (line == null) {
+            throw new AssertionError("the name has no who-can-see line under it");
+        }
+        line.click();
+        steps.taps(By.text(context.getString(audience)), context.getString(audience));
     }
 
     /** Types an answer for a typed question and saves it. */
