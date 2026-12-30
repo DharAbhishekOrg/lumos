@@ -330,6 +330,16 @@
   },
   {
    "type": "library",
+   "name": "androidx.test.uiautomator:uiautomator",
+   "version": "2.3.0",
+   "purl": "pkg:maven/androidx.test.uiautomator/uiautomator@2.3.0",
+   "scope": "required",
+   "x-ecosystem": "gradle",
+   "x-locked-in": "gradle/libs.versions.toml",
+   "x-license-note": "not declared in the toolchain manifest"
+  },
+  {
+   "type": "library",
    "name": "androidx.test:core",
    "version": "1.7.0",
    "purl": "pkg:maven/androidx.test/core@1.7.0",

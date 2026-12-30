@@ -1,0 +1,168 @@
+# Lumos - CI / The iPhone person journeys (BDD), on simulators, nightly and on demand.
+# Author: dhar.abhishek.email@gmail.com
+# Implements: TRS-TST-001
+# ADRs: -
+# Threading: n/a
+# Notes: docs/acceptance/user-journeys.md's iPhone journeys: the real Staging
+# app on simulators, driven by the words on screen. They ran inside the
+# required swift conformance check from 2026-12-30, and on that day four Mac
+# runs ended without a result (a time limit, a lost runner, an actool hang
+# while building for one simulator, a lost log), each blocking every iPhone
+# pull request behind the scarcest runners. They run here instead: every
+# night, and by hand (Actions -> "journeys"), on any branch. Android's
+# journeys still run on every pull request, in the required instrumented job.
+# The app is built once for a generic simulator (no per-device asset
+# thinning), then each simulator runs the built tests under a hard limit that
+# stops the whole process tree. Ad-hoc signed for the simulator only: no team,
+# no certificate, no secrets.
+
+name: journeys
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 02:07 IST, after the day's merges.
+    - cron: '37 20 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journeys-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    name: iphone journeys
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: install xcodegen (pinned)
+        env:
+          XCODEGEN_VERSION: '2.46.0'
+          XCODEGEN_SHA256: '4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806'
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: iPhone person journeys (simulator)
+        timeout-minutes: 75
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec ios-app/app/project.yml
+          # Three simulators: the newest plain "iPhone NN Pro" (most phones) runs
+          # every journey; the smallest iPhone and an iPad run the ones about
+          # size. The app is universal, so App Review may open it on an iPad.
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
+          pick() {
+            python3 - "$1" "$RUNNER_TEMP/sims.json" <<'PY'
+          import json, re, sys
+          kind, path = sys.argv[1], sys.argv[2]
+          devs = [(rt, d) for rt, ds in json.load(open(path))["devices"].items() if "iOS" in rt for d in ds]
+          def num(name):
+              m = re.search(r"(\d+)", name)
+              return int(m.group(1)) if m else 0
+          if kind == "pro":
+              c = [(num(d["name"]), d) for rt, d in devs if re.fullmatch(r"iPhone \d+ Pro", d["name"])]
+          elif kind == "small":
+              # The smallest screen first: SE (4.7"), then mini (5.4"), then the "e" models (6.1").
+              for pattern in (r"iPhone SE\b", r"iPhone \d+ mini", r"iPhone \d+e\b"):
+                  c = [(num(d["name"]), d) for rt, d in devs if re.match(pattern, d["name"])]
+                  if c:
+                      break
+          else:
+              c = [(num(d["name"]), d) for rt, d in devs if re.fullmatch(r"iPad( \(.*\))?|iPad \(A\d+\)", d["name"])]
+              c = c or [(num(d["name"]), d) for rt, d in devs if d["name"].startswith("iPad")]
+          if c:
+              best = max(c, key=lambda x: x[0])[1]
+              print(best["udid"]); print(kind, best["name"], file=sys.stderr)
+          PY
+          }
+          log="$RUNNER_TEMP/ios-journeys.log"
+          : > "$log"
+          status=0
+          sign=(CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER=)
+          # Built once for a generic simulator: building for one device compiles
+          # its asset catalog "thinned", and actool hung there for 40 minutes on
+          # 2026-12-30. Each device then runs the built tests.
+          if ! xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
+              "${sign[@]}" build-for-testing > "$RUNNER_TEMP/build-for-testing.log" 2>&1; then
+            grep -E "error:" "$RUNNER_TEMP/build-for-testing.log" | sort -u | head -40
+            tail -n 20 "$RUNNER_TEMP/build-for-testing.log"
+            echo "::error::the iPhone journeys did not build"
+            exit 1
+          fi
+          run_on() {
+            local udid="$1" bundle="$2"; shift 2
+            local part="$RUNNER_TEMP/$bundle.log"
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1 || true
+            # In the background, to a file, with a limit that stops the whole
+            # tree: a killed xcodebuild's child must not hold the step open.
+            xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
+              -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
+              -resultBundlePath "$RUNNER_TEMP/$bundle.xcresult" "$@" \
+              -collect-test-diagnostics never \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+              -maximum-test-execution-time-allowance 420 \
+              "${sign[@]}" test-without-building > "$part" 2>&1 &
+            local pid=$! waited=0
+            while kill -0 "$pid" 2>/dev/null; do
+              if [ "$waited" -ge 900 ]; then
+                echo "::error::$bundle ran past 15 minutes and was stopped"
+                pkill -TERM -P "$pid" || true
+                kill -TERM "$pid" || true
+                pkill -f actool || true
+                break
+              fi
+              sleep 10
+              waited=$((waited + 10))
+            done
+            set +e
+            wait "$pid"
+            local code=$?
+            set -e
+            cat "$part" >> "$log"
+            echo "== $bundle (exit $code)"
+            grep -E "Test Case|error:|XCTAssert|expected to see|is not whole|passes the accessibility" "$part" \
+              | head -150 || true
+            [ "$code" = 0 ] || status="$code"
+            xcrun simctl shutdown "$udid" || true
+          }
+          pro="$(pick pro)"
+          test -n "$pro" || { echo "::error::no iPhone Pro simulator on this runner"; exit 1; }
+          run_on "$pro" journeys-pro -only-testing:LumosUITests/PersonJourneyUITests
+          for kind in small ipad; do
+            # The size journeys on other devices only once the main run passed.
+            [ "$status" = 0 ] || break
+            udid="$(pick "$kind")"
+            if [ -z "$udid" ]; then
+              echo "::warning::no $kind simulator on this runner; the size journeys ran on the Pro only"
+              continue
+            fi
+            run_on "$udid" "journeys-$kind" \
+              -only-testing:LumosUITests/PersonJourneyUITests/testTheFirstDayAtTheLargestTextSize \
+              -only-testing:LumosUITests/PersonJourneyUITests/testTheFirstDayInLandscape
+          done
+          tail -n 15 "$log"
+          # A run that executed no journey is a failure, not a pass.
+          grep -q "Test Case .*PersonJourneyUITests.*passed" "$log" || { echo "::error::no iPhone journey passed"; exit 1; }
+          exit "$status"
+
+
+      - name: upload the journey log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-journeys-log
+          path: |
+            ${{ runner.temp }}/ios-journeys.log
+            ${{ runner.temp }}/build-for-testing.log
+          if-no-files-found: ignore

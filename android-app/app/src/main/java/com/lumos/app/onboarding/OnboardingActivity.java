@@ -50,6 +50,8 @@ public final class OnboardingActivity extends AppCompatActivity {
     private ExecutorService worker;
     private boolean dateChosen;
     private boolean failed;
+    /** The step last drawn, so a new step starts at its top (null before the first). */
+    private OnboardingState shownState;
 
     @Override
     protected void onCreate(final Bundle savedInstanceState) {
@@ -174,6 +176,14 @@ public final class OnboardingActivity extends AppCompatActivity {
     /** Shows the step the machine is on. */
     private void render() {
         final OnboardingState state = service.machine().state();
+        if (state != shownState) {
+            // Each step opens at its top: the steps share one scroll view, and
+            // after scrolling through the documents at a large text size the
+            // next step would otherwise open part-way down, its title unseen.
+            shownState = state;
+            final View scroll = findViewById(R.id.onboarding_scroll);
+            scroll.post(() -> scroll.scrollTo(0, 0));
+        }
         final TextView title = findViewById(R.id.onboarding_title);
         final TextView body = findViewById(R.id.onboarding_body);
         final MaterialButton action = findViewById(R.id.onboarding_action);
