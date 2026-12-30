@@ -175,7 +175,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Screen: `NearbyStatesInstrumentedTest`, with real HELLO peers (`DevicePeers`) | Logic: `PresenceTableTests`, `DiscoveryFeedTests` | Owner: AT-004, a crowd of phones |
+| Journey, two people on one device (G1): `TwoPeopleJourneyInstrumentedTest.twoPeopleInOneRoomFindEachOther`; Screen: `NearbyStatesInstrumentedTest`, with real HELLO peers (`DevicePeers`) | Logic: `PresenceTableTests`, `DiscoveryFeedTests` | Owner: AT-004, a crowd of phones |
 
 ### J7b. Showing interest, and "Not now"
 - **Given** a card
@@ -185,7 +185,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Screen: `NearbyStatesInstrumentedTest.interestedGoesFromTheCardAndARequestShowsOnlyWhatTheAskerChose`; Logic, two stores over one loopback link: `MutualConsentFlowTest` | Logic: `ConsentDeskTests`, `ConsentLinkTests` | Owner: AT-005 on two phones |
+| Journey (G1): `TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode` and `aanyaAsksAndNotNowTellsHerNothing`; Screen: `NearbyStatesInstrumentedTest.interestedGoesFromTheCardAndARequestShowsOnlyWhatTheAskerChose`; Logic, two stores over one loopback link: `MutualConsentFlowTest` | Logic: `ConsentDeskTests`, `ConsentLinkTests` | Owner: AT-005 on two phones |
 
 ### J7c. Both interested: it's a match
 - **Given** two people interested in each other
@@ -194,7 +194,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Logic: `MutualConsentFlowTest`; Screen: `HomeInstrumentedTest`. Gap: no single-device journey with two identities (G1) | Logic: `MatchSessionTests`, `MatchIsolationTests` | Owner: AT-005 |
+| Journey (G1): `TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode` (both phones show the match and the same code). The match in Matches waits on chat (G5); Logic: `MutualConsentFlowTest`; Screen: `HomeInstrumentedTest` | Logic: `MatchSessionTests`, `MatchIsolationTests` | Owner: AT-005 |
 
 ### J7d. Meeting by code
 - **Given** two people side by side whose phones cannot find each other
@@ -330,6 +330,8 @@ nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderatio
 | 2026-12-30 | Android | At the largest text size, after scrolling through the documents, the set-up step opened part-way down with its title off screen: the onboarding steps share one scroll view and nothing reset it. | Each new step now opens at its top (`OnboardingActivity.render`). |
 | 2026-12-30 | Android | The screenshot tour showed "Stop Nearby" at the top of Nearby while nothing was running: a button with nothing to stop, above the screen's one real action. The iPhone shows no stop in that state. | The stop, and its row, show only while Nearby runs, as the indicator does (`NearbyPanel.render`). SRS-NBY-017's one action is there whenever there is something to stop. |
 | 2026-12-30 | Android (tests) | The onboarding in progress lives in the app's process, so a journey that stopped half-way left the next test on its step. | `LumosApplication.forgetOnboardingInProgress()`, called before and after each journey. It erases nothing. |
+| 2026-12-31 | Android | **A crash.** The two-person journey's first keyed handshake killed the app on the API 30 emulator: `LinkKeys.derive` called `Arrays.compareUnsigned(byte[], byte[])`, which is API 33 on Android and is not backported by D8. Every phone on Android 8 to 12 that met another Lumos phone speaking HELLO v2 would have crashed. The protocol module is plain Java, so Android lint never checked it, and its tests run on a desktop JDK. | The same unsigned order by hand (`LinkKeys.compareUnsigned`); the conformance vectors pass unchanged. |
+| 2026-12-31 | Android | Going visible with no name and age does nothing but say "Add your name and age in Profile first". That is the product rule, and the screen says so; the journeys now add both first, as a person must. | No change: recorded so nobody reads it as a dead button. |
 
 ## Open findings
 
@@ -348,10 +350,12 @@ them.
 
 ## Gaps to close next, in order
 
-1. **G1. Two people on one test device.** Match, chat and the safety code end to end on one emulator, with a second Lumos identity in the test speaking the real protocol. This is the largest remaining gap: today those steps are proven by logic tests and per-screen tests, and on two real phones only by the owner.
-   - **Why it is not a quick add (found 2026-12-30):** finding people, over Bluetooth and over Wi-Fi alike, runs only while Visible Nearby's Bluetooth advertiser runs (owner ruling 2026-11-28). CI's emulator (API 30, ATD) has no Bluetooth, so the real app can never reach a second person there.
-   - **Recommended design:** in full in `docs/plans/g1-two-person-journey.md`. In short: a test-only link seam at the composition root (`AppHost`), alongside the existing `setHost`/`setSource` hooks. In instrumented tests it would let a second identity (today's `DevicePeers`, extended with the consent and chat sessions `MutualConsentFlowTest` already drives) connect over an in-process loopback link, while every screen, store and protocol codec above the radio stays real.
-   - **The other option:** an API 33+ emulator image (it has a virtual Bluetooth controller). That changes the required instrumented job, and still needs a second device for the other person.
+1. **G1. Two people on one test device.** Android steps 1 and 2 are done.
+   - **What runs now:** the real app and a second person, Aanya, meet on CI's emulator. `LoopbackNearby` stands in for the three radios through `AppHost.setRadiosForTest`. Aanya is built from production classes: a signed identity speaking keyed HELLO v2 through `NearbyIdentity`, her own `DiscoveryEngine`, and her own sealed store and `ConsentDesk` (`AanyasDesk`).
+   - **The three journeys:** find each other; ask, she says yes, both phones show one code; she asks, "Not now" tells her nothing. Each runs in its own process after the full suite.
+   - **Still open:**
+     - the match in Matches and chat, which need a relay (G5);
+     - the iPhone twin (step 3, a Staging-only `-lumosLoopbackPeer`).
 2. **G2. Every journey on every size.** The size journeys run on three sizes. The full first day runs on one.
 3. **G3. Themes on iPhone, and screen readers in use** (the audits check the labels; a person using TalkBack or VoiceOver is the owner's test).
 4. **G5. Chat on the real app.** Every Android build flavor's `RELAY_BASE_URL` is empty, and the iPhone's relay is not deployed either, so the real app never starts its chat stack. Matches and Chats stay empty, and nobody can chat. Chat is proven per screen (scripted source) and in logic, including X3DH and the ratchet on the emulator. A real-app chat journey needs the staging relay (owner, `docs/ops/staging-deploy.md`), or CI's `lumosd` from the staging-integration job, reached from the emulator.

@@ -6,7 +6,7 @@
   Threading: n/a
   Notes: Written 2026-12-30 after the person journeys landed (#223, #224).
   The largest remaining gap in docs/acceptance/user-journeys.md. A plan, not
-  a baseline: nothing here is built yet.
+  a baseline. Android steps 1 and 2 are built (see Size and order).
 -->
 
 # G1: two people on one test device
@@ -60,8 +60,8 @@ The XCUITest then drives the same journey. It runs in `journeys.yml`.
 
 ## Size and order
 
-1. **Android seam and loopback radios:** about half a day, with one or two emulator runs. **The seam landed on 2026-12-30** (#227: `ble/Radios`, `AppHost.setRadiosForTest`). The loopback radios are next.
-2. **Android second person and journey:** about half a day.
+1. **Android seam and loopback radios:** about half a day, with one or two emulator runs. **The seam landed on 2026-12-30** (#227: `ble/Radios`, `AppHost.setRadiosForTest`). **The loopback radios landed on 2026-12-31** (#229: `LoopbackNearby`).
+2. **Android second person and journey:** about half a day. **Landed on 2026-12-31** (#229: `AanyasDesk`, `TwoPeopleJourneyInstrumentedTest`, three journeys, each in its own process). The first run found a crash on Android 8 to 12 (`Arrays.compareUnsigned`, fixed in the same PR).
 3. **iPhone twin:** about a day, gated by Mac availability.
 
 Each step merges on its own, and the seam first. It changes nothing in a release build, and the existing tests prove that.
