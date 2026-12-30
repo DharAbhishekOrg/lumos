@@ -6,7 +6,7 @@
  *             SRS-NFR-A11Y-001, TRS-TST-001
  * ADRs: ADR-003, ADR-012
  * Threading: test-only
- * Notes: Journeys J1 to J6, J1b, J1d and J9 of docs/acceptance/user-journeys.md, on the
+ * Notes: Journeys J1 to J6 and J9 of docs/acceptance/user-journeys.md, on the
  * real app: the production launcher, DeviceInstallation, Keystore, Room store,
  * AppHost and screens, with no scripted source anywhere. Each step is a
  * person's action found by its words on screen (UI Automator), including
@@ -33,32 +33,14 @@ package com.lumos.app.journey;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
-import android.app.Instrumentation;
-import android.content.Context;
-import android.content.Intent;
 import android.widget.DatePicker;
-import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
-import androidx.test.runner.lifecycle.Stage;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 import com.lumos.app.AppBoot;
-import com.lumos.app.LumosApplication;
 import com.lumos.app.R;
-import com.lumos.app.conversation.ConversationActivity;
-import com.lumos.app.home.HomeActivity;
-import com.lumos.app.nearby.NearbyActivity;
-import com.lumos.app.onboarding.AgeRefusal;
-import com.lumos.app.onboarding.OnboardingActivity;
-import com.lumos.app.store.room.LumosRoomDatabase;
-import java.security.KeyStore;
-import org.junit.After;
-import org.junit.Before;
 import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -67,79 +49,13 @@ import org.junit.runners.MethodSorters;
 /** A person's first day with Lumos, on a device. */
 @RunWith(AndroidJUnit4.class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-public final class FirstDayJourneyInstrumentedTest {
+public final class FirstDayJourneyInstrumentedTest extends JourneyBase {
 
     private static final String PERMISSION_UI = "com.android.permissioncontroller";
     private static final String NAME = "Asha";
-    private static final int BIRTH_YEAR = 1990; // lumoslint:allow-literal - an adult's date of birth
     private static final float LARGEST_TEXT = 2.0f; // lumoslint:allow-literal - Android's largest font scale
     private static final String SMALL_PHONE = "720x1280 320"; // lumoslint:allow-literal - 360 by 640 dp
     private static final String TABLET = "1600x2560 320"; // lumoslint:allow-literal - 800 by 1280 dp
-
-    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-    private final Context context = ApplicationProvider.getApplicationContext();
-    private final JourneySteps steps = new JourneySteps(context);
-
-    private void wipeInstall() throws Exception {
-        AppBoot.keyRootFile(context).delete();
-        AgeRefusal.of(context).file().delete();
-        context.deleteDatabase(LumosRoomDatabase.DATABASE_FILE);
-        final KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
-        keyStore.load(null);
-        if (keyStore.containsAlias(AppBoot.KEK_ALIAS)) {
-            keyStore.deleteEntry(AppBoot.KEK_ALIAS);
-        }
-    }
-
-    @Before
-    public void freshInstall() throws Exception {
-        wipeInstall();
-        ((LumosApplication) context).forgetOnboardingInProgress();
-        // The real wiring: no scripted source left behind by another test.
-        HomeActivity.setSource(null);
-        HomeActivity.setProfileSource(null);
-        HomeActivity.setProfilePhotos(null);
-        ConversationActivity.setSource(null);
-        NearbyActivity.setHost(((LumosApplication) context).host());
-        textSize(1.0f);
-    }
-
-    @After
-    public void leave() throws Exception {
-        ((LumosApplication) context).host().stopNearby();
-        steps.device().setOrientationNatural();
-        steps.device().unfreezeRotation();
-        screen(null);
-        steps.device().pressHome();
-        textSize(1.0f);
-        NearbyActivity.setHost(null);
-        wipeInstall();
-        // A journey that stopped part-way must not leave the next test on its step.
-        ((LumosApplication) context).forgetOnboardingInProgress();
-    }
-
-    private void textSize(final float scale) throws Exception {
-        steps.device().executeShellCommand("settings put system font_scale " + scale);
-    }
-
-    private void openLumos() {
-        context.startActivity(new Intent(context, OnboardingActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-    }
-
-    /** The resumed activity; call on the main thread. */
-    private static Activity resumedOnMain() {
-        final java.util.Collection<Activity> all =
-                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED);
-        if (all.isEmpty()) {
-            throw new AssertionError("no screen is showing");
-        }
-        return all.iterator().next();
-    }
-
-    private BySelector tab(final String name) {
-        return steps.id(name);
-    }
 
     /** J1 to J6, J9: install, onboard, look around, fill the profile, Nearby, the wipe guard, reopen. */
     @Test
@@ -153,103 +69,6 @@ public final class FirstDayJourneyInstrumentedTest {
         triesToBeVisibleAndSaysNoToThePermission();
         opensTheWipeScreenButKeepsEverything();
         reopensAndFindsEverythingKept();
-    }
-
-    /** J1b: someone under 18 is stopped, and stays stopped after closing and reopening (owner ruling Q1). */
-    @Test
-    public void aPersonUnderEighteenIsStoppedAndStaysStopped() throws Exception {
-        steps.given(
-                "a phone that has never had Lumos",
-                () -> assertFalse("no refusal yet", AgeRefusal.of(context).remembered()));
-        steps.when("they give a date of birth that is under 18 and continue", () -> {
-            openLumos();
-            steps.sees(steps.words(R.string.age_gate_title), "How old are you?");
-            final java.time.LocalDate sixteen =
-                    java.time.LocalDate.now().minusYears(16); // lumoslint:allow-literal - a minor
-            instrumentation.runOnMainSync(() -> ((DatePicker) resumedOnMain().findViewById(R.id.age_picker))
-                    .updateDate(sixteen.getYear(), sixteen.getMonthValue() - 1, sixteen.getDayOfMonth()));
-            JourneySteps.eventually(
-                    () -> steps.device()
-                            .findObject(steps.id("onboarding_action"))
-                            .isEnabled(),
-                    "Continue to turn on");
-            steps.taps(steps.id("onboarding_action"), "Continue");
-        });
-        steps.then("they are told they must be 18, with no way forward", () -> {
-            steps.sees(steps.words(R.string.age_gate_blocked_title), "You need to be 18");
-            steps.doesNotSee(steps.id("onboarding_action"), "a button forward");
-            steps.doesNotSee(steps.id("doc_terms"), "the documents");
-            steps.everyTappableThingIsNamedAndBigEnough("the under-18 screen");
-        });
-        steps.then("the phone remembers only that the gate said no", () -> {
-            JourneySteps.eventually(() -> AgeRefusal.of(context).remembered(), "the refusal to be kept");
-            assertTrue("the marker is empty", AgeRefusal.of(context).file().length() == 0L);
-            assertFalse("no key root was made", AppBoot.keyRootFile(context).exists());
-            assertFalse(
-                    "no store was made",
-                    context.getDatabasePath(LumosRoomDatabase.DATABASE_FILE).exists());
-        });
-        steps.when("they close Lumos and open it again", () -> {
-            steps.device().pressHome();
-            // As after a restart: nothing of this run's onboarding is left in memory.
-            ((LumosApplication) context).forgetOnboardingInProgress();
-            openLumos();
-        });
-        steps.then("it opens on the same refusal, not on the age gate", () -> {
-            steps.sees(steps.words(R.string.age_gate_blocked_title), "You need to be 18");
-            steps.doesNotSee(steps.id("age_picker"), "the date picker");
-            steps.doesNotSee(steps.id("onboarding_action"), "a button forward");
-        });
-    }
-
-    /** J1d: set-up fails on the phone, says so plainly, leaves nothing half-made, and Try again works. */
-    @Test
-    public void aSetUpThatFailsSaysSoAndTryAgainWorks() throws Exception {
-        final java.io.File keyFolder = context.getNoBackupFilesDir();
-        try {
-            steps.given(
-                    "a phone whose storage refuses to save Lumos's keys",
-                    () -> assertTrue("the folder can be made read-only", keyFolder.setWritable(false, false)));
-            steps.when("they reach the set-up step and set up", () -> {
-                openLumos();
-                steps.sees(steps.words(R.string.age_gate_title), "How old are you?");
-                instrumentation.runOnMainSync(
-                        () -> ((DatePicker) resumedOnMain().findViewById(R.id.age_picker))
-                                .updateDate(BIRTH_YEAR, 0, 15)); // lumoslint:allow-literal - 15 January
-                JourneySteps.eventually(
-                        () -> steps.device()
-                                .findObject(steps.id("onboarding_action"))
-                                .isEnabled(),
-                        "Continue");
-                steps.taps(steps.id("onboarding_action"), "Continue");
-                steps.sees(steps.id("doc_terms"), "the documents step");
-                steps.taps(steps.id("onboarding_action"), "accept");
-                steps.taps(steps.words(R.string.identity_start), "Set up Lumos on this phone");
-            });
-            steps.then("it says it could not finish, that nothing was sent, and offers Try again", () -> {
-                steps.sees(steps.words(R.string.identity_failed), "the could-not-finish sentence");
-                steps.sees(steps.words(R.string.identity_retry), "Try again");
-                steps.doesNotSee(tab("home_tabs"), "home");
-            });
-            steps.then("nothing half-made is left on the phone", () -> {
-                assertFalse("no key root", AppBoot.keyRootFile(context).exists());
-                assertFalse(
-                        "no store",
-                        context.getDatabasePath(LumosRoomDatabase.DATABASE_FILE).exists());
-            });
-            steps.when("the storage works again and they tap Try again", () -> {
-                assertTrue(keyFolder.setWritable(true, true));
-                steps.taps(steps.words(R.string.identity_retry), "Try again");
-            });
-            steps.then("Lumos sets up and home opens, not visible to anyone", () -> {
-                steps.sees(tab("home_tabs"), "the tab bar");
-                steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
-                assertTrue(
-                        "the key root now exists", AppBoot.keyRootFile(context).exists());
-            });
-        } finally {
-            keyFolder.setWritable(true, true);
-        }
     }
 
     /** J4b, J6d, J8 preview: learning how Nearby works, a time chooser left alone, and a fuller profile. */
@@ -345,19 +164,6 @@ public final class FirstDayJourneyInstrumentedTest {
         steps.taps(tab("tab_profile"), "the Profile tab");
         steps.isWholeOnScreen(steps.scrollsTo(steps.id("profile_card_name"), "the profile card's name"), "the card");
         steps.isWholeOnScreen(steps.scrollsTo(steps.id("profile_wipe"), "Emergency wipe"), "Emergency wipe");
-    }
-
-    /** Resizes the emulator's screen: "WIDTHxHEIGHT DENSITY", or null for its own. */
-    private void screen(final String size) throws Exception {
-        if (size == null) {
-            steps.device().executeShellCommand("wm size reset");
-            steps.device().executeShellCommand("wm density reset");
-        } else {
-            final String[] parts = size.split(" ");
-            steps.device().executeShellCommand("wm size " + parts[0]);
-            steps.device().executeShellCommand("wm density " + parts[1]);
-        }
-        steps.device().waitForIdle();
     }
 
     private void onboards(final boolean checkWhole) throws Exception {

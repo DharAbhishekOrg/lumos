@@ -47,7 +47,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Device: `FirstDayJourneyInstrumentedTest.aPersonUnderEighteenIsStoppedAndStaysStopped`; Logic: `AgeRefusalTest`, `OnboardingMachineTest`, `OnboardingServiceTest` | Device: `PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor`; Logic: `AgeRefusalTests`, `AppBootstrapTests.testARememberedAgeRefusalIsTheFirstScreenOfAFreshInstall`, `OnboardingTests` | — |
+| Device: `OnboardingEdgesJourneyInstrumentedTest.aPersonUnderEighteenIsStoppedAndStaysStopped`; Logic: `AgeRefusalTest`, `OnboardingMachineTest`, `OnboardingServiceTest` | Device: `PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor`; Logic: `AgeRefusalTests`, `AppBootstrapTests.testARememberedAgeRefusalIsTheFirstScreenOfAFreshInstall`, `OnboardingTests` | — |
 
 ### J1c. Nothing opens before consent
 - **Given** a fresh install
@@ -65,7 +65,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Device: `FirstDayJourneyInstrumentedTest.aSetUpThatFailsSaysSoAndTryAgainWorks` (the phone's key folder made read-only: the sentence and Try again show, no key root or store is left, and once it works again Try again reaches home) | Logic: `BootFailureTests`, `AppBootstrapTests.testASecondSetupOverLeftoversStartsCleanSoTheNextStartIsNotS4`. Gap on device (the Keychain cannot be made to refuse from a UI test) | — |
+| Device: `OnboardingEdgesJourneyInstrumentedTest.aSetUpThatFailsSaysSoAndTryAgainWorks` (the phone's key folder made read-only: the sentence and Try again show, no key root or store is left, and once it works again Try again reaches home) | Logic: `BootFailureTests`, `AppBootstrapTests.testASecondSetupOverLeftoversStartsCleanSoTheNextStartIsNotS4`. Gap on device (the Keychain cannot be made to refuse from a UI test) | — |
 
 ## Feature 2: Home
 
