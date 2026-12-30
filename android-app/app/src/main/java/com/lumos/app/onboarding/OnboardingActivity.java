@@ -124,10 +124,10 @@ public final class OnboardingActivity extends AppCompatActivity {
      * would ask again, which is the behaviour before the ruling.
      */
     private void rememberRefusal() {
-        final AgeRefusal refusal = AgeRefusal.of(this);
         worker.execute(() -> {
             try {
-                refusal.remember();
+                // Even finding the no-backup folder touches the disk: on the worker.
+                AgeRefusal.of(this).remember();
             } catch (final IOException unwritable) {
                 // Nothing more to do: the screen is already the refusal.
             }
