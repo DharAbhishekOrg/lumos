@@ -311,7 +311,17 @@ public final class NearbyPanel {
         final FeedState state = host.currentState();
         final TextView message = root.findViewById(R.id.state_message);
         final RecyclerView list = root.findViewById(R.id.nearby_list);
-        root.findViewById(R.id.visibility_indicator).setVisibility(host.advertisingActive() ? View.VISIBLE : View.GONE);
+        // SRS-NBY-017's one-action stop, and the indicator beside it, show while
+        // Nearby is running (scanning runs exactly while advertising does). With
+        // nothing running there is nothing to stop, so no dead button and no
+        // empty row: the screen's one action is Be visible, as on iPhone.
+        final int running = host.advertisingActive() ? View.VISIBLE : View.GONE;
+        root.findViewById(R.id.visibility_indicator).setVisibility(running);
+        final View stop = root.findViewById(R.id.stop_nearby);
+        stop.setVisibility(running);
+        if (stop.getParent() instanceof View row) {
+            row.setVisibility(running);
+        }
         if (state.kind() == FeedState.Kind.CARDS) {
             message.setVisibility(View.GONE);
             list.setVisibility(View.VISIBLE);

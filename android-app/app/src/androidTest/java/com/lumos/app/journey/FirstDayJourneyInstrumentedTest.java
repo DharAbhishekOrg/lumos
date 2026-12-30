@@ -411,6 +411,7 @@ public final class FirstDayJourneyInstrumentedTest {
         steps.then("home opens on Nearby, and they are not visible to anyone", () -> {
             steps.sees(tab("home_tabs"), "the tab bar");
             steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.id("stop_nearby"), "a Stop button with nothing to stop");
             steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");
             assertTrue("the key root now exists", AppBoot.keyRootFile(context).exists());
         });
