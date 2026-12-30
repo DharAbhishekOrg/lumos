@@ -241,8 +241,8 @@ final class PersonJourneyUITests: XCTestCase {
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
         onboards(checkWhole: true)
         step("Then each tab and the main actions are whole on screen") {
-            for tab in ["Nearby", "Matches", "Chats", "Profile"] {
-                isWhole(tab(tab), tab)
+            for label in ["Nearby", "Matches", "Chats", "Profile"] {
+                isWhole(tab(label), label)
             }
             tab("Nearby").tap()
             isWhole(scrollTo(app.buttons["Be visible for an hour"]), "Be visible for an hour")
@@ -260,8 +260,8 @@ final class PersonJourneyUITests: XCTestCase {
             sleep(1)
         }
         step("Then each tab and the main actions are whole on screen") {
-            for tab in ["Nearby", "Matches", "Chats", "Profile"] {
-                isWhole(tab(tab), tab)
+            for label in ["Nearby", "Matches", "Chats", "Profile"] {
+                isWhole(tab(label), label)
             }
             tab("Nearby").tap()
             isWhole(scrollTo(app.buttons["Be visible for an hour"]), "Be visible for an hour")
