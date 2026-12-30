@@ -32,7 +32,7 @@ final class PersonJourneyUITests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = []
         app.launch()
-        if waitForEither(app.staticTexts["How old are you?"], app.tabBars.buttons["Nearby"]) == 1 {
+        if waitForEither(app.staticTexts["How old are you?"], tab("Nearby")) == 1 {
             wipe()
         }
         app.terminate()
@@ -67,14 +67,14 @@ final class PersonJourneyUITests: XCTestCase {
     func testAPersonsFirstDay() throws {
         onboards(checkWhole: false)
         step("When they look at Matches and Chats") {
-            app.tabBars.buttons["Matches"].tap()
+            tab("Matches").tap()
             sees(text(startingWith: "No matches yet."), "the empty matches sentence")
-            app.tabBars.buttons["Chats"].tap()
+            tab("Chats").tap()
             sees(text(startingWith: "No chats yet."), "the empty chats sentence")
         }
         var tapped = false
         step("When they try to be visible before their profile is ready") {
-            app.tabBars.buttons["Nearby"].tap()
+            tab("Nearby").tap()
             tapped = tapVisibleOrExplain()
         }
         step("Then Lumos says to add a name and age first (or why it cannot), and they stay invisible") {
@@ -85,7 +85,7 @@ final class PersonJourneyUITests: XCTestCase {
         }
         fillsTheProfileAndChoosesWhoSeesIt()
         step("When they ask to be visible for an hour, and iOS asks for Bluetooth") {
-            app.tabBars.buttons["Nearby"].tap()
+            tab("Nearby").tap()
             tapVisibleOrExplain()
             answerSystemAlert("Don’t Allow", "Don't Allow")
         }
@@ -98,9 +98,9 @@ final class PersonJourneyUITests: XCTestCase {
             app.launch()
         }
         step("Then it opens at home, not the age gate, with the profile kept") {
-            sees(app.tabBars.buttons["Nearby"], "home")
+            sees(tab("Nearby"), "home")
             XCTAssertFalse(app.staticTexts["How old are you?"].exists, "not the age gate")
-            app.tabBars.buttons["Profile"].tap()
+            tab("Profile").tap()
             sees(app.staticTexts["\(name), \(band)"], "the card with name and age")
         }
         step("When they open the emergency wipe and type the wrong words") {
@@ -140,11 +140,11 @@ final class PersonJourneyUITests: XCTestCase {
         onboards(checkWhole: true)
         step("Then each tab and the main actions are whole on screen") {
             for tab in ["Nearby", "Matches", "Chats", "Profile"] {
-                isWhole(app.tabBars.buttons[tab], tab)
+                isWhole(tab(tab), tab)
             }
-            app.tabBars.buttons["Nearby"].tap()
+            tab("Nearby").tap()
             isWhole(scrollTo(app.buttons["Be visible for an hour"]), "Be visible for an hour")
-            app.tabBars.buttons["Profile"].tap()
+            tab("Profile").tap()
             isWhole(scrollTo(app.buttons["Emergency wipe"]), "Emergency wipe")
         }
     }
@@ -159,11 +159,11 @@ final class PersonJourneyUITests: XCTestCase {
         }
         step("Then each tab and the main actions are whole on screen") {
             for tab in ["Nearby", "Matches", "Chats", "Profile"] {
-                isWhole(app.tabBars.buttons[tab], tab)
+                isWhole(tab(tab), tab)
             }
-            app.tabBars.buttons["Nearby"].tap()
+            tab("Nearby").tap()
             isWhole(scrollTo(app.buttons["Be visible for an hour"]), "Be visible for an hour")
-            app.tabBars.buttons["Profile"].tap()
+            tab("Profile").tap()
             isWhole(scrollTo(app.buttons["Emergency wipe"]), "Emergency wipe")
         }
     }
@@ -209,7 +209,7 @@ final class PersonJourneyUITests: XCTestCase {
             app.buttons["I have read these and I accept them"].tap()
         }
         step("Then Lumos sets up on the phone and home opens on Nearby, not visible to anyone") {
-            sees(app.tabBars.buttons["Nearby"], "home")
+            sees(tab("Nearby"), "home")
             sees(app.staticTexts["You're not visible"], "You're not visible")
             XCTAssertFalse(app.staticTexts["You are visible to people nearby"].exists, "not visible")
         }
@@ -217,7 +217,7 @@ final class PersonJourneyUITests: XCTestCase {
 
     private func fillsTheProfileAndChoosesWhoSeesIt() {
         step("Given an empty profile") {
-            app.tabBars.buttons["Profile"].tap()
+            tab("Profile").tap()
             sees(app.staticTexts["Your name"], "the card's Your name")
         }
         step("Then someone nearby sees nothing of it") {
@@ -273,6 +273,12 @@ final class PersonJourneyUITests: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: screenWait), "expected to see \(what)", file: file, line: line)
     }
 
+    /// A home tab. iPadOS 18 and later draw the tab bar at the top, where it may not be a classic tab bar.
+    private func tab(_ name: String) -> XCUIElement {
+        let classic = app.tabBars.buttons[name]
+        return classic.exists ? classic : app.buttons[name]
+    }
+
     private func text(startingWith words: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
     }
@@ -315,7 +321,7 @@ final class PersonJourneyUITests: XCTestCase {
 
     /// Opens "As someone nearby": it shows exactly `shows` (or nothing), never `hides`.
     private func preview(shows: String?, hides: String?) {
-        scrollTo(app.buttons["As someone nearby"]).tap()
+        scrollTo(button(startingWith: "As someone nearby")).tap()
         let alert = app.alerts["As someone nearby"]
         sees(alert, "the nearby preview")
         let body = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
@@ -367,7 +373,7 @@ final class PersonJourneyUITests: XCTestCase {
     }
 
     private func openWipe() {
-        app.tabBars.buttons["Profile"].tap()
+        tab("Profile").tap()
         scrollTo(app.buttons["Emergency wipe"]).tap()
         sees(app.navigationBars["Emergency wipe"], "the wipe screen")
     }
