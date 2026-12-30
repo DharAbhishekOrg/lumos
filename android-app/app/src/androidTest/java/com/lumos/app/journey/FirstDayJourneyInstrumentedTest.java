@@ -190,6 +190,9 @@ public final class FirstDayJourneyInstrumentedTest {
             steps.scrollsTo(By.text(context.getString(R.string.profile_field_orientation)), "the Sexuality line")
                     .click();
             steps.taps(steps.id("answer_decline"), "Prefer not to say");
+            // The sheet closes and the answer is saved off the main thread: wait for both.
+            JourneySteps.eventually(() -> !steps.device().hasObject(steps.id("answer_decline")), "the sheet to close");
+            steps.device().waitForIdle();
         });
         steps.then(
                 "the line says Prefer not to say, kept as itself",
@@ -406,11 +409,13 @@ public final class FirstDayJourneyInstrumentedTest {
     }
 
     /** Picks one choice for a question with a list, and saves it. */
-    private void pick(final int label, final String choice) {
+    private void pick(final int label, final String choice) throws InterruptedException {
         steps.scrollsTo(By.text(context.getString(label)), context.getString(label) + " line")
                 .click();
         steps.taps(By.text(choice), "the '" + choice + "' choice");
         steps.taps(steps.id("answer_save"), "Save");
+        JourneySteps.eventually(() -> !steps.device().hasObject(steps.id("answer_save")), "the sheet to close");
+        steps.device().waitForIdle();
         steps.scrollsTo(By.text(choice), "'" + choice + "' on the page");
     }
 
