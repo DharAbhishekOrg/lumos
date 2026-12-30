@@ -37,10 +37,8 @@ import android.net.ConnectivityManager;
 import android.net.nsd.NsdManager;
 import android.os.Handler;
 import android.os.Looper;
-import com.lumos.app.ble.AndroidBleAdvertiser;
-import com.lumos.app.ble.AndroidBleScanner;
-import com.lumos.app.ble.AndroidGattLink;
 import com.lumos.app.ble.NearbyIdentity;
+import com.lumos.app.ble.Radios;
 import com.lumos.app.ble.ScanDutyCycle;
 import com.lumos.app.ble.TaskScheduler;
 import com.lumos.app.identity.IdentityKeyRecord;
@@ -87,6 +85,9 @@ import java.util.function.Consumer;
 /** The app as a NearbyHost. */
 public final class AppHost implements NearbyHost {
 
+    /** The radios the next attach builds: the phone's own, unless a test set others (G1). */
+    private static volatile Radios radios = Radios.DEVICE;
+
     private volatile boolean onboarded;
     private volatile VisibleNearbyController visibleNearby;
     private volatile NearbyDiscovery discovery;
@@ -98,6 +99,16 @@ public final class AppHost implements NearbyHost {
     private volatile Runnable visibilityChanged;
     private volatile boolean scanSaving;
     private final Handler main = new Handler(Looper.getMainLooper());
+
+    /**
+     * For instrumented tests only (G1, docs/plans/g1-two-person-journey.md):
+     * the radios the next {@link #attach} builds. Null puts the phone's own back.
+     *
+     * @param testRadios loopback radios, or null
+     */
+    public static void setRadiosForTest(final Radios testRadios) {
+        radios = testRadios == null ? Radios.DEVICE : testRadios;
+    }
 
     /**
      * Records whether this install has finished onboarding.
@@ -124,7 +135,8 @@ public final class AppHost implements NearbyHost {
         attached = true;
         final BluetoothManager bluetooth = context.getSystemService(BluetoothManager.class);
         final BluetoothAdapter adapter = bluetooth == null ? null : bluetooth.getAdapter();
-        final DiscoveringAdvertiser radio = new DiscoveringAdvertiser(new AndroidBleAdvertiser(adapter));
+        final Radios own = radios;
+        final DiscoveringAdvertiser radio = new DiscoveringAdvertiser(own.advertiser(adapter));
         final VisibleNearbyController controller = new VisibleNearbyController(
                 new DiscoveryVisibility(store),
                 radio,
@@ -157,9 +169,9 @@ public final class AppHost implements NearbyHost {
                     final ScheduledFuture<?> pending = links.schedule(task, delayMillis, TimeUnit.MILLISECONDS);
                     return () -> pending.cancel(false);
                 };
-                final ScanDutyCycle scan = scanCycle(context, retries);
+                final ScanDutyCycle scan = scanCycle(context, retries, own);
                 final NearbyDiscovery live = new NearbyDiscovery(
-                        new AndroidGattLink(context, bluetooth, links, retries, System::currentTimeMillis),
+                        own.link(context, bluetooth, links, retries, System::currentTimeMillis),
                         scan,
                         identity.get(),
                         store,
@@ -236,12 +248,12 @@ public final class AppHost implements NearbyHost {
      * the mesh (MeshLoadPolicy), read from the OS at every scan window - and
      * the Nearby screen is told when the pace changes (SRS-NFR-ENV-007).
      */
-    private ScanDutyCycle scanCycle(final Context context, final TaskScheduler scheduler) {
+    private ScanDutyCycle scanCycle(final Context context, final TaskScheduler scheduler, final Radios own) {
         final BluetoothManager bluetooth = context.getSystemService(BluetoothManager.class);
         final BluetoothAdapter adapter = bluetooth == null ? null : bluetooth.getAdapter();
         final MeshLoadSignals signals = new MeshLoadSignals(context);
         return new ScanDutyCycle(
-                new AndroidBleScanner(adapter, System::currentTimeMillis),
+                own.scanner(adapter, System::currentTimeMillis),
                 scheduler,
                 () -> signals.current(true) == MeshLimiter.Load.NORMAL
                         ? ScanDutyCycle.Mode.FOREGROUND
