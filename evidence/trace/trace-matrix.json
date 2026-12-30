@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -2858,7 +2858,13 @@
     "go:tools/constantsgen:TestGoldenValues",
     "go:tools/constantsgen:TestRegisterCoversTRSSection23",
     "java:app-dev:AgeGateTest.theMinimumComesFromTheRegisterAndIsEighteen",
-    "swift:LumosAppShell:OnboardingTests.testTheMinimumComesFromTheRegisterAndIsEighteen"
+    "swift:LumosAppShell:OnboardingTests.testTheMinimumComesFromTheRegisterAndIsEighteen",
+    "java:app-dev:AgeRefusalTest.aFreshPhoneHasNoRefusalAndRememberingOneKeepsAnEmptyFile",
+    "java:app-dev:AgeRefusalTest.aRememberedRefusalShutsTheGateOnlyFromTheGate",
+    "java:app-dev:AgeRefusalTest.anAdultDateAfterARememberedRefusalDoesNotOpenTheGate",
+    "java:app-instrumented:OnboardingEdgesJourneyInstrumentedTest.aPersonUnderEighteenIsStoppedAndStaysStopped",
+    "swift:LumosAppShell:AgeRefusalTests.testARememberedRefusalShutsTheGateOnlyFromTheGate",
+    "swift:LumosAppShell:AppBootstrapTests.testARememberedAgeRefusalIsTheFirstScreenOfAFreshInstall"
    ],
    "evidence": [],
    "adr": [
@@ -3658,7 +3664,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -4200,7 +4206,13 @@
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.theFirstDayAtTheLargestTextSize",
     "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
     "swift:LumosUITests:PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor",
-    "swift:LumosUITests:PersonJourneyUITests.testTheFirstDayAtTheLargestTextSize"
+    "swift:LumosUITests:PersonJourneyUITests.testTheFirstDayAtTheLargestTextSize",
+    "java:app-dev:AgeRefusalTest.aFreshPhoneHasNoRefusalAndRememberingOneKeepsAnEmptyFile",
+    "java:app-dev:AgeRefusalTest.aRememberedRefusalShutsTheGateOnlyFromTheGate",
+    "java:app-dev:AgeRefusalTest.anAdultDateAfterARememberedRefusalDoesNotOpenTheGate",
+    "java:app-instrumented:OnboardingEdgesJourneyInstrumentedTest.aPersonUnderEighteenIsStoppedAndStaysStopped",
+    "swift:LumosAppShell:AgeRefusalTests.testARememberedRefusalShutsTheGateOnlyFromTheGate",
+    "swift:LumosAppShell:AppBootstrapTests.testARememberedAgeRefusalIsTheFirstScreenOfAFreshInstall"
    ],
    "evidence": [],
    "adr": [
@@ -4343,7 +4355,8 @@
     "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.thePlatformStillCannotGenerateEd25519Keys",
     "java:app-instrumented:PlatformKeyAlgorithmInstrumentedTest.x25519GenerationTracksTheApiLevelExactlyAsSliceS1Said",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
-    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
+    "java:app-instrumented:OnboardingEdgesJourneyInstrumentedTest.aSetUpThatFailsSaysSoAndTryAgainWorks"
    ],
    "evidence": [],
    "adr": [
@@ -6717,7 +6730,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6727,7 +6740,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6737,7 +6750,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6761,7 +6774,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6783,7 +6796,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6802,7 +6815,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6812,7 +6825,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6822,7 +6835,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6832,7 +6845,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6842,7 +6855,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6852,7 +6865,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -6862,7 +6875,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -7545,7 +7558,7 @@
     "evidence/wp01/owner-laptop-run-2026-11-30.md"
    ],
    "adr": [],
-   "last_commit": "36443b9",
+   "last_commit": "f30d4c6",
    "updated": "2026-12-30"
   },
   {
@@ -7645,7 +7658,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "36443b9",
+   "last_commit": "f30d4c6",
    "updated": "2026-12-30"
   },
   {
@@ -8783,7 +8796,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8793,7 +8806,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8813,7 +8826,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8823,7 +8836,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8833,7 +8846,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8843,7 +8856,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8865,7 +8878,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8875,7 +8888,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8885,7 +8898,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8895,7 +8908,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8905,7 +8918,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -8915,7 +8928,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -9129,8 +9142,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "427ca7b",
-   "updated": "2026-12-28"
+   "last_commit": "b2dd405",
+   "updated": "2026-12-30"
   },
   {
    "req_id": "TRS-LOC-010",
@@ -10117,7 +10130,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "f30d4c6",
    "updated": "2026-12-30"
   },
   {
@@ -10147,7 +10160,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -10222,7 +10235,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "e6427d5",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {
@@ -10245,7 +10258,7 @@
     "ADR-010",
     "ADR-011"
    ],
-   "last_commit": "e6593dc",
+   "last_commit": "b2dd405",
    "updated": "2026-12-30"
   },
   {

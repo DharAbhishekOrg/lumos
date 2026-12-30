@@ -50,9 +50,20 @@ struct LumosApp: App {
         self.kills = kills
         relay.register()
         self.relay = relay
+        let config = BootConfig.device()
+        #if DEBUG
+            // The person journeys start each test as a fresh phone, and the
+            // simulator cannot uninstall between tests: a Staging build may
+            // forget the age gate's remembered refusal (owner ruling Q1). The
+            // App Store build has no such switch.
+            if CommandLine.arguments.contains("-lumosForgetAgeRefusal") {
+                let refusal = AgeRefusal(directory: config.databaseURL.deletingLastPathComponent())
+                try? FileManager.default.removeItem(at: refusal.url)
+            }
+        #endif
         _model = StateObject(
             wrappedValue: AppModel(
-                config: BootConfig.device(), lane: lane, desk: SerialLane(label: "lumos.desk"),
+                config: config, lane: lane, desk: SerialLane(label: "lumos.desk"),
                 kick: { relay.kick() }, kills: kills, routes: routes))
     }
 

@@ -81,4 +81,11 @@ public sealed interface OnboardingEvent {
      * event an identity reset raises (SRS-IDN-003).
      */
     record RestartRequested() implements OnboardingEvent {}
+
+    /**
+     * This phone refused the age gate before (owner ruling Q1, 2026-12-30):
+     * the gate stays shut after closing and reopening, without any date of
+     * birth having been kept. Only from {@link OnboardingState#AGE_GATE}.
+     */
+    record RefusalRemembered() implements OnboardingEvent {}
 }

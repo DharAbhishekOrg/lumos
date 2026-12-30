@@ -149,12 +149,20 @@ public final class NearbyStatesInstrumentedTest {
                         "advertising on means the indicator is shown (SRS-NBY-003)",
                         View.VISIBLE,
                         activity.findViewById(R.id.visibility_indicator).getVisibility());
+                assertEquals(
+                        "while advertising the one-action stop is there (SRS-NBY-017)",
+                        View.VISIBLE,
+                        activity.findViewById(R.id.stop_nearby).getVisibility());
                 activity.findViewById(R.id.stop_nearby).performClick();
                 assertEquals("one tap, one stop (SRS-NBY-017)", 1, script.stops);
                 assertEquals(
                         "stopped means the indicator is gone",
                         View.GONE,
                         activity.findViewById(R.id.visibility_indicator).getVisibility());
+                assertEquals(
+                        "with nothing running there is nothing to stop: no dead button",
+                        View.GONE,
+                        activity.findViewById(R.id.stop_nearby).getVisibility());
             });
         }
     }

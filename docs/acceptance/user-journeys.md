@@ -37,14 +37,17 @@ Android tests are named by class. iPhone tests are named by class too, and
 |---|---|---|
 | Device: `FirstDayJourneyInstrumentedTest.aPersonsFirstDay`, `OnboardingActivityInstrumentedTest`, `OnboardingInstrumentedTest` (AT-002) | Device: `PersonJourneyUITests.testAPersonsFirstDay` | — |
 
-### J1b. Someone under 18 is stopped
+### J1b. Someone under 18 is stopped, and stays stopped
 - **Given** a phone that has never had Lumos
 - **When** they give a date of birth under 18
 - **Then** they are told they must be 18, and there is no button forward
+- **And** the phone keeps only an empty marker: no date of birth, no key, no store
+- **When** they close Lumos and open it again
+- **Then** it opens on the same refusal, not the age gate (owner ruling Q1, 2026-12-30)
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Logic: `OnboardingMachineTest`, `OnboardingServiceTest`. Gap on device (see open question Q1) | Device: `PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor`; Logic: `OnboardingTests` | — |
+| Device: `OnboardingEdgesJourneyInstrumentedTest.aPersonUnderEighteenIsStoppedAndStaysStopped`; Logic: `AgeRefusalTest`, `OnboardingMachineTest`, `OnboardingServiceTest` | Device: `PersonJourneyUITests.testAPersonUnderEighteenIsStoppedAtTheDoor`; Logic: `AgeRefusalTests`, `AppBootstrapTests.testARememberedAgeRefusalIsTheFirstScreenOfAFreshInstall`, `OnboardingTests` | — |
 
 ### J1c. Nothing opens before consent
 - **Given** a fresh install
@@ -62,7 +65,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Gap (the failure sentence exists; no test forces the failure on device) | Logic: `BootFailureTests` | — |
+| Device: `OnboardingEdgesJourneyInstrumentedTest.aSetUpThatFailsSaysSoAndTryAgainWorks` (the phone's key folder made read-only: the sentence and Try again show, no key root or store is left, and once it works again Try again reaches home) | Logic: `BootFailureTests`, `AppBootstrapTests.testASecondSetupOverLeftoversStartsCleanSoTheNextStartIsNotS4`. Gap on device (the Keychain cannot be made to refuse from a UI test) | — |
 
 ## Feature 2: Home
 
@@ -325,6 +328,7 @@ nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderatio
 |---|---|---|---|
 | 2026-12-30 | Android | On a small phone (360×640 dp), Nearby's not-visible screen was taller than the space between the title and the tab bar and did not scroll, so **"Be visible for an hour" could not be reached**. Large text sizes do the same. | The part above the people list now scrolls as one (`panel_nearby.xml`, `NearbyPanel.scrollFills`). |
 | 2026-12-30 | Android | At the largest text size, after scrolling through the documents, the set-up step opened part-way down with its title off screen: the onboarding steps share one scroll view and nothing reset it. | Each new step now opens at its top (`OnboardingActivity.render`). |
+| 2026-12-30 | Android | The screenshot tour showed "Stop Nearby" at the top of Nearby while nothing was running: a button with nothing to stop, above the screen's one real action. The iPhone shows no stop in that state. | The stop, and its row, show only while Nearby runs, as the indicator does (`NearbyPanel.render`). SRS-NBY-017's one action is there whenever there is something to stop. |
 | 2026-12-30 | Android (tests) | The onboarding in progress lives in the app's process, so a journey that stopped half-way left the next test on its step. | `LumosApplication.forgetOnboardingInProgress()`, called before and after each journey. It erases nothing. |
 
 ## Open findings
@@ -351,10 +355,11 @@ them.
 2. **G2. Every journey on every size.** The size journeys run on three sizes. The full first day runs on one.
 3. **G3. Themes on iPhone, and screen readers in use** (the audits check the labels; a person using TalkBack or VoiceOver is the owner's test).
 4. **G5. Chat on the real app.** Every Android build flavor's `RELAY_BASE_URL` is empty, and the iPhone's relay is not deployed either, so the real app never starts its chat stack. Matches and Chats stay empty, and nobody can chat. Chat is proven per screen (scripted source) and in logic, including X3DH and the ratchet on the emulator. A real-app chat journey needs the staging relay (owner, `docs/ops/staging-deploy.md`), or CI's `lumosd` from the staging-integration job, reached from the emulator.
-5. **G4. Set-up failure on device,** on both phones.
+5. **G4. Set-up failure on the iPhone device** (Android closed 2026-12-30).
 
-## Open question for the owner
+## Owner decisions recorded here
 
-**Q1.** Today a person stopped at the age gate can close the app, reopen it and enter
-another date (both phones keep the answer only while the app runs). Should a refusal
-be remembered on the phone?
+**Q1 (answered 2026-12-30: remember it).** Until then, a person stopped at the
+age gate could close the app, reopen it and enter another date. Both phones now
+keep an empty marker on the phone, and reopening shows the refusal again. Only
+removing Lumos clears it.

@@ -48,6 +48,14 @@ public final class OnboardingService {
         machine.on(.ageDeclared(AgeGate.evaluate(dateOfBirth: dateOfBirth, today: today)))
     }
 
+    /// The phone refused the age gate on an earlier launch (owner ruling Q1):
+    /// the gate is shut again, with nothing about the person known.
+    /// - Returns: blocked under age from the age gate, otherwise the state unchanged
+    @discardableResult
+    public func refusalRemembered() -> OnboardingState {
+        machine.on(.refusalRemembered)
+    }
+
     /// Step two: accept the documents that were shown (SRS-ONB-002). The
     /// versions come from the documents themselves, so what is recorded is
     /// what was displayed. Held until the identity is created (see Notes).

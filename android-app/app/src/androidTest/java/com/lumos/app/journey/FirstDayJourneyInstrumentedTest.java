@@ -33,31 +33,14 @@ package com.lumos.app.journey;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
-import android.app.Instrumentation;
-import android.content.Context;
-import android.content.Intent;
 import android.widget.DatePicker;
-import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
-import androidx.test.runner.lifecycle.Stage;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 import com.lumos.app.AppBoot;
-import com.lumos.app.LumosApplication;
 import com.lumos.app.R;
-import com.lumos.app.conversation.ConversationActivity;
-import com.lumos.app.home.HomeActivity;
-import com.lumos.app.nearby.NearbyActivity;
-import com.lumos.app.onboarding.OnboardingActivity;
-import com.lumos.app.store.room.LumosRoomDatabase;
-import java.security.KeyStore;
-import org.junit.After;
-import org.junit.Before;
 import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -66,78 +49,13 @@ import org.junit.runners.MethodSorters;
 /** A person's first day with Lumos, on a device. */
 @RunWith(AndroidJUnit4.class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-public final class FirstDayJourneyInstrumentedTest {
+public final class FirstDayJourneyInstrumentedTest extends JourneyBase {
 
     private static final String PERMISSION_UI = "com.android.permissioncontroller";
     private static final String NAME = "Asha";
-    private static final int BIRTH_YEAR = 1990; // lumoslint:allow-literal - an adult's date of birth
     private static final float LARGEST_TEXT = 2.0f; // lumoslint:allow-literal - Android's largest font scale
     private static final String SMALL_PHONE = "720x1280 320"; // lumoslint:allow-literal - 360 by 640 dp
     private static final String TABLET = "1600x2560 320"; // lumoslint:allow-literal - 800 by 1280 dp
-
-    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-    private final Context context = ApplicationProvider.getApplicationContext();
-    private final JourneySteps steps = new JourneySteps(context);
-
-    private void wipeInstall() throws Exception {
-        AppBoot.keyRootFile(context).delete();
-        context.deleteDatabase(LumosRoomDatabase.DATABASE_FILE);
-        final KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
-        keyStore.load(null);
-        if (keyStore.containsAlias(AppBoot.KEK_ALIAS)) {
-            keyStore.deleteEntry(AppBoot.KEK_ALIAS);
-        }
-    }
-
-    @Before
-    public void freshInstall() throws Exception {
-        wipeInstall();
-        ((LumosApplication) context).forgetOnboardingInProgress();
-        // The real wiring: no scripted source left behind by another test.
-        HomeActivity.setSource(null);
-        HomeActivity.setProfileSource(null);
-        HomeActivity.setProfilePhotos(null);
-        ConversationActivity.setSource(null);
-        NearbyActivity.setHost(((LumosApplication) context).host());
-        textSize(1.0f);
-    }
-
-    @After
-    public void leave() throws Exception {
-        ((LumosApplication) context).host().stopNearby();
-        steps.device().setOrientationNatural();
-        steps.device().unfreezeRotation();
-        screen(null);
-        steps.device().pressHome();
-        textSize(1.0f);
-        NearbyActivity.setHost(null);
-        wipeInstall();
-        // A journey that stopped part-way must not leave the next test on its step.
-        ((LumosApplication) context).forgetOnboardingInProgress();
-    }
-
-    private void textSize(final float scale) throws Exception {
-        steps.device().executeShellCommand("settings put system font_scale " + scale);
-    }
-
-    private void openLumos() {
-        context.startActivity(new Intent(context, OnboardingActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-    }
-
-    /** The resumed activity; call on the main thread. */
-    private static Activity resumedOnMain() {
-        final java.util.Collection<Activity> all =
-                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED);
-        if (all.isEmpty()) {
-            throw new AssertionError("no screen is showing");
-        }
-        return all.iterator().next();
-    }
-
-    private BySelector tab(final String name) {
-        return steps.id(name);
-    }
 
     /** J1 to J6, J9: install, onboard, look around, fill the profile, Nearby, the wipe guard, reopen. */
     @Test
@@ -248,19 +166,6 @@ public final class FirstDayJourneyInstrumentedTest {
         steps.isWholeOnScreen(steps.scrollsTo(steps.id("profile_wipe"), "Emergency wipe"), "Emergency wipe");
     }
 
-    /** Resizes the emulator's screen: "WIDTHxHEIGHT DENSITY", or null for its own. */
-    private void screen(final String size) throws Exception {
-        if (size == null) {
-            steps.device().executeShellCommand("wm size reset");
-            steps.device().executeShellCommand("wm density reset");
-        } else {
-            final String[] parts = size.split(" ");
-            steps.device().executeShellCommand("wm size " + parts[0]);
-            steps.device().executeShellCommand("wm density " + parts[1]);
-        }
-        steps.device().waitForIdle();
-    }
-
     private void onboards(final boolean checkWhole) throws Exception {
         steps.when("they open Lumos", this::openLumos);
         steps.then("it asks their age first, and Continue waits for a date", () -> {
@@ -316,6 +221,7 @@ public final class FirstDayJourneyInstrumentedTest {
         steps.then("home opens on Nearby, and they are not visible to anyone", () -> {
             steps.sees(tab("home_tabs"), "the tab bar");
             steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.id("stop_nearby"), "a Stop button with nothing to stop");
             steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");
             assertTrue("the key root now exists", AppBoot.keyRootFile(context).exists());
         });

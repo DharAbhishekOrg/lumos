@@ -92,6 +92,9 @@ public enum OnboardingEvent: Sendable {
     case identityCreated
     /// Onboarding starts again from the age gate.
     case restartRequested
+    /// This phone refused the age gate before (owner ruling Q1): the gate stays
+    /// shut, with no date of birth kept. Only from ``OnboardingState/ageGate``.
+    case refusalRemembered
 }
 
 /// Judges a declared date of birth against the adult minimum, and forgets it.
@@ -168,6 +171,8 @@ public final class OnboardingMachine {
         switch (event, state) {
         case (.restartRequested, _):
             state = .ageGate
+        case (.refusalRemembered, .ageGate):
+            state = .blockedUnderAge
         case (.ageDeclared(let decision), .ageGate):
             state = decision.isAdult ? .legalConsent : .blockedUnderAge
         case (.legalDocumentsAccepted, .legalConsent):

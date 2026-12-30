@@ -68,6 +68,10 @@ public final class OnboardingMachine {
             state = OnboardingState.AGE_GATE;
             return state;
         }
+        if (event instanceof OnboardingEvent.RefusalRemembered && state == OnboardingState.AGE_GATE) {
+            state = OnboardingState.BLOCKED_UNDER_AGE;
+            return state;
+        }
         if (event instanceof OnboardingEvent.AgeDeclared declared && state == OnboardingState.AGE_GATE) {
             state = declared.decision().isAdult() ? OnboardingState.LEGAL_CONSENT : OnboardingState.BLOCKED_UNDER_AGE;
             return state;

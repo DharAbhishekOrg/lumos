@@ -31,17 +31,21 @@ final class PersonJourneyUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        app.launchArguments = []
+        // A fresh phone: forget a remembered age refusal (a Staging-only switch;
+        // the simulator cannot uninstall between tests), and wipe an install a
+        // failed journey left behind.
+        app.launchArguments = ["-lumosForgetAgeRefusal"]
         app.launch()
         if waitForEither(app.staticTexts["How old are you?"], tab("Nearby")) == 1 {
             wipe()
         }
         app.terminate()
+        app.launchArguments = []
     }
 
     // MARK: - Journeys
 
-    /// J1b: someone under 18 is stopped, with no way forward.
+    /// J1b: someone under 18 is stopped, with no way forward, and stays stopped after reopening.
     func testAPersonUnderEighteenIsStoppedAtTheDoor() throws {
         step("Given a phone that has never had Lumos, opened") {
             app.launch()
@@ -61,6 +65,16 @@ final class PersonJourneyUITests: XCTestCase {
             sees(app.staticTexts["You need to be 18 to use Lumos"], "the under-18 screen")
             XCTAssertFalse(app.buttons["Continue"].exists, "no Continue")
             XCTAssertFalse(app.buttons["I have read these and I accept them"].exists, "no documents")
+        }
+        step("When they close Lumos and open it again (owner ruling Q1)") {
+            sleep(1)  // the refusal is written on the desk lane
+            app.terminate()
+            app.launch()
+        }
+        step("Then it opens on the same refusal, not on the age gate") {
+            sees(app.staticTexts["You need to be 18 to use Lumos"], "the under-18 screen after reopening")
+            XCTAssertFalse(app.datePickers.firstMatch.exists, "no date wheels")
+            XCTAssertFalse(app.buttons["Continue"].exists, "no Continue")
         }
     }
 

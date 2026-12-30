@@ -39,8 +39,9 @@
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:visibility="gone" />
 
-        <!-- SRS-NBY-017: the one-action stop is always here, but quiet, so the
-             screen's one main action stays the Visible Nearby button. -->
+        <!-- SRS-NBY-017: the one-action stop, quiet, so the screen's one main
+             action stays the Visible Nearby button. Shown with the indicator
+             while Nearby runs; NearbyPanel hides this row when nothing does. -->
         <Button
             android:id="@+id/stop_nearby"
             style="@style/Widget.Material3.Button.TextButton"
