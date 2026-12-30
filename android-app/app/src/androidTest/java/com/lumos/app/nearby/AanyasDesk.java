@@ -6,7 +6,8 @@
  * Threading: the desk lives on its own single thread, as the app's lives on
  *            its store executor; the engine is reached on hers.
  * Notes: G1 step 2b (docs/plans/g1-two-person-journey.md). Production classes
- * only: a sealed LocalStore over an in-memory Room database and a software
+ * only: a sealed LocalStore over an in-memory Room database (opened as
+ * LumosRoomDatabase.open opens the app's) and a software
  * KEK, the InterestLedger and PersistedBudget, and a ConsentDesk whose
  * courier is her DiscoveryEngine's consent link. What she sends nearby is
  * her first name, Aanya, and nothing else. The test reads what reached her
@@ -16,7 +17,10 @@
 package com.lumos.app.nearby;
 
 import android.content.Context;
+import androidx.annotation.NonNull;
 import androidx.room.Room;
+import androidx.room.RoomDatabase;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.lumos.app.ble.ConsentListener;
 import com.lumos.app.ble.DiscoveryEngine;
 import com.lumos.app.ble.PresenceTable;
@@ -25,6 +29,7 @@ import com.lumos.app.keystore.SoftwareKekStore;
 import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.match.InterestLedger;
 import com.lumos.app.match.PersistedBudget;
+import com.lumos.app.store.LocalSchema;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.room.LumosRoomDatabase;
 import com.lumos.app.store.room.RoomSqlDatabase;
@@ -59,7 +64,22 @@ public final class AanyasDesk implements AutoCloseable {
             final ExecutorService engineThread,
             final LongSupplier clock)
             throws Exception {
-        room = Room.inMemoryDatabaseBuilder(context, LumosRoomDatabase.class).build();
+        room = Room.inMemoryDatabaseBuilder(context, LumosRoomDatabase.class)
+                .addCallback(new RoomDatabase.Callback() {
+                    @Override
+                    public void onCreate(@NonNull final SupportSQLiteDatabase database) {
+                        // As LumosRoomDatabase.open does: Room made the tables, and the
+                        // store's own meta table says so, so the store does not make them again.
+                        database.execSQL("CREATE TABLE IF NOT EXISTS " + LocalSchema.TABLE_META + " ("
+                                + LocalSchema.META_KEY + " TEXT PRIMARY KEY NOT NULL, "
+                                + LocalSchema.META_VALUE + " TEXT NOT NULL)");
+                        database.execSQL(
+                                "INSERT OR REPLACE INTO " + LocalSchema.TABLE_META + " (" + LocalSchema.META_KEY + ", "
+                                        + LocalSchema.META_VALUE + ") VALUES (?, ?)",
+                                new Object[] {LocalSchema.META_SCHEMA_VERSION, String.valueOf(LocalSchema.VERSION)});
+                    }
+                })
+                .build();
         final LocalStore store = on(
                 desk,
                 () -> LocalStore.open(
