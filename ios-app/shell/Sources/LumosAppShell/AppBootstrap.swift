@@ -140,9 +140,7 @@ public final class AppBootstrap: @unchecked Sendable {
     /// cannot be written leaves the gate shut for this run; the next launch
     /// would ask again, which is the behaviour before the ruling.
     public func rememberAgeRefusal() {
-        let refusal = ageRefusal
-        let config = self.config
-        desk.async { try? refusal.remember(excludeFromBackup: config.excludeFromBackup) }
+        desk.async { try? self.ageRefusal.remember(excludeFromBackup: self.config.excludeFromBackup) }
     }
 
     /// Creates the key root, the store and the identity for the accepted consent, on the desk lane.
