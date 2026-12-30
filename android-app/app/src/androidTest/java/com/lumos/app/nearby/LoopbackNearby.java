@@ -10,7 +10,8 @@
  * AppHost.setRadiosForTest before onboarding. The advertiser always starts.
  * The scanner sights one phone, "aanya", every second. Connecting to it opens
  * an in-memory link to that person's own DiscoveryEngine, with an
- * authenticated libsodium identity from DevicePeers, so the app's card exists
+ * authenticated libsodium identity from DevicePeers speaking keyed HELLO v2
+ * through the app's own NearbyIdentity, so the app's card exists
  * only after a real HELLO and ACK, exactly as with a phone in the room.
  * Everything above the radio - discovery, the presence table, the feed, the
  * screens - is the production code. Interest and matching (step 2b) need
@@ -70,7 +71,7 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
         final DevicePeers.Party person = peers.new Party(7); // lumoslint:allow-literal - a distinct test identity
         aanya = new DiscoveryEngine(
                 new TheirRadio(),
-                person::freshExchange,
+                person.keyed(),
                 () -> {
                     final byte[] nonce = new byte[Hello.NONCE_LEN];
                     final int n = nonces.incrementAndGet();
