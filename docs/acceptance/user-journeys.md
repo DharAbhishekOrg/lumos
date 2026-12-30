@@ -60,7 +60,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Gap (the failure sentence exists; no test forces the failure on device) | Logic: `BootFailureTests` | — |
+| Device: `FirstDayJourneyInstrumentedTest.aSetUpThatFailsSaysSoAndTryAgainWorks` (the phone's key folder made read-only: the sentence and Try again show, no key root or store is left, and once it works again Try again reaches home) | Logic: `BootFailureTests`, `AppBootstrapTests.testASecondSetupOverLeftoversStartsCleanSoTheNextStartIsNotS4`. Gap on device (the Keychain cannot be made to refuse from a UI test) | — |
 
 ## Feature 2: Home
 
@@ -343,7 +343,7 @@ them.
 2. **G2. Every journey on every size.** The size journeys run on three sizes. The full first day runs on one.
 3. **G3. Themes on iPhone, and screen readers in use** (the audits check the labels; a person using TalkBack or VoiceOver is the owner's test).
 4. **G5. Chat on the real app.** Every Android build flavor's `RELAY_BASE_URL` is empty, and the iPhone's relay is not deployed either, so the real app never starts its chat stack. Matches and Chats stay empty, and nobody can chat. Chat is proven per screen (scripted source) and in logic, including X3DH and the ratchet on the emulator. A real-app chat journey needs the staging relay (owner, `docs/ops/staging-deploy.md`), or CI's `lumosd` from the staging-integration job, reached from the emulator.
-5. **G4. Set-up failure on device,** on both phones.
+5. **G4. Set-up failure on the iPhone device** (Android closed 2026-12-30).
 
 ## Owner decisions recorded here
 
