@@ -118,6 +118,27 @@ public final class LinkKeys {
     }
 
     /**
+     * Unsigned lexicographic order of two byte strings, as
+     * {@code Arrays.compareUnsigned} - which is API 33 on Android, and D8 does
+     * not backport it: at minSdk 26 it threw NoSuchMethodError on every keyed
+     * link (found by the two-person journey on API 30, 2026-12-31).
+     *
+     * @param a one string
+     * @param b the other
+     * @return negative, zero or positive as a sorts before, with or after b
+     */
+    static int compareUnsigned(final byte[] a, final byte[] b) {
+        final int common = Math.min(a.length, b.length);
+        for (int i = 0; i < common; i++) {
+            final int diff = (a[i] & 0xff) - (b[i] & 0xff); // lumoslint:allow-literal - an unsigned byte mask
+            if (diff != 0) {
+                return diff;
+            }
+        }
+        return a.length - b.length;
+    }
+
+    /**
      * Derives this side's keys for a finished v2 link.
      *
      * @param own this side's payloads and identifier
@@ -140,7 +161,7 @@ public final class LinkKeys {
         checkPayloads(own, peer, peerHelloAnswered, ownEphemeralPublic);
         final byte[] peerEph = eph(peer.ack());
         final byte[] peerIdDh = Arrays.copyOfRange(peer.ack(), 52, 84);
-        final int cmp = Arrays.compareUnsigned(own.peerId(), peer.peerId());
+        final int cmp = compareUnsigned(own.peerId(), peer.peerId());
         if (cmp == 0) {
             throw new Frame.WireException(LumosErrors.ERR_HELLO_SIGNATURE_INVALID, "a link to oneself");
         }
