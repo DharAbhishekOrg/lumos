@@ -107,6 +107,25 @@ jobs:
             local part="$RUNNER_TEMP/$bundle.log"
             xcrun simctl boot "$udid" || true
             xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1 || true
+            # A first launch on a fresh simulator can hang inside the test
+            # runner ("Failed to get launch progress": 36 minutes on
+            # 2026-12-30, while the same app launched in 8 s after a restart).
+            # Install it and launch it once here, under a short limit, so the
+            # journeys start on a simulator that has launched it before.
+            local built="$RUNNER_TEMP/ios-app-dd/Build/Products/Staging-iphonesimulator/Lumos.app"
+            if [ -d "$built" ]; then
+              xcrun simctl install "$udid" "$built" || true
+              xcrun simctl launch "$udid" in.dharabhishek.lumos.staging -lumosForgetAgeRefusal > /dev/null 2>&1 &
+              local launcher=$! tries=0
+              while kill -0 "$launcher" 2>/dev/null && [ "$tries" -lt 45 ]; do
+                sleep 2
+                tries=$((tries + 1))
+              done
+              kill "$launcher" 2>/dev/null || true
+              echo "warm launch on $bundle took about $((tries * 2)) s"
+              sleep 5
+              xcrun simctl terminate "$udid" in.dharabhishek.lumos.staging > /dev/null 2>&1 || true
+            fi
             # In the background, to a file, with a limit that stops the whole
             # tree: a killed xcodebuild's child must not hold the step open.
             xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
