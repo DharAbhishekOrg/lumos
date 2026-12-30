@@ -303,6 +303,13 @@ Venues (AT-013, AT-014), billing (AT-016), ads (AT-015), photo and voice transfe
 nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderation
 (AT-022). Each gets its journeys when its slice lands.
 
+## Found by these journeys
+
+| Date | Phone | What a person would have hit | Fixed |
+|---|---|---|---|
+| 2026-12-30 | Android | On a small phone (360×640 dp), Nearby's not-visible screen was taller than the space between the title and the tab bar and did not scroll, so **"Be visible for an hour" could not be reached**. Large text sizes do the same. | The part above the people list now scrolls as one (`panel_nearby.xml`, `NearbyPanel.scrollFills`). |
+| 2026-12-30 | Android (tests) | The onboarding in progress lives in the app's process, so a journey that stopped half-way left the next test on its step. | `LumosApplication.forgetOnboardingInProgress()`, called before and after each journey. It erases nothing. |
+
 ## Requirements these journeys exercise but do not close
 
 The size and text-size journeys exercise SRS-UX-005 (layouts for every size),

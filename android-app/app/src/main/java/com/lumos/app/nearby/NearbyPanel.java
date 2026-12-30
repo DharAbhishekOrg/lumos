@@ -20,6 +20,7 @@ import android.os.Build;
 import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.core.content.ContextCompat;
@@ -311,12 +312,33 @@ public final class NearbyPanel {
         if (state.kind() == FeedState.Kind.CARDS) {
             message.setVisibility(View.GONE);
             list.setVisibility(View.VISIBLE);
+            scrollFills(false);
             adapter.submit(state.cards());
             return;
         }
         list.setVisibility(View.GONE);
+        scrollFills(true);
         message.setVisibility(View.VISIBLE);
         message.setText(messageFor(state.kind()));
+    }
+
+    /**
+     * The part above the people list scrolls as one (SRS-UX-005): with no list
+     * it takes the whole page, so a hero taller than a small phone's screen
+     * still reaches "Be visible for an hour"; with people listed it takes only
+     * its content's height and the list takes the rest.
+     */
+    private void scrollFills(final boolean fill) {
+        final View scroll = root.findViewById(R.id.nearby_scroll);
+        if (!(scroll.getLayoutParams() instanceof LinearLayout.LayoutParams params)) {
+            return;
+        }
+        final int height = fill ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
+        if (params.height != height) {
+            params.height = height;
+            params.weight = fill ? 1f : 0f;
+            scroll.setLayoutParams(params);
+        }
     }
 
     private static int messageFor(final FeedState.Kind kind) {

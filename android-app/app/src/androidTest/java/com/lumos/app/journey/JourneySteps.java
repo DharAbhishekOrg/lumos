@@ -119,14 +119,18 @@ final class JourneySteps {
         }
     }
 
-    /** Scrolls the screen's scrolling list until something is on screen, then returns it. */
+    /**
+     * Scrolls the screen until something is on it, then returns it: down
+     * first, then back up, as a person looks for a line they passed.
+     */
     UiObject2 scrollsTo(final BySelector what, final String name) {
-        for (int i = 0; i < MAX_SCROLLS && !device.hasObject(what); i++) {
-            final UiObject2 list = device.findObject(By.scrollable(true));
-            if (list == null) {
-                break;
+        for (final Direction way : new Direction[] {Direction.DOWN, Direction.UP}) {
+            for (int i = 0; i < MAX_SCROLLS && !device.hasObject(what); i++) {
+                final UiObject2 list = device.findObject(By.scrollable(true));
+                if (list == null || !list.scroll(way, 0.6f)) { // lumoslint:allow-literal - a scroll fraction
+                    break;
+                }
             }
-            list.scroll(Direction.DOWN, 0.6f); // lumoslint:allow-literal - a scroll fraction
         }
         return sees(what, name, CHANGE_MS);
     }

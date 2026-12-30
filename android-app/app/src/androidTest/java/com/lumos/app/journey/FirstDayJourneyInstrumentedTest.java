@@ -51,7 +51,6 @@ import com.lumos.app.nearby.NearbyActivity;
 import com.lumos.app.onboarding.OnboardingActivity;
 import com.lumos.app.store.room.LumosRoomDatabase;
 import java.security.KeyStore;
-import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -227,7 +226,7 @@ public final class FirstDayJourneyInstrumentedTest {
             steps.taps(steps.words(R.string.consent_doc_terms), "Terms of Use");
             steps.sees(By.desc(context.getString(R.string.legal_close)), "the document's Close");
             steps.device().pressBack();
-            steps.sees(steps.words(R.string.consent_title), "the documents step again");
+            steps.sees(steps.id("doc_terms"), "the documents step again");
             assertFalse(
                     "nothing is written before the last step",
                     AppBoot.keyRootFile(context).exists());
@@ -273,13 +272,15 @@ public final class FirstDayJourneyInstrumentedTest {
         });
         steps.then("someone nearby sees nothing of it", () -> previewAsNearby(null, null));
         steps.when("they type their name and save it", () -> {
-            steps.taps(By.text(context.getString(R.string.profile_field_alias)), "the Name line");
+            steps.scrollsTo(By.text(context.getString(R.string.profile_field_alias)), "the Name line")
+                    .click();
             steps.sees(steps.id("answer_own"), "the name field").setText(NAME);
             steps.taps(steps.id("answer_save"), "Save");
             steps.sees(By.text(NAME), "their name on the page");
         });
         steps.when("they choose their age band", () -> {
-            steps.taps(By.text(context.getString(R.string.profile_field_age_band)), "the Age line");
+            steps.scrollsTo(By.text(context.getString(R.string.profile_field_age_band)), "the Age line")
+                    .click();
             steps.taps(By.text(band()), "the 25 to 34 band");
         });
         steps.then("the card shows name and age, and the cannot-be-seen note is gone", () -> {
@@ -292,9 +293,20 @@ public final class FirstDayJourneyInstrumentedTest {
         steps.when("they let anyone nearby see their name", () -> {
             final String matchesOnly = context.getString(
                     R.string.profile_audience_label, context.getString(R.string.profile_audience_match));
-            final List<UiObject2> lines = steps.device().findObjects(By.text(matchesOnly));
-            assertFalse("each answer has a who-can-see line", lines.isEmpty());
-            lines.get(0).click(); // the first line is the name's (SRS-PRO-001 order)
+            final UiObject2 nameLabel =
+                    steps.scrollsTo(By.text(context.getString(R.string.profile_field_alias)), "the Name line");
+            final int below = nameLabel.getVisibleBounds().bottom;
+            UiObject2 nameAudience = null;
+            for (final UiObject2 line : steps.device().findObjects(By.text(matchesOnly))) {
+                final int top = line.getVisibleBounds().top;
+                if (top >= below - 1 && (nameAudience == null || top < nameAudience.getVisibleBounds().top)) {
+                    nameAudience = line; // the who-can-see line right under the name, not the photos'
+                }
+            }
+            if (nameAudience == null) {
+                throw new AssertionError("the name has no who-can-see line under it");
+            }
+            nameAudience.click();
             steps.taps(By.text(context.getString(R.string.profile_audience_nearby)), "Anyone near you on Lumos");
         });
         steps.then("someone nearby sees the name and nothing else", () -> previewAsNearby(NAME, band()));
