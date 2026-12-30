@@ -74,6 +74,9 @@ public final class NearbyPanel {
         this.consent = new ConsentViews(root, host);
         final RecyclerView list = root.findViewById(R.id.nearby_list);
         list.setLayoutManager(new LinearLayoutManager(root.getContext()));
+        // The list's size never depends on its cards (it takes the rest of the
+        // page), so a card change need not lay out the scrolling part above it.
+        list.setHasFixedSize(true);
         list.setAdapter(adapter);
         root.findViewById(R.id.stop_nearby).setOnClickListener(view -> {
             host.stopNearby();

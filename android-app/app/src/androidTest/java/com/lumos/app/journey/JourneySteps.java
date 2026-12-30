@@ -107,7 +107,7 @@ final class JourneySteps {
     UiObject2 sees(final BySelector what, final String name, final long ms) {
         final UiObject2 found = device.wait(Until.findObject(what), ms);
         if (found == null) {
-            throw new AssertionError("expected to see " + name);
+            throw new AssertionError("expected to see " + name + "; on screen:" + onScreen());
         }
         return found;
     }
@@ -155,35 +155,71 @@ final class JourneySteps {
     private static final int MIN_TOUCH_DP = 48; // lumoslint:allow-literal - Material's minimum touch target
 
     /**
-     * Fails unless every tappable thing of the app's own on screen has a name a
-     * screen reader can say (its text, its description, or a child's text) and
-     * is at least 48 dp each way. Things cut by a screen edge are skipped: they
-     * are judged when scrolled into view.
+     * Fails unless every tappable or editable thing of the app's own on screen
+     * has a name a screen reader says, and is at least 48 dp each way. It reads
+     * the accessibility tree TalkBack reads: a thing is named by its text, its
+     * description, its hint, a label tied to it (labelFor), or a child's words.
+     * Things cut by a screen edge are skipped; they are judged when scrolled into view.
      */
     void everyTappableThingIsNamedAndBigEnough(final String screen) {
-        final float density = context.getResources().getDisplayMetrics().density;
-        final int min = Math.round((MIN_TOUCH_DP - 1) * density); // one dp of rounding slack
+        device.waitForIdle();
+        final android.view.accessibility.AccessibilityNodeInfo root =
+                InstrumentationRegistry.getInstrumentation().getUiAutomation().getRootInActiveWindow();
+        if (root == null) {
+            throw new AssertionError(screen + ": no window to read");
+        }
         final StringBuilder problems = new StringBuilder();
-        for (final UiObject2 thing : device.findObjects(By.clickable(true).pkg(pkg))) {
-            final android.graphics.Rect seen = thing.getVisibleBounds();
-            if (!isWhole(seen)) {
-                continue;
-            }
-            if (!hasName(thing)) {
-                problems.append("\n  unnamed ").append(describe(thing));
+        check(root, Math.round((MIN_TOUCH_DP - 1) * context.getResources().getDisplayMetrics().density), problems);
+        if (problems.length() > 0) {
+            throw new AssertionError(screen + ":" + problems);
+        }
+    }
+
+    private void check(
+            final android.view.accessibility.AccessibilityNodeInfo node, final int min, final StringBuilder problems) {
+        if (node == null) {
+            return;
+        }
+        final android.graphics.Rect seen = new android.graphics.Rect();
+        node.getBoundsInScreen(seen);
+        final boolean ours = pkg.contentEquals(String.valueOf(node.getPackageName()));
+        if (ours && node.isVisibleToUser() && (node.isClickable() || node.isEditable()) && isWhole(seen)) {
+            final String what =
+                    node.getClassName() + " " + node.getViewIdResourceName() + " at " + seen.toShortString();
+            if (!named(node)) {
+                problems.append("\n  unnamed ").append(what);
             }
             if (seen.width() < min || seen.height() < min) {
+                final float density = context.getResources().getDisplayMetrics().density;
                 problems.append("\n  too small (")
                         .append(Math.round(seen.width() / density))
                         .append('x')
                         .append(Math.round(seen.height() / density))
                         .append(" dp) ")
-                        .append(describe(thing));
+                        .append(what);
             }
         }
-        if (problems.length() > 0) {
-            throw new AssertionError(screen + ":" + problems);
+        for (int i = 0; i < node.getChildCount(); i++) {
+            check(node.getChild(i), min, problems);
         }
+    }
+
+    private static boolean named(final android.view.accessibility.AccessibilityNodeInfo node) {
+        if (node == null) {
+            return false;
+        }
+        if (present(node.getText())
+                || present(node.getContentDescription())
+                || present(node.getHintText())
+                || node.getLabeledBy() != null) {
+            return true;
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            if (named(node.getChild(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isWhole(final android.graphics.Rect seen) {
@@ -194,26 +230,20 @@ final class JourneySteps {
                 && seen.bottom < device.getDisplayHeight();
     }
 
-    private static boolean hasName(final UiObject2 thing) {
-        if (present(thing.getText()) || present(thing.getContentDescription())) {
-            return true;
-        }
-        for (final UiObject2 child : thing.getChildren()) {
-            if (hasName(child)) {
-                return true;
+    private static boolean present(final CharSequence words) {
+        return words != null && words.toString().strip().length() > 0;
+    }
+
+    /** @return the words on screen now, for a failure message */
+    String onScreen() {
+        final StringBuilder all = new StringBuilder();
+        for (final UiObject2 shown : device.findObjects(By.textContains(""))) {
+            final String text = shown.getText();
+            if (text != null && !text.isBlank() && all.length() < 1200) { // lumoslint:allow-literal - a message cap
+                all.append(" | ").append(text.replaceAll("\\s+", " "));
             }
         }
-        return false;
-    }
-
-    private static boolean present(final String words) {
-        return words != null && !words.isBlank();
-    }
-
-    private static String describe(final UiObject2 thing) {
-        final String id = thing.getResourceName();
-        return thing.getClassName() + (id == null ? "" : " " + id) + " at "
-                + thing.getVisibleBounds().toShortString();
+        return all.toString();
     }
 
     /** Fails unless the thing is whole on screen: not cut by an edge. */
