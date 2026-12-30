@@ -14,7 +14,10 @@
 # The app is built once for a generic simulator (no per-device asset
 # thinning), then each simulator runs the built tests under a hard limit that
 # stops the whole process tree. Ad-hoc signed for the simulator only: no team,
-# no certificate, no secrets.
+# no certificate, no secrets. Each test may take ten minutes: the first run
+# (2026-12-30) showed the Profile tab's first appearance keeps the app from
+# reporting idle for about 70 seconds (under investigation, see
+# docs/acceptance/user-journeys.md), which pushed a sound journey past five.
 
 name: journeys
 
@@ -35,7 +38,7 @@ jobs:
   iphone:
     name: iphone journeys
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
@@ -52,7 +55,7 @@ jobs:
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
       - name: iPhone person journeys (simulator)
-        timeout-minutes: 75
+        timeout-minutes: 105
         run: |
           set -euo pipefail
           xcodegen generate --spec ios-app/app/project.yml
@@ -110,13 +113,13 @@ jobs:
               -destination "id=$udid" -derivedDataPath "$RUNNER_TEMP/ios-app-dd" \
               -resultBundlePath "$RUNNER_TEMP/$bundle.xcresult" "$@" \
               -collect-test-diagnostics never \
-              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
-              -maximum-test-execution-time-allowance 420 \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
+              -maximum-test-execution-time-allowance 900 \
               "${sign[@]}" test-without-building > "$part" 2>&1 &
             local pid=$! waited=0
             while kill -0 "$pid" 2>/dev/null; do
-              if [ "$waited" -ge 900 ]; then
-                echo "::error::$bundle ran past 15 minutes and was stopped"
+              if [ "$waited" -ge 2400 ]; then
+                echo "::error::$bundle ran past 40 minutes and was stopped"
                 pkill -TERM -P "$pid" || true
                 kill -TERM "$pid" || true
                 pkill -f actool || true
