@@ -60,7 +60,7 @@ The XCUITest then drives the same journey. It runs in `journeys.yml`.
 
 ## Size and order
 
-1. **Android seam and loopback radios:** about half a day, with one or two emulator runs.
+1. **Android seam and loopback radios:** about half a day, with one or two emulator runs. **The seam landed on 2026-12-30** (#227: `ble/Radios`, `AppHost.setRadiosForTest`). The loopback radios are next.
 2. **Android second person and journey:** about half a day.
 3. **iPhone twin:** about a day, gated by Mac availability.
 
