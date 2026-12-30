@@ -145,6 +145,60 @@ public final class FirstDayJourneyInstrumentedTest {
         reopensAndFindsEverythingKept();
     }
 
+    /** J4b, J6d, J8 preview: learning how Nearby works, a time chooser left alone, and a fuller profile. */
+    @Test
+    public void aPersonLearnsHowNearbyWorksAndShapesTheirProfile() throws Exception {
+        onboards(false);
+        steps.when(
+                "they open How this works",
+                () -> steps.scrollsTo(steps.words(R.string.visible_nearby_how), "How this works")
+                        .click());
+        steps.then("it says Lumos never turns visible by itself, and that seeing others needs being seen", () -> {
+            steps.sees(steps.id("how_never_automatic"), "that it never turns on by itself");
+            steps.sees(steps.words(R.string.visible_nearby_how_mutual), "that seeing needs being seen");
+            steps.taps(steps.id("how_done"), "Got it");
+            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+        });
+        steps.when("they open Choose how long and change their mind", () -> {
+            steps.scrollsTo(steps.words(R.string.visible_nearby_action_custom), "Choose how long")
+                    .click();
+            steps.sees(By.text(context.getString(R.string.visible_nearby_duration_custom)), "the time chooser");
+            steps.taps(By.text(context.getString(android.R.string.cancel)), "Cancel");
+        });
+        steps.then("nothing changed: they are still not visible", () -> {
+            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");
+        });
+        steps.given("a name and an age", () -> {
+            steps.taps(tab("tab_profile"), "the Profile tab");
+            answerInOwnWords(R.string.profile_field_alias, NAME);
+            chooseAge();
+        });
+        steps.when("they pick their pronouns and what they are looking for", () -> {
+            pick(R.string.profile_field_pronouns, "she/her");
+            pick(R.string.profile_field_relationship_intent, "New friends");
+        });
+        steps.when("they would rather not say their sexuality", () -> {
+            steps.scrollsTo(By.text(context.getString(R.string.profile_field_orientation)), "the Sexuality line")
+                    .click();
+            steps.taps(steps.id("answer_decline"), "Prefer not to say");
+        });
+        steps.then(
+                "the line says Prefer not to say, kept as itself",
+                () -> steps.scrollsTo(
+                        By.text(context.getString(R.string.profile_value_declined)), "Prefer not to say on the page"));
+        steps.then(
+                "a match sees each answer, and never the one they declined",
+                () -> previewAs(
+                        R.string.profile_preview_as_match,
+                        new String[] {NAME, band(), "she/her", "New friends"},
+                        new String[] {
+                            context.getString(R.string.profile_value_declined),
+                            context.getString(R.string.profile_field_orientation)
+                        }));
+        steps.then("someone nearby still sees nothing", () -> previewAsNearby(null, NAME));
+    }
+
     /** J10: the same first day at the largest standard text size; every step's action stays whole. */
     @Test
     public void theFirstDayAtTheLargestTextSize() throws Exception {
@@ -314,6 +368,45 @@ public final class FirstDayJourneyInstrumentedTest {
 
     private String band() {
         return context.getResources().getStringArray(R.array.profile_age_bands)[1];
+    }
+
+    /** Types an answer for a typed question and saves it. */
+    private void answerInOwnWords(final int label, final String words) {
+        steps.scrollsTo(By.text(context.getString(label)), context.getString(label) + " line")
+                .click();
+        steps.sees(steps.id("answer_own"), "the answer field").setText(words);
+        steps.taps(steps.id("answer_save"), "Save");
+        steps.scrollsTo(By.text(words), "'" + words + "' on the page");
+    }
+
+    /** Chooses the 25 to 34 age band. */
+    private void chooseAge() {
+        steps.scrollsTo(By.text(context.getString(R.string.profile_field_age_band)), "the Age line")
+                .click();
+        steps.taps(By.text(band()), "the 25 to 34 band");
+    }
+
+    /** Picks one choice for a question with a list, and saves it. */
+    private void pick(final int label, final String choice) {
+        steps.scrollsTo(By.text(context.getString(label)), context.getString(label) + " line")
+                .click();
+        steps.taps(By.text(choice), "the '" + choice + "' choice");
+        steps.taps(steps.id("answer_save"), "Save");
+        steps.scrollsTo(By.text(choice), "'" + choice + "' on the page");
+    }
+
+    /** Opens one audience's preview: it shows every one of {@code shows} and none of {@code hides}. */
+    private void previewAs(final int title, final String[] shows, final String[] hides) {
+        steps.scrollsTo(steps.words(title), context.getString(title)).click();
+        final UiObject2 message = steps.sees(By.res("android", "message"), "the preview");
+        final String said = message.getText();
+        for (final String one : shows) {
+            assertTrue("the preview shows " + one + ": " + said, said.contains(one));
+        }
+        for (final String one : hides) {
+            assertFalse("the preview never shows " + one + ": " + said, said.contains(one));
+        }
+        steps.taps(By.text(context.getString(R.string.profile_preview_close)), "Close");
     }
 
     /** Opens "As someone nearby": shows exactly {@code shown} (or nothing), never {@code hidden}. */

@@ -99,7 +99,7 @@ Android tests are named by class. iPhone tests are named by class too, and
 
 | Android | iPhone | Owner |
 |---|---|---|
-| Screen: `ProfilePanelInstrumentedTest.nameAndAgeCompleteTheProfileAndDeclineIsKeptAsItself` | Logic: `ProfileEditorTests` | — |
+| Device: `FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile` (pronouns and "Looking for" picked, sexuality declined; a match sees every answer and never the declined one); Screen: `ProfilePanelInstrumentedTest.nameAndAgeCompleteTheProfileAndDeclineIsKeptAsItself` | Logic: `ProfileEditorTests` | — |
 
 ### J4c. Photos
 - **Given** a profile
@@ -138,6 +138,16 @@ Android tests are named by class. iPhone tests are named by class too, and
 | Android | iPhone | Owner |
 |---|---|---|
 | Screen: `VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndBothStopsTurnItOffAtOnce`, `HomeInstrumentedTest.whileVisibleEveryTabSaysSoAndOneTapAnywhereStopsIt` | Logic: `DiscoveryVisibilityTests`, `NearbyDeskTests` | Owner: AT-003, on real radios |
+
+### J6d. Learning how it works, and changing one's mind
+- **When** they open "How this works"
+- **Then** it says Lumos never turns visible by itself, and that you see people only while they can see you
+- **When** they open "Choose how long" and cancel
+- **Then** nothing changed: they are still not visible
+
+| Android | iPhone | Owner |
+|---|---|---|
+| Device: `FirstDayJourneyInstrumentedTest.aPersonLearnsHowNearbyWorksAndShapesTheirProfile` | Gap on device | — |
 
 ### J6c. Bluetooth off, busy or missing
 - **Given** each radio situation
@@ -328,7 +338,8 @@ them.
    - **The other option:** an API 33+ emulator image (it has a virtual Bluetooth controller). That changes the required instrumented job, and still needs a second device for the other person.
 2. **G2. Every journey on every size.** The size journeys run on three sizes. The full first day runs on one.
 3. **G3. iPhone screen reader and themes,** on the simulator.
-4. **G4. Set-up failure on device,** on both phones.
+4. **G5. Chat on the real app.** Every Android build flavor's `RELAY_BASE_URL` is empty, and the iPhone's relay is not deployed either, so the real app never starts its chat stack. Matches and Chats stay empty, and nobody can chat. Chat is proven per screen (scripted source) and in logic, including X3DH and the ratchet on the emulator. A real-app chat journey needs the staging relay (owner, `docs/ops/staging-deploy.md`), or CI's `lumosd` from the staging-integration job, reached from the emulator.
+5. **G4. Set-up failure on device,** on both phones.
 
 ## Open question for the owner
 
