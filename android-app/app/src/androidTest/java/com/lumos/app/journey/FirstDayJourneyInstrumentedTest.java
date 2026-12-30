@@ -49,7 +49,6 @@ import com.lumos.app.onboarding.OnboardingActivity;
 import com.lumos.app.store.room.LumosRoomDatabase;
 import java.security.KeyStore;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -108,16 +107,14 @@ public final class FirstDayJourneyInstrumentedTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
     }
 
-    private Activity resumed() {
-        final AtomicReference<Activity> found = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            final java.util.Collection<Activity> all =
-                    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED);
-            if (!all.isEmpty()) {
-                found.set(all.iterator().next());
-            }
-        });
-        return found.get();
+    /** The resumed activity; call on the main thread. */
+    private static Activity resumedOnMain() {
+        final java.util.Collection<Activity> all =
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED);
+        if (all.isEmpty()) {
+            throw new AssertionError("no screen is showing");
+        }
+        return all.iterator().next();
     }
 
     private BySelector tab(final String name) {
@@ -167,7 +164,7 @@ public final class FirstDayJourneyInstrumentedTest {
             }
         });
         steps.when("they give an adult date of birth and continue", () -> {
-            instrumentation.runOnMainSync(() -> ((DatePicker) resumed().findViewById(R.id.age_picker))
+            instrumentation.runOnMainSync(() -> ((DatePicker) resumedOnMain().findViewById(R.id.age_picker))
                     .updateDate(BIRTH_YEAR, 0, 15)); // lumoslint:allow-literal - 15 January
             JourneySteps.eventually(
                     () -> steps.device()
