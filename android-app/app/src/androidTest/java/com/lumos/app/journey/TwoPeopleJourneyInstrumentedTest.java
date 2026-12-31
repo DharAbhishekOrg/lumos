@@ -146,6 +146,70 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         });
     }
 
+    /** At the largest text size: the card, the request sent and the match moment fit and can be tapped. */
+    @Test
+    public void theMatchAtTheLargestTextSize() throws Exception {
+        steps.given("a phone set to the largest text size", () -> textSize(LARGEST_TEXT));
+        meetsAanya();
+        steps.then("her card's Interested and Hide are whole on screen", () -> {
+            steps.isWholeOnScreen(
+                    steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested"), "Interested");
+            steps.isWholeOnScreen(steps.scrollsTo(steps.words(R.string.nearby_card_hide), "Hide"), "Hide");
+        });
+        steps.when("they tap Interested and Aanya says yes", () -> {
+            steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested")
+                    .click();
+            JourneySteps.eventually(() -> room.aanya().incoming().size() == 1, "the request on her phone");
+            room.aanya().interestedIn(room.aanya().incoming().get(0).peerKey());
+        });
+        steps.then("the match moment is whole: its title, the code and OK, every one named and big enough", () -> {
+            steps.sees(steps.words(R.string.match_title), "It's a match", FOUND_MS);
+            JourneySteps.eventually(() -> momentOnHerPhone() != null, "the match on her phone");
+            final String code = String.join(" ", momentOnHerPhone().token().emoji());
+            steps.isWholeOnScreen(steps.sees(By.textContains(code), "the code"), "the code");
+            steps.isWholeOnScreen(steps.sees(By.text(context.getString(R.string.match_ok)), "OK"), "OK");
+            steps.everyTappableThingIsNamedAndBigEnough("the match moment at the largest text");
+        });
+    }
+
+    /** On a small phone, a tablet and in landscape: a request and its two answers fit and can be tapped. */
+    @Test
+    public void aRequestOnASmallPhoneATabletAndInLandscape() throws Exception {
+        steps.given("a small phone (360 by 640 dp)", () -> screen(SMALL_PHONE));
+        meetsAanya();
+        steps.when("Aanya's phone meets theirs and she taps Interested", () -> {
+            JourneySteps.eventually(() -> !aanyaSees().isEmpty(), "their card on her phone");
+            room.aanya().interestedIn(aanyaSees().get(0));
+        });
+        steps.then("the request and its answers are whole on the small phone", this::theRequestIsWhole);
+        steps.when("the same screen is on a tablet (800 by 1280 dp)", () -> screen(TABLET));
+        steps.then("the request and its answers are whole on the tablet", this::theRequestIsWhole);
+        steps.when("the small phone is turned on its side", () -> {
+            screen(SMALL_PHONE);
+            steps.device().setOrientationLeft();
+        });
+        steps.then("the request and its answers are whole in landscape", this::theRequestIsWhole);
+        steps.when(
+                "they tap Not now",
+                () -> steps.scrollsTo(By.text(context.getString(R.string.nearby_request_no)), "Not now")
+                        .click());
+        steps.then(
+                "the request goes", () -> steps.doesNotSee(steps.words(R.string.nearby_request_title), "the request"));
+    }
+
+    private void theRequestIsWhole() throws Exception {
+        steps.sees(steps.words(R.string.nearby_request_title), "Someone nearby is interested", FOUND_MS);
+        steps.isWholeOnScreen(
+                steps.scrollsTo(steps.words(R.string.nearby_request_title), "Someone nearby is interested"),
+                "the request's title");
+        steps.isWholeOnScreen(steps.scrollsTo(By.text("Aanya"), "her name"), "her name");
+        steps.isWholeOnScreen(
+                steps.scrollsTo(By.text(context.getString(R.string.nearby_request_yes)), "Interested"), "Interested");
+        steps.isWholeOnScreen(
+                steps.scrollsTo(By.text(context.getString(R.string.nearby_request_no)), "Not now"), "Not now");
+        steps.everyTappableThingIsNamedAndBigEnough("a request");
+    }
+
     /** Set up, go visible, and see Aanya's card after her phone answered. */
     private void meetsAanya() throws Exception {
         steps.given(

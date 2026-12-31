@@ -83,6 +83,15 @@ abstract class JourneyBase {
         ((LumosApplication) context).forgetOnboardingInProgress();
     }
 
+    /** Android's largest font scale. */
+    protected static final float LARGEST_TEXT = 2.0f; // lumoslint:allow-literal - Android's largest font scale
+
+    /** A small phone: 360 by 640 dp. */
+    protected static final String SMALL_PHONE = "720x1280 320"; // lumoslint:allow-literal - 360 by 640 dp
+
+    /** A tablet: 800 by 1280 dp. */
+    protected static final String TABLET = "1600x2560 320"; // lumoslint:allow-literal - 800 by 1280 dp
+
     protected void textSize(final float scale) throws Exception {
         steps.device().executeShellCommand("settings put system font_scale " + scale);
     }

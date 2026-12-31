@@ -360,6 +360,10 @@ jobs:
             tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey theyAskAanyaSaysYesAndBothSeeTheSameCode did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#aanyaAsksAndNotNowTellsHerNothing com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
             tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey aanyaAsksAndNotNowTellsHerNothing did not pass"; exit 1; }
+            adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#theMatchAtTheLargestTextSize com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey theMatchAtTheLargestTextSize did not pass"; exit 1; }
+            adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#aRequestOnASmallPhoneATabletAndInLandscape com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey aRequestOnASmallPhoneATabletAndInLandscape did not pass"; exit 1; }
 
       - name: upload instrumented results
         if: always()
