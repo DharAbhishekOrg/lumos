@@ -10,7 +10,7 @@
 /// a UI test cannot put code into the app, so a Staging build launched with
 /// `-lumosLoopbackPeer yes|asks` swaps the three radios for loopback ones
 /// with one other person, Aanya, in range. She is built from the shell's
-/// production classes: an identity from Identity.generate under a software
+/// production classes: an identity from IdentityKeyGenerator under a software
 /// KEK, keyed HELLO v2 through AppBoot.nearbyIdentity, her own
 /// DiscoveryEngine, and her own ConsentDesk over a sealed in-memory store.
 /// Frames cross in memory both ways, and either phone may dial. Her one
@@ -100,7 +100,7 @@
         /// Her identity, engine and desk, off the main thread as the app's boot is.
         private func build() {
             let kek = SoftwareKekStore()
-            guard let record = try? Identity.generate(kek: kek),
+            guard let record = try? IdentityKeyGenerator.generate(kek: kek),
                 let unlocked = try? ChatIdentity.unlock(record: record, kek: kek)
             else { return }
             let identity = AppBoot.nearbyIdentity(record: record, identity: unlocked)
