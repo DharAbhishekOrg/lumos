@@ -292,7 +292,7 @@ final class PersonJourneyUITests: XCTestCase {
 
     // MARK: - Shared journeys
 
-    private func onboards(checkWhole: Bool) {
+    func onboards(checkWhole: Bool) {
         step("Given a phone that has never had Lumos, opened") {
             opensLumos()
             sees(app.staticTexts["How old are you?"], "the age gate")

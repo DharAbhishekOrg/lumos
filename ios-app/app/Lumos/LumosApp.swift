@@ -61,10 +61,17 @@ struct LumosApp: App {
                 try? FileManager.default.removeItem(at: refusal.url)
             }
         #endif
+        var radios = AppModel.coreBluetooth
+        #if DEBUG
+            // The two-person journeys (G1): a simulator has no Bluetooth, so a
+            // Staging launch may put one other person in range over loopback
+            // radios. The App Store build has no such switch.
+            if let room = LoopbackRoom.fromLaunchArguments() { radios = room.radios }
+        #endif
         _model = StateObject(
             wrappedValue: AppModel(
                 config: config, lane: lane, desk: SerialLane(label: "lumos.desk"),
-                kick: { relay.kick() }, kills: kills, routes: routes))
+                kick: { relay.kick() }, kills: kills, routes: routes, radios: radios))
     }
 
     var body: some Scene {

@@ -66,10 +66,11 @@ final class AppModel: ObservableObject {
     ///   - kick: asks the relay job for a pass now
     ///   - kills: the owner's kill switches (SRS-OPS-004), shared with the relay job
     ///   - routes: the route book (WP-06 S8f), shared with the relay job
+    ///   - radios: the phone's radios; a Staging journey may hand in loopback ones (LoopbackRoom)
     init(
         config: BootConfig, lane: ChatLane = ChatLane(), desk: SerialLane = SerialLane(label: "lumos.desk"),
         kick: @escaping @Sendable () -> Void = {}, kills: KillSwitchState = KillSwitchState(),
-        routes: RouteBook = RouteBook()
+        routes: RouteBook = RouteBook(), radios: Radios = AppModel.coreBluetooth
     ) {
         self.config = config
         self.onboarding = OnboardingService(clock: config.clock)
@@ -78,12 +79,12 @@ final class AppModel: ObservableObject {
         self.routes = routes
         self.bootstrap = AppBootstrap(
             config: config, chat: lane, desk: desk, links: DispatchQueue(label: "lumos.ble.link"),
-            radios: Self.coreBluetooth, reencoder: ImageIOPhotoReencoder(), thumbnailer: ImageIOPhotoThumbnailer(),
+            radios: radios, reencoder: ImageIOPhotoReencoder(), thumbnailer: ImageIOPhotoThumbnailer(),
             routes: routes, kills: kills)
     }
 
     /// The phone's radios, each on its own serial queue.
-    private static let coreBluetooth = Radios(
+    static let coreBluetooth = Radios(
         link: { queue, clock in CoreBluetoothGattLink(queue: queue, clock: { clock() }) },
         scanner: { queue, clock in CoreBluetoothScanner(queue: queue, millisClock: { clock() }, onRestore: { _ in }) },
         advertiser: { CoreBluetoothAdvertiser(queue: DispatchQueue(label: "lumos.ble.advertise")) },
