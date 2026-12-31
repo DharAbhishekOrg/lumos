@@ -19,11 +19,14 @@ extension PersonJourneyUITests {
 
     private static let loopback = "-lumosLoopbackPeer"
     private static let foundWait: TimeInterval = 45
+    /// Several of her hellos: long enough for a card to have come back, had hiding not held.
+    private static let quietSeconds = 6
     /// Aanya's scripted choice in each two-person journey; setUp launches with it.
     private static let scripts = [
         "testTwoPeopleInOneRoomFindEachOther": "yes",
         "testTheyAskAanyaSaysYesAndTheMatchShows": "yes",
-        "testAanyaAsksAndNotNowTellsHerNothing": "asks"
+        "testAanyaAsksAndNotNowTellsHerNothing": "asks",
+        "testHidingAanyaKeepsHerHiddenWhileSheIsNear": "yes"
     ]
 
     /// The launch arguments that put Aanya in the room, for a two-person journey; none otherwise.
@@ -72,6 +75,20 @@ extension PersonJourneyUITests {
                 app.staticTexts["Someone nearby is interested"].waitForExistence(timeout: changeWait / 2),
                 "the request is gone")
             XCTAssertFalse(app.alerts["It's a match"].waitForExistence(timeout: changeWait), "no match")
+        }
+    }
+
+    /// SRS-NBY-012: Hide removes her card silently, and she stays hidden while her phone is still in range.
+    func testHidingAanyaKeepsHerHiddenWhileSheIsNear() throws {
+        meetsAanya()
+        step("When they tap Hide on her card") {
+            scrollTo(app.buttons["Hide"]).tap()
+        }
+        step("Then her card goes, and stays gone while her phone keeps saying hello") {
+            XCTAssertFalse(
+                app.staticTexts["Someone nearby"].waitForExistence(timeout: changeWait / 2), "her card is gone")
+            sleep(UInt32(Self.quietSeconds))
+            XCTAssertFalse(app.staticTexts["Someone nearby"].exists, "her card did not come back")
         }
     }
 

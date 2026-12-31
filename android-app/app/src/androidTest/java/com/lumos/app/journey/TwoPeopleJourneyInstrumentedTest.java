@@ -146,6 +146,29 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         });
     }
 
+    /** SRS-NBY-012: Hide removes her card silently, and she stays hidden while she is still in range. */
+    @Test
+    public void hidingAanyaIsSilentAndSheStaysHidden() throws Exception {
+        meetsAanya();
+        steps.when(
+                "they tap Hide on her card",
+                () -> steps.scrollsTo(steps.words(R.string.nearby_card_hide), "Hide")
+                        .click());
+        steps.then("her card goes", () -> steps.doesNotSee(steps.words(R.string.nearby_card_title), "her card"));
+        steps.then("she stays hidden while her phone is still in range, saying hello every second", () -> {
+            final int links = room.linksOpened();
+            Thread.sleep(QUIET_MS);
+            steps.doesNotSee(steps.words(R.string.nearby_card_title), "her card, back again");
+            assertTrue("her phone was still there all along", room.linksOpened() >= links);
+        });
+        steps.then("nothing reached her: no request, no match, and her phone still sees theirs as before", () -> {
+            assertTrue("nothing came to her", incoming().isEmpty());
+            assertNull("no match on her phone", momentOnHerPhone());
+            // Hiding told her phone nothing: it still has their card.
+            JourneySteps.eventually(() -> !aanyaSees().isEmpty(), "their card, still on her phone");
+        });
+    }
+
     /** At the largest text size: the card, the request sent and the match moment fit and can be tapped. */
     @Test
     public void theMatchAtTheLargestTextSize() throws Exception {
