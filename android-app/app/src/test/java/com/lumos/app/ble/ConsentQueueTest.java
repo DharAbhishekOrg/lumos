@@ -1,5 +1,5 @@
 /*
- * Lumos - android-app/app / The consent queue: only reachable people, one item each, gone at the deadline.
+ * Lumos - android-app/app / The consent queue: one item each, waiting for an address if needed, gone at the deadline.
  * Author: dhar.abhishek.email@gmail.com
  * Implements: SRS-MAT-001, SRS-NBY-005, TRS-TST-001
  * ADRs: ADR-016
@@ -21,13 +21,15 @@ import org.junit.jupiter.api.Test;
 final class ConsentQueueTest {
 
     @Test
-    void onlyReachablePeopleOneItemEachAndGoneAtTheDeadline() {
+    void oneItemEachWaitingForAnAddressIfNeededAndGoneAtTheDeadline() {
         final ConsentQueue queue = new ConsentQueue();
         final byte[] plaintext = {1, 2, 3};
-        assertFalse(
-                queue.offer(new ConsentQueue.Item("ravi", 3, new byte[16], plaintext, 100)), "never reached: refused");
+        assertTrue(
+                queue.offer(new ConsentQueue.Item("ravi", 3, new byte[16], plaintext, 100)),
+                "not reached yet: it waits for the address");
+        assertFalse(queue.token("ravi").isPresent(), "and has none to dial");
         queue.remember("ravi", "addr-r");
-        assertTrue(queue.offer(new ConsentQueue.Item("ravi", 3, new byte[16], plaintext, 100)));
+        assertEquals("addr-r", queue.token("ravi").orElseThrow());
         assertFalse(
                 queue.offer(new ConsentQueue.Item("ravi", 4, new byte[16], plaintext, 100)), "one waiting per person");
         plaintext[0] = 9;

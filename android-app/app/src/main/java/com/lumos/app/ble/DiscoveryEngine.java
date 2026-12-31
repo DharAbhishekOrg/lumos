@@ -43,6 +43,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** One device's discovery. */
 public final class DiscoveryEngine {
@@ -173,7 +174,10 @@ public final class DiscoveryEngine {
      * @param plaintext the payload (an encoded request or response, or a chat envelope)
      * @param nowMillis now
      * @return false when discovery is off, the person is not on a card now (SRS-MAT-001: only a
-     *     currently or recently discovered peer), the id is not 16 bytes, or one is already waiting
+     *     currently or recently discovered peer), the id is not 16 bytes, or one is already waiting.
+     *     A person on a card whom this phone has not dialled yet is queued: the item waits for
+     *     this phone's own verified link to them, then goes, or is unreachable at its deadline.
+     *     Their card stays required; this changes when a request goes, not to whom.
      */
     public boolean sendConsent(
             final String peerKey,
@@ -288,12 +292,18 @@ public final class DiscoveryEngine {
         // every wave and starve the peers still to be found.
         int budget = LumosConstants.MAX_CONCURRENT_GATT_LINKS_DEFAULT - links.size() - INBOUND_RESERVE;
         // Consent items go first: a person waiting on an answer outranks a new card.
+        // An item for someone who dialled this phone first waits, without
+        // spending budget, until this phone's own link teaches their address.
         for (final ConsentQueue.Item item : consent.waiting()) {
             if (budget <= 0) {
                 break;
             }
+            final Optional<String> address = consent.token(item.peerKey());
+            if (address.isEmpty()) {
+                continue;
+            }
             budget--;
-            consent.dialled(dial("k", consent.token(item.peerKey()).orElseThrow()), item);
+            consent.dialled(dial("k", address.get()), item);
         }
         // A scanned code's phone, already on a card, is dialled again for it (ADR-019).
         final String address = budget > 0 ? rendezvous.takeDial() : null;

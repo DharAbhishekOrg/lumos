@@ -1,5 +1,5 @@
 /*
- * Lumos - android-app/app / The interest requests and answers waiting for a consent link (ADR-016).
+ * Lumos - android-app/app / The interest requests and answers waiting for a consent link, and for the person's address (ADR-016).
  * Author: dhar.abhishek.email@gmail.com
  * Implements: SRS-MAT-001, SRS-MAT-002, SRS-NBY-005, SRS-NFR-PRI-002
  * ADRs: ADR-016
@@ -11,8 +11,12 @@
  * person may wait at a time, so a person cannot be flooded through the
  * queue (the interest layer's hourly limit applies before anything gets
  * here). The radio address of a person is learnt only from a link THIS
- * phone dialled that verified them, never from an unverified sighting.
- * Everything here is in memory only and is dropped on stop: a preview never
+ * phone dialled that verified them, never from an unverified sighting. A
+ * person who reached this phone first (their phone dialled, so this phone
+ * has their card but no address yet) is not refused: the item waits,
+ * undialled, until this phone's own link verifies them and teaches the
+ * address, or gives up at its deadline as any waiting item does (the
+ * two-person journey's finding, 2026-12-31). Everything here is in memory only and is dropped on stop: a preview never
  * waits on disk.
  */
 
@@ -81,11 +85,11 @@ final class ConsentQueue {
      * Queues one item.
      *
      * @param item the item
-     * @return false when this phone cannot reach the person, or one is already waiting for them
+     * @return false when one is already waiting for the person or on a link to them; an item for
+     *     someone this phone has not reached yet waits for their address (see {@link #token})
      */
     boolean offer(final Item item) {
-        if (!tokenByPeer.containsKey(item.peerKey())
-                || waiting.containsKey(item.peerKey())
+        if (waiting.containsKey(item.peerKey())
                 || inFlight.values().stream().anyMatch(i -> i.peerKey().equals(item.peerKey()))) {
             return false;
         }
