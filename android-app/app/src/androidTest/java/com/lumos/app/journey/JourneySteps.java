@@ -126,13 +126,30 @@ final class JourneySteps {
     UiObject2 scrollsTo(final BySelector what, final String name) {
         for (final Direction way : new Direction[] {Direction.DOWN, Direction.UP}) {
             for (int i = 0; i < MAX_SCROLLS && !device.hasObject(what); i++) {
-                final UiObject2 list = device.findObject(By.scrollable(true));
-                if (list == null || !list.scroll(way, 0.6f)) { // lumoslint:allow-literal - a scroll fraction
+                if (!scrolledOnce(way) && !scrolledAfterSettling(way)) {
                     break;
                 }
             }
         }
         return sees(what, name, CHANGE_MS);
+    }
+
+    private static final float SCROLL_FRACTION = 0.6f; // lumoslint:allow-literal - most of a screen at a time
+
+    private boolean scrolledOnce(final Direction way) {
+        final UiObject2 list = device.findObject(By.scrollable(true));
+        return list != null && list.scroll(way, SCROLL_FRACTION);
+    }
+
+    /**
+     * A page that is laying itself out again (just after a save, say) can
+     * refuse one scroll; a person waits for it to settle and swipes again.
+     * Without this, the search gave up at the top of the page (seen once in
+     * FirstDayJourney's 'New friends' line, 2026-12-31).
+     */
+    private boolean scrolledAfterSettling(final Direction way) {
+        device.waitForIdle();
+        return scrolledOnce(way);
     }
 
     /** Taps something the person can see. */
