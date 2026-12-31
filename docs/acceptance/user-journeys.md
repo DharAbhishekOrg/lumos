@@ -339,6 +339,7 @@ nearby (AT-008, AT-009), relaying for others (AT-010, behind G-07) and moderatio
 |---|---|---|---|
 | 2026-12-30 | iPhone | The first time the Profile tab opens, iOS reports the app is not idle for about 70 seconds ("App event loop idle notification not received"). Taps stay quick, so the main thread is not blocked; something keeps redrawing. The suspect is the system photo picker's "Add a photo" button, the one view only that screen has. Proven so far: onboarding (age gate, a document read, accept), home not visible, How this works, Choose how long cancelled, and the name and age saved. | Profile the tab with Instruments (Time Profiler and Core Animation) on a Mac. If it is the picker, build it lazily. |
 | 2026-12-31 | iPhone | Run 52848567428, with the warm launch from #228: the first launch took 7 s. The second launch in the same test (set-up launches, terminates, then opens again) then hung for 19 minutes in "Setting up automation session" and was stopped at the 10-minute allowance. The first-day journey then passed, in order: the age gate, the documents, accept, home, Nearby, "You're not visible", and "Be visible for an hour" with no profile, where Lumos says to add a name and age first and stays invisible. It stalled again on the first Profile tab, as above, until the job's time ran out. | Launch once per test: skip the set-up's launch-and-terminate when the `-lumosForgetAgeRefusal` launch already gives a fresh phone. Then the Profile stall, with Instruments, on a Mac. |
+| 2026-12-31 | iPhone | **Follow-up (#234).** Each journey now starts on the app that set-up left open, and every reopen waits until the app has stopped. A full run (52956936285) then lost its CI runner after 90 minutes ("The hosted runner lost communication with the server"), taking the log, the thread samples and every result with it. A dispatch can now run named journeys alone. In the named run 52971655589, the first Profile tab opened and the app was idle in under a second: the 70-second stall did not happen there. XCTest also lost the app's event loop once at launch ("Unable to monitor event loop"). | The stall is not proven fixed: one run without it is not enough. The thread sampler stays in place for the next stall. |
 | 2026-12-31 | Android (and the iPhone's twin, by the same design) | The two-person journey (#229): when the other phone dials first, this phone shows their card but has no radio address for them. A consent link may only dial an address that this phone's own verified link reached (ADR-016, `ConsentQueue`). Tapping Interested straight away then says "Couldn't reach them. They may have left." while the person is right there, until this phone's own scan dials them. | **Fixed (owner's go, 2026-12-31), on both phones:** the request now waits for this phone's own verified link to the person, then goes, or is unreachable at PRESENCE_AGEOUT_SEC (ADR-016 implementation notes). Tests: `ConsentLinkTest.someoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem` and `someoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline`, and their iPhone twins in `ConsentLinkTests`. The two-person journeys in #229 are the end-to-end check. |
 
 ## Requirements these journeys exercise but do not close
@@ -352,12 +353,22 @@ them.
 
 ## Gaps to close next, in order
 
-1. **G1. Two people on one test device.** Android steps 1 and 2 are done.
+1. **G1. Two people on one test device.** Android steps 1 and 2 are done. The iPhone step 3 is built (#234), and one of its three journeys is proven.
    - **What runs now:** the real app and a second person, Aanya, meet on CI's emulator. `LoopbackNearby` stands in for the three radios through `AppHost.setRadiosForTest`. Aanya is built from production classes: a signed identity speaking keyed HELLO v2 through `NearbyIdentity`, her own `DiscoveryEngine`, and her own sealed store and `ConsentDesk` (`AanyasDesk`).
    - **The three journeys:** find each other; ask, she says yes, both phones show one code; she asks, "Not now" tells her nothing. Each runs in its own process after the full suite.
    - **Still open:**
      - the match in Matches and chat, which need a relay (G5);
-     - the iPhone twin (step 3, a Staging-only `-lumosLoopbackPeer`).
+     - the iPhone twin's other two journeys.
+   - **iPhone (step 3, #234):** a Staging build launched with `-lumosLoopbackPeer yes|asks` puts Aanya in range over loopback radios (`LoopbackRoom`, app target, `#if DEBUG`: the App Store build has none of it). She is built from the shell's production classes: `IdentityKeyGenerator` under a software KEK, keyed HELLO v2 through `AppBoot.nearbyIdentity`, her own `DiscoveryEngine`, and a `ConsentDesk` over a sealed in-memory store. Her one scripted choice stands in for her taps.
+     - **Proven:** run 52971655589 passed `testAanyaAsksAndNotNowTellsHerNothing` end to end:
+       1. onboarding;
+       2. the name and age;
+       3. "Be visible for an hour";
+       4. her card after a real handshake;
+       5. her request with her name;
+       6. "Not now", which removes it, and no match.
+     - **Not proven yet:** the other two journeys (find, then ask and match) failed in set-up in the same run. Set-up now launches each journey once with its room, and reopens once when XCTest loses the app at launch. Their rerun had not started at the time of writing: no Mac runner took it on the first try.
+     - **Limit:** a UI test cannot read Aanya's phone, so the iPhone journeys check only what this person sees. Android's twin also checks what reached her.
 2. **G2. Every journey on every size.** The size journeys run on three sizes. The full first day runs on one.
 3. **G3. Themes on iPhone, and screen readers in use** (the audits check the labels; a person using TalkBack or VoiceOver is the owner's test).
 4. **G5. Chat on the real app.** Every Android build flavor's `RELAY_BASE_URL` is empty, and the iPhone's relay is not deployed either, so the real app never starts its chat stack. Matches and Chats stay empty, and nobody can chat. Chat is proven per screen (scripted source) and in logic, including X3DH and the ratchet on the emulator. A real-app chat journey needs the staging relay (owner, `docs/ops/staging-deploy.md`), or CI's `lumosd` from the staging-integration job, reached from the emulator.
