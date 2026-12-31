@@ -14,15 +14,20 @@
 
 package com.lumos.app.nearby;
 
+import com.lumos.app.ble.DiscoveryIdentity;
+import com.lumos.app.ble.NearbyIdentity;
 import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.identity.IdentityCrypto;
+import com.lumos.app.identity.IdentityKeyRecord;
 import com.lumos.app.identity.LibsodiumIdentityCrypto;
+import com.lumos.app.keystore.KeyProtection;
 import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.hello.Hello;
 import com.lumos.protocol.hello.HelloExchange;
 import com.lumos.protocol.wire.LumosCrypto;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.util.Arrays;
 
 /** Synthetic, fully authenticated peers for screen tests. */
@@ -36,12 +41,14 @@ final class DevicePeers {
     final class Party {
         private final Hello.Fields fields;
         private final byte[] pkcs8;
+        private final byte[] xPrivate;
 
         Party(final int index) throws GeneralSecurityException {
             final IdentityCrypto.KeyMaterial ed = crypto.generateEd25519();
             pkcs8 = ed.pkcs8();
             final byte[] scalar = new byte[32];
             Arrays.fill(scalar, (byte) (1 + (index % 250)));
+            xPrivate = scalar.clone();
             final byte[] xPublic = LumosCrypto.x25519PublicFromPrivate(scalar);
             final byte[] binding = sign(LumosCrypto.concat(
                     LumosConstants.X3DH_IDENTITY_BINDING_INFO_VALUE.getBytes(StandardCharsets.UTF_8), xPublic));
@@ -61,6 +68,23 @@ final class DevicePeers {
 
         HelloExchange freshExchange() {
             return new HelloExchange(this::sign, fields);
+        }
+
+        /** @return the peer identifier every phone derives from this identity's Ed25519 key */
+        byte[] peerId() {
+            return Hello.peerId(fields.ed25519Public());
+        }
+
+        /** @return this identity as the app's own NearbyIdentity: keyed links, HELLO v2, as a phone speaks */
+        DiscoveryIdentity keyed() {
+            final IdentityKeyRecord record = new IdentityKeyRecord(
+                    fields.ed25519Public(),
+                    fields.x25519Public(),
+                    fields.bindingSignature(),
+                    new byte[0],
+                    KeyProtection.SOFTWARE_FALLBACK);
+            return new NearbyIdentity(
+                    record, this::sign, peer -> LumosCrypto.x25519(xPrivate, peer), new SecureRandom());
         }
 
         private byte[] sign(final byte[] message) throws GeneralSecurityException {

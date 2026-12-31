@@ -723,7 +723,9 @@
     "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
     "swift:LumosAppShell:ConsentDeskTests.testSomeoneWhoLeftIsUnreachableAndTheLimitIsCheckedFirst",
     "java:app-dev:ConsentLinkTest.someoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem",
-    "java:app-dev:ConsentLinkTest.someoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline"
+    "java:app-dev:ConsentLinkTest.someoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline",
+    "swift:LumosAppShell:ConsentLinkTests.testSomeoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem",
+    "swift:LumosAppShell:ConsentLinkTests.testSomeoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline"
    ],
    "evidence": [],
    "adr": [
@@ -1824,7 +1826,9 @@
     "swift:LumosAppShell:ScanDutyCycleTests.testStopIsIdempotentAndCancelsTheNextPhase",
     "swift:LumosAppShell:ScanDutyCycleTests.testTheCycleAlternatesOnTheRegisterWindowsAndMakesExactlyTheBudgetedWindows",
     "java:app-dev:ConsentLinkTest.someoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem",
-    "java:app-dev:ConsentLinkTest.someoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline"
+    "java:app-dev:ConsentLinkTest.someoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline",
+    "swift:LumosAppShell:ConsentLinkTests.testSomeoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem",
+    "swift:LumosAppShell:ConsentLinkTests.testSomeoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline"
    ],
    "evidence": [],
    "adr": [
@@ -2386,8 +2390,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "3ead2ed",
-   "updated": "2026-12-28"
+   "last_commit": "a1084f1",
+   "updated": "2026-12-31"
   },
   {
    "req_id": "SRS-NFR-CMP-005",
@@ -6734,7 +6738,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6744,7 +6748,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6754,7 +6758,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6778,7 +6782,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6800,7 +6804,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6819,7 +6823,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6829,7 +6833,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6839,7 +6843,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6849,7 +6853,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6859,7 +6863,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6869,7 +6873,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -6879,7 +6883,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -7562,8 +7566,8 @@
     "evidence/wp01/owner-laptop-run-2026-11-30.md"
    ],
    "adr": [],
-   "last_commit": "d6da5be",
-   "updated": "2026-12-30"
+   "last_commit": "a1084f1",
+   "updated": "2026-12-31"
   },
   {
    "req_id": "TRS-CICD-002",
@@ -7662,8 +7666,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "d6da5be",
-   "updated": "2026-12-30"
+   "last_commit": "a1084f1",
+   "updated": "2026-12-31"
   },
   {
    "req_id": "TRS-CICD-008",
@@ -9861,8 +9865,8 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "3ead2ed",
-   "updated": "2026-12-28"
+   "last_commit": "a1084f1",
+   "updated": "2026-12-31"
   },
   {
    "req_id": "TRS-PROTO-011",
@@ -9980,8 +9984,8 @@
     "ci:conformance#31528127667"
    ],
    "adr": [],
-   "last_commit": "3ead2ed",
-   "updated": "2026-12-28"
+   "last_commit": "a1084f1",
+   "updated": "2026-12-31"
   },
   {
    "req_id": "TRS-PROTO-016",
@@ -10164,7 +10168,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -10239,7 +10243,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "85d77b2",
+   "last_commit": "a1084f1",
    "updated": "2026-12-31"
   },
   {
@@ -10657,8 +10661,8 @@
    "adr": [
     "ADR-004"
    ],
-   "last_commit": "3ead2ed",
-   "updated": "2026-12-28"
+   "last_commit": "a1084f1",
+   "updated": "2026-12-31"
   },
   {
    "req_id": "TRS-TST-002",
