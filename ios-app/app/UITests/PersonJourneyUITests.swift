@@ -39,10 +39,20 @@ final class PersonJourneyUITests: XCTestCase {
         // The app is left open on the age gate: each journey starts there
         // without a second launch (on CI's simulators a launch straight after
         // a terminate could hang for many minutes; run 52848567428).
-        app.launchArguments = ["-lumosForgetAgeRefusal"]
+        // A two-person journey launches with its room here (one launch, not a
+        // relaunch after the wipe: run 52971655589 lost the app after one).
+        app.launchArguments = ["-lumosForgetAgeRefusal"] + Self.roomArguments(for: name)
         app.launch()
         launchedWith = app.launchArguments
-        if waitForEither(app.staticTexts["How old are you?"], tab("Nearby")) == 1 {
+        var screen = waitForEither(app.staticTexts["How old are you?"], tab("Nearby"))
+        if screen < 0 {
+            // XCTest can lose the app's event loop at launch ("Unable to monitor
+            // event loop", the same run): open it once more before judging.
+            reopens(with: launchedWith)
+            screen = waitForEither(app.staticTexts["How old are you?"], tab("Nearby"))
+        }
+        XCTAssertGreaterThanOrEqual(screen, 0, "Lumos opened on the age gate or at home")
+        if screen == 1 {
             wipe()
         }
         app.launchArguments = []

@@ -10,7 +10,8 @@
 /// and her one scripted choice ("yes" or "asks") stands in for her taps. A UI
 /// test cannot read her phone, so these journeys check what this person
 /// sees; Android's twin also checks what reached her. Each journey opens a
-/// fresh room, because each launch makes a new one.
+/// fresh room, because each launch makes a new one: setUp launches each
+/// two-person journey with its room (roomArguments), so nothing relaunches.
 
 import XCTest
 
@@ -18,10 +19,22 @@ extension PersonJourneyUITests {
 
     private static let loopback = "-lumosLoopbackPeer"
     private static let foundWait: TimeInterval = 45
+    /// Aanya's scripted choice in each two-person journey; setUp launches with it.
+    private static let scripts = [
+        "testTwoPeopleInOneRoomFindEachOther": "yes",
+        "testTheyAskAanyaSaysYesAndTheMatchShows": "yes",
+        "testAanyaAsksAndNotNowTellsHerNothing": "asks"
+    ]
+
+    /// The launch arguments that put Aanya in the room, for a two-person journey; none otherwise.
+    static func roomArguments(for testName: String) -> [String] {
+        guard let script = scripts.first(where: { testName.contains($0.key) })?.value else { return [] }
+        return [loopback, script]
+    }
 
     /// G1 4.1: going visible, the person meets the one other person nearby, after a real HELLO.
     func testTwoPeopleInOneRoomFindEachOther() throws {
-        meetsAanya(script: "yes")
+        meetsAanya()
         step("When they turn it off") {
             scrollTo(app.buttons["Turn off"]).tap()
         }
@@ -32,7 +45,7 @@ extension PersonJourneyUITests {
 
     /// G1 4.2 to 4.4: they ask, Aanya says yes, and the match shows with a code to check together.
     func testTheyAskAanyaSaysYesAndTheMatchShows() throws {
-        meetsAanya(script: "yes")
+        meetsAanya()
         step("When they tap Interested on her card") {
             scrollTo(app.buttons["Interested"]).tap()
         }
@@ -46,7 +59,7 @@ extension PersonJourneyUITests {
 
     /// G1 4.6: Aanya asks first; "Not now" removes the request, and nothing matches.
     func testAanyaAsksAndNotNowTellsHerNothing() throws {
-        meetsAanya(script: "asks")
+        meetsAanya()
         step("Then they see someone is interested, with her name") {
             sees(app.staticTexts["Someone nearby is interested"], "the request")
             sees(text(startingWith: "Aanya"), "her name")
@@ -63,8 +76,8 @@ extension PersonJourneyUITests {
     }
 
     /// Onboard, add a name and age (Nearby asks for both), go visible, and see Aanya's card.
-    private func meetsAanya(script: String) {
-        app.launchArguments = [Self.loopback, script]
+    private func meetsAanya() {
+        // setUp opened Lumos with Aanya in the room (roomArguments).
         onboards(checkWhole: false)
         step("When they add a name and age, as Nearby asks first") {
             tab("Profile").tap()
