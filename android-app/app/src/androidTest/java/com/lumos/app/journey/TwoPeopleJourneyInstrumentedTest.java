@@ -146,6 +146,37 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         });
     }
 
+    /**
+     * J6b, SRS-NBY-003 and SRS-NBY-017 on the real app: while visible, every tab says so; one tap on
+     * any tab stops it everywhere, and nobody is shown once nobody can see them.
+     */
+    @Test
+    public void visibleOnEveryTabAndOneTapAnywhereStopsIt() throws Exception {
+        meetsAanya();
+        steps.then("Matches, Chats and Profile each say they are visible, with Stop Nearby whole on screen", () -> {
+            for (final String name : new String[] {"tab_matches", "tab_chats", "tab_profile"}) {
+                steps.taps(tab(name), name);
+                steps.isWholeOnScreen(steps.sees(steps.id("home_visible_bar"), "the visible bar"), "the bar");
+                steps.isWholeOnScreen(steps.sees(steps.id("home_visible_stop"), "Stop Nearby"), "Stop Nearby");
+            }
+        });
+        steps.when("on Chats they tap Stop Nearby", () -> {
+            steps.taps(tab("tab_chats"), "the Chats tab");
+            steps.taps(steps.id("home_visible_stop"), "Stop Nearby");
+        });
+        steps.then("the bar goes from every tab", () -> {
+            for (final String name : new String[] {"tab_matches", "tab_chats", "tab_profile"}) {
+                steps.taps(tab(name), name);
+                steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");
+            }
+        });
+        steps.then("Nearby says they are not visible, and Aanya's card is gone with it", () -> {
+            steps.taps(tab("tab_nearby"), "the Nearby tab");
+            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.words(R.string.nearby_card_title), "her card");
+        });
+    }
+
     /** SRS-NBY-012: Hide removes her card silently, and she stays hidden while she is still in range. */
     @Test
     public void hidingAanyaIsSilentAndSheStaysHidden() throws Exception {

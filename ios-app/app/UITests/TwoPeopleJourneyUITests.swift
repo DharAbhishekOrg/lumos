@@ -26,7 +26,8 @@ extension PersonJourneyUITests {
         "testTwoPeopleInOneRoomFindEachOther": "yes",
         "testTheyAskAanyaSaysYesAndTheMatchShows": "yes",
         "testAanyaAsksAndNotNowTellsHerNothing": "asks",
-        "testHidingAanyaKeepsHerHiddenWhileSheIsNear": "yes"
+        "testHidingAanyaKeepsHerHiddenWhileSheIsNear": "yes",
+        "testVisibleOnEveryTabAndOneTapAnywhereStopsIt": "yes"
     ]
 
     /// The launch arguments that put Aanya in the room, for a two-person journey; none otherwise.
@@ -75,6 +76,33 @@ extension PersonJourneyUITests {
                 app.staticTexts["Someone nearby is interested"].waitForExistence(timeout: changeWait / 2),
                 "the request is gone")
             XCTAssertFalse(app.alerts["It's a match"].waitForExistence(timeout: changeWait), "no match")
+        }
+    }
+
+    /// J6b, SRS-NBY-003 and SRS-NBY-017: while visible, every tab says so; one tap on any tab stops it everywhere.
+    func testVisibleOnEveryTabAndOneTapAnywhereStopsIt() throws {
+        meetsAanya()
+        step("Then Matches, Chats and Profile each say they are visible, with Stop Nearby") {
+            for name in ["Matches", "Chats", "Profile"] {
+                tab(name).tap()
+                sees(app.staticTexts["You are visible to people nearby"], "the visible bar on \(name)")
+                isWhole(app.buttons["Stop Nearby"], "Stop Nearby on \(name)")
+            }
+        }
+        step("When on Chats they tap Stop Nearby") {
+            tab("Chats").tap()
+            app.buttons["Stop Nearby"].tap()
+        }
+        step("Then the bar goes from every tab, and Nearby says they are not visible, with nobody shown") {
+            for name in ["Matches", "Chats", "Profile"] {
+                tab(name).tap()
+                XCTAssertFalse(
+                    app.staticTexts["You are visible to people nearby"].waitForExistence(timeout: changeWait / 2),
+                    "no visible bar on \(name)")
+            }
+            tab("Nearby").tap()
+            sees(app.staticTexts["You're not visible"], "You're not visible")
+            XCTAssertFalse(app.staticTexts["Someone nearby"].exists, "her card is gone")
         }
     }
 
