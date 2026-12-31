@@ -220,6 +220,15 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
                 "the request goes", () -> steps.doesNotSee(steps.words(R.string.nearby_request_title), "the request"));
     }
 
+    private boolean herCardIsOnTheList() {
+        try {
+            steps.scrollsTo(steps.words(R.string.nearby_card_title), "Someone nearby");
+            return true;
+        } catch (final AssertionError notYet) {
+            return false;
+        }
+    }
+
     private void theRequestIsWhole() throws Exception {
         steps.sees(steps.words(R.string.nearby_request_title), "Someone nearby is interested", FOUND_MS);
         steps.isWholeOnScreen(
@@ -252,7 +261,9 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         });
         steps.then("they are visible, with a way to stop", () -> steps.scrollsTo(steps.id("stop_nearby"), "Stop"));
         steps.then("Aanya appears as someone nearby, after a real handshake between the phones", () -> {
-            steps.sees(steps.words(R.string.nearby_card_title), "Someone nearby", FOUND_MS);
+            // At the largest text size her card is below the visible controls: look for it as a
+            // person does, scrolling, until it has arrived.
+            JourneySteps.eventually(this::herCardIsOnTheList, "Someone nearby, on the Nearby list");
             // Either phone may dial first: the card needs one link and its HELLO.
             assertTrue("a link opened between the phones", room.linksOpened() >= 1);
             steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested");
