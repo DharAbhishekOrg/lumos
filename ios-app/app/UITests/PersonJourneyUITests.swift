@@ -28,18 +28,33 @@ final class PersonJourneyUITests: XCTestCase {
     let personName = "Asha"
     let band = "25–34"
     let wipeWords = "erase everything"
+    /// The arguments the running app was launched with.
+    var launchedWith: [String] = []
 
     override func setUpWithError() throws {
         continueAfterFailure = false
         // A fresh phone: forget a remembered age refusal (a Staging-only switch;
         // the simulator cannot uninstall between tests), and wipe an install a
         // failed journey left behind.
-        app.launchArguments = ["-lumosForgetAgeRefusal"]
+        // The app is left open on the age gate: each journey starts there
+        // without a second launch (on CI's simulators a launch straight after
+        // a terminate could hang for many minutes; run 52848567428).
+        // A two-person journey launches with its room here (one launch, not a
+        // relaunch after the wipe: run 52971655589 lost the app after one).
+        app.launchArguments = ["-lumosForgetAgeRefusal"] + Self.roomArguments(for: name)
         app.launch()
-        if waitForEither(app.staticTexts["How old are you?"], tab("Nearby")) == 1 {
+        launchedWith = app.launchArguments
+        var screen = waitForEither(app.staticTexts["How old are you?"], tab("Nearby"))
+        if screen < 0 {
+            // XCTest can lose the app's event loop at launch ("Unable to monitor
+            // event loop", the same run): open it once more before judging.
+            reopens(with: launchedWith)
+            screen = waitForEither(app.staticTexts["How old are you?"], tab("Nearby"))
+        }
+        XCTAssertGreaterThanOrEqual(screen, 0, "Lumos opened on the age gate or at home")
+        if screen == 1 {
             wipe()
         }
-        app.terminate()
         app.launchArguments = []
     }
 
@@ -48,7 +63,7 @@ final class PersonJourneyUITests: XCTestCase {
     /// J1b: someone under 18 is stopped, with no way forward, and stays stopped after reopening.
     func testAPersonUnderEighteenIsStoppedAtTheDoor() throws {
         step("Given a phone that has never had Lumos, opened") {
-            app.launch()
+            opensLumos()
             sees(app.staticTexts["How old are you?"], "the age gate")
             XCTAssertFalse(app.buttons["Continue"].isEnabled, "Continue waits for a date")
         }
@@ -68,8 +83,7 @@ final class PersonJourneyUITests: XCTestCase {
         }
         step("When they close Lumos and open it again (owner ruling Q1)") {
             sleep(1)  // the refusal is written on the desk lane
-            app.terminate()
-            app.launch()
+            reopens()
         }
         step("Then it opens on the same refusal, not on the age gate") {
             sees(app.staticTexts["You need to be 18 to use Lumos"], "the under-18 screen after reopening")
@@ -109,8 +123,7 @@ final class PersonJourneyUITests: XCTestCase {
             XCTAssertFalse(app.staticTexts["You are visible to people nearby"].exists, "not visible")
         }
         step("When they close Lumos and open it again") {
-            app.terminate()
-            app.launch()
+            reopens()
         }
         step("Then it opens at home, not the age gate, with the profile kept") {
             sees(tab("Nearby"), "home")
@@ -143,8 +156,7 @@ final class PersonJourneyUITests: XCTestCase {
             sees(app.staticTexts["How old are you?"], "the age gate after the wipe")
         }
         step("And reopening still starts from the age gate") {
-            app.terminate()
-            app.launch()
+            reopens()
             sees(app.staticTexts["How old are you?"], "the age gate after reopening")
         }
     }
@@ -211,7 +223,7 @@ final class PersonJourneyUITests: XCTestCase {
     func testEveryScreenPassesTheAccessibilityAudit() throws {
         guard #available(iOS 17.0, *) else { return XCTFail("the audit needs iOS 17; this simulator is older") }
         continueAfterFailure = true
-        app.launch()
+        opensLumos()
         sees(app.staticTexts["How old are you?"], "the age gate")
         try audit("the age gate")
         let year = app.datePickers.pickerWheels.element(boundBy: app.datePickers.pickerWheels.count - 1)
@@ -290,9 +302,9 @@ final class PersonJourneyUITests: XCTestCase {
 
     // MARK: - Shared journeys
 
-    private func onboards(checkWhole: Bool) {
+    func onboards(checkWhole: Bool) {
         step("Given a phone that has never had Lumos, opened") {
-            app.launch()
+            opensLumos()
             sees(app.staticTexts["How old are you?"], "the age gate")
             XCTAssertFalse(app.buttons["Continue"].isEnabled, "Continue waits for a date")
             if checkWhole { isWhole(app.buttons["Continue"], "Continue") }
