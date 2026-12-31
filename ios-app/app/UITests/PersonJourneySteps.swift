@@ -166,6 +166,25 @@ extension PersonJourneyUITests {
     }
 
     /// Wipes an install a failed journey left behind, back to the age gate.
+    /// Opens Lumos for a journey's first step: the app setUp left on the age gate, unless the
+    /// journey asked for other launch arguments (a text size), when it is reopened with them.
+    func opensLumos() {
+        let wanted = app.launchArguments
+        if app.state == .runningForeground && (wanted.isEmpty || wanted == launchedWith) { return }
+        reopens(with: wanted)
+    }
+
+    /// Closes Lumos and opens it again, as a person does. It waits until the app has really
+    /// stopped before launching: a launch racing the terminate could hang in "Setting up
+    /// automation session" on CI's simulators (run 52848567428, 19 minutes).
+    func reopens(with arguments: [String] = []) {
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: changeWait), "Lumos stopped")
+        app.launchArguments = arguments
+        app.launch()
+        launchedWith = arguments
+    }
+
     func wipe() {
         openWipe()
         typeIntoWipe(wipeWords)

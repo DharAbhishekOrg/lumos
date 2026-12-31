@@ -135,8 +135,24 @@ jobs:
               -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
               -maximum-test-execution-time-allowance 900 \
               "${sign[@]}" test-without-building > "$part" 2>&1 &
-            local pid=$! waited=0
+            local pid=$! waited=0 last_size=0 quiet=0 samples=0
             while kill -0 "$pid" 2>/dev/null; do
+              # A stall: the log has not grown for a minute and its last line
+              # waits for the app to idle. Sample the app's threads (at most
+              # three times a device), so the cause is a stack, not a guess.
+              local size
+              size=$(wc -c < "$part" 2>/dev/null || echo 0)
+              if [ "$size" = "$last_size" ]; then quiet=$((quiet + 10)); else quiet=0; last_size=$size; fi
+              if [ "$quiet" -ge 60 ] && [ "$samples" -lt 3 ] && tail -n 1 "$part" | grep -q "to idle"; then
+                local app_pid
+                app_pid=$(pgrep -f "Lumos.app/Lumos$" | head -n 1 || true)
+                if [ -n "$app_pid" ]; then
+                  samples=$((samples + 1))
+                  sample "$app_pid" 3 -file "$RUNNER_TEMP/stall-$bundle-$samples.txt" > /dev/null 2>&1 || true
+                  echo "sampled a stall on $bundle: $(tail -n 1 "$part" | cut -c1-120)"
+                fi
+                quiet=0
+              fi
               if [ "$waited" -ge 2400 ]; then
                 echo "::error::$bundle ran past 40 minutes and was stopped"
                 pkill -TERM -P "$pid" || true
@@ -187,4 +203,5 @@ jobs:
           path: |
             ${{ runner.temp }}/ios-journeys.log
             ${{ runner.temp }}/build-for-testing.log
+            ${{ runner.temp }}/stall-*.txt
           if-no-files-found: ignore
