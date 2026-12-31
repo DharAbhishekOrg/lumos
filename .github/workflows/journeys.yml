@@ -23,6 +23,14 @@ name: journeys
 
 on:
   workflow_dispatch:
+    inputs:
+      tests:
+        description: >-
+          Only these journeys, on the Pro simulator alone: space-separated
+          test names (testAPersonsFirstDay testTheyAskAanyaSaysYesAndTheMatchShows).
+          Empty runs every journey, then the size journeys on the small iPhone and an iPad.
+        required: false
+        default: ''
   schedule:
     # 02:07 IST, after the day's merges.
     - cron: '37 20 * * *'
@@ -56,6 +64,8 @@ jobs:
 
       - name: iPhone person journeys (simulator)
         timeout-minutes: 105
+        env:
+          ONLY_TESTS: ${{ inputs.tests }}
         run: |
           set -euo pipefail
           xcodegen generate --spec ios-app/app/project.yml
@@ -176,6 +186,20 @@ jobs:
           }
           pro="$(pick pro)"
           test -n "$pro" || { echo "::error::no iPhone Pro simulator on this runner"; exit 1; }
+          if [ -n "${ONLY_TESTS:-}" ]; then
+            # A short run: the journeys asked for, on the Pro alone. (A full run
+            # lost its runner after 90 minutes on 2026-12-31, and with it every
+            # log; a short run keeps the evidence.)
+            only=()
+            for test in $ONLY_TESTS; do
+              [[ "$test" =~ ^test[A-Za-z0-9]+$ ]] || { echo "::error::not a journey name: $test"; exit 1; }
+              only+=("-only-testing:LumosUITests/PersonJourneyUITests/$test")
+            done
+            run_on "$pro" journeys-pro "${only[@]}"
+            tail -n 15 "$log"
+            grep -q "Test Case .*PersonJourneyUITests.*passed" "$log" || { echo "::error::no iPhone journey passed"; exit 1; }
+            exit "$status"
+          fi
           run_on "$pro" journeys-pro -only-testing:LumosUITests/PersonJourneyUITests
           for kind in small ipad; do
             # The size journeys on other devices only once the main run passed.
