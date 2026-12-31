@@ -16,7 +16,7 @@ final class AgeRefusalTests: XCTestCase {
     private var directory: URL!
 
     override func setUpWithError() throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent("lumos-age-\\(UUID().uuidString)")
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("lumos-age-\(UUID().uuidString)")
     }
 
     override func tearDown() {
@@ -38,7 +38,7 @@ final class AgeRefusalTests: XCTestCase {
     func testARememberedRefusalShutsTheGateOnlyFromTheGate() {
         XCTAssertEqual(OnboardingMachine().on(.refusalRemembered), .blockedUnderAge)
         for past in [OnboardingState.legalConsent, .identityCreation, .complete] {
-            XCTAssertEqual(OnboardingMachine(state: past).on(.refusalRemembered), past, "never moves \\(past)")
+            XCTAssertEqual(OnboardingMachine(state: past).on(.refusalRemembered), past, "never moves \(past)")
         }
     }
 
