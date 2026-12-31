@@ -61,6 +61,11 @@ public final class NearbyPanel {
     private PermissionAsker asker;
     private boolean profileNeeded;
 
+    /** While people are listed, the most of the page the part above the list may take. */
+    private static final float ABOVE_LIST_SHARE = 0.55f; // lumoslint:allow-literal - the list keeps the rest
+
+    private boolean listing;
+
     /**
      * Binds the panel.
      *
@@ -78,6 +83,10 @@ public final class NearbyPanel {
         // page), so a card change need not lay out the scrolling part above it.
         list.setHasFixedSize(true);
         list.setAdapter(adapter);
+        final View scroll = root.findViewById(R.id.nearby_scroll);
+        if (scroll.getParent() instanceof View page) {
+            page.addOnLayoutChangeListener(this::pageResized);
+        }
         root.findViewById(R.id.stop_nearby).setOnClickListener(view -> {
             host.stopNearby();
             render();
@@ -346,11 +355,51 @@ public final class NearbyPanel {
         if (!(scroll.getLayoutParams() instanceof LinearLayout.LayoutParams params)) {
             return;
         }
-        final int height = fill ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
+        listing = !fill;
+        final int height = fill ? 0 : listedHeight(scroll);
         if (params.height != height) {
             params.height = height;
             params.weight = fill ? 1f : 0f;
             scroll.setLayoutParams(params);
+        }
+    }
+
+    /**
+     * While people are listed, the part above the list takes its own height,
+     * but never more than {@link #ABOVE_LIST_SHARE} of the page; it scrolls
+     * inside itself beyond that. Without the cap, at the largest text size
+     * that part is taller than the page and the list got no height at all:
+     * nobody nearby could be seen or reached (the two-person journey at the
+     * largest text, 2026-01-01).
+     */
+    private int listedHeight(final View scroll) {
+        if (!(scroll.getParent() instanceof View page) || !(scroll instanceof ViewGroup group)) {
+            return ViewGroup.LayoutParams.WRAP_CONTENT;
+        }
+        final View content = group.getChildAt(0);
+        if (content == null || page.getHeight() <= 0 || scroll.getWidth() <= 0) {
+            return ViewGroup.LayoutParams.WRAP_CONTENT;
+        }
+        content.measure(
+                View.MeasureSpec.makeMeasureSpec(scroll.getWidth(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        final int cap = Math.round(page.getHeight() * ABOVE_LIST_SHARE);
+        return content.getMeasuredHeight() > cap ? cap : ViewGroup.LayoutParams.WRAP_CONTENT;
+    }
+
+    /** The page changed size (rotation, a split screen, a new text size): re-share it. */
+    private void pageResized(
+            final View page,
+            final int left,
+            final int top,
+            final int right,
+            final int bottom,
+            final int oldLeft,
+            final int oldTop,
+            final int oldRight,
+            final int oldBottom) {
+        if (listing && (bottom - top != oldBottom - oldTop || right - left != oldRight - oldLeft)) {
+            page.post(() -> scrollFills(false));
         }
     }
 
