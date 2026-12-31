@@ -410,3 +410,25 @@ spotless {
         palantirJavaFormat(libs.versions.palantirJavaFormat.get())
     }
 }
+
+// G5 step 1 (docs/plans/g5-chat-journey.md): one instrumented run may give the
+// dev flavor's DEBUG build a relay on the runner, reached through `adb reverse`
+// as http://127.0.0.1:<port>. Loopback only (the transports accept plain http
+// for nothing else); every other build keeps the flavor's empty origin, and a
+// release build can never carry it. Unset in every ordinary build.
+val lumosTestRelay: String? = providers.gradleProperty("lumosTestRelay").orNull
+if (lumosTestRelay != null) {
+    require(Regex("^http://127\\.0\\.0\\.1:[0-9]{2,5}$").matches(lumosTestRelay)) {
+        "lumosTestRelay must be http://127.0.0.1:<port> (a relay inside the CI runner, reached through adb reverse)"
+    }
+}
+androidComponents {
+    onVariants(selector().withFlavor("environment" to "dev").withBuildType("debug")) { variant ->
+        lumosTestRelay?.let {
+            variant.buildConfigFields?.put(
+                "RELAY_BASE_URL",
+                com.android.build.api.variant.BuildConfigField("String", "\"$it\"", "G5 test relay (loopback, debug only)"),
+            )
+        }
+    }
+}
