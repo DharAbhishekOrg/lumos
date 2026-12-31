@@ -109,7 +109,9 @@ public final class DiscoveryEngine {
 
     /// Queues one sealed consent item for a person on a card (ADR-016): a fresh
     /// keyed link is dialled for it, it is sealed and written, and the link ends.
-    /// - Returns: false when discovery is off, this phone never reached them, or one is already waiting
+    /// - Returns: false when discovery is off, the person is not on a card now, or one is already
+    ///   waiting. A person on a card whom this phone has not dialled yet is queued: the item waits
+    ///   for this phone's own verified link to them, or is unreachable at its deadline.
     public func sendConsent(peerKey: String, messageClass: UInt8, plaintext: Data, nowMillis: Int64) -> Bool {
         sendConsent(
             peerKey: peerKey, messageClass: messageClass, messageID: Data(count: 16), plaintext: plaintext,
@@ -183,6 +185,8 @@ public final class DiscoveryEngine {
         // every wave and starve the peers still to be found.
         var budget = LumosConstants.maxConcurrentGATTLinksDefault - links.count - Self.inboundReserve
         // Consent items go first: a person waiting on an answer outranks a new card.
+        // An item for someone who dialled this phone first waits, without
+        // spending budget, until this phone's own link teaches their address.
         for item in consent.waiting where budget > 0 {
             guard let token = consent.token(item.peerKey) else { continue }
             budget -= 1

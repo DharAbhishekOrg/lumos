@@ -1,4 +1,4 @@
-/// Lumos - ios-app/shell / The interest requests and answers waiting for a consent link (ADR-016).
+/// Lumos - ios-app/shell / The interest requests and answers waiting for a consent link, and for the person's address (ADR-016).
 /// Author: dhar.abhishek.email@gmail.com
 /// Implements: SRS-MAT-001, SRS-MAT-002, SRS-NBY-005, SRS-NFR-PRI-002
 /// ADRs: ADR-016
@@ -6,8 +6,11 @@
 /// Notes: The Swift twin of Android's ConsentQueue and ConsentListener.
 /// One item per person (their card key) may wait or be on a link at a time;
 /// a person's radio address is learnt only from a link this phone dialled
-/// that verified them; an item gives up at PRESENCE_AGEOUT_SEC. In memory
-/// only, and cleared on stop: a preview never waits on disk.
+/// that verified them; an item gives up at PRESENCE_AGEOUT_SEC. A person who
+/// reached this phone first (on a card, no address yet) is not refused: the
+/// item waits, undialled, until this phone's own link verifies them, or gives
+/// up at its deadline (the two-person journey's finding, 2026-12-31). In
+/// memory only, and cleared on stop: a preview never waits on disk.
 
 import Foundation
 import LumosProtocol
@@ -57,10 +60,10 @@ final class ConsentQueue {
         tokenByPeer[peerKey]
     }
 
-    /// Queues one item; false when the person was never reached or already has one waiting.
+    /// Queues one item; false when one already waits for the person or is on a link to them.
+    /// An item for someone this phone has not reached yet waits for their address.
     func offer(_ item: Item) -> Bool {
-        guard tokenByPeer[item.peerKey] != nil,
-            !waitingOrder.contains(where: { $0.peerKey == item.peerKey }),
+        guard !waitingOrder.contains(where: { $0.peerKey == item.peerKey }),
             !inFlight.values.contains(where: { $0.peerKey == item.peerKey })
         else { return false }
         waitingOrder.append(item)
