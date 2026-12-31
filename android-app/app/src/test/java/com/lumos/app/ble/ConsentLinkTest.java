@@ -7,9 +7,11 @@
  * Notes: Two or three real engines with keyed identities over a scripted
  * radio (the DiscoveryEngineTest shape). Discovery first, then a consent
  * item: delivered and received when both phones are there and keyed;
- * unreachable, with nothing received, when the person left, when their
- * phone cannot key a link, or when this phone never reached them; one item
- * per person at a time; stop forgets everything.
+ * unreachable, with nothing received, when the person left or when their
+ * phone cannot key a link; a person who dialled this phone first is sent
+ * the item once this phone's own link reaches them, or is unreachable at the
+ * deadline if it never does; one item per person at a time; stop forgets
+ * everything.
  */
 
 package com.lumos.app.ble;
@@ -65,6 +67,8 @@ final class ConsentLinkTest {
         final byte[] kAdv = new byte[32];
         final byte[] eid;
         boolean silent;
+        /** A phone that cannot see this one's advertisement, though this one sees it. */
+        Phone unseenBy;
 
         Phone(final String token, final int index, final boolean keyed) throws Exception {
             this.token = token;
@@ -217,7 +221,7 @@ final class ConsentLinkTest {
         for (int i = 0; i < n; i++) {
             for (final Phone scanner : byToken.values()) {
                 for (final Phone other : byToken.values()) {
-                    if (scanner != other && !other.silent) {
+                    if (scanner != other && !other.silent && other.unseenBy != scanner) {
                         // Android phones broadcast a rotating EID hint, so their triage key is
                         // the EID, not the radio address: the consent dial must use the address.
                         final byte[] hint = hinted ? Adv.build(other.kAdv, 0, 1) : null;
@@ -341,6 +345,43 @@ final class ConsentLinkTest {
 
         assertEquals(List.of("unreachable " + ravi.key()), asha.heard, "the dial failed: nothing was sent");
         assertTrue(ravi.heard.isEmpty());
+    }
+
+    @Test
+    void someoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem() throws Exception {
+        // The two-person journey's finding (2026-12-31): Ravi's phone dialled
+        // first, so Asha has his card but no address. Her Interested must not
+        // say "couldn't reach them" while he is right there.
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        ravi.unseenBy = asha;
+        rounds(4);
+        assertTrue(
+                asha.engine.cards().stream().anyMatch(c -> c.peerKey().equals(ravi.key())),
+                "his phone dialled hers, so she has his card");
+
+        assertTrue(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now), "queued, not refused");
+        rounds(3);
+        assertTrue(asha.heard.isEmpty(), "it waits for his address: neither delivered nor unreachable");
+        assertTrue(ravi.heard.isEmpty(), "and nothing was sent anywhere");
+
+        ravi.unseenBy = null;
+        rounds(4);
+        assertEquals(List.of("delivered " + ravi.key()), asha.heard);
+        assertEquals(List.of("received " + asha.key() + " " + REQUEST), ravi.heard);
+    }
+
+    @Test
+    void someoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline() throws Exception {
+        final Phone asha = new Phone("A", 1, true);
+        final Phone ravi = new Phone("R", 2, true);
+        ravi.unseenBy = asha;
+        rounds(4);
+
+        assertTrue(consent(asha.engine, ravi.key(), REQUEST, PREVIEW, now));
+        rounds(LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT + 2);
+        assertEquals(List.of("unreachable " + ravi.key()), asha.heard, "once, at the deadline");
+        assertTrue(ravi.heard.isEmpty(), "nothing was ever sent");
     }
 
     @Test

@@ -38,6 +38,8 @@ private final class ConsentPhone: DiscoveryRadio, ConsentListener, RendezvousLis
     var received: [Data] = []
     var receivedIDs: [Data] = []
     var silent = false
+    /// A phone that cannot see this one's advertisement, though this one sees it.
+    weak var unseenBy: ConsentPhone?
     let kAdv = Data((0..<32).map { _ in UInt8.random(in: 0...255) })
 
     /// Each phone's own rotating EID: its token's first letter, then zeros.
@@ -153,7 +155,7 @@ final class ConsentLinkTests: XCTestCase {
     private func rounds(_ air: Air, _ count: Int, hinted: Bool = false) throws {
         for _ in 0..<count {
             for scanner in air.byToken.values {
-                for other in air.byToken.values where scanner !== other && !other.silent {
+                for other in air.byToken.values where scanner !== other && !other.silent && other.unseenBy !== scanner {
                     // Android phones broadcast a rotating EID: their triage key is the EID, not the address.
                     let hint = hinted ? try Adv.build(kAdv: other.kAdv, modeFlags: 0, epoch: 1) : nil
                     scanner.engine.onSighting(
@@ -285,6 +287,45 @@ final class ConsentLinkTests: XCTestCase {
         XCTAssertTrue(ravi.heard.isEmpty)
     }
 
+    func testSomeoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem() throws {
+        // The two-person journey's finding (2026-12-31): Ravi's phone dialled
+        // first, so Asha has his card but no address. Her Interested must not
+        // say "couldn't reach them" while he is right there.
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        ravi.unseenBy = asha
+        try rounds(air, 4)
+        XCTAssertTrue(
+            asha.engine.cards.contains { $0.peerKey == ravi.key }, "his phone dialled hers, so she has his card")
+        XCTAssertTrue(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now), "queued, not refused")
+        try rounds(air, 3)
+        XCTAssertTrue(asha.heard.isEmpty, "it waits for his address: neither delivered nor unreachable")
+        XCTAssertTrue(ravi.heard.isEmpty, "and nothing was sent anywhere")
+        ravi.unseenBy = nil
+        try rounds(air, 4)
+        XCTAssertEqual(asha.heard, ["delivered \(ravi.key)"])
+        XCTAssertEqual(ravi.heard, ["received \(asha.key) \(request)"])
+    }
+
+    func testSomeoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline() throws {
+        let air = Air()
+        let asha = try ConsentPhone(air, token: "A", keyed: true)
+        let ravi = try ConsentPhone(air, token: "R", keyed: true)
+        ravi.unseenBy = asha
+        try rounds(air, 4)
+        XCTAssertTrue(
+            asha.engine.sendConsent(
+                peerKey: ravi.key, messageClass: request, plaintext: preview,
+                nowMillis: air.now))
+        try rounds(air, LumosConstants.presenceAgeoutSecDefault + 2)
+        XCTAssertEqual(asha.heard, ["unreachable \(ravi.key)"], "once, at the deadline")
+        XCTAssertTrue(ravi.heard.isEmpty, "nothing was ever sent")
+    }
+
     func testAnOldPhoneIsNeverACardSoNothingCanBeQueuedForIt() throws {
         let air = Air()
         let asha = try ConsentPhone(air, token: "A", keyed: true)
@@ -323,9 +364,10 @@ final class ConsentLinkTests: XCTestCase {
     func testTheQueueGivesUpAtTheDeadline() {
         let queue = ConsentQueue()
         let item = ConsentQueue.Item(peerKey: "ravi", messageClass: 3, plaintext: Data([1]), deadlineMillis: 100)
-        XCTAssertFalse(queue.offer(item), "never reached")
+        XCTAssertTrue(queue.offer(item), "not reached yet: it waits for the address")
+        XCTAssertNil(queue.token("ravi"), "and has none to dial")
         queue.remember(peerKey: "ravi", linkToken: "addr")
-        XCTAssertTrue(queue.offer(item))
+        XCTAssertEqual(queue.token("ravi"), "addr")
         XCTAssertFalse(queue.offer(item), "one waiting per person")
         XCTAssertTrue(queue.expire(nowMillis: 99).isEmpty)
         XCTAssertEqual(queue.expire(nowMillis: 100), [item])
