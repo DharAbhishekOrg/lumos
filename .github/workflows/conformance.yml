@@ -355,19 +355,37 @@ jobs:
             adb install -r -t android-app/app/build/outputs/apk/dev/debug/app-dev-debug.apk
             adb install -r -t android-app/app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#twoPeopleInOneRoomFindEachOther com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
-            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey twoPeopleInOneRoomFindEachOther did not pass"; exit 1; }
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo twoPeopleInOneRoomFindEachOther >> two-people-passed.txt || { echo "::error::the two-person journey twoPeopleInOneRoomFindEachOther did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#theyAskAanyaSaysYesAndBothSeeTheSameCode com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
-            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey theyAskAanyaSaysYesAndBothSeeTheSameCode did not pass"; exit 1; }
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo theyAskAanyaSaysYesAndBothSeeTheSameCode >> two-people-passed.txt || { echo "::error::the two-person journey theyAskAanyaSaysYesAndBothSeeTheSameCode did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#aanyaAsksAndNotNowTellsHerNothing com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
-            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey aanyaAsksAndNotNowTellsHerNothing did not pass"; exit 1; }
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo aanyaAsksAndNotNowTellsHerNothing >> two-people-passed.txt || { echo "::error::the two-person journey aanyaAsksAndNotNowTellsHerNothing did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#theMatchAtTheLargestTextSize com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
-            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey theMatchAtTheLargestTextSize did not pass"; exit 1; }
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo theMatchAtTheLargestTextSize >> two-people-passed.txt || { echo "::error::the two-person journey theMatchAtTheLargestTextSize did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#aRequestOnASmallPhoneATabletAndInLandscape com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
-            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey aRequestOnASmallPhoneATabletAndInLandscape did not pass"; exit 1; }
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo aRequestOnASmallPhoneATabletAndInLandscape >> two-people-passed.txt || { echo "::error::the two-person journey aRequestOnASmallPhoneATabletAndInLandscape did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#hidingAanyaIsSilentAndSheStaysHidden com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
-            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey hidingAanyaIsSilentAndSheStaysHidden did not pass"; exit 1; }
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo hidingAanyaIsSilentAndSheStaysHidden >> two-people-passed.txt || { echo "::error::the two-person journey hidingAanyaIsSilentAndSheStaysHidden did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#visibleOnEveryTabAndOneTapAnywhereStopsIt com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
-            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' || { echo "::error::the two-person journey visibleOnEveryTabAndOneTapAnywhereStopsIt did not pass"; exit 1; }
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo visibleOnEveryTabAndOneTapAnywhereStopsIt >> two-people-passed.txt || { echo "::error::the two-person journey visibleOnEveryTabAndOneTapAnywhereStopsIt did not pass"; exit 1; }
+
+      # The two-person journeys ran in their own processes, so the suite's JUnit
+      # results list them as skipped, and the traceability gate could not count
+      # them (2027-01-01). Each name below passed on its own "OK (1 test)" line
+      # above; this writes exactly those as JUnit results beside the suite's.
+      - name: record the two-person journeys as test results
+        if: success()
+        run: |
+          python3 - <<'PY'
+          from xml.sax.saxutils import quoteattr
+          names = [n.strip() for n in open("two-people-passed.txt") if n.strip()]
+          cls = "com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest"
+          cases = "".join(f"<testcase classname={quoteattr(cls)} name={quoteattr(n)}/>" for n in names)
+          out = "android-app/app/build/outputs/androidTest-results/connected/TEST-two-people-journeys.xml"
+          with open(out, "w") as f:
+              f.write(f'<testsuite name={quoteattr(cls)} tests="{len(names)}" failures="0" errors="0" skipped="0">{cases}</testsuite>\n')
+          print(f"recorded {len(names)} two-person journeys: {' '.join(names)}")
+          PY
 
       - name: upload instrumented results
         if: always()
@@ -377,6 +395,7 @@ jobs:
           path: |
             android-app/app/build/outputs/androidTest-results/connected
             two-people.txt
+            two-people-passed.txt
           retention-days: 7
 
   # This job carries BOTH Swift deliverables - the protocol conformance runner
