@@ -165,6 +165,27 @@ final class VisibleNearbyControllerTest {
     }
 
     @Test
+    void visibleNearbyEndingIsReportedEachTimeButLeavingTheScreenIsNot() {
+        // The two-person journey's finding (2027-01-01): a screen-size change paused
+        // the radio, and the pause threw away a waiting request. Only a real end may.
+        final int[] ends = {0};
+        controller.whenOff(() -> ends[0]++);
+        controller.turnOn(DiscoveryVisibility.Selection.defaultSession());
+        controller.setForeground(false);
+        controller.setForeground(true);
+        assertEquals(0, ends[0], "off screen for a moment: not an end");
+        controller.turnOff();
+        assertEquals(1, ends[0], "turned off by the person");
+        controller.turnOff();
+        assertEquals(1, ends[0], "already off: once");
+        controller.turnOn(DiscoveryVisibility.Selection.defaultSession());
+        controller.setForeground(false);
+        clock.advance(HOUR);
+        controller.refresh();
+        assertEquals(2, ends[0], "the window ran out while off screen");
+    }
+
+    @Test
     void aRefusedPermissionOrAnUnusableRadioTurnsVisibilityOffAndSaysWhy() {
         controller.turnOn(DiscoveryVisibility.Selection.defaultSession());
         controller.permissionRefused();

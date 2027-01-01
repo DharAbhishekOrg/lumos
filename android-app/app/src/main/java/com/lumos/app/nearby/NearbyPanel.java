@@ -379,7 +379,7 @@ public final class NearbyPanel {
      * phones at the usual text size nothing changes. Without this, at the largest text size
      * that part is taller than the page and the list got no height at all:
      * nobody nearby could be seen or reached (the two-person journey at the
-     * largest text, 2026-01-01).
+     * largest text, 2027-01-01).
      */
     private int listedHeight(final View scroll) {
         if (!(scroll.getParent() instanceof View page) || !(scroll instanceof ViewGroup group)) {

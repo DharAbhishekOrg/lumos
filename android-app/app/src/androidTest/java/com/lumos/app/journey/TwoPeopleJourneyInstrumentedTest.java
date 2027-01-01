@@ -265,10 +265,11 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
     }
 
     private void theRequestIsWhole() throws Exception {
-        // After the screen changes size Android puts the scroll back where it was, and
-        // the request is at the top: look for it as a person does, scrolling.
-        JourneySteps.eventually(
-                () -> isOnThePage(steps.words(R.string.nearby_request_title)), "Someone nearby is interested");
+        // After the screen changes size Android builds the page again and puts the
+        // scroll back where it was: look for the request as a person does, scrolling.
+        // (The radio pauses while the page is rebuilt; that pause used to throw the
+        // request away, 2027-01-01.)
+        steps.waitsFor(() -> isOnThePage(steps.words(R.string.nearby_request_title)), "Someone nearby is interested");
         steps.isWholeOnScreen(
                 steps.scrollsTo(steps.words(R.string.nearby_request_title), "Someone nearby is interested"),
                 "the request's title");

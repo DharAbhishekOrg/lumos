@@ -79,6 +79,7 @@ public final class VisibleNearbyController {
     private boolean advertising;
     private boolean foreground = true;
     private BooleanSupplier paused = () -> false;
+    private Runnable whenOff = () -> {};
 
     /**
      * Off until the first {@link #refresh}, which reads the stored state.
@@ -159,6 +160,17 @@ public final class VisibleNearbyController {
         this.paused = killed;
     }
 
+    /**
+     * Runs each time Visible Nearby goes from on to off, however it ends: the
+     * person, the window, the kill switch or a radio refusal. Leaving the screen
+     * only pauses the radio and does not count.
+     *
+     * @param ended runs on the main thread
+     */
+    public void whenOff(final Runnable ended) {
+        this.whenOff = ended;
+    }
+
     /** Re-evaluates the held state against the clock, and starts or stops the radio to match. */
     public void refresh() {
         if (on && paused.getAsBoolean()) {
@@ -188,6 +200,9 @@ public final class VisibleNearbyController {
             endedOnItsOwn = true;
         }
         syncRadio();
+        if (was && !visible) {
+            whenOff.run();
+        }
     }
 
     /**

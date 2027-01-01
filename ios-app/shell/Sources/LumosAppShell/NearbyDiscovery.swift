@@ -302,8 +302,10 @@ public final class NearbyDiscovery: @unchecked Sendable {
             self.feed = nil
             self.publishLadderStep(0)
             self.feedPresence.clear()
-            // ADR-016: requests live in memory only, and go with Visible Nearby.
-            self.desk?.clear()
+            // The links go with the radio. Requests live in memory only and go
+            // with Visible Nearby itself (ADR-016), not when the app leaves the
+            // screen for a moment.
+            self.desk?.radioStopped()
             self.changed()
         }
     }

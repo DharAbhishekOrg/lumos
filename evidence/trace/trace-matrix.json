@@ -757,7 +757,8 @@
     "java:app-dev:ConsentDeskTest.aRequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
     "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
     "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing"
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing",
+    "java:app-dev:ConsentDeskTest.aRequestAndAMatchMomentOutlastARadioPauseAndGoOnlyWithVisibleNearby"
    ],
    "evidence": [],
    "adr": [
@@ -945,7 +946,8 @@
     "java:protocol-conformance:MatchConformanceTest.committedTokensReproduceExactly",
     "swift:LumosProtocolConformance:MatchConformanceTests.testCommittedTokensReproduceExactly",
     "java:app-dev:ConsentDeskTest.aRequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
-    "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment"
+    "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
+    "java:app-dev:ConsentDeskTest.aRequestAndAMatchMomentOutlastARadioPauseAndGoOnlyWithVisibleNearby"
    ],
    "evidence": [],
    "adr": [
@@ -1754,7 +1756,8 @@
     "java:app-dev:VisibleNearbyDurationTest.theDefaultSessionEndsExactlyOnTheRegisterDefault",
     "java:app-dev:OnboardingCopyTest.theVisibilityCopyPromisesSelfExpiryAndNeverSelfStart",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.anotherDayAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
-    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
+    "java:app-dev:VisibleNearbyControllerTest.visibleNearbyEndingIsReportedEachTimeButLeavingTheScreenIsNot"
    ],
    "evidence": [],
    "adr": [

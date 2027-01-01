@@ -72,7 +72,7 @@
 
             <!-- Interest requests waiting for an answer (ADR-016): each shows only
                  what the asker chose to show; Not now sends nothing (SRS-MAT-004).
-                 First on the page (2026-01-01): someone interested in you is the one
+                 First on the page (2027-01-01): someone interested in you is the one
                  thing not to miss, and below the visible controls it could sit out of
                  sight on a small phone or at a large text size. -->
             <LinearLayout

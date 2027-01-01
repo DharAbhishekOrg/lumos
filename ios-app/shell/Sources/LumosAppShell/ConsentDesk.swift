@@ -349,7 +349,7 @@ public final class ConsentDesk: @unchecked Sendable {
     /// Drops the requests of people who have left: those not seen on a card for
     /// the age-out bound (ADR-016). A person still on a card is still there, so
     /// their request stays however long the answer takes; measured from receipt,
-    /// a request vanished after 90 s with the asker right there (2026-01-01).
+    /// a request vanished after 90 s with the asker right there (2027-01-01).
     /// - Parameters:
     ///   - nowMillis: now
     ///   - onCards: the card keys shown now
@@ -368,13 +368,21 @@ public final class ConsentDesk: @unchecked Sendable {
 
     /// Visible Nearby went off: everything held in memory goes (ADR-016).
     public func clear() {
-        sessions.removeAll()
-        inboundSequence.removeAll()
         sent.removeAll()
         incoming.removeAll()
         seenAt.removeAll()
         names.removeAll()
         moment = nil
+        radioStopped()
+    }
+
+    /// The radio stopped while Visible Nearby stays on (the app left the screen
+    /// for a moment): the links and anything in flight go; requests wait for
+    /// age-out or Visible Nearby off (ADR-016), and a match moment still shows.
+    public func radioStopped() {
+        sessions.removeAll()
+        inboundSequence.removeAll()
+        sent = sent.filter { $0.value != .sending }
         reachableNow.removeAll()
         links.allGone()
         publish()

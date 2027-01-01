@@ -174,6 +174,15 @@ final class JourneySteps {
         }
     }
 
+    /** As {@link #eventually}, and a timeout says what was on screen. */
+    void waitsFor(final BooleanSupplier condition, final String name) throws InterruptedException {
+        try {
+            eventually(condition, name);
+        } catch (final AssertionError timedOut) {
+            throw new AssertionError(timedOut.getMessage() + "; on screen:" + onScreen(), timedOut);
+        }
+    }
+
     /** The smallest touch target, in dp (Android's accessibility guidance). */
     private static final int MIN_TOUCH_DP = 48; // lumoslint:allow-literal - Material's minimum touch target
 

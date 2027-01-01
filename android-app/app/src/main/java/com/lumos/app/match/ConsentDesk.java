@@ -220,7 +220,7 @@ public final class ConsentDesk {
         if (matchIdHex.isEmpty()) {
             return;
         }
-        links.arrived(peerKey, fromHex(matchIdHex), messageClass, messageId, payload);
+        links.arrived(peerKey, InterestLedger.fromHex(matchIdHex), messageClass, messageId, payload);
     }
 
     /**
@@ -287,7 +287,7 @@ public final class ConsentDesk {
             if (onCards.contains(e.getKey())) {
                 return false;
             }
-            links.linkGone(e.getKey(), fromHex(e.getValue()));
+            links.linkGone(e.getKey(), InterestLedger.fromHex(e.getValue()));
             return true;
         });
     }
@@ -319,7 +319,7 @@ public final class ConsentDesk {
             final String matchIdHex = matchIdOf(peerKey);
             if (!matchIdHex.isEmpty()) {
                 reachableNow.put(peerKey, matchIdHex);
-                links.reachable(peerKey, fromHex(matchIdHex));
+                links.reachable(peerKey, InterestLedger.fromHex(matchIdHex));
             }
         } catch (final StoreException unreadable) {
             // Fail closed: an unreadable state offers nothing.
@@ -494,7 +494,10 @@ public final class ConsentDesk {
             return;
         }
         moment = new Moment(
-                peerKey, matchIdHex, MatchToken.derive(fromHex(matchIdHex)), names.getOrDefault(peerKey, ""));
+                peerKey,
+                matchIdHex,
+                MatchToken.derive(InterestLedger.fromHex(matchIdHex)),
+                names.getOrDefault(peerKey, ""));
         tellReachable(peerKey);
     }
 
@@ -507,7 +510,7 @@ public final class ConsentDesk {
     /**
      * Drops the requests of people not seen on a card for the age-out bound: they have left
      * (ADR-016). Someone still on a card is still there (from receipt, a request vanished after
-     * 90 s with the asker right there; 2026-01-01).
+     * 90 s with the asker right there; 2027-01-01).
      *
      * @param nowMillis now
      * @param onCards the card keys shown now
@@ -525,13 +528,23 @@ public final class ConsentDesk {
 
     /** Visible Nearby went off: everything held in memory goes (ADR-016). */
     public void clear() {
-        sessions.clear();
-        inboundSequence.clear();
         sent.clear();
         incoming.clear();
         seenAt.clear();
         names.clear();
         moment = null;
+        radioStopped();
+    }
+
+    /**
+     * The radio stopped while Visible Nearby stays on (the app left the screen, or the
+     * screen changed size): the links and anything in flight go; requests wait for
+     * age-out or Visible Nearby off (ADR-016), and a match moment still shows.
+     */
+    public void radioStopped() {
+        sessions.clear();
+        inboundSequence.clear();
+        sent.values().removeIf(Sent.SENDING::equals);
         reachableNow.clear();
         links.allGone();
         publish();
@@ -540,13 +553,5 @@ public final class ConsentDesk {
     private void publish() {
         snapshot = new Snapshot(sent, new ArrayList<>(incoming.values()), moment);
         changed.run();
-    }
-
-    private static byte[] fromHex(final String hex) {
-        final byte[] out = new byte[hex.length() / 2];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
-        }
-        return out;
     }
 }

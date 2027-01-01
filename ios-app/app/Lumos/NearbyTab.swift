@@ -103,7 +103,7 @@ struct NearbyTab: View {
 
     var body: some View {
         List {
-            // Someone interested in you first (2026-01-01, as on Android): below the
+            // Someone interested in you first (2027-01-01, as on Android): below the
             // controls it could sit out of sight at a large text size.
             if !model.consent.incoming.isEmpty {
                 Section {

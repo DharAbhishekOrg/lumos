@@ -359,8 +359,10 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             feedPresence.clear();
             final ConsentDesk consent = desk;
             if (consent != null) {
-                // ADR-016: requests live in memory only, and go with Visible Nearby.
-                consent.clear();
+                // The links go with the radio. Requests live in memory only and go
+                // with Visible Nearby itself (ADR-016), not when the app leaves the
+                // screen for a moment or the screen changes size.
+                consent.radioStopped();
             }
             changed.run();
         });

@@ -182,7 +182,7 @@ final class ConsentDeskTest {
 
     @Test
     void aRequestStaysWhileTheAskerIsStillOnACardAndAgesOutFromWhenTheyLeft() throws Exception {
-        // The two-person journey's finding (2026-01-01): measured from receipt, a
+        // The two-person journey's finding (2027-01-01): measured from receipt, a
         // request vanished after 90 s with the asker right there.
         final Phone[] p = pair();
         final Phone asha = p[0];
@@ -197,6 +197,26 @@ final class ConsentDeskTest {
         assertEquals(1, ravi.desk.snapshot().incoming().size(), "her card went only just now");
         ravi.desk.ageOut(NOW + 4 * bound + bound + 1, Set.of());
         assertTrue(ravi.desk.snapshot().incoming().isEmpty(), "gone for the bound: she has left");
+    }
+
+    @Test
+    void aRequestAndAMatchMomentOutlastARadioPauseAndGoOnlyWithVisibleNearby() throws Exception {
+        // The two-person journey's finding (2027-01-01): a screen-size change stops the
+        // radio for a moment, and the request she sent vanished from his screen.
+        final Phone[] p = pair();
+        final Phone asha = p[0];
+        final Phone ravi = p[1];
+        asha.desk.interested(ravi.me, NOW);
+        ravi.desk.radioStopped();
+        assertEquals(1, ravi.desk.snapshot().incoming().size(), "still waiting for his answer");
+        ravi.desk.interested(asha.me, NOW + 1);
+        assertNotNull(ravi.desk.snapshot().moment(), "his yes after the pause still matches");
+        assertNotNull(asha.desk.snapshot().moment());
+        ravi.desk.radioStopped();
+        assertNotNull(ravi.desk.snapshot().moment(), "the moment still shows after a pause");
+        ravi.desk.clear();
+        assertNull(ravi.desk.snapshot().moment(), "Visible Nearby off: all of it goes");
+        assertTrue(ravi.desk.snapshot().incoming().isEmpty());
     }
 
     @Test
