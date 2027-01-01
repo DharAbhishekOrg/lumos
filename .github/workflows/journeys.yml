@@ -18,6 +18,9 @@
 # (2026-12-30) showed the Profile tab's first appearance keeps the app from
 # reporting idle for about 70 seconds (under investigation, see
 # docs/acceptance/user-journeys.md), which pushed a sound journey past five.
+# A flight recorder (.github/scripts/flight-recorder.sh) writes the Mac's
+# memory, swap, disk and load once a minute to a check run, because a lost
+# runner takes the step log and the uploads with it.
 
 name: journeys
 
@@ -37,6 +40,9 @@ on:
 
 permissions:
   contents: read
+  # Only for the flight recorder's check run ("iphone flight recorder"): one
+  # line a minute about the Mac, kept by GitHub even if the runner is lost.
+  checks: write
 
 concurrency:
   group: journeys-${{ github.ref }}
@@ -66,8 +72,15 @@ jobs:
         timeout-minutes: 105
         env:
           ONLY_TESTS: ${{ inputs.tests }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # The Mac, minute by minute: memory, swap, disk, load, the app and the
+          # simulator, to the log and to a check run that outlives the runner
+          # (three runs lost it, and every log with it, on 2026-12-31/2027-01-01).
+          bash .github/scripts/flight-recorder.sh "$RUNNER_TEMP/flight.log" "$RUNNER_TEMP" &
+          recorder=$!
+          trap 'kill -TERM "$recorder" 2>/dev/null || true; wait "$recorder" 2>/dev/null || true' EXIT
           xcodegen generate --spec ios-app/app/project.yml
           # Three simulators: the newest plain "iPhone NN Pro" (most phones) runs
           # every journey; the smallest iPhone and an iPad run the ones about
@@ -264,4 +277,5 @@ jobs:
             ${{ runner.temp }}/ios-journeys.log
             ${{ runner.temp }}/build-for-testing.log
             ${{ runner.temp }}/stall-*.txt
+            ${{ runner.temp }}/flight.log
           if-no-files-found: ignore
