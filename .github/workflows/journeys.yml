@@ -125,6 +125,27 @@ jobs:
             echo "::error::the iPhone journeys did not build"
             exit 1
           fi
+          # The first boot of an iOS 27 simulator starts hundreds of system
+          # services (wallpaper posters and their shaders, widgets, Spotlight).
+          # On this runner's 3 cores and 7 GB the flight recorder saw the load
+          # climb to 850 with the simulator's CPU near 0 % (2027-01-01); once,
+          # CoreSimulator then stopped answering and xcodebuild found no
+          # simulator at all. Wait, up to ten minutes, for the load to come
+          # down and for the device to answer as booted; then go on anyway.
+          settle() {
+            local udid="$1" waited=0 load=0 cores
+            cores=$(sysctl -n hw.ncpu 2>/dev/null || echo 3)
+            while [ "$waited" -lt 600 ]; do
+              load=$(sysctl -n vm.loadavg | awk '{printf "%d", $2}')
+              if [ "$load" -lt $((cores * 10)) ] && xcrun simctl list devices booted 2>/dev/null | grep -q "$udid"; then
+                echo "the simulator settled after $waited s (load $load)"
+                return 0
+              fi
+              sleep 15
+              waited=$((waited + 15))
+            done
+            echo "::warning::the simulator had not settled after 10 minutes (load $load); going on"
+          }
           run_on() {
             local udid="$1" bundle="$2"; shift 2
             local part="$RUNNER_TEMP/$bundle.log"
@@ -149,6 +170,9 @@ jobs:
               sleep 5
               xcrun simctl terminate "$udid" in.dharabhishek.lumos.staging > /dev/null 2>&1 || true
             fi
+            settle "$udid"
+            local attempt
+            for attempt in 1 2; do
             # In the background, to a file, with a limit that stops the whole
             # tree: a killed xcodebuild's child must not hold the step open.
             xcodebuild -project ios-app/app/Lumos.xcodeproj -scheme Lumos -configuration Staging \
@@ -226,6 +250,17 @@ jobs:
             wait "$pid"
             local code=$?
             set -e
+            # A starved CoreSimulator can answer "no such device" for one that is
+            # booted (run 53142209642): wait for it once more and run again.
+            if [ "$attempt" = 1 ] && grep -q "Unable to find a device matching" "$part"; then
+              echo "::warning::$bundle: xcodebuild did not find the booted simulator; waiting and trying once more"
+              cat "$part" >> "$log"
+              sleep 60
+              settle "$udid"
+              continue
+            fi
+            break
+            done
             cat "$part" >> "$log"
             echo "== $bundle (exit $code)"
             grep -E "Test Case|error:|XCTAssert|expected to see|is not whole|passes the accessibility" "$part" \
