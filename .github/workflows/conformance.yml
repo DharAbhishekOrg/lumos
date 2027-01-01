@@ -368,6 +368,8 @@ jobs:
             tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo hidingAanyaIsSilentAndSheStaysHidden >> two-people-passed.txt || { echo "::error::the two-person journey hidingAanyaIsSilentAndSheStaysHidden did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#visibleOnEveryTabAndOneTapAnywhereStopsIt com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
             tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo visibleOnEveryTabAndOneTapAnywhereStopsIt >> two-people-passed.txt || { echo "::error::the two-person journey visibleOnEveryTabAndOneTapAnywhereStopsIt did not pass"; exit 1; }
+            adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt >> two-people-passed.txt || { echo "::error::the two-person journey anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt did not pass"; exit 1; }
 
       # The two-person journeys ran in their own processes, so the suite's JUnit
       # results list them as skipped, and the traceability gate could not count

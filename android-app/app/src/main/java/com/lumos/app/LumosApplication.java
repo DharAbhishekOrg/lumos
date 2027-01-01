@@ -24,6 +24,7 @@ import com.lumos.app.crypto.LibsodiumCryptoBackend;
 import com.lumos.app.identity.LibsodiumIdentityCrypto;
 import com.lumos.app.killswitch.KillSwitchState;
 import com.lumos.app.killswitch.KillSwitches;
+import com.lumos.app.nearby.AppOnScreen;
 import com.lumos.app.nearby.NearbyActivity;
 import com.lumos.app.onboarding.OnboardingMachine;
 import com.lumos.app.onboarding.OnboardingService;
@@ -68,6 +69,9 @@ public final class LumosApplication extends Application {
         // (OnboardingActivity) has read this install's state off the main
         // thread, or onboarding has just completed (SRS-ONB-001).
         NearbyActivity.setHost(host);
+        // Visible Nearby pauses when Lumos leaves the screen, not when one of its
+        // screens gives way to another (a chat, a document): AppOnScreen.
+        registerActivityLifecycleCallbacks(new AppOnScreen());
         if (!BuildConfig.RELAY_BASE_URL.isEmpty()) {
             RelayJobs.ensurePeriodic(this);
         }

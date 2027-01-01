@@ -27,7 +27,8 @@ extension PersonJourneyUITests {
         "testTheyAskAanyaSaysYesAndTheMatchShows": "yes",
         "testAanyaAsksAndNotNowTellsHerNothing": "asks",
         "testHidingAanyaKeepsHerHiddenWhileSheIsNear": "yes",
-        "testVisibleOnEveryTabAndOneTapAnywhereStopsIt": "yes"
+        "testVisibleOnEveryTabAndOneTapAnywhereStopsIt": "yes",
+        "testLeavingLumosFromAnotherTabOnlyPausesVisibleNearby": "yes"
     ]
 
     /// The launch arguments that put Aanya in the room, for a two-person journey; none otherwise.
@@ -118,6 +119,32 @@ extension PersonJourneyUITests {
                 app.staticTexts["Someone nearby"].waitForExistence(timeout: changeWait / 2), "her card is gone")
             sleep(UInt32(Self.quietSeconds))
             XCTAssertFalse(app.staticTexts["Someone nearby"].exists, "her card did not come back")
+        }
+    }
+
+    /// The radio follows Lumos on screen, whichever tab shows: it used to follow the
+    /// Nearby tab only, so leaving from Profile and coming back left it paused
+    /// (found 2027-01-02). The twin of Android's
+    /// anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt.
+    func testLeavingLumosFromAnotherTabOnlyPausesVisibleNearby() throws {
+        meetsAanya()
+        step("When on Profile they look at Emergency wipe and choose Keep everything") {
+            tab("Profile").tap()
+            scrollTo(app.buttons["Emergency wipe"]).tap()
+            sees(app.buttons["Keep everything"], "Keep everything")
+            app.buttons["Keep everything"].tap()
+        }
+        step("When they leave Lumos from Profile and open it again") {
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            app.activate()
+        }
+        step("Then on Nearby they are still visible, and Aanya's card is there") {
+            tab("Nearby").tap()
+            XCTAssertFalse(app.staticTexts["You're not visible"].exists, "still visible")
+            XCTAssertTrue(
+                app.staticTexts["Someone nearby"].waitForExistence(timeout: Self.foundWait),
+                "expected to see Aanya's card again")
         }
     }
 

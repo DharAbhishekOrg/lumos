@@ -105,6 +105,7 @@ struct HomeScreen: View {
     @ObservedObject var model: HomeModel
     @ObservedObject var nearby: VisibilityModel
     let profile: ProfileModel
+    @Environment(\.scenePhase) private var scenePhase
     private let ticks = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -125,6 +126,11 @@ struct HomeScreen: View {
         }
         .onAppear { model.refresh() }
         .onReceive(ticks) { _ in model.refresh() }
+        // The radio follows Lumos on screen, whichever tab is showing: it lived on
+        // the Nearby tab, so leaving from another tab kept it running, and coming
+        // back to another tab left it paused (2027-01-02). Only the background
+        // pauses it; Control Center or a banner (inactive) do not, as on Android.
+        .onChange(of: scenePhase) { phase in nearby.setForeground(phase != .background) }
     }
 }
 

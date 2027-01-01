@@ -98,7 +98,6 @@ final class VisibilityModel: ObservableObject {
 struct NearbyTab: View {
 
     @ObservedObject var model: VisibilityModel
-    @Environment(\.scenePhase) private var scenePhase
     @State private var choosingTime = false
     @State private var showingHow = false
     @State private var showingCode = false
@@ -163,7 +162,6 @@ struct NearbyTab: View {
         }
         .onAppear { model.refresh() }
         .onReceive(ticks) { _ in model.refresh() }
-        .onChange(of: scenePhase) { phase in model.setForeground(phase == .active) }
     }
 
     @ViewBuilder private var onControls: some View {
