@@ -28,6 +28,7 @@ import com.lumos.protocol.MessageClass;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -180,14 +181,33 @@ final class ConsentDeskTest {
     }
 
     @Test
+    void aRequestStaysWhileTheAskerIsStillOnACardAndAgesOutFromWhenTheyLeft() throws Exception {
+        // The two-person journey's finding (2026-01-01): measured from receipt, a
+        // request vanished after 90 s with the asker right there.
+        final Phone[] p = pair();
+        final Phone asha = p[0];
+        final Phone ravi = p[1];
+        final long bound = LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000L;
+        asha.desk.interested(ravi.me, NOW);
+        ravi.desk.ageOut(NOW + bound + 1, Set.of(asha.me));
+        assertEquals(1, ravi.desk.snapshot().incoming().size(), "she is still on a card: still there");
+        ravi.desk.ageOut(NOW + 3 * bound, Set.of(asha.me));
+        assertEquals(1, ravi.desk.snapshot().incoming().size(), "however long the answer takes");
+        ravi.desk.ageOut(NOW + 4 * bound, Set.of());
+        assertEquals(1, ravi.desk.snapshot().incoming().size(), "her card went only just now");
+        ravi.desk.ageOut(NOW + 4 * bound + bound + 1, Set.of());
+        assertTrue(ravi.desk.snapshot().incoming().isEmpty(), "gone for the bound: she has left");
+    }
+
+    @Test
     void waitingRequestsAgeOutAndVisibleNearbyOffForgetsEverything() throws Exception {
         final Phone[] p = pair();
         final Phone asha = p[0];
         final Phone ravi = p[1];
         asha.desk.interested(ravi.me, NOW);
-        ravi.desk.ageOut(NOW + LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000L);
+        ravi.desk.ageOut(NOW + LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000L, Set.of());
         assertEquals(1, ravi.desk.snapshot().incoming().size(), "still inside the bound");
-        ravi.desk.ageOut(NOW + LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000L + 1);
+        ravi.desk.ageOut(NOW + LumosConstants.PRESENCE_AGEOUT_SEC_DEFAULT * 1000L + 1, Set.of());
         assertTrue(ravi.desk.snapshot().incoming().isEmpty(), "they have left");
 
         asha.desk.clear();

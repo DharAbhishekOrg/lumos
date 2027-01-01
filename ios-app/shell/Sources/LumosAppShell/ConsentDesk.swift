@@ -92,6 +92,8 @@ public final class ConsentDesk: @unchecked Sendable {
     private var inboundSequence: [String: UInt32] = [:]
     private var sent: [String: Sent] = [:]
     private var incoming: [Incoming] = []
+    /// When each asker was last on a card: their request ages out from then, not from receipt.
+    private var seenAt: [String: Int64] = [:]
     private var names: [String: String] = [:]
     private var moment: Moment?
     private let links = MatchedLinks()
@@ -344,10 +346,23 @@ public final class ConsentDesk: @unchecked Sendable {
         publish()
     }
 
-    /// Drops requests older than the age-out bound: they have left (ADR-016).
-    public func ageOut(nowMillis: Int64) {
+    /// Drops the requests of people who have left: those not seen on a card for
+    /// the age-out bound (ADR-016). A person still on a card is still there, so
+    /// their request stays however long the answer takes; measured from receipt,
+    /// a request vanished after 90 s with the asker right there (2026-01-01).
+    /// - Parameters:
+    ///   - nowMillis: now
+    ///   - onCards: the card keys shown now
+    public func ageOut(nowMillis: Int64, onCards: Set<String> = []) {
+        for request in incoming where onCards.contains(request.peerKey) {
+            seenAt[request.peerKey] = nowMillis
+        }
         let before = incoming.count
-        incoming.removeAll { nowMillis - $0.receivedAtMillis > Self.ageOutMillis }
+        incoming.removeAll {
+            nowMillis - max($0.receivedAtMillis, seenAt[$0.peerKey] ?? 0) > Self.ageOutMillis
+        }
+        let kept = Set(incoming.map(\.peerKey))
+        seenAt = seenAt.filter { kept.contains($0.key) }
         if incoming.count != before { publish() }
     }
 
@@ -357,6 +372,7 @@ public final class ConsentDesk: @unchecked Sendable {
         inboundSequence.removeAll()
         sent.removeAll()
         incoming.removeAll()
+        seenAt.removeAll()
         names.removeAll()
         moment = nil
         reachableNow.removeAll()

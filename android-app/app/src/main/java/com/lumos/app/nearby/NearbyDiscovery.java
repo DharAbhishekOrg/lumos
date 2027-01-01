@@ -304,10 +304,17 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                         lan.resight();
                         wifiEngine.tick(now);
                     }
+                    // Who is on a card now, read here where the engines live: a
+                    // request from someone still here does not age out.
+                    final Set<String> onCards = new HashSet<>();
+                    engine.cards().forEach(card -> onCards.add(card.peerKey()));
+                    if (wifiEngine != null) {
+                        wifiEngine.cards().forEach(card -> onCards.add(card.peerKey()));
+                    }
                     storage.execute(() -> {
                         final ConsentDesk consent = desk;
                         if (consent != null) {
-                            consent.ageOut(now);
+                            consent.ageOut(now, onCards);
                         }
                         publish();
                     });
