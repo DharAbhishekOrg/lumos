@@ -48,11 +48,17 @@ extension PersonJourneyUITests {
         return -1
     }
 
-    /// Swipes up until the element is on screen (hittable), then returns it.
+    /// Scrolls until the element is on screen (hittable), then returns it: down
+    /// the page first, then back up, as a person looks for a line they passed.
+    /// (Up-only missed Profile's Name row after the page had scrolled to "As
+    /// someone nearby", run 53138079038, 2027-01-01.)
     @discardableResult
     func scrollTo(_ element: XCUIElement) -> XCUIElement {
         for _ in 0..<8 where !(element.exists && element.isHittable) {
             app.swipeUp()
+        }
+        for _ in 0..<8 where !(element.exists && element.isHittable) {
+            app.swipeDown()
         }
         return element
     }
