@@ -47,6 +47,8 @@ final class AppModel: ObservableObject {
     private var documents: LegalDocuments?
     private var started = false
     private var creating = false
+    /// Whether the failure on screen is a set-up that can simply be tried again (J1d).
+    @Published private(set) var canRetrySetUp = false
     /// The orchestrator's route book, for the conversation screen's "Here now".
     private let routes: RouteBook
     /// Whether the phone is online, for the conversation screen's offline line.
@@ -151,12 +153,23 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             self.creating = false
             if let failure {
+                // Nothing half-made is left (createInstall starts from an empty
+                // store), so the person may simply try again, as on Android.
+                self.canRetrySetUp = true
                 self.phase = .failed(failure)
                 return
             }
+            self.canRetrySetUp = false
             self.onboarding.identityCreated()
             self.bootstrap.start { [weak self] outcome in self?.booted(outcome) }
         }
+    }
+
+    /// Try again after a failed set-up (J1d): back to the set-up step, which makes the install again.
+    func retrySetUp() {
+        guard canRetrySetUp else { return }
+        canRetrySetUp = false
+        phase = .onboarding(onboarding.machine.state)
     }
 
     /// Opens the home tabs over the handles the bootstrap made. The chat
