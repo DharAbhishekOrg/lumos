@@ -175,16 +175,11 @@ struct NearbyTab: View {
                     .font(.callout)
                     .foregroundColor(Color(LumosTokens.Color.ink))
             }
-            Text("You can turn this off at any time and it stops immediately.")
+            // One way to stop, in one place on every tab (2027-01-01, as on Android):
+            // Stop Nearby in the bar at the top, which stays put while the list scrolls.
+            Text("Stop Nearby, at the top, turns this off at once.")
                 .font(.callout)
                 .foregroundColor(Color(LumosTokens.Color.inkMuted))
-            Button {
-                model.turnOff()
-            } label: {
-                Text("Turn off")
-            }
-            .buttonStyle(LumosSecondaryButtonStyle())
-            .padding(.top, 4)
             if model.meetByCode != nil {
                 // WP-06 S11c2 (ADR-019): for two people whose phones cannot find each other.
                 Button {

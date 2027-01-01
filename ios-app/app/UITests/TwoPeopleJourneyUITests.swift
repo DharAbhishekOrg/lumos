@@ -40,7 +40,8 @@ extension PersonJourneyUITests {
     func testTwoPeopleInOneRoomFindEachOther() throws {
         meetsAanya()
         step("When they turn it off") {
-            scrollTo(app.buttons["Turn off"]).tap()
+            sees(app.buttons["Stop Nearby"], "Stop Nearby")
+            app.buttons["Stop Nearby"].tap()
         }
         step("Then Lumos says they are not visible") {
             sees(app.staticTexts["You're not visible"], "You're not visible")
@@ -82,8 +83,8 @@ extension PersonJourneyUITests {
     /// J6b, SRS-NBY-003 and SRS-NBY-017: while visible, every tab says so; one tap on any tab stops it everywhere.
     func testVisibleOnEveryTabAndOneTapAnywhereStopsIt() throws {
         meetsAanya()
-        step("Then Matches, Chats and Profile each say they are visible, with Stop Nearby") {
-            for name in ["Matches", "Chats", "Profile"] {
+        step("Then every tab, Nearby too, says they are visible, with Stop Nearby in the same place") {
+            for name in ["Nearby", "Matches", "Chats", "Profile"] {
                 tab(name).tap()
                 sees(app.staticTexts["You are visible to people nearby"], "the visible bar on \(name)")
                 isWhole(app.buttons["Stop Nearby"], "Stop Nearby on \(name)")
@@ -135,7 +136,7 @@ extension PersonJourneyUITests {
         }
         step("Then they are visible, with a way to turn it off") {
             sees(app.staticTexts["Visible to people here"], "Visible to people here")
-            sees(scrollTo(app.buttons["Turn off"]), "Turn off")
+            sees(app.buttons["Stop Nearby"], "Stop Nearby, in the bar at the top")
         }
         step("Then Aanya appears as someone nearby, after a real handshake between the phones") {
             let card = app.staticTexts["Someone nearby"]

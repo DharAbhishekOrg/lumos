@@ -75,7 +75,6 @@
         you install it, not when it updates, not when you restart your phone, and not when you
         allow Bluetooth. Only you turn it on.</string>
     <string name="visibility_turn_on">Turn on Visible Nearby</string>
-    <string name="visibility_turn_off">Turn off</string>
 
     <!-- Recovery setup (SRS-ONB-007, SRS-DAT-004) -->
     <string name="recovery_setup_title">Save a copy of your Lumos content</string>

@@ -107,7 +107,7 @@ struct HomeScreen: View {
 
     var body: some View {
         TabView {
-            NavigationView { NearbyTab(model: nearby) }
+            NavigationView { NearbyTab(model: nearby).visibleBar(nearby) }
                 .navigationViewStyle(.stack)
                 .tabItem { Label("Nearby", systemImage: "dot.radiowaves.left.and.right") }
             NavigationView { MatchesTab(rows: model.lists.matches, home: model).visibleBar(nearby) }
@@ -127,8 +127,9 @@ struct HomeScreen: View {
 }
 
 /// While the radio is really advertising, a bar above the tab's content says
-/// so and offers the one-action stop (SRS-NBY-003, SRS-NBY-017). The Nearby
-/// tab shows its own controls, so the bar goes on the other tabs.
+/// so and offers the one-action stop (SRS-NBY-003, SRS-NBY-017), on every tab,
+/// Nearby included: the one way to stop, in the same place everywhere, as on
+/// Android (2027-01-01; the Nearby card's own Turn off was a second way).
 private struct VisibleBar: ViewModifier {
     @ObservedObject var nearby: VisibilityModel
 
