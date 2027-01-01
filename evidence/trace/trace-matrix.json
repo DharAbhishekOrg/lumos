@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -725,9 +725,7 @@
     "java:app-dev:ConsentLinkTest.someoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem",
     "java:app-dev:ConsentLinkTest.someoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline",
     "swift:LumosAppShell:ConsentLinkTests.testSomeoneWhoDialledFirstIsSentTheRequestOnceThisPhoneReachesThem",
-    "swift:LumosAppShell:ConsentLinkTests.testSomeoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing"
+    "swift:LumosAppShell:ConsentLinkTests.testSomeoneWhoDialledFirstAndIsNeverReachedIsUnreachableAtTheDeadline"
    ],
    "evidence": [],
    "adr": [
@@ -756,8 +754,6 @@
     "swift:LumosProtocolConformance:MatchConformanceTests.testCommittedWireCasesReproduceByteForByte",
     "java:app-dev:ConsentDeskTest.aRequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
     "swift:LumosAppShell:ConsentDeskTests.testARequestCarriesOnlyWhatTheAskerShowsAndBothYesesMakeOneMoment",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing",
     "java:app-dev:ConsentDeskTest.aRequestAndAMatchMomentOutlastARadioPauseAndGoOnlyWithVisibleNearby"
    ],
    "evidence": [],
@@ -1733,10 +1729,7 @@
     "java:app-dev:VisibleNearbyDurationTest.aCustomDurationIsHeldToTheRegisterBounds",
     "java:app-dev:VisibleNearbyDurationTest.untilVenueExitEndsOnTheVenueEventAndOnlyThen",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.anotherDayAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
-    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.twoPeopleInOneRoomFindEachOther",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing"
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile"
    ],
    "evidence": [],
    "adr": [
@@ -1803,10 +1796,7 @@
     "go:protocol/adv:TestLayoutMatchesADR002",
     "go:protocol/adv:TestNoProhibitedContentCapacity",
     "java:protocol-conformance:CryptoConformanceTest.advertisement",
-    "swift:LumosProtocolConformance:CryptoConformanceTests.testAdvertisementScheduleAndNegatives",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.twoPeopleInOneRoomFindEachOther",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing"
+    "swift:LumosProtocolConformance:CryptoConformanceTests.testAdvertisementScheduleAndNegatives"
    ],
    "evidence": [],
    "adr": [
@@ -3685,7 +3675,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6751,7 +6741,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6761,7 +6751,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6771,7 +6761,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6795,7 +6785,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6817,7 +6807,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6836,7 +6826,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6846,7 +6836,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6856,7 +6846,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6866,7 +6856,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6876,7 +6866,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6886,7 +6876,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -6896,7 +6886,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -7579,7 +7569,7 @@
     "evidence/wp01/owner-laptop-run-2026-11-30.md"
    ],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -7679,7 +7669,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8817,7 +8807,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8827,7 +8817,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8847,7 +8837,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8857,7 +8847,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8867,7 +8857,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8877,7 +8867,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8899,7 +8889,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8909,7 +8899,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8919,7 +8909,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8929,7 +8919,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8939,7 +8929,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -8949,7 +8939,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -9163,7 +9153,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -10181,7 +10171,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -10256,7 +10246,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -10279,7 +10269,7 @@
     "ADR-010",
     "ADR-011"
    ],
-   "last_commit": "93d2ee0",
+   "last_commit": "fcf529a",
    "updated": "2027-01-01"
   },
   {
@@ -10666,10 +10656,7 @@
     "swift:LumosProtocolConformance:FramingConformanceTests.testFrameRoundtripReproducesCommittedBytes",
     "swift:LumosProtocolConformance:IdentityBindingConformanceTests.testPositivesDeriveVerifyAndRoundTrip",
     "swift:LumosProtocolConformance:RemoteTextConformanceTests.testEveryTextEventDecodesAndReencodesByteForByte",
-    "swift:LumosProtocolConformance:RemoteTextConformanceTests.testTheScriptedSessionReplaysByteForByte",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.twoPeopleInOneRoomFindEachOther",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing"
+    "swift:LumosProtocolConformance:RemoteTextConformanceTests.testTheScriptedSessionReplaysByteForByte"
    ],
    "evidence": [
     "ci:conformance#31528127667"
