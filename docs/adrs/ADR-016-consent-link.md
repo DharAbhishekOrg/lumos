@@ -59,6 +59,7 @@ The next screens need more than a card. When Asha taps **Interested** on Ravi's 
 - An old v1 phone cannot read a v2 HELLO at all, so it never becomes a card for a v2 phone and nothing can be queued for it.
 - A dial that fails reports "unreachable" at once; an item that cannot be dialled in time gives up at PRESENCE_AGEOUT_SEC. Stop forgets every item and address.
 - **2026-12-31, from the two-person journey:** a person can become a card because their phone dialled this one. This phone then has their card but no address for them. Until now the item was refused, so Interested said "couldn't reach them" while the person was right there. Now the item waits, undialled and spending no link budget, until this phone's own verified link to them teaches the address. It then goes as usual, or it gives up at PRESENCE_AGEOUT_SEC as any waiting item does. Nothing about who can be sent an item changes: they must still be on a card now (SRS-MAT-001), and addresses are still learnt only from this phone's own verified links. Both engines.
+- **2026-01-01, from the two-person journey:** the receiver's waiting request aged out 90 s after it arrived, so it vanished while the asker was still right there and the person was still deciding. It now ages out PRESENCE_AGEOUT_SEC after the asker was last on a card: a person who has left is dropped as before, and a person still here keeps their request however long the answer takes. Both phones.
 
 ## Decision
 

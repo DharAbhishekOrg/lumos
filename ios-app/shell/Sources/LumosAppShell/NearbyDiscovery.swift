@@ -239,8 +239,11 @@ public final class NearbyDiscovery: @unchecked Sendable {
             self.engine.tick(nowMillis: now)
             self.lan?.resight()
             self.wifiEngine?.tick(nowMillis: now)
+            // Who is on a card now, read here where the engines live: a request
+            // from someone still here does not age out.
+            let onCards = Set(self.engine.cards.map(\.peerKey) + (self.wifiEngine?.cards.map(\.peerKey) ?? []))
             self.storage.async {
-                self.desk?.ageOut(nowMillis: now)
+                self.desk?.ageOut(nowMillis: now, onCards: onCards)
                 self.publish()
             }
         }

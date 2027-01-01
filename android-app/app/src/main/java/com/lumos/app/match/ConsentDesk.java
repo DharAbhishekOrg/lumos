@@ -144,6 +144,8 @@ public final class ConsentDesk {
     private final Map<String, Long> inboundSequence = new HashMap<>();
     private final Map<String, Sent> sent = new HashMap<>();
     private final Map<String, Incoming> incoming = new LinkedHashMap<>();
+    private final Map<String, Long> seenAt = new HashMap<>(); // when each asker was last on a card
+
     private final Map<String, String> names = new HashMap<>();
     private Moment moment;
     /** A frame header's message id length. */
@@ -503,12 +505,20 @@ public final class ConsentDesk {
     }
 
     /**
-     * Drops requests older than the age-out bound: they have left (ADR-016).
+     * Drops the requests of people not seen on a card for the age-out bound: they have left
+     * (ADR-016). Someone still on a card is still there (from receipt, a request vanished after
+     * 90 s with the asker right there; 2026-01-01).
      *
      * @param nowMillis now
+     * @param onCards the card keys shown now
      */
-    public void ageOut(final long nowMillis) {
-        if (incoming.values().removeIf(i -> nowMillis - i.receivedAtMillis() > AGE_OUT_MILLIS)) {
+    public void ageOut(final long nowMillis, final Set<String> onCards) {
+        incoming.keySet().stream().filter(onCards::contains).forEach(k -> seenAt.put(k, nowMillis));
+        final boolean dropped = incoming.values()
+                .removeIf(i -> nowMillis - Math.max(i.receivedAtMillis(), seenAt.getOrDefault(i.peerKey(), 0L))
+                        > AGE_OUT_MILLIS);
+        seenAt.keySet().retainAll(incoming.keySet());
+        if (dropped) {
             publish();
         }
     }
@@ -519,6 +529,7 @@ public final class ConsentDesk {
         inboundSequence.clear();
         sent.clear();
         incoming.clear();
+        seenAt.clear();
         names.clear();
         moment = null;
         reachableNow.clear();
