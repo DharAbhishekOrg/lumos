@@ -303,6 +303,22 @@ jobs:
           exit "$status"
 
 
+      # An app that crashes in the simulator leaves its report on the Mac, in
+      # ~/Library/Logs/DiagnosticReports (the first-day journey crashed in
+      # run 53144611213 with no report kept). Lumos's own reports only.
+      - name: keep Lumos crash reports
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/crashes"
+          find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 2 -name 'Lumos*' -newer "$GITHUB_WORKSPACE/.git/HEAD" \
+            -exec cp {} "$RUNNER_TEMP/crashes/" \; 2>/dev/null || true
+          ls -la "$RUNNER_TEMP/crashes"
+          for f in "$RUNNER_TEMP"/crashes/*; do
+            [ -f "$f" ] || continue
+            echo "== $f"
+            grep -E '"exception"|"termination"|"faultingThread"|"type"|"signal"|"codes"|"indicator"' "$f" | head -12 || true
+          done
+
       - name: upload the journey log
         if: always()
         uses: actions/upload-artifact@v7
@@ -313,4 +329,5 @@ jobs:
             ${{ runner.temp }}/build-for-testing.log
             ${{ runner.temp }}/stall-*.txt
             ${{ runner.temp }}/flight.log
+            ${{ runner.temp }}/crashes/
           if-no-files-found: ignore
