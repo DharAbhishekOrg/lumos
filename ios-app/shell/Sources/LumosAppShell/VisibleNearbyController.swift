@@ -57,6 +57,7 @@ public final class VisibleNearbyController {
     private let onFailure: @Sendable (BleAdvertiseFailure) -> Void
     private var foreground = true
     private var paused: () -> Bool = { false }
+    private var whenOff: () -> Void = {}
 
     /// - Parameters:
     ///   - visibility: the persisted state
@@ -80,6 +81,13 @@ public final class VisibleNearbyController {
         paused = killed
     }
 
+    /// Runs each time Visible Nearby goes from on to off, however it ends: the
+    /// person, the window, the kill switch or a radio refusal. Leaving the
+    /// screen only pauses the radio and does not count.
+    public func whenOff(_ ended: @escaping () -> Void) {
+        whenOff = ended
+    }
+
     /// Re-evaluates, and starts or stops the radio to match.
     public func refresh() {
         if indicator.visible && paused() {
@@ -94,6 +102,7 @@ public final class VisibleNearbyController {
             endedOnItsOwn = true
         }
         syncRadio()
+        if was && !indicator.visible { whenOff() }
     }
 
     /// The person chose to be visible for this while.

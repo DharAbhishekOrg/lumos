@@ -203,6 +203,26 @@ final class VisibleNearbyControllerTests: XCTestCase {
         XCTAssertFalse(controller.endedOnItsOwn, "turned off by the person, not by itself")
     }
 
+    func testVisibleNearbyEndingIsReportedEachTimeButLeavingTheScreenIsNot() {
+        // The two-person journey's finding (2027-01-01): a pause of the radio threw
+        // away a waiting request. Only a real end of Visible Nearby may.
+        var ends = 0
+        controller.whenOff { ends += 1 }
+        controller.turnOn(.defaultSession)
+        controller.setForeground(false)
+        controller.setForeground(true)
+        XCTAssertEqual(ends, 0, "off screen for a moment: not an end")
+        controller.turnOff()
+        XCTAssertEqual(ends, 1, "turned off by the person")
+        controller.turnOff()
+        XCTAssertEqual(ends, 1, "already off: once")
+        controller.turnOn(.defaultSession)
+        controller.setForeground(false)
+        clock.advance(hour)
+        controller.refresh()
+        XCTAssertEqual(ends, 2, "the window ran out while off screen")
+    }
+
     func testBluetoothNotAllowedTurnsVisibilityOffAndSaysWhy() {
         controller.turnOn(.defaultSession)
         controller.radioFailed(.unauthorized)

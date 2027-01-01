@@ -53,9 +53,6 @@ public final class FirstDayJourneyInstrumentedTest extends JourneyBase {
 
     private static final String PERMISSION_UI = "com.android.permissioncontroller";
     private static final String NAME = "Asha";
-    private static final float LARGEST_TEXT = 2.0f; // lumoslint:allow-literal - Android's largest font scale
-    private static final String SMALL_PHONE = "720x1280 320"; // lumoslint:allow-literal - 360 by 640 dp
-    private static final String TABLET = "1600x2560 320"; // lumoslint:allow-literal - 800 by 1280 dp
 
     /** J1 to J6, J9: install, onboard, look around, fill the profile, Nearby, the wipe guard, reopen. */
     @Test

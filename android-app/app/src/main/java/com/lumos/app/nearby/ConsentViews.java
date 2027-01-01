@@ -30,6 +30,7 @@ final class ConsentViews {
     private final View root;
     private final NearbyHost host;
     private String momentShowing;
+    private int requestsShown;
 
     ConsentViews(final View root, final NearbyHost host) {
         this.root = root;
@@ -50,6 +51,15 @@ final class ConsentViews {
             requests.addView(card);
         }
         requests.setVisibility(snapshot.incoming().isEmpty() ? View.GONE : View.VISIBLE);
+        // A new request is the one thing not to miss: bring the top of the page,
+        // where requests are, into view, wherever the person had scrolled to.
+        if (snapshot.incoming().size() > requestsShown) {
+            final View scroll = root.findViewById(R.id.nearby_scroll);
+            if (scroll != null) {
+                scroll.post(() -> scroll.scrollTo(0, 0));
+            }
+        }
+        requestsShown = snapshot.incoming().size();
         final ConsentDesk.Moment moment = snapshot.moment();
         if (moment != null && !moment.matchIdHex().equals(momentShowing)) {
             momentShowing = moment.matchIdHex();

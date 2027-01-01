@@ -239,8 +239,11 @@ public final class NearbyDiscovery: @unchecked Sendable {
             self.engine.tick(nowMillis: now)
             self.lan?.resight()
             self.wifiEngine?.tick(nowMillis: now)
+            // Who is on a card now, read here where the engines live: a request
+            // from someone still here does not age out.
+            let onCards = Set(self.engine.cards.map(\.peerKey) + (self.wifiEngine?.cards.map(\.peerKey) ?? []))
             self.storage.async {
-                self.desk?.ageOut(nowMillis: now)
+                self.desk?.ageOut(nowMillis: now, onCards: onCards)
                 self.publish()
             }
         }
@@ -299,8 +302,10 @@ public final class NearbyDiscovery: @unchecked Sendable {
             self.feed = nil
             self.publishLadderStep(0)
             self.feedPresence.clear()
-            // ADR-016: requests live in memory only, and go with Visible Nearby.
-            self.desk?.clear()
+            // The links go with the radio. Requests live in memory only and go
+            // with Visible Nearby itself (ADR-016), not when the app leaves the
+            // screen for a moment.
+            self.desk?.radioStopped()
             self.changed()
         }
     }

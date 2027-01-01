@@ -127,6 +127,39 @@ final class ConsentDeskTests: XCTestCase {
         XCTAssertEqual(asha.sentClasses.count, before, "a limited request sends nothing")
     }
 
+    func testARequestStaysWhileTheAskerIsStillOnACardAndAgesOutFromWhenTheyLeft() throws {
+        // The two-person journey's finding (2027-01-01): measured from receipt, a
+        // request vanished after 90 s with the asker right there.
+        let (asha, ravi) = try pair()
+        let bound = Int64(LumosConstants.presenceAgeoutSecDefault) * 1000
+        asha.desk.interested(peerKey: ravi.me, nowMillis: Self.now)
+        ravi.desk.ageOut(nowMillis: Self.now + bound + 1, onCards: [asha.me])
+        XCTAssertEqual(ravi.desk.snapshot.incoming.count, 1, "she is still on a card: still there")
+        ravi.desk.ageOut(nowMillis: Self.now + 3 * bound, onCards: [asha.me])
+        XCTAssertEqual(ravi.desk.snapshot.incoming.count, 1, "however long the answer takes")
+        ravi.desk.ageOut(nowMillis: Self.now + 4 * bound, onCards: [])
+        XCTAssertEqual(ravi.desk.snapshot.incoming.count, 1, "her card went only just now")
+        ravi.desk.ageOut(nowMillis: Self.now + 5 * bound + 1, onCards: [])
+        XCTAssertTrue(ravi.desk.snapshot.incoming.isEmpty, "gone for the bound: she has left")
+    }
+
+    func testARequestAndAMatchMomentOutlastARadioPauseAndGoOnlyWithVisibleNearby() throws {
+        // The two-person journey's finding (2027-01-01): a pause of the radio (the app
+        // off screen for a moment) threw away the request she had sent.
+        let (asha, ravi) = try pair()
+        asha.desk.interested(peerKey: ravi.me, nowMillis: Self.now)
+        ravi.desk.radioStopped()
+        XCTAssertEqual(ravi.desk.snapshot.incoming.count, 1, "still waiting for his answer")
+        ravi.desk.interested(peerKey: asha.me, nowMillis: Self.now + 1)
+        XCTAssertNotNil(ravi.desk.snapshot.moment, "his yes after the pause still matches")
+        XCTAssertNotNil(asha.desk.snapshot.moment)
+        ravi.desk.radioStopped()
+        XCTAssertNotNil(ravi.desk.snapshot.moment, "the moment still shows after a pause")
+        ravi.desk.clear()
+        XCTAssertNil(ravi.desk.snapshot.moment, "Visible Nearby off: all of it goes")
+        XCTAssertTrue(ravi.desk.snapshot.incoming.isEmpty)
+    }
+
     func testWaitingRequestsAgeOutAndVisibleNearbyOffForgetsEverything() throws {
         let (asha, ravi) = try pair()
         asha.desk.interested(peerKey: ravi.me, nowMillis: Self.now)

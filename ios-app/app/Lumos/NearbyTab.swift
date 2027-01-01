@@ -103,6 +103,17 @@ struct NearbyTab: View {
 
     var body: some View {
         List {
+            // Someone interested in you first (2027-01-01, as on Android): below the
+            // controls it could sit out of sight at a large text size.
+            if !model.consent.incoming.isEmpty {
+                Section {
+                    IncomingRequests(incoming: model.consent.incoming) { key, yes in
+                        if yes { model.interested(key) } else { model.notNow(key) }
+                    }
+                } header: {
+                    Text("Interested in you")
+                }
+            }
             // Design v2 (2026-12-15): not visible is a quiet hero with one main action; visible is a
             // tonal card with the end time. The full wording lives in the "How this works" sheet.
             Section {
@@ -117,15 +128,6 @@ struct NearbyTab: View {
             }
             if let problem = model.problem {
                 Section { Text(problemText(problem)).foregroundColor(.red) }
-            }
-            if !model.consent.incoming.isEmpty {
-                Section {
-                    IncomingRequests(incoming: model.consent.incoming) { key, yes in
-                        if yes { model.interested(key) } else { model.notNow(key) }
-                    }
-                } header: {
-                    Text("Interested in you")
-                }
             }
             Section {
                 PeopleNearby(

@@ -146,6 +146,141 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         });
     }
 
+    /**
+     * J6b, SRS-NBY-003 and SRS-NBY-017 on the real app: while visible, every tab says so; one tap on
+     * any tab stops it everywhere, and nobody is shown once nobody can see them.
+     */
+    @Test
+    public void visibleOnEveryTabAndOneTapAnywhereStopsIt() throws Exception {
+        meetsAanya();
+        steps.then("Matches, Chats and Profile each say they are visible, with Stop Nearby whole on screen", () -> {
+            for (final String name : new String[] {"tab_matches", "tab_chats", "tab_profile"}) {
+                steps.taps(tab(name), name);
+                steps.isWholeOnScreen(steps.sees(steps.id("home_visible_bar"), "the visible bar"), "the bar");
+                steps.isWholeOnScreen(steps.sees(steps.id("home_visible_stop"), "Stop Nearby"), "Stop Nearby");
+            }
+        });
+        steps.when("on Chats they tap Stop Nearby", () -> {
+            steps.taps(tab("tab_chats"), "the Chats tab");
+            steps.taps(steps.id("home_visible_stop"), "Stop Nearby");
+        });
+        steps.then("the bar goes from every tab", () -> {
+            for (final String name : new String[] {"tab_matches", "tab_chats", "tab_profile"}) {
+                steps.taps(tab(name), name);
+                steps.doesNotSee(steps.id("home_visible_bar"), "the visible bar");
+            }
+        });
+        steps.then("Nearby says they are not visible, and Aanya's card is gone with it", () -> {
+            steps.taps(tab("tab_nearby"), "the Nearby tab");
+            steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.doesNotSee(steps.words(R.string.nearby_card_title), "her card");
+        });
+    }
+
+    /** SRS-NBY-012: Hide removes her card silently, and she stays hidden while she is still in range. */
+    @Test
+    public void hidingAanyaIsSilentAndSheStaysHidden() throws Exception {
+        meetsAanya();
+        steps.when(
+                "they tap Hide on her card",
+                () -> steps.scrollsTo(steps.words(R.string.nearby_card_hide), "Hide")
+                        .click());
+        steps.then("her card goes", () -> steps.doesNotSee(steps.words(R.string.nearby_card_title), "her card"));
+        steps.then("she stays hidden while her phone is still in range, saying hello every second", () -> {
+            final int links = room.linksOpened();
+            Thread.sleep(QUIET_MS);
+            steps.doesNotSee(steps.words(R.string.nearby_card_title), "her card, back again");
+            assertTrue("her phone was still there all along", room.linksOpened() >= links);
+        });
+        steps.then("nothing reached her: no request, no match, and her phone still sees theirs as before", () -> {
+            assertTrue("nothing came to her", incoming().isEmpty());
+            assertNull("no match on her phone", momentOnHerPhone());
+            // Hiding told her phone nothing: it still has their card.
+            JourneySteps.eventually(() -> !aanyaSees().isEmpty(), "their card, still on her phone");
+        });
+    }
+
+    /** At the largest text size: the card, the request sent and the match moment fit and can be tapped. */
+    @Test
+    public void theMatchAtTheLargestTextSize() throws Exception {
+        steps.given("a phone set to the largest text size", () -> textSize(LARGEST_TEXT));
+        meetsAanya();
+        steps.then("her card's Interested and Hide are whole on screen", () -> {
+            steps.isWholeOnScreen(
+                    steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested"), "Interested");
+            steps.isWholeOnScreen(steps.scrollsTo(steps.words(R.string.nearby_card_hide), "Hide"), "Hide");
+        });
+        steps.when("they tap Interested and Aanya says yes", () -> {
+            steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested")
+                    .click();
+            JourneySteps.eventually(() -> room.aanya().incoming().size() == 1, "the request on her phone");
+            room.aanya().interestedIn(room.aanya().incoming().get(0).peerKey());
+        });
+        steps.then("the match moment is whole: its title, the code and OK, every one named and big enough", () -> {
+            steps.sees(steps.words(R.string.match_title), "It's a match", FOUND_MS);
+            JourneySteps.eventually(() -> momentOnHerPhone() != null, "the match on her phone");
+            final String code = String.join(" ", momentOnHerPhone().token().emoji());
+            steps.isWholeOnScreen(steps.sees(By.textContains(code), "the code"), "the code");
+            steps.isWholeOnScreen(steps.sees(By.text(context.getString(R.string.match_ok)), "OK"), "OK");
+            steps.everyTappableThingIsNamedAndBigEnough("the match moment at the largest text");
+        });
+    }
+
+    /** On a small phone, a tablet and in landscape: a request and its two answers fit and can be tapped. */
+    @Test
+    public void aRequestOnASmallPhoneATabletAndInLandscape() throws Exception {
+        steps.given("a small phone (360 by 640 dp)", () -> screen(SMALL_PHONE));
+        meetsAanya();
+        steps.when("Aanya's phone meets theirs and she taps Interested", () -> {
+            JourneySteps.eventually(() -> !aanyaSees().isEmpty(), "their card on her phone");
+            room.aanya().interestedIn(aanyaSees().get(0));
+        });
+        steps.then("the request and its answers are whole on the small phone", this::theRequestIsWhole);
+        steps.when("the same screen is on a tablet (800 by 1280 dp)", () -> screen(TABLET));
+        steps.then("the request and its answers are whole on the tablet", this::theRequestIsWhole);
+        steps.when("the small phone is turned on its side", () -> {
+            screen(SMALL_PHONE);
+            steps.device().setOrientationLeft();
+        });
+        steps.then("the request and its answers are whole in landscape", this::theRequestIsWhole);
+        steps.when(
+                "they tap Not now",
+                () -> steps.scrollsTo(By.text(context.getString(R.string.nearby_request_no)), "Not now")
+                        .click());
+        steps.then(
+                "the request goes", () -> steps.doesNotSee(steps.words(R.string.nearby_request_title), "the request"));
+    }
+
+    private boolean herCardIsOnTheList() {
+        return isOnThePage(steps.words(R.string.nearby_card_title));
+    }
+
+    private boolean isOnThePage(final androidx.test.uiautomator.BySelector what) {
+        try {
+            steps.scrollsTo(what, what.toString());
+            return true;
+        } catch (final AssertionError notYet) {
+            return false;
+        }
+    }
+
+    private void theRequestIsWhole() throws Exception {
+        // After the screen changes size Android builds the page again and puts the
+        // scroll back where it was: look for the request as a person does, scrolling.
+        // (The radio pauses while the page is rebuilt; that pause used to throw the
+        // request away, 2027-01-01.)
+        steps.waitsFor(() -> isOnThePage(steps.words(R.string.nearby_request_title)), "Someone nearby is interested");
+        steps.isWholeOnScreen(
+                steps.scrollsTo(steps.words(R.string.nearby_request_title), "Someone nearby is interested"),
+                "the request's title");
+        steps.isWholeOnScreen(steps.scrollsTo(By.text("Aanya"), "her name"), "her name");
+        steps.isWholeOnScreen(
+                steps.scrollsTo(By.text(context.getString(R.string.nearby_request_yes)), "Interested"), "Interested");
+        steps.isWholeOnScreen(
+                steps.scrollsTo(By.text(context.getString(R.string.nearby_request_no)), "Not now"), "Not now");
+        steps.everyTappableThingIsNamedAndBigEnough("a request");
+    }
+
     /** Set up, go visible, and see Aanya's card after her phone answered. */
     private void meetsAanya() throws Exception {
         steps.given(
@@ -165,7 +300,9 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         });
         steps.then("they are visible, with a way to stop", () -> steps.scrollsTo(steps.id("stop_nearby"), "Stop"));
         steps.then("Aanya appears as someone nearby, after a real handshake between the phones", () -> {
-            steps.sees(steps.words(R.string.nearby_card_title), "Someone nearby", FOUND_MS);
+            // At the largest text size her card is below the visible controls: look for it as a
+            // person does, scrolling, until it has arrived.
+            JourneySteps.eventually(this::herCardIsOnTheList, "Someone nearby, on the Nearby list");
             // Either phone may dial first: the card needs one link and its HELLO.
             assertTrue("a link opened between the phones", room.linksOpened() >= 1);
             steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested");
