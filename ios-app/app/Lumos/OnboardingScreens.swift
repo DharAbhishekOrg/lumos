@@ -287,12 +287,17 @@ struct IdentityScreen: View {
 /// two characters the person can read out, never a message or anything of theirs.
 struct FailureScreen: View {
     let code: String
+    /// Set when the failure is a set-up that can simply be tried again (J1d).
+    var retry: (() -> Void)?
 
     var body: some View {
         StepLayout {
             Heading(text: "Something went wrong")
             if code.hasPrefix(BootFailure.storage.code) {
                 Text("Your iPhone is almost full. Free up some space, then close Lumos and open it again.")
+                    .font(.body)
+            } else if retry != nil {
+                Text("Lumos could not finish setting up on this phone. Nothing was sent anywhere. Try again.")
                     .font(.body)
             } else {
                 Text("Lumos could not finish setting up on this phone. Close the app and open it again.")
@@ -303,7 +308,12 @@ struct FailureScreen: View {
                 .foregroundColor(.secondary)
                 .textSelection(.enabled)
         } action: {
-            EmptyView()
+            if let retry {
+                Button("Try again", action: retry)
+                    .buttonStyle(LumosPrimaryButtonStyle())
+            } else {
+                EmptyView()
+            }
         }
     }
 }

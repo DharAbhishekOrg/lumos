@@ -111,7 +111,7 @@ struct RootView: View {
                     FailureScreen(code: BootFailure.assembly.code)
                 }
             case .failed(let code):
-                FailureScreen(code: code)
+                FailureScreen(code: code, retry: model.canRetrySetUp ? { model.retrySetUp() } : nil)
             }
         }
         .onAppear { model.start() }
@@ -160,9 +160,41 @@ extension BootConfig {
         // The folder is made by AppBoot.openStore, on a lane (Q2b).
         let folder = support.appendingPathComponent("Lumos", isDirectory: true)
         let relay = Bundle.main.object(forInfoDictionaryKey: "LumosRelayBaseURL") as? String ?? ""
+        var vault: KeyRootVault = KeychainKeyRootVault()
+        #if DEBUG
+            // J1d on a simulator: a Staging launch may make the Keychain refuse the
+            // first save of the key root, so set-up really fails once and Try
+            // again then really succeeds. The App Store build has no such switch.
+            if CommandLine.arguments.contains("-lumosFailSetUpOnce") { vault = FailsFirstSave(vault) }
+        #endif
         return BootConfig(
             relayBaseURL: relay,
             databaseURL: folder.appendingPathComponent("lumos.sqlite"),
-            vault: KeychainKeyRootVault())
+            vault: vault)
     }
 }
+
+#if DEBUG
+    /// Staging only: a key vault whose first save fails, as a full or locked Keychain would.
+    private final class FailsFirstSave: KeyRootVault, @unchecked Sendable {
+        private struct Refused: Error {}
+        private let base: KeyRootVault
+        private let lock = NSLock()
+        private var refused = false
+
+        init(_ base: KeyRootVault) { self.base = base }
+
+        func load() throws -> Data? { try base.load() }
+
+        func save(_ record: Data) throws {
+            lock.lock()
+            let first = !refused
+            refused = true
+            lock.unlock()
+            if first { throw Refused() }
+            try base.save(record)
+        }
+
+        func delete() throws { try base.delete() }
+    }
+#endif

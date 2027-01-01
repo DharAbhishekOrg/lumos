@@ -41,7 +41,8 @@ final class PersonJourneyUITests: XCTestCase {
         // a terminate could hang for many minutes; run 52848567428).
         // A two-person journey launches with its room here (one launch, not a
         // relaunch after the wipe: run 52971655589 lost the app after one).
-        app.launchArguments = ["-lumosForgetAgeRefusal"] + Self.roomArguments(for: name)
+        app.launchArguments =
+            ["-lumosForgetAgeRefusal"] + Self.roomArguments(for: name) + Self.edgeArguments(for: name)
         app.launch()
         launchedWith = app.launchArguments
         var screen = waitForEither(app.staticTexts["How old are you?"], tab("Nearby"))
@@ -303,6 +304,16 @@ final class PersonJourneyUITests: XCTestCase {
     // MARK: - Shared journeys
 
     func onboards(checkWhole: Bool) {
+        acceptsTheDocuments(checkWhole: checkWhole)
+        step("Then Lumos sets up on the phone and home opens on Nearby, not visible to anyone") {
+            sees(tab("Nearby"), "home")
+            sees(app.staticTexts["You're not visible"], "You're not visible")
+            XCTAssertFalse(app.staticTexts["You are visible to people nearby"].exists, "not visible")
+        }
+    }
+
+    /// Onboarding up to the moment set-up starts: the age gate, the documents, accept.
+    func acceptsTheDocuments(checkWhole: Bool) {
         step("Given a phone that has never had Lumos, opened") {
             opensLumos()
             sees(app.staticTexts["How old are you?"], "the age gate")
@@ -335,11 +346,6 @@ final class PersonJourneyUITests: XCTestCase {
         }
         step("When they accept the documents") {
             app.buttons["I have read these and I accept them"].tap()
-        }
-        step("Then Lumos sets up on the phone and home opens on Nearby, not visible to anyone") {
-            sees(tab("Nearby"), "home")
-            sees(app.staticTexts["You're not visible"], "You're not visible")
-            XCTAssertFalse(app.staticTexts["You are visible to people nearby"].exists, "not visible")
         }
     }
 
