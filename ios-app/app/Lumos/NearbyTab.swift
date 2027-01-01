@@ -78,15 +78,19 @@ final class VisibilityModel: ObservableObject {
     func notNow(_ peerKey: String) { desk.notNow(peerKey: peerKey) { [weak self] next in self?.show(next) } }
     func momentShown() { desk.momentShown { [weak self] next in self?.show(next) } }
 
+    /// Publishes only what changed. Discovery reports every second, and each
+    /// assignment redrew every screen watching this model, the other tabs'
+    /// bars included, even when nothing had changed; under XCTest the app then
+    /// never went idle (2027-01-01).
     private func show(_ next: NearbyDesk.Snapshot) {
-        indicator = next.indicator
-        problem = next.problem
-        endedOnItsOwn = next.endedOnItsOwn
-        advertising = next.advertising
-        consent = next.consent
-        feed = next.feed
-        profileNeeded = next.profileNeeded
-        scanSaving = next.scanSaving
+        if indicator != next.indicator { indicator = next.indicator }
+        if problem != next.problem { problem = next.problem }
+        if endedOnItsOwn != next.endedOnItsOwn { endedOnItsOwn = next.endedOnItsOwn }
+        if advertising != next.advertising { advertising = next.advertising }
+        if consent != next.consent { consent = next.consent }
+        if feed != next.feed { feed = next.feed }
+        if profileNeeded != next.profileNeeded { profileNeeded = next.profileNeeded }
+        if scanSaving != next.scanSaving { scanSaving = next.scanSaving }
     }
 }
 

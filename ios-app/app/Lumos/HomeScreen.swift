@@ -83,10 +83,12 @@ final class HomeModel: ObservableObject {
     /// Shows what the lane read, without storing the switch again.
     private func show(_ snapshot: HomeFeed.Snapshot?) {
         guard let snapshot else { return }
-        lists = snapshot.lists
+        // Only what changed: this runs every five seconds, and an unchanged
+        // assignment still redraws every tab (2027-01-01).
+        if lists != snapshot.lists { lists = snapshot.lists }
         showingStored = true
-        readReceiptsKnown = snapshot.readReceipts != nil
-        readReceiptsOn = snapshot.readReceipts ?? false
+        if readReceiptsKnown != (snapshot.readReceipts != nil) { readReceiptsKnown = snapshot.readReceipts != nil }
+        if readReceiptsOn != (snapshot.readReceipts ?? false) { readReceiptsOn = snapshot.readReceipts ?? false }
         showingStored = false
     }
 

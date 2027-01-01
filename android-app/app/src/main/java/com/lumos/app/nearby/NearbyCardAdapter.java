@@ -55,6 +55,11 @@ public final class NearbyCardAdapter extends RecyclerView.Adapter<NearbyCardAdap
      */
     @SuppressWarnings("NotifyDataSetChanged")
     public void submit(final List<PresenceTable.Card> latest) {
+        if (cards.equals(latest)) {
+            // The screen redraws every second while discovery runs; rebinding the
+            // same cards moved TalkBack's place and could drop a tap (2027-01-01).
+            return;
+        }
         cards.clear();
         cards.addAll(latest);
         // A venue-sized list is at most a few hundred stable rows; full

@@ -55,9 +55,10 @@ final class ConversationModel: ObservableObject {
             closed = true
             return
         }
-        rows = snapshot.rows
-        reachLine = snapshot.reachLine
-        offlineLine = snapshot.offlineLine
+        // Only what changed: this runs every three seconds (2027-01-01).
+        if rows != snapshot.rows { rows = snapshot.rows }
+        if reachLine != snapshot.reachLine { reachLine = snapshot.reachLine }
+        if offlineLine != snapshot.offlineLine { offlineLine = snapshot.offlineLine }
     }
 
     var canSend: Bool { !sending && ConversationPresenter.canSend(draft) }
