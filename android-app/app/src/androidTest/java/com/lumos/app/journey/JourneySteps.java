@@ -124,10 +124,16 @@ final class JourneySteps {
      * first, then back up, as a person looks for a line they passed.
      */
     UiObject2 scrollsTo(final BySelector what, final String name) {
-        for (final Direction way : new Direction[] {Direction.DOWN, Direction.UP}) {
-            for (int i = 0; i < MAX_SCROLLS && !device.hasObject(what); i++) {
-                if (!scrolledOnce(way) && !scrolledAfterSettling(way)) {
-                    break;
+        // Every scrolling part in turn (the controls above a list, then the
+        // list): at the largest text size a card's buttons are further down
+        // the list itself, which the page's first scrolling part never moves.
+        final int parts = Math.max(1, device.findObjects(By.scrollable(true)).size());
+        for (int part = 0; part < parts && !device.hasObject(what); part++) {
+            for (final Direction way : new Direction[] {Direction.DOWN, Direction.UP}) {
+                for (int i = 0; i < MAX_SCROLLS && !device.hasObject(what); i++) {
+                    if (!scrolledOnce(part, way) && !scrolledAfterSettling(part, way)) {
+                        break;
+                    }
                 }
             }
         }
@@ -136,9 +142,9 @@ final class JourneySteps {
 
     private static final float SCROLL_FRACTION = 0.6f; // lumoslint:allow-literal - most of a screen at a time
 
-    private boolean scrolledOnce(final Direction way) {
-        final UiObject2 list = device.findObject(By.scrollable(true));
-        return list != null && list.scroll(way, SCROLL_FRACTION);
+    private boolean scrolledOnce(final int part, final Direction way) {
+        final java.util.List<UiObject2> lists = device.findObjects(By.scrollable(true));
+        return part < lists.size() && lists.get(part).scroll(way, SCROLL_FRACTION);
     }
 
     /**
@@ -147,9 +153,9 @@ final class JourneySteps {
      * Without this, the search gave up at the top of the page (seen once in
      * FirstDayJourney's 'New friends' line, 2026-12-31).
      */
-    private boolean scrolledAfterSettling(final Direction way) {
+    private boolean scrolledAfterSettling(final int part, final Direction way) {
         device.waitForIdle();
-        return scrolledOnce(way);
+        return scrolledOnce(part, way);
     }
 
     /** Taps something the person can see. */
