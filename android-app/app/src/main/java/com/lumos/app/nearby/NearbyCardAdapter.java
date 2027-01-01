@@ -25,6 +25,7 @@ import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.match.ConsentDesk;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** Binds presence cards into the Nearby list. */
 public final class NearbyCardAdapter extends RecyclerView.Adapter<NearbyCardAdapter.Holder> {
@@ -38,6 +39,7 @@ public final class NearbyCardAdapter extends RecyclerView.Adapter<NearbyCardAdap
 
     private final NearbyHost host;
     private final List<PresenceTable.Card> cards = new ArrayList<>();
+    private Map<String, ConsentDesk.Sent> boundSent = Map.of();
 
     /**
      * Binds the adapter to its host.
@@ -55,11 +57,14 @@ public final class NearbyCardAdapter extends RecyclerView.Adapter<NearbyCardAdap
      */
     @SuppressWarnings("NotifyDataSetChanged")
     public void submit(final List<PresenceTable.Card> latest) {
-        if (cards.equals(latest)) {
+        final Map<String, ConsentDesk.Sent> sent = host.consent().sent();
+        if (cards.equals(latest) && sent.equals(boundSent)) {
             // The screen redraws every second while discovery runs; rebinding the
             // same cards moved TalkBack's place and could drop a tap (2027-01-01).
+            // A card also shows how its request is doing, so a new status rebinds.
             return;
         }
+        boundSent = Map.copyOf(sent);
         cards.clear();
         cards.addAll(latest);
         // A venue-sized list is at most a few hundred stable rows; full
