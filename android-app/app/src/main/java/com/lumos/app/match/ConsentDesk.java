@@ -401,8 +401,7 @@ public final class ConsentDesk {
             sent.put(peerKey, Sent.DELIVERED);
             publish();
         }
-        // The link is free again: a route that waited behind this item may go now.
-        tellReachable(peerKey);
+        tellReachable(peerKey); // the link is free again: a route waiting behind this item may go
     }
 
     /**
@@ -508,9 +507,8 @@ public final class ConsentDesk {
     }
 
     /**
-     * Drops the requests of people not seen on a card for the age-out bound: they have left
-     * (ADR-016). Someone still on a card is still there (from receipt, a request vanished after
-     * 90 s with the asker right there; 2027-01-01).
+     * Drops the requests of people not on a card for the age-out bound: they have left (ADR-016;
+     * counted from receipt, a request vanished with the asker right there, 2027-01-01).
      *
      * @param nowMillis now
      * @param onCards the card keys shown now
@@ -537,9 +535,8 @@ public final class ConsentDesk {
     }
 
     /**
-     * The radio stopped while Visible Nearby stays on (the app left the screen, or the
-     * screen changed size): the links and anything in flight go; requests wait for
-     * age-out or Visible Nearby off (ADR-016), and a match moment still shows.
+     * The radio paused with Visible Nearby still on (app off screen, screen resized): links and
+     * items in flight go; requests wait for age-out or Visible Nearby off (ADR-016).
      */
     public void radioStopped() {
         sessions.clear();
