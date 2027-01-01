@@ -28,13 +28,16 @@ extension PersonJourneyUITests {
         "testAanyaAsksAndNotNowTellsHerNothing": "asks",
         "testHidingAanyaKeepsHerHiddenWhileSheIsNear": "yes",
         "testVisibleOnEveryTabAndOneTapAnywhereStopsIt": "yes",
-        "testLeavingLumosFromAnotherTabOnlyPausesVisibleNearby": "yes"
+        "testLeavingLumosFromAnotherTabOnlyPausesVisibleNearby": "yes",
+        "testTheMatchAtTheLargestTextSize": "yes"
     ]
+    /// The largest standard text size (Settings > Display > Text Size), for the size journey.
+    private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
 
     /// The launch arguments that put Aanya in the room, for a two-person journey; none otherwise.
     static func roomArguments(for testName: String) -> [String] {
         guard let script = scripts.first(where: { testName.contains($0.key) })?.value else { return [] }
-        return [loopback, script]
+        return [loopback, script] + (testName.contains("LargestTextSize") ? largestText : [])
     }
 
     /// G1 4.1: going visible, the person meets the one other person nearby, after a real HELLO.
@@ -58,6 +61,26 @@ extension PersonJourneyUITests {
         step("Then the match shows, with the code to check before meeting, and OK closes it") {
             let match = app.alerts["It's a match"]
             XCTAssertTrue(match.waitForExistence(timeout: Self.foundWait), "expected to see It's a match")
+            match.buttons["OK"].tap()
+            XCTAssertFalse(app.alerts["It's a match"].waitForExistence(timeout: changeWait / 2), "the moment closed")
+        }
+    }
+
+    /// G2 on the iPhone, the twin of Android's theMatchAtTheLargestTextSize: at the
+    /// largest standard text size her card, its Interested button and the match
+    /// all still fit, and the match closes with OK.
+    func testTheMatchAtTheLargestTextSize() throws {
+        meetsAanya()
+        step("Then her card's Interested button is whole on screen") {
+            isWhole(scrollTo(app.buttons["Interested"]), "Interested")
+        }
+        step("When they tap Interested") {
+            app.buttons["Interested"].tap()
+        }
+        step("Then the match shows, whole, and OK closes it") {
+            let match = app.alerts["It's a match"]
+            XCTAssertTrue(match.waitForExistence(timeout: Self.foundWait), "expected to see It's a match")
+            isWhole(match.buttons["OK"], "OK")
             match.buttons["OK"].tap()
             XCTAssertFalse(app.alerts["It's a match"].waitForExistence(timeout: changeWait / 2), "the moment closed")
         }
