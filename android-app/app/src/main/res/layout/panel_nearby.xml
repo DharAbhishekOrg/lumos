@@ -200,14 +200,6 @@
                     android:text="@string/visible_nearby_action_custom" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/vn_off"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/lumos_space_4"
-                    android:text="@string/visibility_turn_off" />
-
-                <com.google.android.material.button.MaterialButton
                     android:id="@+id/vn_code"
                     style="@style/Widget.Material3.Button.TextButton.Icon"
                     android:layout_width="wrap_content"

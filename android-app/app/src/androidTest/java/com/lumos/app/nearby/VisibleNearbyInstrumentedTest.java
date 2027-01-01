@@ -157,7 +157,7 @@ public final class VisibleNearbyInstrumentedTest {
     }
 
     @Test
-    public void forAnHourTurnsItOnWithItsEndAndBothStopsTurnItOffAtOnce() {
+    public void forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce() {
         try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
             assertTrue("the section shows", shown(scenario, R.id.visible_nearby_section));
             assertEquals(context.getString(R.string.visibility_off_body), text(scenario, R.id.vn_status));
@@ -169,18 +169,14 @@ public final class VisibleNearbyInstrumentedTest {
             final String until = context.getString(R.string.visible_nearby_indicator_until, "");
             assertTrue("the end time shows", text(scenario, R.id.vn_status).startsWith(until.trim()));
             assertTrue("the indicator shows while advertising", shown(scenario, R.id.visibility_indicator));
-            assertTrue(shown(scenario, R.id.vn_off));
+            assertTrue("one way to stop, beside the indicator", shown(scenario, R.id.stop_nearby));
             assertFalse("no second way on while on", shown(scenario, R.id.vn_hour));
 
-            scenario.onActivity(a -> a.findViewById(R.id.vn_off).performClick());
-            assertFalse("Turn off stops it at once", radio.running);
-            assertEquals(context.getString(R.string.visibility_off_body), text(scenario, R.id.vn_status));
-
-            scenario.onActivity(a -> a.findViewById(R.id.vn_hour).performClick());
-            assertTrue(radio.running);
             scenario.onActivity(a -> a.findViewById(R.id.stop_nearby).performClick());
-            assertFalse("the one-action stop ends it too (SRS-NBY-017)", radio.running);
+            assertFalse("the one-action stop ends it at once (SRS-NBY-017)", radio.running);
+            assertEquals(context.getString(R.string.visibility_off_body), text(scenario, R.id.vn_status));
             assertFalse(shown(scenario, R.id.visibility_indicator));
+            assertFalse("nothing to stop: no dead button", shown(scenario, R.id.stop_nearby));
         }
     }
 
