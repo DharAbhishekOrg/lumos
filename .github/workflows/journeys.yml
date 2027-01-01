@@ -145,23 +145,59 @@ jobs:
               -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
               -maximum-test-execution-time-allowance 900 \
               "${sign[@]}" test-without-building > "$part" 2>&1 &
-            local pid=$! waited=0 last_size=0 quiet=0 samples=0
+            local pid=$! waited=0 last_size=0 quiet=0 samples=0 seen_stalls=0 hot=0
             while kill -0 "$pid" 2>/dev/null; do
-              # A stall: the log has not grown for a minute and its last line
-              # waits for the app to idle. Sample the app's threads (at most
-              # three times a device), so the cause is a stack, not a guess.
-              local size
+              # A stall, two ways: the log has been quiet for 30 s on a wait
+              # for idle, or XCTest has just said it gave up waiting ("idle
+              # notification not received", "Timed out while evaluating UI
+              # query"; its retry lines keep the log busy, so the quiet rule
+              # alone missed both on 2026-12-31). Each takes the app's threads
+              # and its CPU (at most four samples a device), so the cause is a
+              # stack, not a guess.
+              local size stalls
               size=$(wc -c < "$part" 2>/dev/null || echo 0)
               if [ "$size" = "$last_size" ]; then quiet=$((quiet + 10)); else quiet=0; last_size=$size; fi
-              if [ "$quiet" -ge 60 ] && [ "$samples" -lt 3 ] && tail -n 1 "$part" | grep -q "to idle"; then
+              stalls=$(grep -c "idle notification not received\|Timed out while evaluating UI query" "$part" 2>/dev/null || true)
+              stalls=${stalls:-0}
+              local why=""
+              if [ "$quiet" -ge 30 ] && tail -n 1 "$part" | grep -q "to idle"; then why="a quiet wait for idle"; fi
+              if [ "$stalls" -gt "$seen_stalls" ]; then why="XCTest gave up waiting"; seen_stalls=$stalls; fi
+              if [ -n "$why" ] && [ "$samples" -lt 4 ]; then
                 local app_pid
                 app_pid=$(pgrep -f "Lumos.app/Lumos$" | head -n 1 || true)
                 if [ -n "$app_pid" ]; then
                   samples=$((samples + 1))
-                  sample "$app_pid" 3 -file "$RUNNER_TEMP/stall-$bundle-$samples.txt" > /dev/null 2>&1 || true
-                  echo "sampled a stall on $bundle: $(tail -n 1 "$part" | cut -c1-120)"
+                  local out="$RUNNER_TEMP/stall-$bundle-$samples.txt"
+                  { echo "why: $why"; echo "last line: $(tail -n 1 "$part" | cut -c1-200)";
+                    ps -o pid,%cpu,%mem,etime,command -p "$app_pid" 2>/dev/null; } > "$out"
+                  sample "$app_pid" 3 -file "$out.sample" > /dev/null 2>&1 || true
+                  cat "$out.sample" >> "$out" 2>/dev/null || true
+                  rm -f "$out.sample"
+                  echo "sampled a stall on $bundle ($why): $(ps -o %cpu= -p "$app_pid" 2>/dev/null) % CPU"
                 fi
                 quiet=0
+              fi
+              # A runaway app: twice a CI runner was lost ("starves it for
+              # CPU/Memory") and took every log with it. If the app stays at
+              # 90 % CPU or more for a minute, or grows past 1.5 GB, sample it
+              # once more and stop the tests, so the runner lives and the log
+              # and samples are uploaded.
+              local hot_pid cpu rss
+              hot_pid=$(pgrep -f "Lumos.app/Lumos$" | head -n 1 || true)
+              if [ -n "$hot_pid" ]; then
+                cpu=$(ps -o %cpu= -p "$hot_pid" 2>/dev/null | awk '{printf "%d", $1}')
+                rss=$(ps -o rss= -p "$hot_pid" 2>/dev/null | awk '{printf "%d", $1 / 1024}')
+                if [ "${cpu:-0}" -ge 90 ]; then hot=$((hot + 10)); else hot=0; fi
+                if [ "$hot" -ge 60 ] || [ "${rss:-0}" -ge 1536 ]; then
+                  local out="$RUNNER_TEMP/stall-$bundle-runaway.txt"
+                  { echo "why: a runaway app: ${cpu:-?} % CPU for ${hot} s, ${rss:-?} MB"; echo "last line: $(tail -n 1 "$part" | cut -c1-200)"; } > "$out"
+                  sample "$hot_pid" 3 -file "$out.sample" > /dev/null 2>&1 || true
+                  cat "$out.sample" >> "$out" 2>/dev/null || true
+                  echo "::error::$bundle: the app ran away (${cpu:-?} % CPU for ${hot} s, ${rss:-?} MB); sampled and stopped"
+                  pkill -TERM -P "$pid" || true
+                  kill -TERM "$pid" || true
+                  break
+                fi
               fi
               if [ "$waited" -ge 2400 ]; then
                 echo "::error::$bundle ran past 40 minutes and was stopped"
