@@ -124,10 +124,16 @@ final class JourneySteps {
      * first, then back up, as a person looks for a line they passed.
      */
     UiObject2 scrollsTo(final BySelector what, final String name) {
-        for (final Direction way : new Direction[] {Direction.DOWN, Direction.UP}) {
-            for (int i = 0; i < MAX_SCROLLS && !device.hasObject(what); i++) {
-                if (!scrolledOnce(way) && !scrolledAfterSettling(way)) {
-                    break;
+        // Every scrolling part in turn (the controls above a list, then the
+        // list): at the largest text size a card's buttons are further down
+        // the list itself, which the page's first scrolling part never moves.
+        final int parts = Math.max(1, device.findObjects(By.scrollable(true)).size());
+        for (int part = 0; part < parts && !device.hasObject(what); part++) {
+            for (final Direction way : new Direction[] {Direction.DOWN, Direction.UP}) {
+                for (int i = 0; i < MAX_SCROLLS && !device.hasObject(what); i++) {
+                    if (!scrolledOnce(part, way) && !scrolledAfterSettling(part, way)) {
+                        break;
+                    }
                 }
             }
         }
@@ -136,9 +142,9 @@ final class JourneySteps {
 
     private static final float SCROLL_FRACTION = 0.6f; // lumoslint:allow-literal - most of a screen at a time
 
-    private boolean scrolledOnce(final Direction way) {
-        final UiObject2 list = device.findObject(By.scrollable(true));
-        return list != null && list.scroll(way, SCROLL_FRACTION);
+    private boolean scrolledOnce(final int part, final Direction way) {
+        final java.util.List<UiObject2> lists = device.findObjects(By.scrollable(true));
+        return part < lists.size() && lists.get(part).scroll(way, SCROLL_FRACTION);
     }
 
     /**
@@ -147,9 +153,9 @@ final class JourneySteps {
      * Without this, the search gave up at the top of the page (seen once in
      * FirstDayJourney's 'New friends' line, 2026-12-31).
      */
-    private boolean scrolledAfterSettling(final Direction way) {
+    private boolean scrolledAfterSettling(final int part, final Direction way) {
         device.waitForIdle();
-        return scrolledOnce(way);
+        return scrolledOnce(part, way);
     }
 
     /** Taps something the person can see. */
@@ -165,6 +171,15 @@ final class JourneySteps {
                 throw new AssertionError("timed out waiting for " + name);
             }
             Thread.sleep(100); // lumoslint:allow-literal - a poll interval
+        }
+    }
+
+    /** As {@link #eventually}, and a timeout says what was on screen. */
+    void waitsFor(final BooleanSupplier condition, final String name) throws InterruptedException {
+        try {
+            eventually(condition, name);
+        } catch (final AssertionError timedOut) {
+            throw new AssertionError(timedOut.getMessage() + "; on screen:" + onScreen(), timedOut);
         }
     }
 
@@ -186,19 +201,32 @@ final class JourneySteps {
             throw new AssertionError(screen + ": no window to read");
         }
         final StringBuilder problems = new StringBuilder();
-        check(root, Math.round((MIN_TOUCH_DP - 1) * context.getResources().getDisplayMetrics().density), problems);
+        check(
+                root,
+                Math.round((MIN_TOUCH_DP - 1) * context.getResources().getDisplayMetrics().density),
+                problems,
+                null);
         if (problems.length() > 0) {
             throw new AssertionError(screen + ":" + problems);
         }
     }
 
+    /**
+     * @param clip the nearest scrolling container's bounds, or null: a control
+     *     at its edge may be cut off by it, and a person scrolls it into view,
+     *     so only its name is judged there, not its size
+     */
     private void check(
-            final android.view.accessibility.AccessibilityNodeInfo node, final int min, final StringBuilder problems) {
+            final android.view.accessibility.AccessibilityNodeInfo node,
+            final int min,
+            final StringBuilder problems,
+            final android.graphics.Rect clip) {
         if (node == null) {
             return;
         }
         final android.graphics.Rect seen = new android.graphics.Rect();
         node.getBoundsInScreen(seen);
+        final boolean cutByScroll = clip != null && (seen.top <= clip.top || seen.bottom >= clip.bottom);
         final boolean ours = pkg.contentEquals(String.valueOf(node.getPackageName()));
         if (ours && node.isVisibleToUser() && (node.isClickable() || node.isEditable()) && isWhole(seen)) {
             final String what =
@@ -206,7 +234,7 @@ final class JourneySteps {
             if (!named(node)) {
                 problems.append("\n  unnamed ").append(what);
             }
-            if (seen.width() < min || seen.height() < min) {
+            if (!cutByScroll && (seen.width() < min || seen.height() < min)) {
                 final float density = context.getResources().getDisplayMetrics().density;
                 problems.append("\n  too small (")
                         .append(Math.round(seen.width() / density))
@@ -216,8 +244,9 @@ final class JourneySteps {
                         .append(what);
             }
         }
+        final android.graphics.Rect inner = node.isScrollable() ? seen : clip;
         for (int i = 0; i < node.getChildCount(); i++) {
-            check(node.getChild(i), min, problems);
+            check(node.getChild(i), min, problems, inner);
         }
     }
 

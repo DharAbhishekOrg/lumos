@@ -149,6 +149,13 @@ public final class AppHost implements NearbyHost {
                     }
                 }),
                 storage);
+        // ADR-016: waiting requests go when Visible Nearby goes off, not when it only pauses.
+        controller.whenOff(() -> {
+            final ConsentDesk desk = consent;
+            if (desk != null) {
+                storage.execute(desk::clear);
+            }
+        });
         // The owner's Nearby-discovery kill switch (SRS-OPS-004).
         if (context.getApplicationContext() instanceof LumosApplication app) {
             controller.pauseWhen(() -> !app.killSwitches().current().allows(KillSwitches.Feature.NEARBY_DISCOVERY));

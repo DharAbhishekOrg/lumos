@@ -173,4 +173,13 @@ public final class InterestLedger {
         }
         return sb.toString();
     }
+
+    /** The inverse of the match identifier's hex (the desk keeps it as hex). */
+    static byte[] fromHex(final String hex) {
+        final byte[] out = new byte[hex.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
+        }
+        return out;
+    }
 }

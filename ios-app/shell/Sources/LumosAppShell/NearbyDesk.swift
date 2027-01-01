@@ -93,6 +93,9 @@ public final class NearbyDesk: @unchecked Sendable {
         if let kills {
             controller?.pauseWhen { !kills.current.allows(.nearbyDiscovery) }
         }
+        // ADR-016: waiting requests go when Visible Nearby goes off, not when it
+        // only pauses (both run on this lane).
+        controller?.whenOff { [weak consent] in consent?.clear() }
     }
 
     /// Whether the controls can work at all (the store opened).

@@ -144,6 +144,8 @@ public final class ConsentDesk {
     private final Map<String, Long> inboundSequence = new HashMap<>();
     private final Map<String, Sent> sent = new HashMap<>();
     private final Map<String, Incoming> incoming = new LinkedHashMap<>();
+    private final Map<String, Long> seenAt = new HashMap<>(); // when each asker was last on a card
+
     private final Map<String, String> names = new HashMap<>();
     private Moment moment;
     /** A frame header's message id length. */
@@ -218,7 +220,7 @@ public final class ConsentDesk {
         if (matchIdHex.isEmpty()) {
             return;
         }
-        links.arrived(peerKey, fromHex(matchIdHex), messageClass, messageId, payload);
+        links.arrived(peerKey, InterestLedger.fromHex(matchIdHex), messageClass, messageId, payload);
     }
 
     /**
@@ -285,7 +287,7 @@ public final class ConsentDesk {
             if (onCards.contains(e.getKey())) {
                 return false;
             }
-            links.linkGone(e.getKey(), fromHex(e.getValue()));
+            links.linkGone(e.getKey(), InterestLedger.fromHex(e.getValue()));
             return true;
         });
     }
@@ -317,7 +319,7 @@ public final class ConsentDesk {
             final String matchIdHex = matchIdOf(peerKey);
             if (!matchIdHex.isEmpty()) {
                 reachableNow.put(peerKey, matchIdHex);
-                links.reachable(peerKey, fromHex(matchIdHex));
+                links.reachable(peerKey, InterestLedger.fromHex(matchIdHex));
             }
         } catch (final StoreException unreadable) {
             // Fail closed: an unreadable state offers nothing.
@@ -399,8 +401,7 @@ public final class ConsentDesk {
             sent.put(peerKey, Sent.DELIVERED);
             publish();
         }
-        // The link is free again: a route that waited behind this item may go now.
-        tellReachable(peerKey);
+        tellReachable(peerKey); // the link is free again: a route waiting behind this item may go
     }
 
     /**
@@ -492,7 +493,10 @@ public final class ConsentDesk {
             return;
         }
         moment = new Moment(
-                peerKey, matchIdHex, MatchToken.derive(fromHex(matchIdHex)), names.getOrDefault(peerKey, ""));
+                peerKey,
+                matchIdHex,
+                MatchToken.derive(InterestLedger.fromHex(matchIdHex)),
+                names.getOrDefault(peerKey, ""));
         tellReachable(peerKey);
     }
 
@@ -503,24 +507,41 @@ public final class ConsentDesk {
     }
 
     /**
-     * Drops requests older than the age-out bound: they have left (ADR-016).
+     * Drops the requests of people not on a card for the age-out bound: they have left (ADR-016;
+     * counted from receipt, a request vanished with the asker right there, 2027-01-01).
      *
      * @param nowMillis now
+     * @param onCards the card keys shown now
      */
-    public void ageOut(final long nowMillis) {
-        if (incoming.values().removeIf(i -> nowMillis - i.receivedAtMillis() > AGE_OUT_MILLIS)) {
+    public void ageOut(final long nowMillis, final Set<String> onCards) {
+        incoming.keySet().stream().filter(onCards::contains).forEach(k -> seenAt.put(k, nowMillis));
+        final boolean dropped = incoming.values()
+                .removeIf(i -> nowMillis - Math.max(i.receivedAtMillis(), seenAt.getOrDefault(i.peerKey(), 0L))
+                        > AGE_OUT_MILLIS);
+        seenAt.keySet().retainAll(incoming.keySet());
+        if (dropped) {
             publish();
         }
     }
 
     /** Visible Nearby went off: everything held in memory goes (ADR-016). */
     public void clear() {
-        sessions.clear();
-        inboundSequence.clear();
         sent.clear();
         incoming.clear();
+        seenAt.clear();
         names.clear();
         moment = null;
+        radioStopped();
+    }
+
+    /**
+     * The radio paused with Visible Nearby still on (app off screen, screen resized): links and
+     * items in flight go; requests wait for age-out or Visible Nearby off (ADR-016).
+     */
+    public void radioStopped() {
+        sessions.clear();
+        inboundSequence.clear();
+        sent.values().removeIf(Sent.SENDING::equals);
         reachableNow.clear();
         links.allGone();
         publish();
@@ -529,13 +550,5 @@ public final class ConsentDesk {
     private void publish() {
         snapshot = new Snapshot(sent, new ArrayList<>(incoming.values()), moment);
         changed.run();
-    }
-
-    private static byte[] fromHex(final String hex) {
-        final byte[] out = new byte[hex.length() / 2];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
-        }
-        return out;
     }
 }
