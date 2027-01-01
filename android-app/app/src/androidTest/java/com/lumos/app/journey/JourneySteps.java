@@ -186,19 +186,32 @@ final class JourneySteps {
             throw new AssertionError(screen + ": no window to read");
         }
         final StringBuilder problems = new StringBuilder();
-        check(root, Math.round((MIN_TOUCH_DP - 1) * context.getResources().getDisplayMetrics().density), problems);
+        check(
+                root,
+                Math.round((MIN_TOUCH_DP - 1) * context.getResources().getDisplayMetrics().density),
+                problems,
+                null);
         if (problems.length() > 0) {
             throw new AssertionError(screen + ":" + problems);
         }
     }
 
+    /**
+     * @param clip the nearest scrolling container's bounds, or null: a control
+     *     at its edge may be cut off by it, and a person scrolls it into view,
+     *     so only its name is judged there, not its size
+     */
     private void check(
-            final android.view.accessibility.AccessibilityNodeInfo node, final int min, final StringBuilder problems) {
+            final android.view.accessibility.AccessibilityNodeInfo node,
+            final int min,
+            final StringBuilder problems,
+            final android.graphics.Rect clip) {
         if (node == null) {
             return;
         }
         final android.graphics.Rect seen = new android.graphics.Rect();
         node.getBoundsInScreen(seen);
+        final boolean cutByScroll = clip != null && (seen.top <= clip.top || seen.bottom >= clip.bottom);
         final boolean ours = pkg.contentEquals(String.valueOf(node.getPackageName()));
         if (ours && node.isVisibleToUser() && (node.isClickable() || node.isEditable()) && isWhole(seen)) {
             final String what =
@@ -206,7 +219,7 @@ final class JourneySteps {
             if (!named(node)) {
                 problems.append("\n  unnamed ").append(what);
             }
-            if (seen.width() < min || seen.height() < min) {
+            if (!cutByScroll && (seen.width() < min || seen.height() < min)) {
                 final float density = context.getResources().getDisplayMetrics().density;
                 problems.append("\n  too small (")
                         .append(Math.round(seen.width() / density))
@@ -216,8 +229,9 @@ final class JourneySteps {
                         .append(what);
             }
         }
+        final android.graphics.Rect inner = node.isScrollable() ? seen : clip;
         for (int i = 0; i < node.getChildCount(); i++) {
-            check(node.getChild(i), min, problems);
+            check(node.getChild(i), min, problems, inner);
         }
     }
 

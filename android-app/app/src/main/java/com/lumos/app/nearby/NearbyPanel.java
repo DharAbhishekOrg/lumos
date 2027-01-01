@@ -61,9 +61,6 @@ public final class NearbyPanel {
     private PermissionAsker asker;
     private boolean profileNeeded;
 
-    /** While people are listed, the most of the page the part above the list may take. */
-    private static final float ABOVE_LIST_SHARE = 0.55f; // lumoslint:allow-literal - the list keeps the rest
-
     private boolean listing;
 
     /**
@@ -366,8 +363,9 @@ public final class NearbyPanel {
 
     /**
      * While people are listed, the part above the list takes its own height,
-     * but never more than {@link #ABOVE_LIST_SHARE} of the page; it scrolls
-     * inside itself beyond that. Without the cap, at the largest text size
+     * but always leaves the list at least lumos_nearby_list_min_height (room
+     * for more than one card); it scrolls inside itself beyond that. On most
+     * phones at the usual text size nothing changes. Without this, at the largest text size
      * that part is taller than the page and the list got no height at all:
      * nobody nearby could be seen or reached (the two-person journey at the
      * largest text, 2026-01-01).
@@ -383,7 +381,8 @@ public final class NearbyPanel {
         content.measure(
                 View.MeasureSpec.makeMeasureSpec(scroll.getWidth(), View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        final int cap = Math.round(page.getHeight() * ABOVE_LIST_SHARE);
+        final int listRoom = root.getResources().getDimensionPixelSize(R.dimen.lumos_nearby_list_min_height);
+        final int cap = Math.max(0, page.getHeight() - listRoom);
         return content.getMeasuredHeight() > cap ? cap : ViewGroup.LayoutParams.WRAP_CONTENT;
     }
 

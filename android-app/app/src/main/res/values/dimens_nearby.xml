@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lumos - android-app/app / The Nearby tab's sizes.
+  Author: dhar.abhishek.email@gmail.com
+  Implements: SRS-NBY-004, SRS-NFR-A11Y-001
+  ADRs: -
+  Threading: n/a
+  Notes: While people are listed, the list always keeps this much of the page
+  (more than one card, at any text size), and the controls above it scroll
+  inside what is left. Without a floor, at the largest text size the controls
+  took the whole page and no card could be seen (2026-01-01).
+-->
+<resources>
+    <dimen name="lumos_nearby_list_min_height">240dp</dimen>
+</resources>
