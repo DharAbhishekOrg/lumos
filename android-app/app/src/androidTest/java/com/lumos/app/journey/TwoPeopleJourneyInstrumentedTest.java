@@ -252,8 +252,12 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
     }
 
     private boolean herCardIsOnTheList() {
+        return isOnThePage(steps.words(R.string.nearby_card_title));
+    }
+
+    private boolean isOnThePage(final androidx.test.uiautomator.BySelector what) {
         try {
-            steps.scrollsTo(steps.words(R.string.nearby_card_title), "Someone nearby");
+            steps.scrollsTo(what, what.toString());
             return true;
         } catch (final AssertionError notYet) {
             return false;
@@ -261,7 +265,10 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
     }
 
     private void theRequestIsWhole() throws Exception {
-        steps.sees(steps.words(R.string.nearby_request_title), "Someone nearby is interested", FOUND_MS);
+        // After the screen changes size Android puts the scroll back where it was, and
+        // the request is at the top: look for it as a person does, scrolling.
+        JourneySteps.eventually(
+                () -> isOnThePage(steps.words(R.string.nearby_request_title)), "Someone nearby is interested");
         steps.isWholeOnScreen(
                 steps.scrollsTo(steps.words(R.string.nearby_request_title), "Someone nearby is interested"),
                 "the request's title");
