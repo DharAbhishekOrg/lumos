@@ -92,7 +92,9 @@ while true; do
   line=$(one_line)
   echo "$line" >> "$record"
   echo "flight: $line"
-  post
+  # In the background: a call to GitHub that hangs must not stop the record
+  # (the check run went quiet for 30 minutes in run 53152236850).
+  post &
   sleep "$every" &
   wait $!
 done
