@@ -63,6 +63,9 @@ public final class NearbyPanel {
 
     private boolean listing;
 
+    /** The most of the page the people list takes, so some of the controls above always show. */
+    private static final float LIST_MOST_OF_PAGE = 0.7f; // lumoslint:allow-literal - the controls keep the rest
+
     /**
      * Binds the panel.
      *
@@ -84,6 +87,13 @@ public final class NearbyPanel {
         if (scroll.getParent() instanceof View page) {
             page.addOnLayoutChangeListener(this::pageResized);
         }
+        // Once the cards are laid out, share the page again by the first card's
+        // height (it settles in one pass: the share only changes when it must).
+        list.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
+            if (listing) {
+                view.post(() -> scrollFills(!listing));
+            }
+        });
         root.findViewById(R.id.stop_nearby).setOnClickListener(view -> {
             host.stopNearby();
             render();
@@ -363,8 +373,9 @@ public final class NearbyPanel {
 
     /**
      * While people are listed, the part above the list takes its own height,
-     * but always leaves the list at least lumos_nearby_list_min_height (room
-     * for more than one card); it scrolls inside itself beyond that. On most
+     * but always leaves the list at least lumos_nearby_list_min_height, or the
+     * first card's whole height when that is taller (a large text size), up to
+     * 70% of the page; it scrolls inside itself beyond that. On most
      * phones at the usual text size nothing changes. Without this, at the largest text size
      * that part is taller than the page and the list got no height at all:
      * nobody nearby could be seen or reached (the two-person journey at the
@@ -381,9 +392,23 @@ public final class NearbyPanel {
         content.measure(
                 View.MeasureSpec.makeMeasureSpec(scroll.getWidth(), View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        final int listRoom = root.getResources().getDimensionPixelSize(R.dimen.lumos_nearby_list_min_height);
+        final int listRoom = Math.min(
+                Math.max(root.getResources().getDimensionPixelSize(R.dimen.lumos_nearby_list_min_height), firstCard()),
+                Math.round(page.getHeight() * LIST_MOST_OF_PAGE));
         final int cap = Math.max(0, page.getHeight() - listRoom);
         return content.getMeasuredHeight() > cap ? cap : ViewGroup.LayoutParams.WRAP_CONTENT;
+    }
+
+    /**
+     * The first card's height with the list's padding: at a large text size one card
+     * is taller than the floor, and its Interested and Hide must still be on the page.
+     */
+    private int firstCard() {
+        final RecyclerView list = root.findViewById(R.id.nearby_list);
+        if (list.getChildCount() == 0) {
+            return 0;
+        }
+        return list.getChildAt(0).getHeight() + list.getPaddingTop() + list.getPaddingBottom();
     }
 
     /** The page changed size (rotation, a split screen, a new text size): re-share it. */
