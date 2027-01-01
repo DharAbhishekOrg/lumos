@@ -24,6 +24,11 @@ every="${FLIGHT_EVERY_SECONDS:-60}"
 keep=80 # the newest lines on the check run (its text is capped at 64 kB)
 started=$(date +%s)
 : > "$record"
+# The machine itself, once: cores, memory, macOS, and the simulator runtimes.
+{
+  echo "machine: $(sysctl -n hw.ncpu 2>/dev/null) cores, $(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 )) GB, macOS $(sw_vers -productVersion 2>/dev/null)"
+  echo "runtimes: $(xcrun simctl list runtimes 2>/dev/null | grep -E '^iOS' | cut -d'(' -f1 | tr -s ' ' | paste -sd ',' -)"
+} >> "$record"
 
 check_id=""
 if [ -n "${GH_TOKEN:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ] && [ -n "${GITHUB_SHA:-}" ]; then
@@ -53,8 +58,13 @@ one_line() {
   app=$(ps -Aceo pid=,pcpu=,rss=,comm= 2>/dev/null | awk '$4=="Lumos" {printf "%s%% %dMB", $2, $3/1024; exit}')
   sim=$(ps -Aceo pcpu=,rss=,comm= 2>/dev/null | awk '/Simulator|launchd_sim|SpringBoard|backboardd|testmanagerd|XCTRunner/ {c+=$1; m+=$2} END {printf "%d%% %dMB", c, m/1024}')
   big=$(ps -Aceo rss=,comm= 2>/dev/null | sort -rn | head -n 3 | awk '{printf "%s %dMB, ", $2, $1/1024}')
+  busy=$(ps -Aceo pcpu=,comm= 2>/dev/null | sort -rn | head -n 3 | awk '{printf "%s %s%%, ", $2, $1}')
+  procs=$(ps -A 2>/dev/null | wc -l | tr -d ' ')
+  # Load counts runnable and waiting threads: with the CPU idle, a load of
+  # hundreds means a spawn storm or a starved disk, and these tell which.
+  same=$(ps -Aceo comm= 2>/dev/null | sort | uniq -c | sort -rn | head -n 1 | awk '{printf "%s x%s", $2, $1}')
   last=$(cat "$logs"/journeys-*.log 2>/dev/null | grep -E "Test Case|error:|Timed out|idle" | tail -n 1 | cut -c1-90)
-  echo "$now +${mins}m free ${free}MB pressure-free ${pressure:-?} swap ${swap:-?} load ${load:-?} disk ${disk:-?}MB | app ${app:-none} | sim ${sim} | top ${big%, } | ${last:-no test yet}"
+  echo "$now +${mins}m free ${free}MB pressure-free ${pressure:-?} swap ${swap:-?} load ${load:-?} disk ${disk:-?}MB | app ${app:-none} | sim ${sim} | top ${big%, } | cpu ${busy%, } | ${procs} procs, most ${same} | ${last:-no test yet}"
 }
 
 post() {
