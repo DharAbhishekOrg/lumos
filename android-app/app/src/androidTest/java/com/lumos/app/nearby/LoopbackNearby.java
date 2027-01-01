@@ -75,6 +75,7 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
     private final AtomicInteger hellosAnswered = new AtomicInteger();
     private final AanyasDesk desk;
     private volatile boolean appVisible;
+    private final java.util.concurrent.atomic.AtomicInteger appStops = new java.util.concurrent.atomic.AtomicInteger();
 
     /**
      * @param context the app's context, for her in-memory store
@@ -121,6 +122,16 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
         return desk;
     }
 
+    /** @return true while the app's radio is on air */
+    public boolean appOnAir() {
+        return appVisible;
+    }
+
+    /** @return how many times the app's radio stopped */
+    public int appRadioStops() {
+        return appStops.get();
+    }
+
     /** @return how many links opened between the two phones, whichever dialled (one HELLO each) */
     public int linksOpened() {
         return hellosAnswered.get();
@@ -154,6 +165,7 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
             @Override
             public void stop() {
                 appVisible = false;
+                appStops.incrementAndGet();
             }
         };
     }

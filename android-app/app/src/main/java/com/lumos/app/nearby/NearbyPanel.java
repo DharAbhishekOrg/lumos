@@ -118,18 +118,22 @@ public final class NearbyPanel {
     }
 
     /**
-     * The owning activity came on screen or left it; the radio follows.
+     * The owning activity came on screen or left it. Coming on screen resumes
+     * the radio and draws; leaving pauses nothing by itself: the radio pauses
+     * only when Lumos as a whole leaves the screen ({@link AppOnScreen}), so
+     * opening a chat or any other Lumos screen keeps the person visible.
      *
      * @param active true while on screen
      */
     public void setForeground(final boolean active) {
+        if (!active) {
+            return;
+        }
         final VisibleNearbyController vn = host.visibleNearby();
         if (vn != null) {
-            vn.setForeground(active);
+            vn.setForeground(true);
         }
-        if (active) {
-            render();
-        }
+        render();
     }
 
     private void turnOn(final DiscoveryVisibility.Selection selection) {

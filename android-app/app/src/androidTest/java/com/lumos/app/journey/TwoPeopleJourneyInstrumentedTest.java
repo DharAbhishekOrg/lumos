@@ -20,6 +20,7 @@
 
 package com.lumos.app.journey;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -174,6 +175,36 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
             steps.taps(tab("tab_nearby"), "the Nearby tab");
             steps.sees(steps.words(R.string.visible_nearby_state_off), "You're not visible");
             steps.doesNotSee(steps.words(R.string.nearby_card_title), "her card");
+        });
+    }
+
+    /**
+     * Another Lumos screen keeps them visible; leaving Lumos pauses the radio, and
+     * coming back resumes it with Visible Nearby still on (found 2027-01-02: any
+     * other Lumos screen, the Emergency wipe page here, paused the radio).
+     */
+    @Test
+    public void anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt() throws Exception {
+        meetsAanya();
+        final int stops = room.appRadioStops();
+        steps.when("on Profile they open Emergency wipe and choose Keep everything", () -> {
+            steps.taps(tab("tab_profile"), "the Profile tab");
+            steps.scrollsTo(steps.id("profile_wipe"), "Emergency wipe").click();
+            steps.taps(steps.id("wipe_cancel"), "Keep everything");
+        });
+        steps.then("their phone stayed on air the whole time", () -> {
+            assertEquals("no pause while a Lumos screen showed", stops, room.appRadioStops());
+            assertTrue(room.appOnAir());
+            steps.isWholeOnScreen(steps.sees(steps.id("home_visible_bar"), "the visible bar"), "the bar");
+        });
+        steps.when("they leave Lumos for a moment", () -> steps.device().pressHome());
+        steps.then("the radio pauses", () -> steps.waitsFor(() -> !room.appOnAir(), "the radio paused"));
+        steps.when("they open Lumos again", this::openLumos);
+        steps.then("they are still visible, on air again, and Aanya is there", () -> {
+            steps.waitsFor(room::appOnAir, "the radio back on air");
+            steps.taps(tab("tab_nearby"), "the Nearby tab");
+            steps.doesNotSee(steps.words(R.string.visible_nearby_state_off), "You're not visible");
+            steps.waitsFor(this::herCardIsOnTheList, "her card");
         });
     }
 

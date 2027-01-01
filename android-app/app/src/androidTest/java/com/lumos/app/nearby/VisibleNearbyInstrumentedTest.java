@@ -24,11 +24,15 @@ import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.UiDevice;
 import com.lumos.app.R;
 import com.lumos.app.ble.BleAdvertiser;
 import com.lumos.app.data.DataKeyHierarchy;
 import com.lumos.app.keystore.SoftwareKekStore;
 import com.lumos.app.onboarding.DiscoveryVisibility;
+import com.lumos.app.onboarding.LegalDocument;
+import com.lumos.app.onboarding.LegalDocumentActivity;
 import com.lumos.app.store.LocalStore;
 import com.lumos.app.store.room.LumosRoomDatabase;
 import com.lumos.app.store.room.RoomSqlDatabase;
@@ -177,6 +181,29 @@ public final class VisibleNearbyInstrumentedTest {
             assertEquals(context.getString(R.string.visibility_off_body), text(scenario, R.id.vn_status));
             assertFalse(shown(scenario, R.id.visibility_indicator));
             assertFalse("nothing to stop: no dead button", shown(scenario, R.id.stop_nearby));
+        }
+    }
+
+    @Test
+    public void anotherLumosScreenKeepsThePersonVisibleAndLeavingLumosPausesIt() throws Exception {
+        // Found 2027-01-02: opening any other Lumos screen (a chat, a document)
+        // paused the radio, so the person went invisible while still in the app.
+        try (ActivityScenario<NearbyActivity> scenario = ActivityScenario.launch(NearbyActivity.class)) {
+            scenario.onActivity(a -> a.findViewById(R.id.vn_hour).performClick());
+            assertTrue(radio.running);
+            try (ActivityScenario<LegalDocumentActivity> reading =
+                    ActivityScenario.launch(LegalDocumentActivity.intent(context, LegalDocument.PRIVACY_NOTICE))) {
+                Thread.sleep(AppOnScreen.GRACE.toMillis() * 3);
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+                assertTrue("reading the privacy notice in Lumos: still visible", radio.running);
+            }
+            UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressHome();
+            final long until = System.currentTimeMillis() + AppOnScreen.GRACE.toMillis() * 10;
+            while (radio.running && System.currentTimeMillis() < until) {
+                Thread.sleep(AppOnScreen.GRACE.toMillis() / 4);
+            }
+            assertFalse("Lumos left the screen: the radio pauses", radio.running);
+            assertTrue("a pause, not an end: Visible Nearby stays on", controller.visible());
         }
     }
 
