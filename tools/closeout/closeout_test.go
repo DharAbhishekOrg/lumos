@@ -121,6 +121,45 @@ func TestWPTwoScopeIsTheBriefNotWhatMoved(t *testing.T) {
 	}
 }
 
+func TestWPSixScopeIsTheBriefNotWhatMoved(t *testing.T) {
+	// Transcribed by hand from the WP-06 brief's "Key requirements" row.
+	inScope := []string{
+		"SRS-TRN-001", "SRS-TRN-009", "SRS-TRN-015",
+		"SRS-MSH-001", "SRS-MSH-012",
+		"TRS-TRN-001", "TRS-TRN-005", "TRS-TRN-016",
+		"SRS-NFR-REL-008", "SRS-NFR-REL-012", "SRS-NFR-BAT-006",
+	}
+	for _, id := range inScope {
+		if !InScope("WP-06", id) {
+			t.Errorf("%s is named by the WP-06 brief but reads as out of scope", id)
+		}
+	}
+	// Adjacent to the ranges above, or moved by WP-06 slices, and NOT claimed.
+	outOfScope := []string{
+		"SRS-TRN-016", "SRS-MSH-013", "TRS-TRN-017",
+		"SRS-NFR-REL-002", "SRS-NFR-REL-018", "SRS-NFR-REL-004",
+		"SRS-NFR-BAT-001", "SRS-NFR-BAT-007", "TRS-IOS-005", "SRS-MAT-001",
+	}
+	for _, id := range outOfScope {
+		if InScope("WP-06", id) {
+			t.Errorf("%s is not in the WP-06 brief but reads as in scope", id)
+		}
+	}
+	// The brief's arithmetic: fifteen, twelve, sixteen, two, one.
+	want := 15 + 12 + 16 + 2 + 1
+	got := 0
+	for _, prefix := range []string{"SRS-TRN", "SRS-MSH", "TRS-TRN", "SRS-NFR-REL", "SRS-NFR-BAT"} {
+		for n := 1; n <= 40; n++ {
+			if InScope("WP-06", fmt.Sprintf("%s-%03d", prefix, n)) {
+				got++
+			}
+		}
+	}
+	if got != want {
+		t.Errorf("the WP-06 scope patterns match %d requirement IDs, the brief names %d", got, want)
+	}
+}
+
 // TestEveryKnownWorkPackageHasPatterns keeps the -wp flag honest: a package the
 // CLI accepts but has no patterns for would report an empty scope and a perfect
 // completion rate.

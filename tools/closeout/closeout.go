@@ -100,7 +100,20 @@ type ExecutedTests struct {
 // not matrix rows, so they appear in the closeout's owner-gate section rather
 // than here; the TRS-ENV family the slices also moved is out of the brief's
 // row on purpose and is reported as spillover.
+//
+// WP-06 comes from its brief's "Key requirements" row: "SRS-TRN-001..015,
+// SRS-MSH-001..012, TRS-TRN-001..016, TRS Sec. 11, SRS-NFR-REL-008/012,
+// SRS-NFR-BAT-006, AT-010/011/012/025". "TRS Sec. 11" names a section and the
+// AT IDs are acceptance runs, so none is a matrix row; AT-010/011 and Wi-Fi
+// Aware on real hardware are the brief's owner-executed rows.
 var scopePatterns = map[string][]*regexp.Regexp{
+	"WP-06": {
+		regexp.MustCompile(`^SRS-TRN-0(0[1-9]|1[0-5])$`),
+		regexp.MustCompile(`^SRS-MSH-0(0[1-9]|1[0-2])$`),
+		regexp.MustCompile(`^TRS-TRN-0(0[1-9]|1[0-6])$`),
+		regexp.MustCompile(`^SRS-NFR-REL-0(08|12)$`),
+		regexp.MustCompile(`^SRS-NFR-BAT-006$`),
+	},
 	"WP-01": {
 		regexp.MustCompile(`^TRS-REP-\d+$`),
 		regexp.MustCompile(`^TRS-CONST-\d+$`),
