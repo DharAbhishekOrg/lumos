@@ -113,6 +113,27 @@ public final class NearbyChat implements MatchedLinks.Chat {
     }
 
     @Override
+    public void matched(final String peerKey, final byte[] matchId, final byte[] peerIdentityEd) {
+        final byte[] id = matchId.clone();
+        final byte[] identity = peerIdentityEd.clone();
+        relay.execute(() -> {
+            final ChatStore store = chat.get();
+            if (store == null) {
+                return;
+            }
+            try {
+                // A conversation already there keeps its identity and its Verified
+                // mark; an identity change is the sessions' question, not this one.
+                if (!store.peerIdentity(id).isPresent()) {
+                    store.acceptConversation(id, identity);
+                }
+            } catch (final StoreException notStored) {
+                // The next match moment on this link tries again; nothing is half-made.
+            }
+        });
+    }
+
+    @Override
     public void allGone() {
         routes.visible(false);
     }
