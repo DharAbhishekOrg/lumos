@@ -1606,13 +1606,27 @@
   },
   {
    "req_id": "SRS-MSH-007",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/chat/DeliveryTickStyle.java",
+    "android-app/app/src/main/res/values/strings.xml",
+    "ios-app/app/Lumos/ConversationScreen.swift",
+    "ios-app/shell/Sources/LumosAppShell/DeliveryTicks.swift"
+   ],
+   "tests": [
+    "java:app-dev:DeliveryTickStyleTest.everyStateHasItsOwnSpokenLabel",
+    "java:app-dev:DeliveryTickStyleTest.noLabelTellsTheUserHowTheMessageTravelled",
+    "java:app-dev:DeliveryTickStyleTest.theTicksFollowTheOwnersWhatsAppStyleRuling",
+    "swift:LumosAppShell:DeliveryTicksTests.testEveryStateHasItsOwnSpokenLabel",
+    "swift:LumosAppShell:DeliveryTicksTests.testNoLabelTellsTheUserHowTheMessageTravelled",
+    "swift:LumosAppShell:DeliveryTicksTests.testTheTicksFollowTheOwnersWhatsAppStyleRuling"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-004"
+   ],
+   "last_commit": "788be96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "SRS-MSH-008",
@@ -1738,7 +1752,10 @@
     "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
     "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.twoPeopleInOneRoomFindEachOther",
     "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing"
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.anotherLumosScreenKeepsThePersonVisibleAndLeavingLumosPausesIt",
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt"
    ],
    "evidence": [],
    "adr": [
@@ -1759,7 +1776,8 @@
     "java:app-dev:OnboardingCopyTest.theVisibilityCopyPromisesSelfExpiryAndNeverSelfStart",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.anotherDayAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
     "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
-    "java:app-dev:VisibleNearbyControllerTest.visibleNearbyEndingIsReportedEachTimeButLeavingTheScreenIsNot"
+    "java:app-dev:VisibleNearbyControllerTest.visibleNearbyEndingIsReportedEachTimeButLeavingTheScreenIsNot",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce"
    ],
    "evidence": [],
    "adr": [
@@ -1785,7 +1803,10 @@
     "java:app-dev:VisibleNearbyDurationTest.theIndicatorReportsTheModeAndTheEnd",
     "java:app-instrumented:NearbyStatesInstrumentedTest.theIndicatorShowsOnlyWhileAdvertisingAndStopIsOneAction",
     "java:app-instrumented:HomeInstrumentedTest.whileVisibleEveryTabSaysSoAndOneTapAnywhereStopsIt",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.visibleOnEveryTabAndOneTapAnywhereStopsIt"
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.visibleOnEveryTabAndOneTapAnywhereStopsIt",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.anotherLumosScreenKeepsThePersonVisibleAndLeavingLumosPausesIt",
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt"
    ],
    "evidence": [],
    "adr": [
@@ -2107,7 +2128,8 @@
     "java:app-dev:DiscoveringAdvertiserTest.discoveryRunsExactlyWhileVisibleAndOpen",
     "java:app-dev:DiscoveryEngineTest.stopForgetsWhoWasFoundSoARestartDialsThemAgain",
     "swift:LumosAppShell:DiscoveryEngineTests.testStopForgetsWhoWasFoundSoARestartDialsThemAgain",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.visibleOnEveryTabAndOneTapAnywhereStopsIt"
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.visibleOnEveryTabAndOneTapAnywhereStopsIt",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce"
    ],
    "evidence": [],
    "adr": [
@@ -4813,7 +4835,8 @@
     "java:app-dev:ProfileRepositoryTest.decliningSensitiveFieldsNeverMakesAProfileIncomplete",
     "swift:LumosAppShell:ProfileTests.testAnEmptyProfileIsNotShowable",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
-    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.anIncompleteProfileCannotBecomeVisibleAndTheScreenSaysWhy"
    ],
    "evidence": [],
    "adr": [],
@@ -5852,13 +5875,36 @@
   },
   {
    "req_id": "SRS-TRN-002",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/app/src/main/AndroidManifest.xml",
+    "android-app/app/src/main/java/com/lumos/app/ble/DiscoveryEngine.java",
+    "ios-app/shell/Sources/LumosAppShell/DiscoveryEngine.swift"
+   ],
+   "tests": [
+    "java:app-dev:DiscoveryEngineTest.aPresentPeerIsNotConnectedAgainUntilItsCardAgesOut",
+    "java:app-dev:DiscoveryEngineTest.aSilentPeerCostsOneBoundedLinkAndNoCard",
+    "java:app-dev:DiscoveryEngineTest.aVenueIsFoundWithoutEverExceedingTheLinkBudget",
+    "java:app-dev:DiscoveryEngineTest.knownStrongPeersDoNotStarveTheOnesStillToBeFound",
+    "java:app-dev:DiscoveryEngineTest.stopClosesEveryLinkAndListensToNothing",
+    "java:app-dev:DiscoveryEngineTest.stopForgetsWhoWasFoundSoARestartDialsThemAgain",
+    "java:app-dev:DiscoveryEngineTest.twoPhonesFindEachOtherAndLetTheLinkGo",
+    "java:app-instrumented:BleDeclarationsInstrumentedTest.theDeclaredServiceIsTheConnectedDeviceForegroundType",
+    "java:app-instrumented:BleDeclarationsInstrumentedTest.theInstalledManifestCarriesTheWholeMatrix",
+    "java:app-instrumented:BleDeclarationsInstrumentedTest.theServiceReachesTheForegroundWithItsNotification",
+    "swift:LumosAppShell:DiscoveryEngineTests.testAPresentPeerIsNotConnectedAgainUntilItsCardAgesOut",
+    "swift:LumosAppShell:DiscoveryEngineTests.testASilentPeerCostsOneBoundedLinkAndStopEndsEverything",
+    "swift:LumosAppShell:DiscoveryEngineTests.testAVenueIsFoundWithoutEverExceedingTheLinkBudget",
+    "swift:LumosAppShell:DiscoveryEngineTests.testKnownStrongPeersDoNotStarveTheOnesStillToBeFound",
+    "swift:LumosAppShell:DiscoveryEngineTests.testStopForgetsWhoWasFoundSoARestartDialsThemAgain",
+    "swift:LumosAppShell:DiscoveryEngineTests.testTwoPhonesFindEachOtherAndLetTheLinkGo"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-002"
+   ],
+   "last_commit": "788be96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "SRS-TRN-003",
@@ -6208,13 +6254,69 @@
   },
   {
    "req_id": "SRS-TRN-014",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "tested",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/ble/MeetByCode.java",
+    "android-app/app/src/main/java/com/lumos/app/ble/Rendezvous.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/ScanCodeSheet.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/ShowCodeSheet.java",
+    "android-app/app/src/main/java/com/lumos/app/qr/QrImage.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/qr/QrBootstrap.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/qr/QrTokenBook.java",
+    "ios-app/app/Lumos/ScanCodeSheet.swift",
+    "ios-app/app/Lumos/ShowCodeSheet.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/QrBootstrap.swift",
+    "ios-app/shell/Sources/LumosAppShell/MeetByCode.swift",
+    "ios-app/shell/Sources/LumosAppShell/QrImage.swift",
+    "ios-app/shell/Sources/LumosAppShell/Rendezvous.swift",
+    "protocol/qr/qr.go"
+   ],
+   "tests": [
+    "java:app-dev:MeetByCodeTest.aCodeCarriesTheCurrentEidAndOneFreshTokenGivenToEveryDesk",
+    "java:app-dev:MeetByCodeTest.aScanNoEngineTakesIsRefusedAtOnceAndAnEngineThatDidNotTakeItIsIgnored",
+    "java:app-dev:MeetByCodeTest.noCodeWhileVisibleNearbyIsOff",
+    "java:app-dev:MeetByCodeTest.notConfirmedOnlyWhenEveryEngineThatTookTheScanGaveUp",
+    "java:app-dev:MeetByCodeTest.theCodeIsReplacedAtTheEpochEndWhenThatComesFirst",
+    "java:app-dev:MeetByCodeTest.theFirstEngineToAcceptTakesTheCodeOffTheOther",
+    "java:app-dev:MeetByCodeTest.theFirstMetWinsAndTheOtherEngineForgetsTheScanSilently",
+    "java:app-dev:QrImageTest.aCameraFramesPaddedBrightnessPlaneReadsBackExactly",
+    "java:app-dev:QrImageTest.aCodeDrawnWithMixedModesReadsBackExactly",
+    "java:app-dev:QrImageTest.aDrawnCodeIsOneByteSegmentWithNoEciHeader",
+    "java:app-dev:QrImageTest.aPictureWithNoCodeReadsAsNothing",
+    "java:app-dev:QrImageTest.aReadCodeStillGoesThroughTheCodecsChecks",
+    "java:app-dev:QrImageTest.anEmptyOrOversizedPayloadIsNeverDrawn",
+    "java:app-dev:QrImageTest.everyCommittedPayloadComesBackExactlyAtEverySize",
+    "java:app-dev:QrImageTest.theCodeHasAQuietZoneAndEveryByteValueSurvives",
+    "java:app-dev:QrImageTest.theVersionIsFoundFromTheCodewordCountAtEveryLevel",
+    "java:app-instrumented:ScanCodeSheetInstrumentedTest.theCameraIsAskedForOnlyOnTheTapAndANoPointsToSettings",
+    "java:app-instrumented:ScanCodeSheetInstrumentedTest.withVisibleNearbyOffTheCameraIsNotAskedForAtAll",
+    "java:app-instrumented:ShowCodeSheetInstrumentedTest.theCodeIsWholeSquareOnScreenAndReadsBackFromTheScreensOwnPixels",
+    "java:protocol-conformance:QrBootstrapConformanceTest.everyCodecCaseEncodesToItsBytesAndBack",
+    "java:protocol-conformance:QrBootstrapConformanceTest.everyDecodeCaseGivesItsResult",
+    "java:protocol-conformance:QrBootstrapConformanceTest.everyScanCaseGivesItsExpiryVerdict",
+    "java:protocol-conformance:QrBootstrapConformanceTest.everyTokenTimelineReplays",
+    "swift:LumosAppShell:MeetByCodeTests.testACodeCarriesTheCurrentEIDAndOneFreshTokenGivenToEveryDesk",
+    "swift:LumosAppShell:MeetByCodeTests.testAScanNoEngineTakesIsRefusedAtOnceAndAnEngineThatDidNotTakeItIsIgnored",
+    "swift:LumosAppShell:MeetByCodeTests.testNoCodeWhileVisibleNearbyIsOff",
+    "swift:LumosAppShell:MeetByCodeTests.testNotConfirmedOnlyWhenEveryEngineThatTookTheScanGaveUp",
+    "swift:LumosAppShell:MeetByCodeTests.testTheCodeIsReplacedAtTheEpochEndWhenThatComesFirst",
+    "swift:LumosAppShell:MeetByCodeTests.testTheFirstEngineToAcceptTakesTheCodeOffTheOther",
+    "swift:LumosAppShell:MeetByCodeTests.testTheFirstMetWinsAndTheOtherEngineForgetsTheScanSilently",
+    "swift:LumosAppShell:QrImageTests.testAReadCodeStillGoesThroughTheCodecsChecks",
+    "swift:LumosAppShell:QrImageTests.testAnEmptyOrOversizedPayloadIsNeverDrawn",
+    "swift:LumosAppShell:QrImageTests.testEveryCommittedPayloadComesBackExactly",
+    "swift:LumosProtocolConformance:QrBootstrapConformanceTests.testEveryCodecCaseEncodesToItsBytesAndBack",
+    "swift:LumosProtocolConformance:QrBootstrapConformanceTests.testEveryDecodeCaseGivesItsResult",
+    "swift:LumosProtocolConformance:QrBootstrapConformanceTests.testEveryScanCaseGivesItsExpiryVerdict",
+    "swift:LumosProtocolConformance:QrBootstrapConformanceTests.testEveryTokenTimelineReplays"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-019",
+    "ADR-020"
+   ],
+   "last_commit": "788be96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "SRS-TRN-015",
@@ -6634,8 +6736,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "ad5b780",
-   "updated": "2026-11-23"
+   "last_commit": "4d33ea7",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AI-004",
@@ -6657,8 +6759,8 @@
    "tests": null,
    "evidence": [],
    "adr": [],
-   "last_commit": "ad5b780",
-   "updated": "2026-11-23"
+   "last_commit": "4d33ea7",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AI-006",
@@ -10390,33 +10492,120 @@
   },
   {
    "req_id": "TRS-TRN-006",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "ios-app/app/project.yml",
+    "ios-app/shell/Sources/LumosAppShell/BonjourDirectory.swift",
+    "ios-app/shell/Sources/LumosAppShell/LanDiscovery.swift",
+    "ios-app/shell/Sources/LumosAppShell/LanLinks.swift"
+   ],
+   "tests": [
+    "swift:LumosAppShell:LanDiscoveryTests.testAFoundPhoneIsAHintlessSightingRepeatedUntilLost",
+    "swift:LumosAppShell:LanDiscoveryTests.testEveryTurnOnGetsANewName",
+    "swift:LumosAppShell:LanDiscoveryTests.testOurOwnAdvertAndNamesNotShapedLikeOursAreIgnored",
+    "swift:LumosAppShell:LanDiscoveryTests.testStartAdvertisesAFreshWellFormedNameOnTheServersPortAndBrowses",
+    "swift:LumosAppShell:LanDiscoveryTests.testTurningOffWithdrawsTheAdvertStopsBrowsingAndClosesTheServer",
+    "swift:LumosAppShell:LanDiscoveryTests.testTwoPhonesFindEachOtherThroughTheDirectoryAndEachShowsOneCard",
+    "swift:LumosAppShell:LanDiscoveryTests.testWhenTheServerCannotListenNothingIsAdvertised",
+    "swift:LumosAppShell:LanInstanceNameTests.testANameIsSixteenRandomBytesInLowerCaseHex",
+    "swift:LumosAppShell:LanInstanceNameTests.testEveryTurnOnGetsAFreshName",
+    "swift:LumosAppShell:LanInstanceNameTests.testMalformedNamesAreRecognised",
+    "swift:LumosAppShell:LanInstanceNameTests.testTheNameIsNeverTheDeviceName",
+    "swift:LumosAppShell:LanLinksTests.testAConnectionThatSendsNoFrameHeaderIsClosedWithNothingGranted",
+    "swift:LumosAppShell:LanLinksTests.testHangingUpRightAfterASendStillDeliversEveryQueuedByte",
+    "swift:LumosAppShell:LanLinksTests.testThePhonesParametersIncludePeerToPeerWiFiAndNeverCellular",
+    "swift:LumosAppShell:LanLinksTests.testTwoEnginesMeetOverTcpAndEachShowsOneCard"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-018"
+   ],
+   "last_commit": "788be96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-TRN-007",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/lan/LanDiscovery.java",
+    "android-app/app/src/main/java/com/lumos/app/lan/LanInstanceName.java",
+    "android-app/app/src/main/java/com/lumos/app/lan/LanLinks.java",
+    "android-app/app/src/main/java/com/lumos/app/lan/NsdDirectory.java",
+    "ios-app/shell/Sources/LumosAppShell/BonjourDirectory.swift",
+    "ios-app/shell/Sources/LumosAppShell/LanDiscovery.swift",
+    "ios-app/shell/Sources/LumosAppShell/LanInstanceName.swift",
+    "ios-app/shell/Sources/LumosAppShell/LanLinks.swift"
+   ],
+   "tests": [
+    "java:app-dev:LanDiscoveryTest.aFoundPhoneIsAHintlessSightingAtHostAndPortRepeatedUntilLost",
+    "java:app-dev:LanDiscoveryTest.everyTurnOnGetsANewName",
+    "java:app-dev:LanDiscoveryTest.ourOwnAdvertAndNamesNotShapedLikeOursAreIgnored",
+    "java:app-dev:LanDiscoveryTest.startAdvertisesAFreshWellFormedNameOnTheServersPortAndBrowses",
+    "java:app-dev:LanDiscoveryTest.turningOffWithdrawsTheAdvertStopsBrowsingAndClosesTheServer",
+    "java:app-dev:LanDiscoveryTest.twoPhonesFindEachOtherThroughTheDirectoryAndEachShowsOneCard",
+    "java:app-dev:LanDiscoveryTest.whenTheServerCannotListenNothingIsAdvertised",
+    "java:app-dev:LanInstanceNameTest.aNameIsSixteenRandomBytesInLowerCaseHex",
+    "java:app-dev:LanInstanceNameTest.everyTurnOnGetsAFreshName",
+    "java:app-dev:LanInstanceNameTest.malformedNamesAreRecognised",
+    "java:app-dev:LanInstanceNameTest.theNameIsNeverTheDeviceName",
+    "java:app-dev:LanLinksTest.aConnectionThatSendsNoFrameHeaderIsClosedWithNothingGranted",
+    "java:app-dev:LanLinksTest.hangingUpRightAfterASendStillDeliversEveryQueuedByte",
+    "java:app-dev:LanLinksTest.twoEnginesMeetOverTcpAndEachShowsOneCard",
+    "swift:LumosAppShell:LanDiscoveryTests.testAFoundPhoneIsAHintlessSightingRepeatedUntilLost",
+    "swift:LumosAppShell:LanDiscoveryTests.testEveryTurnOnGetsANewName",
+    "swift:LumosAppShell:LanDiscoveryTests.testOurOwnAdvertAndNamesNotShapedLikeOursAreIgnored",
+    "swift:LumosAppShell:LanDiscoveryTests.testStartAdvertisesAFreshWellFormedNameOnTheServersPortAndBrowses",
+    "swift:LumosAppShell:LanDiscoveryTests.testTurningOffWithdrawsTheAdvertStopsBrowsingAndClosesTheServer",
+    "swift:LumosAppShell:LanDiscoveryTests.testTwoPhonesFindEachOtherThroughTheDirectoryAndEachShowsOneCard",
+    "swift:LumosAppShell:LanDiscoveryTests.testWhenTheServerCannotListenNothingIsAdvertised",
+    "swift:LumosAppShell:LanInstanceNameTests.testANameIsSixteenRandomBytesInLowerCaseHex",
+    "swift:LumosAppShell:LanInstanceNameTests.testEveryTurnOnGetsAFreshName",
+    "swift:LumosAppShell:LanInstanceNameTests.testMalformedNamesAreRecognised",
+    "swift:LumosAppShell:LanInstanceNameTests.testTheNameIsNeverTheDeviceName",
+    "swift:LumosAppShell:LanLinksTests.testAConnectionThatSendsNoFrameHeaderIsClosedWithNothingGranted",
+    "swift:LumosAppShell:LanLinksTests.testHangingUpRightAfterASendStillDeliversEveryQueuedByte",
+    "swift:LumosAppShell:LanLinksTests.testThePhonesParametersIncludePeerToPeerWiFiAndNeverCellular",
+    "swift:LumosAppShell:LanLinksTests.testTwoEnginesMeetOverTcpAndEachShowsOneCard"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-018"
+   ],
+   "last_commit": "788be96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-TRN-008",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "implemented",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameDedup.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/FrameSender.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/transport/PeerRoute.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameDedup.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/FrameSender.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/PeerRoute.swift",
+    "protocol/transport/dedup.go",
+    "protocol/transport/orchestrator.go",
+    "tools/vectorgen/migration.go"
+   ],
+   "tests": [
+    "java:protocol-conformance:MigrationConformanceTest.committedDedupTimelinesAndDualSendMatch",
+    "java:protocol-conformance:MigrationConformanceTest.committedSenderScenesReplayStepForStep",
+    "java:protocol-conformance:PeerRouteConformanceTest.committedPathsAndTimeoutsMatch",
+    "java:protocol-conformance:PeerRouteConformanceTest.committedTimelinesReplayStepForStep",
+    "java:protocol-conformance:PeerRouteConformanceTest.committedWalksReplayStepForStep",
+    "swift:LumosProtocolConformance:MigrationConformanceTests.testCommittedDedupTimelinesAndDualSendMatch",
+    "swift:LumosProtocolConformance:MigrationConformanceTests.testCommittedSenderScenesReplayStepForStep",
+    "swift:LumosProtocolConformance:PeerRouteConformanceTests.testCommittedPathsAndTimeoutsMatch",
+    "swift:LumosProtocolConformance:PeerRouteConformanceTests.testCommittedTimelinesReplayStepForStep",
+    "swift:LumosProtocolConformance:PeerRouteConformanceTests.testCommittedWalksReplayStepForStep"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-004"
+   ],
+   "last_commit": "788be96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-TRN-009",
@@ -10573,13 +10762,38 @@
   },
   {
    "req_id": "TRS-TRN-014",
-   "status": "not_started",
-   "code": [],
-   "tests": [],
+   "status": "tested",
+   "code": [
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/qr/QrBootstrap.java",
+    "android-app/protocol-java/src/main/java/com/lumos/protocol/qr/QrSegments.java",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/QrBootstrap.swift",
+    "ios-app/protocol-conformance/Sources/LumosProtocol/QrSegments.swift",
+    "protocol/qr/qr.go",
+    "protocol/qr/segments.go"
+   ],
+   "tests": [
+    "go:protocol/qr:TestACodeIsCR018SizedAndAFreshTokenChangesIt",
+    "go:protocol/qr:TestConformanceQRCodecVectors",
+    "go:protocol/qr:TestConformanceQRDecodeVectors",
+    "go:protocol/qr:TestConformanceQRScanVectors",
+    "go:protocol/qr:TestConformanceQRTokenVectors",
+    "java:protocol-conformance:QrBootstrapConformanceTest.everyCodecCaseEncodesToItsBytesAndBack",
+    "java:protocol-conformance:QrBootstrapConformanceTest.everyDecodeCaseGivesItsResult",
+    "java:protocol-conformance:QrBootstrapConformanceTest.everyScanCaseGivesItsExpiryVerdict",
+    "java:protocol-conformance:QrBootstrapConformanceTest.everyTokenTimelineReplays",
+    "java:protocol-conformance:QrSegmentsConformanceTest.everyCaseReadsToItsBytesOrIsRefused",
+    "swift:LumosProtocolConformance:QrBootstrapConformanceTests.testEveryCodecCaseEncodesToItsBytesAndBack",
+    "swift:LumosProtocolConformance:QrBootstrapConformanceTests.testEveryDecodeCaseGivesItsResult",
+    "swift:LumosProtocolConformance:QrBootstrapConformanceTests.testEveryScanCaseGivesItsExpiryVerdict",
+    "swift:LumosProtocolConformance:QrBootstrapConformanceTests.testEveryTokenTimelineReplays",
+    "swift:LumosProtocolConformance:QrSegmentsConformanceTests.testEveryCaseReadsToItsBytesOrIsRefused"
+   ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-019"
+   ],
+   "last_commit": "788be96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-TRN-015",
