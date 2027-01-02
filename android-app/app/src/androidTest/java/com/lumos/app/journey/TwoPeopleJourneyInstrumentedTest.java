@@ -31,10 +31,12 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import com.lumos.app.AppHost;
 import com.lumos.app.BuildConfig;
+import com.lumos.app.LumosApplication;
 import com.lumos.app.R;
 import com.lumos.app.ble.BlePermissions;
 import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.nearby.LoopbackNearby;
+import com.lumos.app.relay.ChatRuntime;
 import java.util.List;
 import org.junit.After;
 import org.junit.Assume;
@@ -248,15 +250,39 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
             steps.sees(steps.id("composer_text"), "the message box").setText("Hello Aanya");
             steps.taps(steps.id("composer_send"), "Send");
         });
+        steps.then(
+                "the message box empties: the text was taken",
+                () -> JourneySteps.eventually(
+                        () -> steps.sees(steps.id("composer_text"), "the message box")
+                                        .getText()
+                                        .isEmpty()
+                                || !"Hello Aanya"
+                                        .equals(steps.sees(steps.id("composer_text"), "the message box")
+                                                .getText()),
+                        "the message box to empty"));
         steps.then("it shows in the conversation, and reaches her phone exactly once", () -> {
             steps.sees(By.text("Hello Aanya"), "their message");
-            JourneySteps.eventually(
-                    () -> room.aanya().chat().texts(match[0]).contains("Hello Aanya"),
-                    "the text on her phone",
-                    CHAT_MS);
+            try {
+                // Nearby, or by the relay on her next background pass, whichever comes first.
+                JourneySteps.eventually(
+                        () -> {
+                            room.aanya().chat().relayPass();
+                            return room.aanya().chat().texts(match[0]).contains("Hello Aanya");
+                        },
+                        "the text on her phone",
+                        CHAT_MS);
+            } catch (final AssertionError notThere) {
+                throw new AssertionError(
+                        notThere.getMessage() + "; " + appHolds(match[0]) + "; "
+                                + room.aanya().chat().describe(match[0]),
+                        notThere);
+            }
             assertEquals(List.of("Hello Aanya"), room.aanya().chat().texts(match[0]));
         });
-        steps.when("she replies Hi Ravi", () -> room.aanya().chat().reply(match[0], "Hi Ravi"));
+        steps.when("she replies Hi Ravi", () -> {
+            room.aanya().chat().reply(match[0], "Hi Ravi");
+            room.aanya().chat().relayPass();
+        });
         steps.then("her reply shows in their conversation", () -> steps.sees(By.text("Hi Ravi"), "her reply", CHAT_MS));
         steps.when("they leave Lumos and open it again", () -> {
             steps.device().pressHome();
@@ -276,6 +302,22 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
             out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16); // lumoslint:allow-literal - hex
         }
         return out;
+    }
+
+    /** What the app under test holds for a conversation: it runs in this process. */
+    private String appHolds(final byte[] matchId) {
+        try {
+            final ChatRuntime rt = ((LumosApplication) context.getApplicationContext()).runtime();
+            if (rt == null) {
+                return "the app has no chat runtime";
+            }
+            return "the app's conversation " + rt.chat().peerIdentity(matchId).isPresent()
+                    + ", its session " + rt.chat().hasSession(matchId)
+                    + ", its outbox " + rt.chat().pendingOutbox().size()
+                    + ", its texts " + rt.chat().messages(matchId).size();
+        } catch (final Exception unreadable) {
+            return "the app's chat could not be read: " + unreadable;
+        }
     }
 
     private static boolean relayRun() {

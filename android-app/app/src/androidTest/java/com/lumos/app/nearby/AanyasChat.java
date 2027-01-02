@@ -124,6 +124,21 @@ public final class AanyasChat implements AutoCloseable {
                         new RemoteText.TextEvent(TextEventKind.TEXT, null, text.getBytes(StandardCharsets.UTF_8))));
     }
 
+    /**
+     * What her phone holds for a conversation, for a journey's failure message.
+     *
+     * @param matchId the conversation
+     * @return conversation, session and outbox, in words
+     */
+    public String describe(final byte[] matchId) {
+        return AanyasDesk.ask(
+                relay,
+                () -> "her conversation " + chat.peerIdentity(matchId).isPresent()
+                        + ", her session " + chat.hasSession(matchId)
+                        + ", her outbox " + chat.pendingOutbox().size()
+                        + ", her texts " + chat.messages(matchId).size());
+    }
+
     @Override
     public void close() {
         relay.shutdownNow();
