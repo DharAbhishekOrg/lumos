@@ -31,6 +31,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.slider.Slider;
 import com.lumos.app.R;
 import com.lumos.app.ble.BlePermissions;
+import com.lumos.app.lan.AwarePermission;
 import com.lumos.app.onboarding.DiscoveryVisibility;
 import java.util.ArrayList;
 import java.util.Date;
@@ -167,18 +168,52 @@ public final class NearbyPanel {
             }
         }
         if (missing.isEmpty() || asker == null) {
-            vn.turnOn(selection);
-            render();
+            offerWifiThen(() -> vn.turnOn(selection));
             return;
         }
         asker.ask(missing.toArray(new String[0]), granted -> {
             if (granted) {
-                vn.turnOn(selection);
+                offerWifiThen(() -> vn.turnOn(selection));
             } else {
                 vn.permissionRefused();
+                render();
             }
-            render();
         });
+    }
+
+    /**
+     * WP-06 S10 (owner ruling 2026-12-29, point 4): on Android 13+ hardware with
+     * Wi-Fi Aware, the first time only, one plain line and then the system's
+     * "Nearby devices" question. Whatever the answer, Visible Nearby turns on,
+     * and Lumos never asks again.
+     */
+    private void offerWifiThen(final Runnable turnOn) {
+        final Context context = root.getContext();
+        final PermissionAsker ask = asker;
+        if (ask == null || !AwarePermission.shouldAsk(context)) {
+            turnOn.run();
+            render();
+            return;
+        }
+        AwarePermission.asked(context);
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.aware_offer_title)
+                .setMessage(R.string.aware_offer_body)
+                .setPositiveButton(
+                        R.string.aware_offer_continue,
+                        (d, w) -> ask.ask(new String[] {AwarePermission.NEARBY_WIFI}, granted -> {
+                            turnOn.run();
+                            render();
+                        }))
+                .setNegativeButton(R.string.aware_offer_not_now, (d, w) -> {
+                    turnOn.run();
+                    render();
+                })
+                .setOnCancelListener(d -> {
+                    turnOn.run();
+                    render();
+                })
+                .show();
     }
 
     private void chooseTime() {

@@ -58,7 +58,10 @@ public final class FeaturePermissions {
         NOTIFICATIONS,
 
         /** Reading the other person's meet-by-code QR with the camera (ADR-019). */
-        MEET_BY_CODE_SCAN
+        MEET_BY_CODE_SCAN,
+
+        /** Reaching people nearby faster over Wi-Fi Aware, Android 13+ (WP-06 S10); optional. */
+        FAST_WIFI_NEARBY
     }
 
     private FeaturePermissions() {
@@ -82,6 +85,10 @@ public final class FeaturePermissions {
                 return List.of(Manifest.permission.CAMERA);
             case VOICE_NOTES:
                 return List.of(Manifest.permission.RECORD_AUDIO);
+            case FAST_WIFI_NEARBY:
+                return sdkInt >= Build.VERSION_CODES.TIRAMISU
+                        ? List.of(Manifest.permission.NEARBY_WIFI_DEVICES)
+                        : List.of();
             case NOTIFICATIONS:
                 return sdkInt >= Build.VERSION_CODES.TIRAMISU
                         ? List.of(Manifest.permission.POST_NOTIFICATIONS)

@@ -47,6 +47,7 @@ import com.lumos.app.ble.DiscoveryIdentity;
 import com.lumos.app.ble.DiscoverySuccessMetric;
 import com.lumos.app.ble.LinkRadio;
 import com.lumos.app.ble.MeetByCode;
+import com.lumos.app.ble.MeetDesk;
 import com.lumos.app.ble.PresenceTable;
 import com.lumos.app.ble.RescanLadder;
 import com.lumos.app.ble.ScanDutyCycle;
@@ -60,6 +61,7 @@ import com.lumos.protocol.LumosConstants;
 import com.lumos.protocol.hello.Hello;
 import com.lumos.protocol.hello.HelloExchange;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -96,8 +98,9 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     private final LongSupplier clock;
     private final Runnable changed;
     private final DiscoveryEngine engine;
-    private final DiscoveryEngine wifiEngine;
-    private final LanDiscovery lan;
+    /** The local Wi-Fi lanes: the same-Wi-Fi path (S9b) and, where it runs, Wi-Fi Aware (S10). */
+    private final LocalLanes lanes = new LocalLanes();
+
     private volatile WifiCounts counts;
     private final BlockedPeers blocked;
     private final DiscoveryIdentity identity;
@@ -136,7 +139,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             final Executor storage,
             final LongSupplier clock,
             final Runnable changed) {
-        this(link, scanner, identity, store, linkExecutor, storage, clock, changed, null);
+        this(link, scanner, identity, store, linkExecutor, storage, clock, changed, new WifiSide[0]);
     }
 
     /**
@@ -148,7 +151,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
      * @param storage the store's serial executor
      * @param clock the millisecond clock
      * @param changed called after the feed state changes, on the store's executor
-     * @param wifi the Wi-Fi local link, or null for Bluetooth alone
+     * @param sides the local Wi-Fi lanes: the same-Wi-Fi path, then Wi-Fi Aware; none or nulls for Bluetooth alone
      */
     public NearbyDiscovery(
             final LinkRadio link,
@@ -159,7 +162,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             final Executor storage,
             final LongSupplier clock,
             final Runnable changed,
-            final WifiSide wifi) {
+            final WifiSide... sides) {
         this.link = link;
         this.scanner = scanner;
         this.identity = identity;
@@ -181,33 +184,35 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             publish();
         }));
         linkExecutor.execute(() -> link.bind(engine));
-        if (wifi == null) {
-            this.wifiEngine = null;
-            this.lan = null;
-            this.meetByCode = new MeetByCode(identity, List.of(engine.rendezvous()), linkExecutor, clock, random);
-            return;
-        }
-        this.wifiEngine = new DiscoveryEngine(
-                wifi.links,
-                identity,
-                this::nonce,
-                (long) LumosConstants.HELLO_HANDSHAKE_TIMEOUT_SEC_DEFAULT * 1000,
-                new PresenceTable(),
-                this::refuses);
-        wifiEngine.setOnFound((peer, now) -> {
-            final WifiCounts c = counts;
-            if (c != null) {
-                c.met();
+        final List<MeetDesk> codes = new ArrayList<>(List.of(engine.rendezvous()));
+        for (final WifiSide side : sides) {
+            if (side == null) {
+                continue;
             }
-            storage.execute(() -> {
-                feedPresence.record(peer, now, PresenceTable.Transport.WIFI);
-                publish();
+            final DiscoveryEngine laneEngine = new DiscoveryEngine(
+                    side.links,
+                    identity,
+                    this::nonce,
+                    (long) LumosConstants.HELLO_HANDSHAKE_TIMEOUT_SEC_DEFAULT * 1000,
+                    new PresenceTable(),
+                    this::refuses);
+            laneEngine.setOnFound((peer, now) -> {
+                final WifiCounts c = counts;
+                if (c != null) {
+                    c.met();
+                }
+                storage.execute(() -> {
+                    feedPresence.record(peer, now, PresenceTable.Transport.WIFI);
+                    publish();
+                });
             });
-        });
-        this.lan = new LanDiscovery(wifi.directory, wifi.links, linkExecutor, wifiEngine::onSighting, clock);
-        this.meetByCode = new MeetByCode(
-                identity, List.of(engine.rendezvous(), wifiEngine.rendezvous()), linkExecutor, clock, random);
-        linkExecutor.execute(() -> wifi.links.bind(wifiEngine));
+            lanes.add(
+                    laneEngine,
+                    new LanDiscovery(side.directory, side.links, linkExecutor, laneEngine::onSighting, clock));
+            linkExecutor.execute(() -> side.links.bind(laneEngine));
+        }
+        lanes.desks(codes);
+        this.meetByCode = new MeetByCode(identity, codes, linkExecutor, clock, random);
     }
 
     /** Where the Wi-Fi local link's counts go (the route book's TransportMetrics; S12a). */
@@ -290,27 +295,17 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                     });
                 }
             });
-            if (lan != null) {
-                // Without Wi-Fi, or if the network refuses, Bluetooth carries on alone.
-                wifiEngine.start();
-                lan.start();
-            }
+            lanes.start(); // without Wi-Fi, or if the network refuses, Bluetooth carries on alone
         });
         ticker = linkExecutor.scheduleWithFixedDelay(
                 () -> {
                     final long now = clock.getAsLong();
                     engine.tick(now);
-                    if (lan != null) {
-                        lan.resight();
-                        wifiEngine.tick(now);
-                    }
                     // Who is on a card now, read here where the engines live: a
                     // request from someone still here does not age out.
                     final Set<String> onCards = new HashSet<>();
                     engine.cards().forEach(card -> onCards.add(card.peerKey()));
-                    if (wifiEngine != null) {
-                        wifiEngine.cards().forEach(card -> onCards.add(card.peerKey()));
-                    }
+                    lanes.tick(now, onCards);
                     storage.execute(() -> {
                         final ConsentDesk consent = desk;
                         if (consent != null) {
@@ -340,10 +335,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
             scanner.stop();
             engine.stop();
             link.close();
-            if (lan != null) {
-                lan.stop();
-                wifiEngine.stop();
-            }
+            lanes.stop();
             identity.sessionEnded();
         });
         storage.execute(() -> {
@@ -406,9 +398,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
         final ConsentListener listener = consentListener(consent);
         linkExecutor.execute(() -> {
             engine.setOnConsent(listener);
-            if (wifiEngine != null) {
-                wifiEngine.setOnConsent(listener);
-            }
+            lanes.onConsent(listener);
         });
     }
 
@@ -476,7 +466,7 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
     /** Link executor: the Wi-Fi link takes the item, counted when it does. */
     private boolean carriedOverWifi(
             final String peerKey, final int messageClass, final byte[] id, final byte[] payload, final long now) {
-        if (wifiEngine == null || !wifiEngine.sendConsent(peerKey, messageClass, id, payload, now)) {
+        if (!lanes.send(peerKey, messageClass, id, payload, now)) {
             return false;
         }
         final WifiCounts c = counts;

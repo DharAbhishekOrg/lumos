@@ -25,6 +25,7 @@ import com.lumos.app.data.DataKeyHierarchy;
 import com.lumos.app.data.KeyRootFile;
 import com.lumos.app.keystore.AndroidKekStore;
 import com.lumos.app.keystore.KekStore;
+import com.lumos.app.lan.AwarePermission;
 import com.lumos.app.media.MediaObjectStore;
 import com.lumos.app.relay.RelayJobs;
 import com.lumos.app.safety.DeliberateConfirmation;
@@ -87,7 +88,10 @@ public final class AppWipe {
                 final LocalStore store = AppBoot.openStore(
                         context, DataKeyHierarchy.restore(kek, root.get().wrappedRoot()), System::currentTimeMillis);
                 final MediaObjectStore media = AppBoot.openMediaStore(context).orElse(null);
-                return plan(kek, store, media, keyRoot, () -> RelayJobs.cancelAll(context))
+                return plan(kek, store, media, keyRoot, () -> {
+                            RelayJobs.cancelAll(context);
+                            AwarePermission.forget(context);
+                        })
                         .execute(confirmation)
                         .cryptoErasureHolds();
             }
@@ -111,6 +115,7 @@ public final class AppWipe {
         }
         context.deleteDatabase(LumosRoomDatabase.DATABASE_FILE);
         deleteTree(new File(context.getNoBackupFilesDir(), AppBoot.MEDIA_DIRECTORY));
+        AwarePermission.forget(context);
         RelayJobs.cancelAll(context);
         return keyGone;
     }

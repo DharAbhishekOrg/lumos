@@ -625,6 +625,19 @@
   </Match>
 
   <!--
+    WP-06 S10: AwareDirectory keeps the system WifiAwareManager and
+    ConnectivityManager it attaches and requests data paths through, and the
+    lane's AwareSockets, which must be the same object to learn each path.
+    System services and a shared collaborator, handed over once; no
+    caller-owned array or buffer is retained.
+  -->
+  <Match>
+    <Class name="com.lumos.app.lan.AwareDirectory"/>
+    <Method name="&lt;init&gt;"/>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+
+  <!--
     WP-06 S11b: DiscoveryEngine.rendezvous() hands out the engine's one
     Rendezvous on purpose, as ChatRuntime.chat() hands out its one store: the
     screens show and scan codes through the same object the engine's links

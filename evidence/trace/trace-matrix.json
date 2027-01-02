@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "dd6be24",
+   "last_commit": "ae6040e",
    "updated": "2027-01-02"
   },
   {
@@ -3689,7 +3689,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "dd6be24",
+   "last_commit": "ae6040e",
    "updated": "2027-01-02"
   },
   {
@@ -6755,8 +6755,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-002",
@@ -6765,8 +6765,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-003",
@@ -6775,8 +6775,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-004",
@@ -6799,8 +6799,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-005",
@@ -6821,8 +6821,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-006",
@@ -6840,8 +6840,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-007",
@@ -6850,8 +6850,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-008",
@@ -6860,8 +6860,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-009",
@@ -6870,8 +6870,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-010",
@@ -6880,8 +6880,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-011",
@@ -6890,8 +6890,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-012",
@@ -6900,8 +6900,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-ARCH-001",
@@ -7583,8 +7583,8 @@
     "evidence/wp01/owner-laptop-run-2026-11-30.md"
    ],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-CICD-002",
@@ -7813,8 +7813,8 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "427ca7b",
-   "updated": "2026-12-28"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-CODE-005",
@@ -7867,8 +7867,8 @@
     "ci:pipeline#31737418465"
    ],
    "adr": [],
-   "last_commit": "427ca7b",
-   "updated": "2026-12-28"
+   "last_commit": "ae6040e",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-CODE-007",
@@ -10185,7 +10185,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "ae6040e",
    "updated": "2027-01-02"
   },
   {
@@ -10260,7 +10260,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "ae6040e",
    "updated": "2027-01-02"
   },
   {
@@ -10380,7 +10380,13 @@
    "req_id": "TRS-TRN-005",
    "status": "not_started",
    "code": [],
-   "tests": [],
+   "tests": [
+    "java:app-dev:AwareRendezvousTest.exactlyOneOfTwoPhonesDialsAndNeverItself",
+    "java:app-dev:AwareRendezvousTest.aPhoneIsReadyOnlyWithItsPathAndItsPortInEitherOrder",
+    "java:app-dev:AwareRendezvousTest.connectAndPortRoundTripAndAnythingElseIsRefused",
+    "java:app-dev:AwareRendezvousTest.aLostPhoneAndVisibleNearbyOffForgetEverything",
+    "java:app-dev:AwareRendezvousTest.onlyAWifiAwareDataPathInterfaceIsLetIn"
+   ],
    "evidence": [],
    "adr": [],
    "last_commit": null,
