@@ -428,7 +428,11 @@ public final class NearbyDiscovery implements DiscoveringAdvertiser.Discovery {
                 final String peerKey = PresenceTable.keyFor(peer.id());
                 final long now = clock.getAsLong();
                 final byte[] id = messageId.clone();
-                storage.execute(() -> consent.received(peerKey, messageClass, id, plaintext, now));
+                final byte[] identity = peer.fields().ed25519Public();
+                storage.execute(() -> {
+                    consent.identified(peerKey, identity);
+                    consent.received(peerKey, messageClass, id, plaintext, now);
+                });
             }
         };
     }

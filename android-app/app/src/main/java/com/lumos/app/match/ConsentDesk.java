@@ -216,7 +216,7 @@ public final class ConsentDesk {
         if (state != MatchMachine.State.MATCHED) {
             return;
         }
-        final String matchIdHex = matchIdOf(peerKey);
+        final String matchIdHex = ledger.matchIdOf(peerKey);
         if (matchIdHex.isEmpty()) {
             return;
         }
@@ -316,7 +316,7 @@ public final class ConsentDesk {
             if (ledger.stateOf(peerKey) != MatchMachine.State.MATCHED) {
                 return;
             }
-            final String matchIdHex = matchIdOf(peerKey);
+            final String matchIdHex = ledger.matchIdOf(peerKey);
             if (!matchIdHex.isEmpty()) {
                 reachableNow.put(peerKey, matchIdHex);
                 links.reachable(peerKey, InterestLedger.fromHex(matchIdHex));
@@ -355,7 +355,7 @@ public final class ConsentDesk {
         try {
             final MatchMachine.State before = ledger.stateOf(peerKey);
             final MatchMachine.Event event =
-                    asked(before) ? MatchMachine.Event.LOCAL_ACCEPT : MatchMachine.Event.LOCAL_REQUEST;
+                    InterestLedger.asked(before) ? MatchMachine.Event.LOCAL_ACCEPT : MatchMachine.Event.LOCAL_REQUEST;
             final InterestLedger.Outcome outcome = session(peerKey).local(event, nowMillis);
             if (outcome.rateLimited()) {
                 sent.put(peerKey, Sent.LIMITED);
@@ -461,29 +461,18 @@ public final class ConsentDesk {
             if (!inbound.delivered()) {
                 return;
             }
-            if (messageClass == MessageClass.INTEREST_REQUEST.code() && asked(inbound.state())) {
+            if (messageClass == MessageClass.INTEREST_REQUEST.code() && InterestLedger.asked(inbound.state())) {
                 final Map<ProfileField, String> fields = PreviewBlob.decode(session.lastReceivedPreview());
                 incoming.put(peerKey, new Incoming(peerKey, fields, nowMillis));
                 names.put(peerKey, fields.getOrDefault(ProfileField.ALIAS, ""));
             } else if (inbound.state() == MatchMachine.State.MATCHED && before != MatchMachine.State.MATCHED) {
-                matched(peerKey, matchIdOf(peerKey));
+                matched(peerKey, ledger.matchIdOf(peerKey));
             }
         } catch (final StoreException | Frame.WireException | PreviewBlob.RejectedException refused) {
             // Refused as a whole: nothing reaches the screen.
             incoming.remove(peerKey);
         }
         publish();
-    }
-
-    /** @return whether the other person has asked and is waiting for this person's answer */
-    private static boolean asked(final MatchMachine.State state) {
-        return state == MatchMachine.State.REQUESTED_IN || state == MatchMachine.State.BOTH_REQUESTED;
-    }
-
-    private String matchIdOf(final String peerKey) throws StoreException {
-        final String record = ledger.matchRecordOf(peerKey);
-        final String[] lines = record == null ? new String[0] : record.split("\n", -1);
-        return lines.length > 1 ? lines[1] : "";
     }
 
     private void matched(final String peerKey, final String matchIdHex) {
@@ -497,7 +486,16 @@ public final class ConsentDesk {
                 matchIdHex,
                 MatchToken.derive(InterestLedger.fromHex(matchIdHex)),
                 names.getOrDefault(peerKey, ""));
+        links.matched(peerKey, InterestLedger.fromHex(matchIdHex));
         tellReachable(peerKey);
+    }
+
+    /**
+     * @param peerKey their card key
+     * @param ed25519Public their identity key, from the authenticated HELLO; pins the conversation at a match
+     */
+    public void identified(final String peerKey, final byte[] ed25519Public) {
+        links.identified(peerKey, ed25519Public);
     }
 
     /** The screen showed the match moment. */
@@ -531,6 +529,7 @@ public final class ConsentDesk {
         seenAt.clear();
         names.clear();
         moment = null;
+        links.forgetIdentities();
         radioStopped();
     }
 

@@ -84,6 +84,18 @@ public final class NearbyChat: MatchedLinks.Chat, @unchecked Sendable {
         runtimeQueue { self.offerNext(peerKey, matchID) }
     }
 
+    public func matched(peerKey: String, matchID: Data, peerIdentityEd: Data) {
+        runtimeQueue {
+            guard let store = self.chat() else { return }
+            // A conversation already there keeps its identity and its Verified mark;
+            // an identity change is the sessions' question, not this one.
+            let existing = (try? store.peerIdentity(matchID: matchID)) ?? nil
+            if existing == nil {
+                try? store.acceptConversation(matchID: matchID, peerIdentityEd: peerIdentityEd)
+            }
+        }
+    }
+
     public func allGone() {
         routes.visible(false)
     }

@@ -337,7 +337,13 @@ public final class ConsentDesk: @unchecked Sendable {
         incoming.removeAll { $0.peerKey == peerKey }
         guard let id = Self.bytes(matchIDHex), let token = try? MatchToken.derive(matchID: id) else { return }
         moment = Moment(peerKey: peerKey, matchIDHex: matchIDHex, token: token, name: names[peerKey] ?? "")
+        links.matched(peerKey: peerKey, matchID: id)
         tellReachable(peerKey)
+    }
+
+    /// The peer's identity key from the authenticated HELLO; at a match it pins the conversation.
+    public func identified(peerKey: String, ed25519Public: Data) {
+        links.identified(peerKey: peerKey, ed25519Public: ed25519Public)
     }
 
     /// The screen showed the match moment.
@@ -373,6 +379,7 @@ public final class ConsentDesk: @unchecked Sendable {
         seenAt.removeAll()
         names.removeAll()
         moment = nil
+        links.forgetIdentities()
         radioStopped()
     }
 

@@ -16,6 +16,8 @@
 package com.lumos.app.match;
 
 import com.lumos.protocol.MessageClass;
+import java.util.HashMap;
+import java.util.Map;
 
 /** The two listeners on a matched person's consent link. */
 public final class MatchedLinks {
@@ -84,6 +86,17 @@ public final class MatchedLinks {
          */
         void chatOutcome(String peerKey, boolean delivered);
 
+        /**
+         * Two people just matched: the conversation is pinned to the identity
+         * key their authenticated HELLO carried, so Matches lists it and a
+         * session can start (found 2027-01-02: nothing made the conversation,
+         * so a match never reached Matches or chat).
+         * @param peerKey their card key
+         * @param matchId the conversation
+         * @param peerIdentityEd their identity's Ed25519 public key
+         */
+        void matched(String peerKey, byte[] matchId, byte[] peerIdentityEd);
+
         /** Visible Nearby went off: nobody is reachable on a consent link any more. */
         void allGone();
 
@@ -96,6 +109,7 @@ public final class MatchedLinks {
         void linkGone(String peerKey, byte[] matchId);
     }
 
+    private final Map<String, byte[]> identities = new HashMap<>();
     private Routes routes;
     private Chat chat;
 
@@ -120,6 +134,24 @@ public final class MatchedLinks {
         return messageClass == MessageClass.TEXT_MESSAGE
                 || messageClass == MessageClass.DELIVERY_RECEIPT
                 || messageClass == MessageClass.READ_RECEIPT;
+    }
+
+    /** Remembers a person's identity key, from their authenticated HELLO. */
+    void identified(final String peerKey, final byte[] ed25519Public) {
+        identities.put(peerKey, ed25519Public.clone());
+    }
+
+    /** Visible Nearby went off: the identity keys held in memory go too (ADR-016). */
+    void forgetIdentities() {
+        identities.clear();
+    }
+
+    /** Two people matched: the chat layer pins the conversation to the identity their HELLO carried. */
+    void matched(final String peerKey, final byte[] matchId) {
+        final byte[] identity = identities.get(peerKey);
+        if (chat != null && identity != null) {
+            chat.matched(peerKey, matchId, identity.clone());
+        }
     }
 
     /** A matched person is reachable: both listeners hear it. */
