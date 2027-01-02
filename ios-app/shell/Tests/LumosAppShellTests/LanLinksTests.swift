@@ -82,6 +82,15 @@ final class LanLinksTests: XCTestCase {
         throw ListenerNotReady()
     }
 
+    /// WP-06 S10 (owner ruling 2026-12-29 point 2): the phone's parameters reach
+    /// iPhones over Apple's peer-to-peer Wi-Fi as well as a shared network, and
+    /// never over cellular.
+    func testThePhonesParametersIncludePeerToPeerWiFiAndNeverCellular() {
+        let parameters = LanLinks.wifiOnly()
+        XCTAssertTrue(parameters.includePeerToPeer, "iPhone to iPhone directly, without a shared network")
+        XCTAssertTrue(parameters.prohibitedInterfaceTypes?.contains(.cellular) ?? false, "never over mobile data")
+    }
+
     func testTwoEnginesMeetOverTcpAndEachShowsOneCard() throws {
         let a = try Phone(index: 1)
         let b = try Phone(index: 2)
