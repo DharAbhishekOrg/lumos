@@ -382,7 +382,9 @@ public final class NearbyDiscovery: @unchecked Sendable {
         func received(peer: HelloExchange.Peer, messageClass: UInt8, messageID: Data, plaintext: Data) {
             let key = PresenceTable.keyFor(peerId: peer.id)
             let now = clock()
+            let identity = peer.fields.ed25519Public
             storage.async {
+                self.desk.identified(peerKey: key, ed25519Public: identity)
                 self.desk.received(
                     peerKey: key, messageClass: messageClass, messageID: messageID, payload: plaintext,
                     nowMillis: now)

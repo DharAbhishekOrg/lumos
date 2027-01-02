@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -895,7 +895,8 @@
     "swift:LumosAppShell:MutualConsentFlowTests.testADeclineTransmitsNothingAndNoConversationCrossesBeforeAMatch",
     "swift:LumosAppShell:NearbyRouteSwapTests.testAForgedRouteBeforeAMatchIsRefusedByTheGateAndNeverStored",
     "swift:LumosAppShell:RelayReceiptsTests.testARouteIsOfferedAndTakenOnlyAfterAMatchAndOnlyWellFormed",
-    "swift:LumosProtocolConformance:MatchConformanceTests.testTheConsentGateDecidesEveryClassOnceAndHoldsTheDoor"
+    "swift:LumosProtocolConformance:MatchConformanceTests.testTheConsentGateDecidesEveryClassOnceAndHoldsTheDoor",
+    "java:app-dev:NearbyChatTest.textAndItsReceiptCrossNearbyWithNoRelayPass"
    ],
    "evidence": [],
    "adr": [
@@ -3689,7 +3690,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -4940,7 +4941,8 @@
     "swift:LumosAppShell:RelayReceiptsTests.testOneTickWhenTheRelayTakesItTwoOnlyFromTheDeliveredReceiptBlueOnlyFromTheRead",
     "swift:LumosAppShell:RelaySyncTests.testAMessageCrossesTheRelayShowsOnceAndIsOneTickNotDelivered",
     "swift:LumosProtocolConformance:ReceiptsConformanceTests.testEveryRouteAndReceiptRoundTripsByteForByte",
-    "swift:LumosProtocolConformance:RemoteTextConformanceTests.testTheScriptedSessionReplaysByteForByte"
+    "swift:LumosProtocolConformance:RemoteTextConformanceTests.testTheScriptedSessionReplaysByteForByte",
+    "java:app-dev:NearbyChatTest.textAndItsReceiptCrossNearbyWithNoRelayPass"
    ],
    "evidence": [],
    "adr": [],
@@ -6755,8 +6757,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-002",
@@ -6765,8 +6767,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-003",
@@ -6775,8 +6777,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-004",
@@ -6799,8 +6801,8 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-005",
@@ -6821,8 +6823,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-006",
@@ -6840,8 +6842,8 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-007",
@@ -6850,8 +6852,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-008",
@@ -6860,8 +6862,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-009",
@@ -6870,8 +6872,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-010",
@@ -6880,8 +6882,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-011",
@@ -6890,8 +6892,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-AND-012",
@@ -6900,8 +6902,8 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "98ed17e",
-   "updated": "2027-01-01"
+   "last_commit": "84aab96",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-ARCH-001",
@@ -8821,7 +8823,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8831,7 +8833,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8851,7 +8853,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8861,7 +8863,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8871,7 +8873,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8881,7 +8883,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8903,7 +8905,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8913,7 +8915,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8923,7 +8925,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8933,7 +8935,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8943,7 +8945,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -8953,7 +8955,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -9167,7 +9169,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -10185,7 +10187,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {
@@ -10260,7 +10262,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "dd6be24",
+   "last_commit": "84aab96",
    "updated": "2027-01-02"
   },
   {

@@ -18,6 +18,7 @@
 
 package com.lumos.app.relay;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -127,6 +128,8 @@ public class NearbyChatTest {
             }
             waiting = null;
             written.add(item.messageClass());
+            // As discovery does: the frame's authenticated HELLO names the sender's identity key.
+            other.desk.identified(me, device.edPub);
             other.desk.received(me, item.messageClass(), item.messageId(), item.payload(), NOW);
             desk.delivered(other.me, item.messageClass());
             return true;
@@ -165,8 +168,12 @@ public class NearbyChatTest {
         final ConsentDesk.Moment moment = ravi.desk.snapshot().moment();
         assertNotNull(moment);
         final byte[] matchId = Hex.decode(moment.matchIdHex(), LumosConstants.MATCH_ID_LEN_DEFAULT);
-        asha.device.chat.acceptConversation(matchId, ravi.device.edPub);
-        ravi.device.chat.acceptConversation(matchId, asha.device.edPub);
+        // The match itself pins each conversation to the other's identity key
+        // (found 2027-01-02: nothing did, so Matches stayed empty after a match).
+        assertArrayEquals(
+                ravi.device.edPub, asha.device.chat.peerIdentity(matchId).orElseThrow());
+        assertArrayEquals(
+                asha.device.edPub, ravi.device.chat.peerIdentity(matchId).orElseThrow());
         asha.device.sync.run();
         ravi.device.sync.run();
         assertTrue(asha.device.sessions.start(matchId, ravi.device.edPub));

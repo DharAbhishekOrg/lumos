@@ -140,6 +140,27 @@ public final class InterestLedger {
     }
 
     /**
+     * @param state where a match stands
+     * @return whether the other person has asked and is waiting for this person's answer
+     */
+    static boolean asked(final MatchMachine.State state) {
+        return state == MatchMachine.State.REQUESTED_IN || state == MatchMachine.State.BOTH_REQUESTED;
+    }
+
+    /**
+     * The match id of a peer's stored match record, as hex.
+     *
+     * @param peerKey the authenticated peer identifier, hex
+     * @return the match id, or empty when no match was ever made
+     * @throws StoreException on engine failure
+     */
+    public String matchIdOf(final String peerKey) throws StoreException {
+        final String record = matchRecordOf(peerKey);
+        final String[] lines = record == null ? new String[0] : record.split("\n", -1);
+        return lines.length > 1 ? lines[1] : "";
+    }
+
+    /**
      * The stored match record for a peer, if any.
      *
      * @param peerKey the authenticated peer identifier, hex
