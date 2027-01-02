@@ -82,6 +82,17 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
      * @throws Exception when her identity or store cannot be made
      */
     public LoopbackNearby(final Context context) throws Exception {
+        this(context, null);
+    }
+
+    /**
+     * The room, with Aanya's phone given a chat on a test relay (G5).
+     *
+     * @param context the test context
+     * @param relayBase the test relay inside the CI runner, or null for no chat
+     * @throws Exception when her phone cannot be built
+     */
+    public LoopbackNearby(final Context context, final String relayBase) throws Exception {
         final DevicePeers peers = new DevicePeers();
         final DevicePeers.Party person = peers.new Party(7); // lumoslint:allow-literal - a distinct test identity
         aanya = new DiscoveryEngine(
@@ -97,6 +108,9 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
                 HANDSHAKE_MS);
         theirs.execute(aanya::start);
         desk = new AanyasDesk(context, person.peerId(), aanya, theirs, LoopbackNearby::now);
+        if (relayBase != null) {
+            desk.withChat(person, relayBase, LoopbackNearby::now);
+        }
         air.scheduleWithFixedDelay(
                 () -> theirs.execute(() -> {
                     final long now = now();
@@ -104,6 +118,11 @@ public final class LoopbackNearby implements Radios, AutoCloseable {
                         aanya.onSighting(new ScanSighting(ME, null, null, SIGNAL_DBM, now));
                     }
                     aanya.tick(now);
+                    // As the app's discovery does on every tick: her desk hears who is on
+                    // a card, so a matched person's route and waiting texts go nearby.
+                    for (final PresenceTable.Card card : aanya.cards()) {
+                        desk.seen(card.peerKey());
+                    }
                 }),
                 SIGHTING_EVERY_MS,
                 SIGHTING_EVERY_MS,

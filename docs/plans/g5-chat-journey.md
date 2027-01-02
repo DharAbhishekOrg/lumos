@@ -30,6 +30,9 @@ So on the real app, Matches and Chats stay empty and nobody can chat. Chat itsel
 
 ## Steps
 
+**Status, 2027-01-02:** step 1 done (#235). Reading the path end to end found that a nearby match never became a conversation on either phone, relay or not; fixed in #249, a precondition for step 4. Steps 2 to 4 are built for Android in one pull request: the test relay in the instrumented job, Aanya's chat (`AanyasChat`, production classes on her desk's store), and the journey `theyMatchThenChatAndTheConversationStays`. Step 5 (iPhone) is next.
+
+
 1. **Android test relay build.** The `lumosTestRelay` property (loopback only, dev debug only) and a debug-only cleartext config for 127.0.0.1, with unit tests for the loopback check. About 1 to 2 hours.
 2. **CI wiring.** In the android instrumented job, after the two-person journeys:
    - start the staging stack with the job's existing compose files (`backend/deploy/staging`);

@@ -165,7 +165,13 @@ final class JourneySteps {
 
     /** Waits until a condition holds, or fails naming it. */
     static void eventually(final BooleanSupplier condition, final String name) throws InterruptedException {
-        final long deadline = System.currentTimeMillis() + CHANGE_MS;
+        eventually(condition, name, CHANGE_MS);
+    }
+
+    /** As {@link #eventually(BooleanSupplier, String)}, with its own bound. */
+    static void eventually(final BooleanSupplier condition, final String name, final long timeoutMs)
+            throws InterruptedException {
+        final long deadline = System.currentTimeMillis() + timeoutMs;
         while (!condition.getAsBoolean()) {
             if (System.currentTimeMillis() > deadline) {
                 throw new AssertionError("timed out waiting for " + name);

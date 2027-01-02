@@ -55,7 +55,9 @@ public final class AanyasDesk implements AutoCloseable {
 
     private final ExecutorService desk = Executors.newSingleThreadExecutor();
     private final LumosRoomDatabase room;
+    private final LocalStore store;
     private final ConsentDesk consent;
+    private AanyasChat chat;
 
     AanyasDesk(
             final Context context,
@@ -80,7 +82,7 @@ public final class AanyasDesk implements AutoCloseable {
                     }
                 })
                 .build();
-        final LocalStore store = on(
+        store = on(
                 desk,
                 () -> LocalStore.open(
                         RoomSqlDatabase.wrapping(room),
@@ -131,13 +133,53 @@ public final class AanyasDesk implements AutoCloseable {
                 final String peerKey = PresenceTable.keyFor(peer.id());
                 final long now = clock.getAsLong();
                 final byte[] id = messageId.clone();
-                desk.execute(() -> consent.received(peerKey, messageClass, id, plaintext, now));
+                final byte[] identity = peer.fields().ed25519Public();
+                desk.execute(() -> {
+                    consent.identified(peerKey, identity);
+                    consent.received(peerKey, messageClass, id, plaintext, now);
+                });
             }
         };
         on(engineThread, () -> {
             engine.setOnConsent(listener);
             return null;
         });
+    }
+
+    /**
+     * Gives her phone a chat, as the app composes one when a relay is configured (G5).
+     *
+     * @param party her identity, the one her HELLO carries
+     * @param relayBase the test relay inside the CI runner
+     * @param clock her clock
+     * @return her chat
+     * @throws Exception when her chat stack cannot be built
+     */
+    AanyasChat withChat(final DevicePeers.Party party, final String relayBase, final LongSupplier clock)
+            throws Exception {
+        final AanyasChat made = new AanyasChat(store, party.chatIdentity(), party::sign, relayBase, clock);
+        ask(desk, () -> {
+            consent.attachRoutes(made.routesFor(desk, consent::sendRoute));
+            consent.attachChat(made.chatFor(desk, consent::sendChat, clock));
+            return null;
+        });
+        chat = made;
+        return made;
+    }
+
+    /** @return her chat, or null when this room has no relay */
+    public AanyasChat chat() {
+        return chat;
+    }
+
+    /**
+     * Her feed shows this person's card: as the app's discovery does, the desk hears it,
+     * so a matched person's route and waiting texts go over the consent link.
+     *
+     * @param peerKey the card key on her phone
+     */
+    void seen(final String peerKey) {
+        desk.execute(() -> consent.seen(peerKey));
     }
 
     /** @return the requests that reached her, as her screen would list them */
@@ -164,6 +206,9 @@ public final class AanyasDesk implements AutoCloseable {
 
     @Override
     public void close() {
+        if (chat != null) {
+            chat.close();
+        }
         desk.shutdownNow();
         room.close();
     }
