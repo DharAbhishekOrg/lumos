@@ -1752,7 +1752,10 @@
     "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
     "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.twoPeopleInOneRoomFindEachOther",
     "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.theyAskAanyaSaysYesAndBothSeeTheSameCode",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing"
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.aanyaAsksAndNotNowTellsHerNothing",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.anotherLumosScreenKeepsThePersonVisibleAndLeavingLumosPausesIt",
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt"
    ],
    "evidence": [],
    "adr": [
@@ -1773,7 +1776,8 @@
     "java:app-dev:OnboardingCopyTest.theVisibilityCopyPromisesSelfExpiryAndNeverSelfStart",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.anotherDayAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
     "swift:LumosUITests:PersonJourneyUITests.testAPersonLearnsHowNearbyWorksAndShapesTheirProfile",
-    "java:app-dev:VisibleNearbyControllerTest.visibleNearbyEndingIsReportedEachTimeButLeavingTheScreenIsNot"
+    "java:app-dev:VisibleNearbyControllerTest.visibleNearbyEndingIsReportedEachTimeButLeavingTheScreenIsNot",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce"
    ],
    "evidence": [],
    "adr": [
@@ -1799,7 +1803,10 @@
     "java:app-dev:VisibleNearbyDurationTest.theIndicatorReportsTheModeAndTheEnd",
     "java:app-instrumented:NearbyStatesInstrumentedTest.theIndicatorShowsOnlyWhileAdvertisingAndStopIsOneAction",
     "java:app-instrumented:HomeInstrumentedTest.whileVisibleEveryTabSaysSoAndOneTapAnywhereStopsIt",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.visibleOnEveryTabAndOneTapAnywhereStopsIt"
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.visibleOnEveryTabAndOneTapAnywhereStopsIt",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.anotherLumosScreenKeepsThePersonVisibleAndLeavingLumosPausesIt",
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt"
    ],
    "evidence": [],
    "adr": [
@@ -2121,7 +2128,8 @@
     "java:app-dev:DiscoveringAdvertiserTest.discoveryRunsExactlyWhileVisibleAndOpen",
     "java:app-dev:DiscoveryEngineTest.stopForgetsWhoWasFoundSoARestartDialsThemAgain",
     "swift:LumosAppShell:DiscoveryEngineTests.testStopForgetsWhoWasFoundSoARestartDialsThemAgain",
-    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.visibleOnEveryTabAndOneTapAnywhereStopsIt"
+    "java:app-instrumented:TwoPeopleJourneyInstrumentedTest.visibleOnEveryTabAndOneTapAnywhereStopsIt",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.forAnHourTurnsItOnWithItsEndAndTheOneStopTurnsItOffAtOnce"
    ],
    "evidence": [],
    "adr": [
@@ -4827,7 +4835,8 @@
     "java:app-dev:ProfileRepositoryTest.decliningSensitiveFieldsNeverMakesAProfileIncomplete",
     "swift:LumosAppShell:ProfileTests.testAnEmptyProfileIsNotShowable",
     "java:app-instrumented:FirstDayJourneyInstrumentedTest.aPersonsFirstDay",
-    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay"
+    "swift:LumosUITests:PersonJourneyUITests.testAPersonsFirstDay",
+    "java:app-instrumented:VisibleNearbyInstrumentedTest.anIncompleteProfileCannotBecomeVisibleAndTheScreenSaysWhy"
    ],
    "evidence": [],
    "adr": [],
@@ -6727,7 +6736,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "741c7fd",
+   "last_commit": "4d33ea7",
    "updated": "2027-01-02"
   },
   {
@@ -6750,7 +6759,7 @@
    "tests": null,
    "evidence": [],
    "adr": [],
-   "last_commit": "741c7fd",
+   "last_commit": "4d33ea7",
    "updated": "2027-01-02"
   },
   {
