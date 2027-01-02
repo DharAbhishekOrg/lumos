@@ -124,7 +124,7 @@ Every slice follows the WP-05 pattern:
 | S11d1 | The safety number in production code, and its screen | yes | yes |
 | S11d2a | The safety code (CR-020): register, codec and vectors | yes | yes |
 | S11d2b | Show and scan the safety code; the kept Verified mark | yes | yes |
-| S10 | not built yet | — | — |
+| S10 | iPhone-to-iPhone peer-to-peer Wi-Fi on every Bonjour listener, browser and link (no new library); store paperwork drafted (`docs/privacy/fast-wifi-store-paperwork.md`); Android Wi-Fi Aware not built yet | not yet | yes, unit test; real phones owner-run |
 
 
 - One policy object per path, from the frozen TRS §23.4 values:

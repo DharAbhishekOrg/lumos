@@ -12,9 +12,10 @@
 /// refuses it when full; every inbound byte goes through the S9a StreamReader
 /// and each whole frame to onFrame; a closed connection or a bad header ends
 /// the link with onLinkClosed. The Network framework's parameters are the
-/// seam: Wi-Fi only on a phone (requiredInterfaceType .wifi, ADR-018 decision
-/// 3.4, TRS-IOS-004: Network framework, never Multipeer Connectivity),
-/// loopback in tests. Bonjour advertising and browsing are a separate layer.
+/// seam: on a phone the local Wi-Fi network and, since WP-06 S10, Apple's
+/// peer-to-peer Wi-Fi between iPhones, never cellular (ADR-018 decision 3.4,
+/// TRS-IOS-004: Network framework, never Multipeer Connectivity); loopback in
+/// tests. Bonjour advertising and browsing are a separate layer.
 /// Every listener and connection is started on the one link queue, which is
 /// also the engine's, so this class needs no locks; that confinement is the
 /// @unchecked Sendable contract. Nothing logs, stores or shows an address or
@@ -55,10 +56,19 @@ public final class LanLinks: LinkRadio, LanServer, @unchecked Sendable {
         self.clock = clock
     }
 
-    /// TCP over Wi-Fi only, never cellular (ADR-018 decision 3.4).
+    /// TCP on the local Wi-Fi network or Apple's peer-to-peer Wi-Fi between
+    /// iPhones, never cellular (ADR-018 decision 3.4; WP-06 S10, owner ruling
+    /// 2026-12-29 point 2: Network framework peer-to-peer, no Multipeer, no new
+    /// library). Peer-to-peer is opt-in on every listener, browser and
+    /// connection, so all three use these parameters. It is not a required
+    /// .wifi interface: the Network framework reports the peer-to-peer
+    /// interface differently on some versions, and requiring .wifi can block it.
+    /// Cellular is prohibited instead, and Bonjour's .local domain never
+    /// crosses the internet.
     public static func wifiOnly() -> NWParameters {
         let parameters = NWParameters.tcp
-        parameters.requiredInterfaceType = .wifi
+        parameters.includePeerToPeer = true
+        parameters.prohibitedInterfaceTypes = [.cellular]
         return parameters
     }
 
