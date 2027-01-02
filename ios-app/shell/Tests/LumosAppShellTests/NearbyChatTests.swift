@@ -95,6 +95,8 @@ final class NearbyChatTests: XCTestCase {
             guard let item = waiting, let other else { return false }
             waiting = nil
             written.append(item.messageClass)
+            // As discovery does: the frame's authenticated HELLO names the sender's identity key.
+            other.desk.identified(peerKey: me, ed25519Public: device.edPub)
             other.desk.received(
                 peerKey: me, messageClass: item.messageClass, messageID: item.messageID, payload: item.payload,
                 nowMillis: NearbyChatTests.now)
@@ -143,8 +145,10 @@ final class NearbyChatTests: XCTestCase {
         pumpAll(asha, ravi)
         let moment = try XCTUnwrap(ravi.desk.snapshot.moment, "the accept makes the match")
         let matchID = try RelayHex.decode(moment.matchIDHex, count: 16)
-        try asha.device.chat.acceptConversation(matchID: matchID, peerIdentityEd: ravi.device.edPub)
-        try ravi.device.chat.acceptConversation(matchID: matchID, peerIdentityEd: asha.device.edPub)
+        // The match itself pins each conversation to the other's identity key
+        // (found 2027-01-02: nothing did, so Matches stayed empty after a match).
+        XCTAssertEqual(try asha.device.chat.peerIdentity(matchID: matchID), ravi.device.edPub)
+        XCTAssertEqual(try ravi.device.chat.peerIdentity(matchID: matchID), asha.device.edPub)
         _ = try asha.device.sync.run()
         _ = try ravi.device.sync.run()
         XCTAssertTrue(try asha.device.sessions.start(matchID: matchID, peerIdentityEd: ravi.device.edPub))

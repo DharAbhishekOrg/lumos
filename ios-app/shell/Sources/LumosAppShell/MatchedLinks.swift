@@ -39,12 +39,17 @@ public final class MatchedLinks {
         func chatArrived(peerKey: String, matchID: Data, messageClass: MessageClass, messageID: Data, payload: Data)
         /// What became of this phone's last chat item to them.
         func chatOutcome(peerKey: String, delivered: Bool)
+        /// Two people just matched: the conversation is pinned to the identity key
+        /// their authenticated HELLO carried, so Matches lists it and a session can
+        /// start (found 2027-01-02: nothing made the conversation).
+        func matched(peerKey: String, matchID: Data, peerIdentityEd: Data)
         /// Their card left the feed: their consent link is gone.
         func linkGone(peerKey: String, matchID: Data)
         /// Visible Nearby went off: nobody is reachable on a consent link any more.
         func allGone()
     }
 
+    private var identities: [String: Data] = [:]
     private var routes: Routes?
     private var chat: Chat?
 
@@ -62,6 +67,22 @@ public final class MatchedLinks {
     /// Whether this is a nearby chat class: a text, or a delivery or read receipt.
     public static func isChat(_ cls: MessageClass) -> Bool {
         cls == .textMessage || cls == .deliveryReceipt || cls == .readReceipt
+    }
+
+    /// Remembers a person's identity key, from their authenticated HELLO.
+    func identified(peerKey: String, ed25519Public: Data) {
+        identities[peerKey] = ed25519Public
+    }
+
+    /// Visible Nearby went off: the identity keys held in memory go too (ADR-016).
+    func forgetIdentities() {
+        identities.removeAll()
+    }
+
+    /// Two people matched: the chat layer pins the conversation to the identity their HELLO carried.
+    func matched(peerKey: String, matchID: Data) {
+        guard let chat, let identity = identities[peerKey] else { return }
+        chat.matched(peerKey: peerKey, matchID: matchID, peerIdentityEd: identity)
     }
 
     /// A matched person is reachable: both listeners hear it.
