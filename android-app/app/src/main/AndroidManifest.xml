@@ -52,6 +52,23 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- WP-06 S10 (owner ruling 2026-12-29, point 1): Wi-Fi Aware on Android 13
+         and newer only. "Nearby devices" is declared neverForLocation, so it
+         asks for no location; it is requested once, when Visible Nearby is
+         first turned on, and a "no" leaves Bluetooth working (AwarePermission).
+         The Wi-Fi state permissions are install-time ones that Wi-Fi Aware's
+         attach needs. The feature is optional: phones without it install and
+         run Lumos as before. -->
+    <uses-permission
+        android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="33" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-feature
+        android:name="android.hardware.wifi.aware"
+        android:required="false" />
+
     <!-- Feature permissions, DECLARED here and REQUESTED only when the
          related feature is first invoked (SRS-ONB-004; the table is
          FeaturePermissions). The photo library needs no permission at all:

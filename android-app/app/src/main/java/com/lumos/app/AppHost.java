@@ -35,6 +35,8 @@ import android.bluetooth.BluetoothManager;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.nsd.NsdManager;
+import android.net.wifi.aware.WifiAwareManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import com.lumos.app.ble.NearbyIdentity;
@@ -44,6 +46,9 @@ import com.lumos.app.ble.TaskScheduler;
 import com.lumos.app.identity.IdentityKeyRecord;
 import com.lumos.app.identity.IdentityRepository;
 import com.lumos.app.killswitch.KillSwitches;
+import com.lumos.app.lan.AwareDirectory;
+import com.lumos.app.lan.AwarePermission;
+import com.lumos.app.lan.AwareSockets;
 import com.lumos.app.lan.LanLinks;
 import com.lumos.app.lan.NsdDirectory;
 import com.lumos.app.lan.WifiSockets;
@@ -186,7 +191,8 @@ public final class AppHost implements NearbyHost {
                         storage,
                         System::currentTimeMillis,
                         () -> main.post(this::changed),
-                        wifiSide(context, links));
+                        wifiSide(context, links),
+                        awareSide(context, links));
                 // S7j: the scan cycle reports to, and takes its window from, the rescan ladder.
                 scan.attachLadder(live.ladder());
                 if (context.getApplicationContext() instanceof LumosApplication app) {
@@ -247,6 +253,32 @@ public final class AppHost implements NearbyHost {
         return new NearbyDiscovery.WifiSide(
                 new LanLinks(new WifiSockets(connectivity), links, System::currentTimeMillis),
                 new NsdDirectory(nsd, links));
+    }
+
+    /**
+     * WP-06 S10 (owner ruling 2026-12-29, point 1): the Wi-Fi Aware lane, only
+     * on Android 13 and newer, on hardware that has it. It runs only while
+     * "Nearby devices" is allowed (checked at each start); otherwise it does
+     * nothing, silently, and Bluetooth and the same-Wi-Fi path carry on.
+     *
+     * @param context any context
+     * @param links the link executor every engine runs on
+     * @return the Wi-Fi Aware side, or null
+     */
+    private static NearbyDiscovery.WifiSide awareSide(final Context context, final ScheduledExecutorService links) {
+        final Context app = context.getApplicationContext();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !AwarePermission.capable(app)) {
+            return null;
+        }
+        final WifiAwareManager aware = app.getSystemService(WifiAwareManager.class);
+        final ConnectivityManager connectivity = app.getSystemService(ConnectivityManager.class);
+        if (aware == null || connectivity == null) {
+            return null;
+        }
+        final AwareSockets sockets = new AwareSockets();
+        return new NearbyDiscovery.WifiSide(
+                new LanLinks(sockets, links, System::currentTimeMillis),
+                new AwareDirectory(app, aware, connectivity, sockets));
     }
 
     /**

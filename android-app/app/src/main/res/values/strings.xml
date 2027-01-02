@@ -171,6 +171,8 @@
         is open, to read the other person\'s code. Nothing is recorded or kept.</string>
     <string name="perm_meet_by_code_scan_denied">To scan a code, allow the camera for Lumos in
         Settings. You can still show your own code.</string>
+    <string name="perm_fast_wifi_nearby_rationale">Lumos can use Wi-Fi to reach people near you faster than Bluetooth alone, only while you are visible. It never uses this to find where you are.</string>
+    <string name="perm_fast_wifi_nearby_denied">Without it, Lumos still works over Bluetooth and the same Wi-Fi.</string>
     <string name="perm_profile_photo_library_rationale">You pick a photo; Lumos receives only
         the one you picked.</string>
     <string name="perm_profile_photo_library_denied">You did not pick a photo. Nothing else
@@ -311,6 +313,11 @@
     <string name="nearby_card_subtitle">Here right now</string>
     <!-- WP-06 S9b: someone found only over Wi-Fi may be anywhere on the network (owner wording, 2026-12-19). -->
     <string name="nearby_card_subtitle_wifi">On the same Wi-Fi</string>
+    <!-- WP-06 S10: the one question about Wi-Fi Aware, before the system's "Nearby devices" dialog (docs/privacy/fast-wifi-store-paperwork.md). -->
+    <string name="aware_offer_title">Faster with Wi-Fi nearby</string>
+    <string name="aware_offer_body">Lumos can use Wi-Fi to reach people near you faster than Bluetooth alone, only while you are visible. It never uses this to find where you are. If you say no, Lumos still works over Bluetooth.</string>
+    <string name="aware_offer_continue">Continue</string>
+    <string name="aware_offer_not_now">Not now</string>
     <string name="nearby_card_hide">Hide</string>
     <string name="nearby_card_interested">Interested</string>
     <string name="nearby_sent_sending">Sending your request…</string>
