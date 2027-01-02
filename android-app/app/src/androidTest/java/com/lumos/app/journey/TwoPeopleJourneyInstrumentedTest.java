@@ -37,6 +37,7 @@ import com.lumos.app.ble.BlePermissions;
 import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.nearby.LoopbackNearby;
 import com.lumos.app.relay.ChatRuntime;
+import com.lumos.app.store.StoreException;
 import java.util.List;
 import org.junit.After;
 import org.junit.Assume;
@@ -250,16 +251,20 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
             steps.sees(steps.id("composer_text"), "the message box").setText("Hello Aanya");
             steps.taps(steps.id("composer_send"), "Send");
         });
-        steps.then(
-                "the message box empties: the text was taken",
-                () -> JourneySteps.eventually(
-                        () -> steps.sees(steps.id("composer_text"), "the message box")
-                                        .getText()
-                                        .isEmpty()
-                                || !"Hello Aanya"
-                                        .equals(steps.sees(steps.id("composer_text"), "the message box")
-                                                .getText()),
-                        "the message box to empty"));
+        steps.then("the message box empties: the text was taken", () -> {
+            try {
+                JourneySteps.eventually(
+                        () -> !"Hello Aanya"
+                                .equals(steps.sees(steps.id("composer_text"), "the message box")
+                                        .getText()),
+                        "the message box to empty");
+            } catch (final AssertionError kept) {
+                throw new AssertionError(
+                        kept.getMessage() + "; on screen: " + onScreen() + "; " + appHolds(match[0]) + "; "
+                                + room.aanya().chat().describe(match[0]),
+                        kept);
+            }
+        });
         steps.then("it shows in the conversation, and reaches her phone exactly once", () -> {
             steps.sees(By.text("Hello Aanya"), "their message");
             try {
@@ -304,6 +309,15 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         return out;
     }
 
+    /** Every text on screen, for a failure message. */
+    private String onScreen() {
+        final List<String> texts = new java.util.ArrayList<>();
+        for (final androidx.test.uiautomator.UiObject2 o : steps.device().findObjects(By.textStartsWith(""))) {
+            texts.add(o.getText());
+        }
+        return String.join(" | ", texts);
+    }
+
     /** What the app under test holds for a conversation: it runs in this process. */
     private String appHolds(final byte[] matchId) {
         try {
@@ -315,7 +329,7 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
                     + ", its session " + rt.chat().hasSession(matchId)
                     + ", its outbox " + rt.chat().pendingOutbox().size()
                     + ", its texts " + rt.chat().messages(matchId).size();
-        } catch (final Exception unreadable) {
+        } catch (final StoreException | java.io.IOException | java.security.GeneralSecurityException unreadable) {
             return "the app's chat could not be read: " + unreadable;
         }
     }

@@ -52,6 +52,7 @@ public final class AanyasChat implements AutoCloseable {
     private final ChatStore chat;
     private final RelaySync sync;
     private final RouteExchange exchange;
+    private final RelayRoutes routes;
 
     AanyasChat(
             final LocalStore store,
@@ -67,7 +68,7 @@ public final class AanyasChat implements AutoCloseable {
             random.nextBytes(b);
             return b;
         });
-        final RelayRoutes routes = RelayRoutes.over(store, random);
+        routes = RelayRoutes.over(store, random);
         final RelayAccount account = RelayAccount.over(store, LibsodiumIdentityCrypto.load());
         final PrekeyPublisher prekeys = PrekeyPublisher.over(store, chat, identity, signer, random);
         final RelayClient anonymous = RelayClient.anonymous(UrlConnectionTransport.to(new URL(relayBase)));
