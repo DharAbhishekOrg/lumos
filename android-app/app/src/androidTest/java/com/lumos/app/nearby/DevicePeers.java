@@ -22,6 +22,7 @@ import com.lumos.app.identity.IdentityKeyRecord;
 import com.lumos.app.identity.LibsodiumIdentityCrypto;
 import com.lumos.app.keystore.KeyProtection;
 import com.lumos.protocol.LumosConstants;
+import com.lumos.protocol.chat.RemoteSession;
 import com.lumos.protocol.hello.Hello;
 import com.lumos.protocol.hello.HelloExchange;
 import com.lumos.protocol.wire.LumosCrypto;
@@ -87,7 +88,13 @@ final class DevicePeers {
                     record, this::sign, peer -> LumosCrypto.x25519(xPrivate, peer), new SecureRandom());
         }
 
-        private byte[] sign(final byte[] message) throws GeneralSecurityException {
+        /** @return this identity for the chat stack: the same keys the HELLO carries */
+        RemoteSession.Identity chatIdentity() {
+            return new RemoteSession.Identity(fields.ed25519Public(), xPrivate.clone(), fields.bindingSignature());
+        }
+
+        /** Signs with this identity's Ed25519 key, as the chat stack's signer. */
+        byte[] sign(final byte[] message) throws GeneralSecurityException {
             return crypto.signBinding(pkcs8, message);
         }
     }

@@ -30,10 +30,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import com.lumos.app.AppHost;
+import com.lumos.app.BuildConfig;
+import com.lumos.app.LumosApplication;
 import com.lumos.app.R;
 import com.lumos.app.ble.BlePermissions;
 import com.lumos.app.match.ConsentDesk;
 import com.lumos.app.nearby.LoopbackNearby;
+import com.lumos.app.relay.ChatRuntime;
+import com.lumos.app.store.StoreException;
 import java.util.List;
 import org.junit.After;
 import org.junit.Assume;
@@ -46,6 +50,10 @@ import org.junit.runner.RunWith;
 public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
 
     private static final String LOOPBACK_ARGUMENT = "lumosLoopback";
+    private static final String RELAY_ARGUMENT = "lumosRelay";
+
+    /** Starting a session through the relay, then nearby delivery: well inside this. */
+    private static final long CHAT_MS = 60_000; // lumoslint:allow-literal - a relay round trip and a few link rounds
 
     /** The person's first name. */
     private static final String NAME = "Ravi";
@@ -63,7 +71,8 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
         Assume.assumeTrue(
                 "runs in its own process: pass -e " + LOOPBACK_ARGUMENT + " true",
                 "true".equals(InstrumentationRegistry.getArguments().getString(LOOPBACK_ARGUMENT)));
-        room = new LoopbackNearby(context);
+        // G5: the relay build (-PlumosTestRelay) gives Aanya a chat on the same test relay.
+        room = relayRun() ? new LoopbackNearby(context, BuildConfig.RELAY_BASE_URL) : new LoopbackNearby(context);
         AppHost.setRadiosForTest(room);
     }
 
@@ -206,6 +215,128 @@ public final class TwoPeopleJourneyInstrumentedTest extends JourneyBase {
             steps.doesNotSee(steps.words(R.string.visible_nearby_state_off), "You're not visible");
             steps.waitsFor(this::herCardIsOnTheList, "her card");
         });
+    }
+
+    /**
+     * G5 (docs/plans/g5-chat-journey.md): a match reaches Matches, a text reaches
+     * her exactly once, her reply shows, and the conversation survives reopening.
+     * Runs only in the relay build (-PlumosTestRelay) with -e lumosRelay true.
+     */
+    @Test
+    public void theyMatchThenChatAndTheConversationStays() throws Exception {
+        Assume.assumeTrue("the relay build only: pass -e " + RELAY_ARGUMENT + " true", relayRun());
+        steps.given(
+                "Aanya's phone has registered with the relay",
+                () -> room.aanya().chat().relayPass());
+        meetsAanya();
+        steps.when("they tap Interested on her card and she says yes", () -> {
+            steps.scrollsTo(steps.words(R.string.nearby_card_interested), "Interested")
+                    .click();
+            JourneySteps.eventually(() -> incoming().size() == 1, "the request on her phone");
+            room.aanya().interestedIn(incoming().get(0).peerKey());
+        });
+        final byte[][] match = new byte[1][];
+        steps.then("the match shows, and OK closes it", () -> {
+            JourneySteps.eventually(() -> momentOnHerPhone() != null, "the match on her phone");
+            match[0] = bytes(momentOnHerPhone().matchIdHex());
+            steps.sees(steps.words(R.string.match_title), "It's a match", FOUND_MS);
+            steps.taps(By.text(context.getString(R.string.match_ok)), "OK");
+        });
+        steps.then("Matches lists the match", () -> {
+            steps.taps(tab("tab_matches"), "the Matches tab");
+            steps.sees(steps.id("match_row"), "the match", FOUND_MS);
+        });
+        steps.when("they open it and send Hello Aanya", () -> {
+            steps.taps(steps.id("match_row"), "the match");
+            steps.sees(steps.id("composer_text"), "the message box").setText("Hello Aanya");
+            steps.taps(steps.id("composer_send"), "Send");
+        });
+        steps.then("the message box empties: the text was taken", () -> {
+            try {
+                JourneySteps.eventually(
+                        () -> !"Hello Aanya"
+                                .equals(steps.sees(steps.id("composer_text"), "the message box")
+                                        .getText()),
+                        "the message box to empty");
+            } catch (final AssertionError kept) {
+                throw new AssertionError(
+                        kept.getMessage() + "; on screen: " + onScreen() + "; " + appHolds(match[0]) + "; "
+                                + room.aanya().chat().describe(match[0]),
+                        kept);
+            }
+        });
+        steps.then("it shows in the conversation, and reaches her phone exactly once", () -> {
+            steps.sees(By.text("Hello Aanya"), "their message");
+            try {
+                // Nearby, or by the relay on her next background pass, whichever comes first.
+                JourneySteps.eventually(
+                        () -> {
+                            room.aanya().chat().relayPass();
+                            return room.aanya().chat().texts(match[0]).contains("Hello Aanya");
+                        },
+                        "the text on her phone",
+                        CHAT_MS);
+            } catch (final AssertionError notThere) {
+                throw new AssertionError(
+                        notThere.getMessage() + "; " + appHolds(match[0]) + "; "
+                                + room.aanya().chat().describe(match[0]),
+                        notThere);
+            }
+            assertEquals(List.of("Hello Aanya"), room.aanya().chat().texts(match[0]));
+        });
+        steps.when("she replies Hi Ravi", () -> {
+            room.aanya().chat().reply(match[0], "Hi Ravi");
+            room.aanya().chat().relayPass();
+        });
+        steps.then("her reply shows in their conversation", () -> steps.sees(By.text("Hi Ravi"), "her reply", CHAT_MS));
+        steps.when("they leave Lumos and open it again", () -> {
+            steps.device().pressHome();
+            openLumos();
+        });
+        steps.then("Matches still lists her, and the conversation still holds both messages", () -> {
+            steps.taps(tab("tab_matches"), "the Matches tab");
+            steps.taps(steps.id("match_row"), "the match");
+            steps.sees(By.text("Hello Aanya"), "their message");
+            steps.sees(By.text("Hi Ravi"), "her reply");
+        });
+    }
+
+    private static byte[] bytes(final String hex) {
+        final byte[] out = new byte[hex.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16); // lumoslint:allow-literal - hex
+        }
+        return out;
+    }
+
+    /** Every text on screen, for a failure message. */
+    private String onScreen() {
+        final List<String> texts = new java.util.ArrayList<>();
+        for (final androidx.test.uiautomator.UiObject2 o : steps.device().findObjects(By.textStartsWith(""))) {
+            texts.add(o.getText());
+        }
+        return String.join(" | ", texts);
+    }
+
+    /** What the app under test holds for a conversation: it runs in this process. */
+    private String appHolds(final byte[] matchId) {
+        try {
+            final ChatRuntime rt = ((LumosApplication) context.getApplicationContext()).runtime();
+            if (rt == null) {
+                return "the app has no chat runtime";
+            }
+            return "the app's conversation " + rt.chat().peerIdentity(matchId).isPresent()
+                    + ", its session " + rt.chat().hasSession(matchId)
+                    + ", its outbox " + rt.chat().pendingOutbox().size()
+                    + ", its texts " + rt.chat().messages(matchId).size();
+        } catch (final StoreException | java.io.IOException | java.security.GeneralSecurityException unreadable) {
+            return "the app's chat could not be read: " + unreadable;
+        }
+    }
+
+    private static boolean relayRun() {
+        return "true".equals(InstrumentationRegistry.getArguments().getString(RELAY_ARGUMENT))
+                && !BuildConfig.RELAY_BASE_URL.isEmpty();
     }
 
     /** SRS-NBY-012: Hide removes her card silently, and she stays hidden while she is still in range. */

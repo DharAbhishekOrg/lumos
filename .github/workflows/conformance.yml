@@ -331,6 +331,23 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # G5 (docs/plans/g5-chat-journey.md): the chat journey needs a relay. The
+      # staging stack (lumosd, PostgreSQL, Redis) runs inside this runner for the
+      # length of the job and deploys nothing; the emulator reaches it at
+      # http://127.0.0.1:8080 through adb reverse, so the transports' loopback
+      # rule stays as it is.
+      - name: start the test relay
+        env:
+          LUMOS_REVISION: ${{ github.sha }}
+        run: |
+          export LUMOS_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          docker compose -f backend/deploy/staging/docker-compose.yml up -d --build --wait
+          for _ in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8080/healthz; then echo; exit 0; fi
+            sleep 1
+          done
+          docker compose -f backend/deploy/staging/docker-compose.yml logs --no-color --tail 100; exit 1
+
       - name: instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -370,11 +387,21 @@ jobs:
             tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo visibleOnEveryTabAndOneTapAnywhereStopsIt >> two-people-passed.txt || { echo "::error::the two-person journey visibleOnEveryTabAndOneTapAnywhereStopsIt did not pass"; exit 1; }
             adb shell am instrument -w -e lumosLoopback true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
             tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt >> two-people-passed.txt || { echo "::error::the two-person journey anotherLumosScreenKeepsThemVisibleAndLeavingLumosOnlyPausesIt did not pass"; exit 1; }
+            adb reverse tcp:8080 tcp:8080
+            ./gradlew -PlumosAndroid=true -PlumosTestRelay=http://127.0.0.1:8080 :app:assembleDevDebug :app:assembleDevDebugAndroidTest --no-daemon --console=plain
+            adb install -r -t android-app/app/build/outputs/apk/dev/debug/app-dev-debug.apk
+            adb install -r -t android-app/app/build/outputs/apk/androidTest/dev/debug/app-dev-debug-androidTest.apk
+            adb shell am instrument -w -e lumosLoopback true -e lumosRelay true -e class com.lumos.app.journey.TwoPeopleJourneyInstrumentedTest#theyMatchThenChatAndTheConversationStays com.lumos.app.dev.test/com.lumos.app.LumosTestRunner | tee -a two-people.txt
+            tail -n 3 two-people.txt | grep -Eq '^OK \(1 test\)' && echo theyMatchThenChatAndTheConversationStays >> two-people-passed.txt || { echo "::error::the two-person journey theyMatchThenChatAndTheConversationStays did not pass"; exit 1; }
 
       # The two-person journeys ran in their own processes, so the suite's JUnit
       # results list them as skipped, and the traceability gate could not count
       # them (2027-01-01). Each name below passed on its own "OK (1 test)" line
       # above; this writes exactly those as JUnit results beside the suite's.
+      - name: test relay logs on failure
+        if: failure()
+        run: docker compose -f backend/deploy/staging/docker-compose.yml logs --no-color --tail 200
+
       - name: record the two-person journeys as test results
         if: success()
         run: |
