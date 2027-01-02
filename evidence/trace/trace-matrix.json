@@ -519,7 +519,7 @@
     "ADR-008",
     "ADR-010"
    ],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -3689,7 +3689,7 @@
     "ADR-003",
     "ADR-010"
    ],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6755,7 +6755,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6765,7 +6765,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6775,7 +6775,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6799,7 +6799,7 @@
    "adr": [
     "ADR-003"
    ],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6821,7 +6821,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6840,7 +6840,7 @@
    "adr": [
     "ADR-002"
    ],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6850,7 +6850,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6860,7 +6860,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6870,7 +6870,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6880,7 +6880,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6890,7 +6890,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -6900,7 +6900,7 @@
    "tests": [],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -7583,7 +7583,7 @@
     "evidence/wp01/owner-laptop-run-2026-11-30.md"
    ],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -7813,7 +7813,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -7867,7 +7867,7 @@
     "ci:pipeline#31737418465"
    ],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -10185,7 +10185,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -10260,7 +10260,7 @@
    ],
    "evidence": [],
    "adr": [],
-   "last_commit": "cea7366",
+   "last_commit": "3504821",
    "updated": "2027-01-02"
   },
   {
@@ -10379,7 +10379,13 @@
   {
    "req_id": "TRS-TRN-005",
    "status": "implemented",
-   "code": [],
+   "code": [
+    "android-app/app/src/main/java/com/lumos/app/lan/AwareDirectory.java",
+    "android-app/app/src/main/java/com/lumos/app/lan/AwarePermission.java",
+    "android-app/app/src/main/java/com/lumos/app/lan/AwareRendezvous.java",
+    "android-app/app/src/main/java/com/lumos/app/lan/AwareSockets.java",
+    "android-app/app/src/main/java/com/lumos/app/nearby/LocalLanes.java"
+   ],
    "tests": [
     "java:app-dev:AwareRendezvousTest.exactlyOneOfTwoPhonesDialsAndNeverItself",
     "java:app-dev:AwareRendezvousTest.aPhoneIsReadyOnlyWithItsPathAndItsPortInEitherOrder",
@@ -10388,9 +10394,11 @@
     "java:app-dev:AwareRendezvousTest.onlyAWifiAwareDataPathInterfaceIsLetIn"
    ],
    "evidence": [],
-   "adr": [],
-   "last_commit": null,
-   "updated": null
+   "adr": [
+    "ADR-018"
+   ],
+   "last_commit": "3504821",
+   "updated": "2027-01-02"
   },
   {
    "req_id": "TRS-TRN-006",
